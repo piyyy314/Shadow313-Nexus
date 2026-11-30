@@ -50,3 +50,12 @@ def test_pr_checks_include_independent_semgrep_sast_fallback():
     assert "Semgrep report unavailable or invalid" in workflow
     assert "Upload Semgrep report" in workflow
     assert "SEMGREP_APP_TOKEN" not in workflow
+    assert "\\n  semgrep:\\n" in workflow
+    bandit_job = workflow.split("  sast:", 1)[1].split("  semgrep:", 1)[0]
+    semgrep_job = workflow.split("  semgrep:", 1)[1].split(
+        "  # ── Secret Scan", 1
+    )[0]
+    assert "Install Semgrep OSS" not in bandit_job
+    assert "Run Semgrep OSS SAST scan" not in bandit_job
+    assert "Install Semgrep OSS" in semgrep_job
+    assert "Run Semgrep OSS SAST scan" in semgrep_job
