@@ -25,7 +25,7 @@ sqlalchemy>=2.1.8
 
 # Reporting
 jinja2>=3.1.0
-markdown>=3.11.3
+markdown>=3.11.4
 
 
 # Utilities
