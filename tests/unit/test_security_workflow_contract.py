@@ -57,7 +57,7 @@ def test_pr_checks_include_independent_semgrep_sast_fallback():
     assert "python scripts/security/semgrep_gate.py semgrep-report.json" in semgrep_job
     assert "Upload Semgrep report" in semgrep_job
     assert "SEMGREP_APP_TOKEN" not in workflow
-    assert workflow.count("\\n  semgrep:\\n") == 1
+    assert workflow.count("\n  semgrep:\n") == 1
 
 
 def test_semgrep_gate_blocks_native_and_numeric_high_severity(tmp_path):
