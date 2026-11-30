@@ -173,7 +173,7 @@ jobs:
 
   # ── SAST ──────────────────────────────────────────────────────────
   sast:
-    name: SAST (Bandit + Semgrep)
+    name: SAST (Bandit)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -267,6 +267,17 @@ jobs:
           name: bandit-report-${{ matrix.python-version || 'default' }}
           path: bandit-report.json
           retention-days: 7
+
+  # ── Independent Semgrep OSS SAST ──────────────────────────────────
+  semgrep:
+    name: Semgrep OSS SAST
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install Semgrep OSS
         run: |
