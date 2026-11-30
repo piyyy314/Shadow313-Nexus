@@ -84,7 +84,10 @@ class PluginManifest:
                     raise ValueError("Plugin manifest exceeds the 64 KiB size limit")
                 text = manifest_file.read_text(encoding="utf-8")
                 if yaml is not None:
-                    data = yaml.safe_load(text) or {}
+                    try:
+                        data = yaml.safe_load(text) or {}
+                    except yaml.YAMLError as exc:
+                        raise ValueError(f"Invalid plugin YAML: {exc}") from exc
                 else:
                     data = self._minimal_parse(text)
                 if not isinstance(data, dict):
