@@ -10,6 +10,8 @@ try:
 except ImportError:
     yaml = None
 
+_HAS_YAML = yaml is not None
+
 VALID_HOOKS = {
     "recon.post",
     "vuln.post",
