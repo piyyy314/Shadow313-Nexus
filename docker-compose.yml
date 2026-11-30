@@ -47,7 +47,7 @@ services:
       resources:
         limits:
           memory: 8G
-          cpus: '4.0'
+          cpus: '2.0'
         reservations:
           memory: 2G
   telegram-bot:
@@ -83,7 +83,7 @@ services:
     - OLLAMA_URL=http://ollama:11434
     - OLLAMA_MODEL=${OLLAMA_MODEL:-${OLLAMA_DEFAULT_MODEL:-matarmohamad313/shadow313-nexus}}
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
-    - SHADOW313_AI_ENDPOINT=${SHADOW313_AI_ENDPOINT:-http://ollama:11434}
+    - SHADOW313_AI_ENDPOINT=http://ollama:11434
     - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
@@ -137,7 +137,7 @@ services:
     - no-new-privileges:true
     cap_drop: *id001
     cap_add: *id002
-    image: ghcr.io/open-webui/open-webui:main
+    image: ghcr.io/open-webui/open-webui:v0.13.4
     container_name: shadow313-open-webui
     restart: unless-stopped
     expose:
@@ -346,9 +346,9 @@ services:
     user: nginx
     read_only: true
     tmpfs:
-    - /var/cache/nginx:size=100m
-    - /var/run:size=10m
-    - /tmp:size=50m
+    - /var/cache/nginx:size=100m,mode=1777
+    - /var/run:size=10m,mode=1777
+    - /tmp:size=50m,mode=1777
     ports:
     - 127.0.0.1:80:80
     - 127.0.0.1:443:443

@@ -38,6 +38,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 logger = logging.getLogger("shadow313.telegram")
@@ -52,6 +53,7 @@ AI_ENDPOINT     = os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
 AI_MODEL        = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
+CHAT_SESSIONS: dict[str, str] = {}
 STATE_PATH = Path(
     os.getenv(
         "TELEGRAM_STATE_PATH",
@@ -112,7 +114,7 @@ def _ai_generate(prompt: str) -> str:
     answer = engine.chat(
         prompt,
         system_prompt=(
-            "You are SATExpert, a defensive satellite and VSAT security assistant. "
+            "You are Shadow313 NEXUS, a defensive security analysis assistant. "
             "Give concise, evidence-based guidance and flag uncertainty."
         ),
     )
@@ -131,6 +133,29 @@ def _send_command_reply(chat_id: object, text: str) -> None:
         logger.warning("Failed to reply to Telegram command")
 
 
+def _api_get(path: str) -> dict:
+    request = urllib.request.Request(
+        f"{API_URL.rstrip('/')}/{path.lstrip('/')}",
+        headers={"Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=8) as response:
+        return json.loads(response.read())
+
+
+def _api_post(path: str, payload: dict) -> dict:
+    key = os.environ.get("SHADOW313_API_KEY", "")
+    if not key:
+        raise RuntimeError("SHADOW313_API_KEY is not configured")
+    request = urllib.request.Request(
+        f"{API_URL.rstrip('/')}/{path.lstrip('/')}",
+        data=json.dumps(payload).encode(),
+        headers={"Accept": "application/json", "Content-Type": "application/json", "X-API-Key": key},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.loads(response.read())
+
+
 def _handle_update(update: dict) -> None:
     message = update.get("message") or update.get("edited_message") or {}
     chat = message.get("chat", {})
@@ -139,49 +164,145 @@ def _handle_update(update: dict) -> None:
     if not text or not _authorized(chat_id):
         return
 
-    if text == "/help":
+    command, _, argument = text.partition(" ")
+    command = command.split("@", 1)[0].lower()
+    argument = argument.strip()
+
+    if command == "/help":
         _send_command_reply(
             chat_id,
-            "<b>SATExpert commands</b>\n/help — show commands\n"
-            "/status — check configured AI backend\n"
-            "/ask &lt;question&gt; — ask the configured model",
+            "<b>Shadow313 NEXUS commands</b>\n"
+            "/start — initialize a Telegram session\n"
+            "/status — API posture and AI health\n"
+            "/scan &lt;domain&gt; — passive DNS recon\n"
+            "/detect &lt;text&gt; — run configured threat detectors\n"
+            "/bind &lt;text&gt; — create a 313-BIND demo receipt\n"
+            "/models — list Ollama models\n"
+            "/ask &lt;question&gt; — ask the configured AI model\n"
+            "/help — show these commands",
         )
-    elif text == "/status":
+    elif command == "/start":
+        session_id = str(uuid.uuid4())
+        CHAT_SESSIONS[str(chat_id)] = session_id
+        _send_command_reply(
+            chat_id,
+            "⬡ <b>Shadow313 session initialized</b>\n"
+            f"Session: <code>{session_id}</code>\n"
+            "This session ID is held in bot memory and resets when the bot restarts. "
+            "Use /help for commands.",
+        )
+    elif command == "/status":
+        try:
+            api = _api_get("health")
+            api_state = html.escape(str(api.get("status", "unknown")))
+        except Exception as exc:
+            api_state = f"unavailable ({html.escape(str(exc))})"
         try:
             engine = _ai_engine()
             if not engine.is_available():
-                raise RuntimeError("backend is unavailable or provider credentials are missing")
+                raise RuntimeError("backend unavailable or provider credentials missing")
             if engine.backend == "ollama":
                 models = ", ".join(engine.list_models()) or "none"
-                detail = f"Ollama online. Models: {html.escape(models)}"
+                ai_state = f"Ollama online; models: {html.escape(models)}"
             else:
-                detail = (
-                    f"{html.escape(engine.backend)} credentials configured. "
-                    "Provider connectivity is checked when a request is sent."
-                )
-            _send_command_reply(chat_id, f"AI backend: <code>{detail}</code>")
+                ai_state = f"{html.escape(engine.backend)} credentials configured"
         except Exception as exc:
+            ai_state = f"unavailable ({html.escape(str(exc))})"
+        session = CHAT_SESSIONS.get(str(chat_id), "not initialized; send /start")
+        _send_command_reply(
+            chat_id,
+            f"<b>System status</b>\nAPI: <code>{api_state}</code>\n"
+            f"AI: <code>{ai_state}</code>\nSession: <code>{html.escape(session)}</code>",
+        )
+    elif command == "/models":
+        try:
+            engine = _ai_engine()
+            models = engine.list_models() if engine.backend == "ollama" else []
+            if not models:
+                raise RuntimeError("no Ollama models found or configured backend is not Ollama")
+            listing = "\n".join(f"• {html.escape(name)}" for name in models)
+            _send_command_reply(chat_id, f"<b>Available Ollama models</b>\n{listing}")
+        except Exception as exc:
+            _send_command_reply(chat_id, f"Model list unavailable: <code>{html.escape(str(exc))}</code>")
+    elif command == "/scan":
+        if not argument:
+            _send_command_reply(chat_id, "Usage: /scan &lt;domain&gt; — passive DNS only")
+            return
+        parsed = urllib.parse.urlsplit(argument if "://" in argument else f"//{argument}")
+        target = parsed.hostname
+        if not target or parsed.username or parsed.password:
+            _send_command_reply(chat_id, "Provide a valid domain or hostname, without credentials.")
+            return
+        try:
+            from shadow313.modules.recon.dns_enum import DNSEnumerator
+
+            records = DNSEnumerator(target).resolve()
+            if not records:
+                result_text = "No DNS records resolved."
+            else:
+                result_text = "\n".join(
+                    f"<b>{html.escape(kind)}:</b> {html.escape(', '.join(values))}"
+                    for kind, values in records.items()
+                )
             _send_command_reply(
                 chat_id,
-                f"AI backend unavailable: <code>{html.escape(str(exc))}</code>",
+                f"<b>Passive DNS recon: {html.escape(target)}</b>\n{result_text}",
             )
-    elif text.startswith("/ask "):
-        question = text[5:].strip()
-        if not question:
+        except Exception as exc:
+            _send_command_reply(chat_id, f"Recon failed: <code>{html.escape(str(exc))}</code>")
+    elif command == "/detect":
+        if not argument:
+            _send_command_reply(chat_id, "Usage: /detect &lt;text to analyze&gt;")
+            return
+        try:
+            result = _api_post(
+                "api/detect",
+                {"event": {"source": "telegram", "message": argument[:4000]}, "detectors": ["all"]},
+            )
+            _send_command_reply(
+                chat_id,
+                f"<b>Detection result</b>\n<code>{html.escape(json.dumps(result, indent=2)[:3500])}</code>",
+            )
+        except Exception as exc:
+            _send_command_reply(chat_id, f"Detection unavailable: <code>{html.escape(str(exc))}</code>")
+    elif command == "/bind":
+        if not argument:
+            _send_command_reply(chat_id, "Usage: /bind &lt;text to bind&gt;")
+            return
+        try:
+            session_id = CHAT_SESSIONS.get(str(chat_id))
+            receipt = _api_post(
+                "api/bind/create",
+                {
+                    "payload": {"source": "telegram", "text": argument[:4000]},
+                    "metadata": {"session_id": session_id} if session_id else {"source": "telegram"},
+                },
+            )
+            disclaimer = "UNSIGNED DEMO RECEIPT; not a cryptographic signature."
+            _send_command_reply(
+                chat_id,
+                f"<b>313-BIND receipt created</b>\nBind ID: <code>{html.escape(str(receipt.get('bind_id', 'unknown')))}</code>\n"
+                f"Algorithm: <code>{html.escape(str(receipt.get('signature_algorithm', 'unknown')))}</code>\n"
+                f"<i>{disclaimer}</i>",
+            )
+        except Exception as exc:
+            _send_command_reply(chat_id, f"Receipt creation failed: <code>{html.escape(str(exc))}</code>")
+    elif command == "/ask":
+        if not argument:
             _send_command_reply(chat_id, "Usage: /ask &lt;question&gt;")
             return
         try:
             answer = _ai_generate(
-                "You are SATExpert, a defensive satellite and VSAT security assistant. "
-                "Give concise, evidence-based guidance and flag uncertainty.\n\n" + question
+                "You are Shadow313 NEXUS, a defensive security analysis assistant. "
+                "Give concise, evidence-based guidance and flag uncertainty.\n\n" + argument[:4000]
             )
             _send_command_reply(chat_id, html.escape(answer[:3900]))
         except Exception as exc:
             _send_command_reply(
                 chat_id,
-                f"SATExpert request failed: <code>{html.escape(str(exc))}</code>",
+                f"Shadow313 AI request failed: <code>{html.escape(str(exc))}</code>",
             )
-    elif text.startswith("/"):
+    elif command.startswith("/"):
         _send_command_reply(chat_id, "Unknown command. Use /help.")
 
 

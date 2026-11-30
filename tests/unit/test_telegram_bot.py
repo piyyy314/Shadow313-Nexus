@@ -161,6 +161,41 @@ def test_alert_cursor_keeps_newer_successes_after_older_delivery_retry(monkeypat
     assert bot.PROCESSED_ALERT_TIMESTAMPS == {"newer-success": 200.0}
 
 
+def test_command_help_lists_requested_features(monkeypatch):
+    sent = []
+    monkeypatch.setattr(bot, "CHAT_ID", "123")
+    monkeypatch.setattr(bot, "send_message", lambda text, **kwargs: sent.append(text) or {"ok": True})
+
+    bot._handle_update({"message": {"chat": {"id": 123}, "text": "/help"}})
+
+    assert sent
+    for command in ("/start", "/status", "/scan", "/detect", "/bind", "/models", "/help"):
+        assert command in sent[0]
+
+
+def test_start_initializes_chat_session(monkeypatch):
+    sent = []
+    monkeypatch.setattr(bot, "CHAT_ID", "123")
+    monkeypatch.setattr(bot, "CHAT_SESSIONS", {})
+    monkeypatch.setattr(bot, "send_message", lambda text, **kwargs: sent.append(text) or {"ok": True})
+
+    bot._handle_update({"message": {"chat": {"id": 123}, "text": "/start"}})
+
+    assert bot.CHAT_SESSIONS["123"]
+    assert "session initialized" in sent[0].lower()
+
+
+def test_command_chat_ids_are_authorized_before_dispatch(monkeypatch):
+    sent = []
+    monkeypatch.setattr(bot, "CHAT_ID", "123")
+    monkeypatch.setattr(bot, "send_message", lambda text, **kwargs: sent.append(text) or {"ok": True})
+
+    bot._handle_update({"message": {"chat": {"id": 456}, "text": "/start"}})
+
+    assert sent == []
+    assert "456" not in bot.CHAT_SESSIONS
+
+
 def test_delivery_state_persists_cursor_and_processed_alerts(tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "STATE_PATH", tmp_path / "telegram-state.json")
     monkeypatch.setattr(bot, "PROCESSED_ALERT_IDS", {"alert-001", "alert-002"})
