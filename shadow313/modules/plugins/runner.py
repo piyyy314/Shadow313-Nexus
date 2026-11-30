@@ -53,7 +53,7 @@ class PluginRunner:
             "--unshare-all",
         ]
 
-        mounted_roots: list[Path] = []
+        mounted_targets: set[str] = set()
         for runtime_path in (
             Path("/usr"),
             Path("/bin"),
@@ -62,20 +62,18 @@ class PluginRunner:
         ):
             if not runtime_path.exists():
                 continue
-            source_path = runtime_path.resolve()
-            if any(
-                source_path == root or source_path.is_relative_to(root)
-                for root in mounted_roots
-            ):
+            # Keep each guest path even on merged-/usr systems. For example,
+            # /lib resolves to /usr/lib on the host, but the sandbox still
+            # needs an explicit /lib mount for ELF interpreter lookup.
+            target = str(runtime_path)
+            if target in mounted_targets:
                 continue
-            command.extend(["--ro-bind", str(source_path), str(runtime_path)])
-            mounted_roots.append(source_path)
+            source_path = runtime_path.resolve()
+            command.extend(["--ro-bind", str(source_path), target])
+            mounted_targets.add(target)
 
         prefix = Path(sys.prefix).resolve()
-        if not any(
-            prefix == root or prefix.is_relative_to(root)
-            for root in mounted_roots
-        ):
+        if str(prefix) not in mounted_targets:
             command.extend(["--ro-bind", str(prefix), str(prefix)])
 
         command.extend(["--dir", "/etc"])
