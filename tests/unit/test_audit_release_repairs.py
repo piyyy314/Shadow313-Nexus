@@ -90,7 +90,6 @@ def test_main_api_auth_unavailable_routes_and_lolbin():
         "/api/mobile/alerts",
         "/api/mobile/findings",
         "/api/mobile/sessions",
-        "/api/events",
         "/api/audit",
         "/api/audit/chain",
         "/api/stream",
@@ -99,6 +98,12 @@ def test_main_api_auth_unavailable_routes_and_lolbin():
         r = c.get(path, headers={"X-API-Key": "test-fixture"})
         assert r.status_code == 200
         assert r.json()["status"] == "unavailable"
+
+    assert c.get("/api/events").status_code == 401
+    events = c.get("/api/events", headers={"X-API-Key": "test-fixture"})
+    assert events.status_code == 200
+    assert events.json()["status"] == "ok"
+    assert events.json()["storage"] == "sqlite"
     r = c.post(
         "/api/detect",
         json={
