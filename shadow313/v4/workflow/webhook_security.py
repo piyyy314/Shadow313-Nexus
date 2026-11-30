@@ -11,8 +11,8 @@ import socket
 import ssl
 from datetime import UTC, datetime
 from http.client import HTTPSConnection
-from urllib.parse import urlsplit, urlunsplit
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 
 class _PinnedHTTPSConnection(HTTPSConnection):
