@@ -2,6 +2,9 @@
 
 from pathlib import Path
 
+import pytest
+import yaml
+
 from shadow313.modules.plugins.manifest import PluginManifest
 from shadow313.modules.plugins.manager import PluginRegistry, PluginScaffolder
 from shadow313.modules.plugins.runner import PluginRunner
@@ -215,3 +218,54 @@ def test_discovery_evicts_plugin_after_artifact_tampering(tmp_path):
     assert registry.discover() == []
     assert registry.get_enabled() == []
     assert registry.list_all() == []
+
+
+
+def test_plugin_scaffold_writes_valid_yaml_without_leading_backslash(tmp_path):
+    scaffolder = PluginScaffolder(str(tmp_path / "plugins"))
+    path = scaffolder.create("fresh-plugin")
+    manifest_text = (path / "plugin.yaml").read_text(encoding="utf-8")
+
+    assert not manifest_text.startswith("\\")
+    assert yaml.safe_load(manifest_text)["name"] == "fresh-plugin"
+
+
+def test_discovery_skips_malformed_yaml_without_aborting(tmp_path):
+    plugins_dir = tmp_path / "plugins"
+    broken = plugins_dir / "broken-plugin"
+    broken.mkdir(parents=True)
+    (broken / "plugin.yaml").write_text("name: [unterminated\n", encoding="utf-8")
+    registry = PluginRegistry(str(plugins_dir), require_signed=False)
+
+    assert registry.discover() == []
+    assert registry.list_all() == []
+
+
+def test_signature_verification_rejects_non_object_json(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin)
+    (plugin / "plugin.shadow313sig").write_text("[]", encoding="utf-8")
+
+    result = signer.verify(plugin)
+
+    assert result["valid"] is False
+    assert "JSON object" in result["reason"]
+
+
+def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
+    from shadow313.modules.plugins import runner as runner_module
+
+    plugin = PluginManifest(_plugin(tmp_path / "plugin"))
+    monkeypatch.setattr(runner_module.sys, "platform", "linux")
+    monkeypatch.setattr(runner_module.shutil, "which", lambda _: "/usr/bin/bwrap")
+
+    command = PluginRunner(plugin, require_signed=False)._sandbox_command()
+
+    assert command is not None
+    if Path("/lib").is_symlink():
+        expected = ["--ro-bind", str(Path("/lib").resolve()), "/lib"]
+        assert any(command[index:index + 3] == expected for index in range(len(command) - 2))
+    if Path("/lib64").is_symlink() and Path("/lib64").exists():
+        expected = ["--ro-bind", str(Path("/lib64").resolve()), "/lib64"]
+        assert any(command[index:index + 3] == expected for index in range(len(command) - 2))
