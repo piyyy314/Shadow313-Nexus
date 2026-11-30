@@ -1,4 +1,3 @@
-from __future__ import annotations
 """
 shadow313.core.config  — v4
 Config loader: YAML + env-var overrides.
@@ -10,12 +9,14 @@ BUG FIXES vs v1:
   - init_user_dirs missing 'data' and 'reports' subdirs
   - save() wrote full nested dict without 'shadow313' wrapper — fixed
 """
-import os
+from __future__ import annotations
+
 import copy
-import yaml
+import os
 from pathlib import Path
 from typing import Any
 
+import yaml
 DEFAULT_CONFIG: dict[str, Any] = {
     "shadow313": {
         "version": "4.0.0",
@@ -226,10 +227,10 @@ class Config:
                     val = False  # type: ignore[assignment]
                 self.set(*cfg_path, val)
 
-def _safe_path(path: str, allowed_base: str | None = None) -> "Path":
+def _safe_path(path: str, allowed_base: str | None = None) -> Path:
     """
     Resolve a user-supplied path and optionally jail it to an allowed base.
-    
+
     Raises ValueError if the resolved path escapes the allowed base directory.
     This prevents path traversal attacks (CWE-22) when paths come from
     API requests or CLI arguments.
@@ -245,15 +246,14 @@ def _safe_path(path: str, allowed_base: str | None = None) -> "Path":
     Raises:
         ValueError: If path escapes allowed_base
     """
-    from pathlib import Path as _Path
-    resolved = _Path(path).expanduser().resolve()
+    resolved = Path(path).expanduser().resolve()
     if allowed_base is not None:
-        base = _Path(allowed_base).expanduser().resolve()
+        base = Path(allowed_base).expanduser().resolve()
         try:
             resolved.relative_to(base)
         except ValueError:
             raise ValueError(
                 f"Path traversal detected: {path!r} resolves to {resolved!r} "
                 f"which is outside allowed base {base!r}"
-            )
+            ) from None
     return resolved
