@@ -57,6 +57,7 @@ def test_pr_checks_include_independent_semgrep_sast_fallback():
     assert "python scripts/security/semgrep_gate.py semgrep-report.json" in semgrep_job
     assert "Upload Semgrep report" in semgrep_job
     assert "SEMGREP_APP_TOKEN" not in workflow
+    assert workflow.count("\\n  semgrep:\\n") == 1
 
 
 def test_semgrep_gate_blocks_native_and_numeric_high_severity(tmp_path):
@@ -93,12 +94,3 @@ def test_semgrep_gate_fails_closed_for_scan_errors_missing_or_invalid_report(tmp
     report.write_text(json.dumps({"errors": [{"message": "scan failed"}], "results": []}), encoding="utf-8")
     scan_error = subprocess.run([sys.executable, str(gate), str(report)], capture_output=True)
     assert scan_error.returncode == 1
-    assert "\\n  semgrep:\\n" in workflow
-    bandit_job = workflow.split("  sast:", 1)[1].split("  semgrep:", 1)[0]
-    semgrep_job = workflow.split("  semgrep:", 1)[1].split(
-        "  # ── Secret Scan", 1
-    )[0]
-    assert "Install Semgrep OSS" not in bandit_job
-    assert "Run Semgrep OSS SAST scan" not in bandit_job
-    assert "Install Semgrep OSS" in semgrep_job
-    assert "Run Semgrep OSS SAST scan" in semgrep_job
