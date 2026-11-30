@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import pytest
 import yaml
 
 from shadow313.modules.plugins.manifest import PluginManifest
@@ -265,7 +264,10 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
     assert command is not None
     if Path("/lib").is_symlink():
         expected = ["--ro-bind", str(Path("/lib").resolve()), "/lib"]
-        assert any(command[index:index + 3] == expected for index in range(len(command) - 2))
+        assert any(
+            command[index : index + 3] == expected
+            for index in range(len(command) - 2)
+        )
     if Path("/lib64").is_symlink() and Path("/lib64").exists():
         expected = ["--ro-bind", str(Path("/lib64").resolve()), "/lib64"]
         assert any(command[index:index + 3] == expected for index in range(len(command) - 2))
