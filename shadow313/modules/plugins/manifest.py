@@ -25,7 +25,7 @@ VALID_HOOKS = {
 PLUGIN_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 ENTRY_RE = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$")
 
-MANIFEST_TEMPLATE = """\\
+MANIFEST_TEMPLATE = """
 name: my-plugin
 version: 1.0.0
 author: handle
@@ -37,7 +37,7 @@ requires: []
 shadow313_min_version: "4.0.0"
 """
 
-PLUGIN_ENTRY_TEMPLATE = '''\\
+PLUGIN_ENTRY_TEMPLATE = '''
 #!/usr/bin/env python3
 """
 {name} — Shadow313 Plugin
