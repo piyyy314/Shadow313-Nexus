@@ -18,7 +18,10 @@ def test_nightly_security_scanners_fail_closed_and_preserve_diagnostics():
     assert "Safety report unavailable or invalid" in workflow
     assert "Enforce dependency and SAST results" in workflow
     assert "SAFETY_OUTCOME" in workflow
-    assert "docker build --target production -t shadow313-scan:nightly . || true" not in workflow
+    assert (
+        "docker build --target production -t shadow313-scan:nightly . || true"
+        not in workflow
+    )
     assert "Run Trivy container scan (single-source JSON)" in workflow
     assert "Convert Trivy JSON to SARIF" in workflow
     assert "trivy-container.json" in workflow
@@ -27,7 +30,10 @@ def test_nightly_security_scanners_fail_closed_and_preserve_diagnostics():
     assert 'scanners: "vuln,secret"' in workflow
     assert 'result.get("Secrets", [])' in workflow
     assert 'report.get("errors")' in workflow
-    assert "github.event.pull_request.head.repo.full_name == github.repository" in workflow
+    assert (
+        "github.event.pull_request.head.repo.full_name == github.repository"
+        in workflow
+    )
     assert "checkov -f docker-compose.yml --framework yaml" in workflow
 
 
@@ -54,7 +60,9 @@ def test_pr_checks_include_independent_semgrep_sast_fallback():
     assert "--config p/python" in semgrep_job
     assert "--config p/javascript" in semgrep_job
     assert "--config p/security-audit" in semgrep_job
-    assert "python scripts/security/semgrep_gate.py semgrep-report.json" in semgrep_job
+    assert (
+        "python scripts/security/semgrep_gate.py semgrep-report.json" in semgrep_job
+    )
     assert "Upload Semgrep report" in semgrep_job
     assert "SEMGREP_APP_TOKEN" not in workflow
     assert workflow.count("\n  semgrep:\n") == 1
@@ -66,15 +74,21 @@ def test_semgrep_gate_blocks_native_and_numeric_high_severity(tmp_path):
     def run(finding):
         report = tmp_path / "report.json"
         report.write_text(json.dumps({"errors": [], "results": [finding]}), encoding="utf-8")
-        return subprocess.run([sys.executable, str(gate), str(report)], capture_output=True)
+        return subprocess.run(
+            [sys.executable, str(gate), str(report)], capture_output=True
+        )
 
     for severity in ("ERROR", "HIGH", "CRITICAL"):
         result = run({"extra": {"severity": severity, "metadata": {}}})
         assert result.returncode == 1
 
-    below = run({"extra": {"severity": "WARNING", "metadata": {"security-severity": "6.9"}}})
+    below = run(
+        {"extra": {"severity": "WARNING", "metadata": {"security-severity": "6.9"}}}
+    )
     assert below.returncode == 0
-    threshold = run({"extra": {"severity": "WARNING", "metadata": {"security-severity": "7.0"}}})
+    threshold = run(
+        {"extra": {"severity": "WARNING", "metadata": {"security-severity": "7.0"}}}
+    )
     assert threshold.returncode == 1
 
 
@@ -88,9 +102,16 @@ def test_semgrep_gate_fails_closed_for_scan_errors_missing_or_invalid_report(tmp
 
     report = tmp_path / "report.json"
     report.write_text("{invalid", encoding="utf-8")
-    invalid = subprocess.run([sys.executable, str(gate), str(report)], capture_output=True)
+    invalid = subprocess.run(
+        [sys.executable, str(gate), str(report)], capture_output=True
+    )
     assert invalid.returncode == 1
 
-    report.write_text(json.dumps({"errors": [{"message": "scan failed"}], "results": []}), encoding="utf-8")
-    scan_error = subprocess.run([sys.executable, str(gate), str(report)], capture_output=True)
+    report.write_text(
+        json.dumps({"errors": [{"message": "scan failed"}], "results": []}),
+        encoding="utf-8",
+    )
+    scan_error = subprocess.run(
+        [sys.executable, str(gate), str(report)], capture_output=True
+    )
     assert scan_error.returncode == 1
