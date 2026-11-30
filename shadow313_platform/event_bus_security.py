@@ -177,7 +177,7 @@ class SecureEventPublisher(EventPublisher):
         if not FASTAPI_AVAILABLE:
             raise RuntimeError("FastAPI not installed. Install fastapi and uvicorn")
 
-        from fastapi import Depends, FastAPI, HTTPException, Query, Request
+        from fastapi import Depends, FastAPI, Header, HTTPException, Query
 
         app = FastAPI(
             title="Shadow313 NEXUS Persistent Event Bus",
@@ -185,9 +185,11 @@ class SecureEventPublisher(EventPublisher):
             version="4.0.0",
         )
 
-        async def require_api_key(request: Request) -> bool:
+        async def require_api_key(
+            x_api_key: str | None = Header(default=None, alias="x-api-key"),
+        ) -> bool:
             expected = os.environ.get("SHADOW313_EVENT_BUS_API_KEY", "")
-            provided = request.headers.get("x-api-key", "")
+            provided = x_api_key or ""
             if not expected:
                 raise HTTPException(
                     status_code=503,
@@ -212,14 +214,14 @@ class SecureEventPublisher(EventPublisher):
 
         @app.get("/api/events/stats")
         async def get_stats(
-            _: None = __import__("fastapi").Depends(require_api_key),
+            _: bool = Depends(require_api_key),
         ):
             return self.stats()
 
         @app.post("/api/events/publish")
         async def publish_event(
             body: dict,
-            _: None = __import__("fastapi").Depends(require_api_key),
+            _: bool = Depends(require_api_key),
         ):
             if len(json.dumps(body, default=str).encode("utf-8")) > 64 * 1024:
                 raise HTTPException(
