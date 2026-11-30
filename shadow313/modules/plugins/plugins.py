@@ -5,13 +5,21 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .manager import HookDispatcher, PluginRegistry, PluginScaffolder
-from .manifest import (
-    MANIFEST_TEMPLATE,
-    PLUGIN_ENTRY_TEMPLATE,
-    VALID_HOOKS,
-    PluginManifest,
-)
+from .manifest import MANIFEST_TEMPLATE, PLUGIN_ENTRY_TEMPLATE, VALID_HOOKS, PluginManifest
 from .runner import PluginRunner
+
+__all__ = [
+    "HookDispatcher",
+    "MANIFEST_TEMPLATE",
+    "PLUGIN_ENTRY_TEMPLATE",
+    "PluginExecutor",
+    "PluginManager",
+    "PluginManifest",
+    "PluginRegistry",
+    "PluginRunner",
+    "PluginScaffolder",
+    "VALID_HOOKS",
+]
 
 # Backward-compatible name retained for callers of the previous v4 facade.
 PluginExecutor = PluginRunner
