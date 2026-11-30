@@ -167,6 +167,11 @@ class PluginArtifactSigner:
 
         try:
             record = json.loads(signature_path.read_text(encoding="utf-8"))
+            if not isinstance(record, dict):
+                return {
+                    "valid": False,
+                    "reason": "Plugin signature must contain a JSON object",
+                }
             if (
                 record.get("version") != 1
                 or record.get("algorithm") != "HMAC-SHA256"
