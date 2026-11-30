@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+
 DEFAULT_CONFIG: dict[str, Any] = {
     "shadow313": {
         "version": "4.0.0",
@@ -234,15 +236,15 @@ def _safe_path(path: str, allowed_base: str | None = None) -> Path:
     Raises ValueError if the resolved path escapes the allowed base directory.
     This prevents path traversal attacks (CWE-22) when paths come from
     API requests or CLI arguments.
-    
+
     Args:
         path: User-supplied path string
         allowed_base: If provided, the resolved path must be within this directory.
                       Use None for output paths where any location is acceptable.
-    
+
     Returns:
         Resolved Path object
-        
+
     Raises:
         ValueError: If path escapes allowed_base
     """
