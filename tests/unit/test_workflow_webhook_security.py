@@ -158,7 +158,7 @@ def test_webhook_uses_pinned_public_ip_and_does_not_follow_redirects(monkeypatch
         captured["headers"]["X-Nexus-Timestamp"].encode("utf-8")
         + b"\n"
         + b"execution-6"
-        + b"\\n"
+        + b"\n"
         + captured["body"]
     )
     expected_signature = hmac.new(b"s" * 32, signed_message, hashlib.sha256).hexdigest()
