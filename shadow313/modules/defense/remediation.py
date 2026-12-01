@@ -131,7 +131,7 @@ class FileEncryptionRateMonitor:
         the same path. Window and polling intervals are in seconds. A falsy
         watch_dirs uses home and /tmp. The callback receives (rate, sample_path).
         """
-        self.watch_dirs = [_Path(d) for d in (watch_dirs or [str(_Path.home()), "/tmp"]  # nosec B108 - monitor temp directory for remediation events)]
+        self.watch_dirs = [_Path(d) for d in (watch_dirs or [str(_Path.home()), "/tmp"])]  # nosec B108 - monitor temp directory for remediation events
         self.threshold_per_s = threshold_per_s
         self.window_s = window_s
         self.poll_interval_s = poll_interval_s
