@@ -1,4 +1,5 @@
 """Public plugin manager facade backed by the canonical lifecycle implementation."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -90,9 +91,7 @@ class PluginManager:
                     f"Installed Plugins ({len(plugins)})",
                 )
             else:
-                self.out.info(
-                    "No plugins installed. Use: shadow313 plugin --install ./my-plugin/"
-                )
+                self.out.info("No plugins installed. Use: shadow313 plugin --install ./my-plugin/")
 
         if sign:
             ok, message = self.registry.sign(sign)
@@ -106,9 +105,7 @@ class PluginManager:
             if verification.get("valid"):
                 self.out.success("Plugin artifact signature verified.")
             else:
-                self.out.error(
-                    verification.get("reason", "Plugin artifact signature invalid")
-                )
+                self.out.error(verification.get("reason", "Plugin artifact signature invalid"))
 
         if verify_all:
             verifications = self.registry.verify_all()
@@ -116,13 +113,10 @@ class PluginManager:
             for verification in verifications:
                 if verification.get("valid"):
                     self.out.success(
-                        "Verified plugin artifact: "
-                        f"{verification.get('plugin', 'unknown')}"
+                        "Verified plugin artifact: " f"{verification.get('plugin', 'unknown')}"
                     )
                 else:
-                    self.out.error(
-                        verification.get("reason", "Plugin artifact signature invalid")
-                    )
+                    self.out.error(verification.get("reason", "Plugin artifact signature invalid"))
 
         if install:
             ok, message = self.registry.install(install)
