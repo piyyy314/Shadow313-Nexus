@@ -27,7 +27,10 @@ def main() -> int:
             try:
                 import qiskit
                 import qiskit_aer
-                qiskit_status = f"available (Qiskit {qiskit.__version__}, Aer {qiskit_aer.__version__})"
+                qiskit_status = (
+                    f"available (Qiskit {qiskit.__version__}, "
+                    f"Aer {qiskit_aer.__version__})"
+                )
             except ImportError:
                 qiskit_status = "not installed; install shadow313-nexus[quantum]"
             print(json.dumps({
