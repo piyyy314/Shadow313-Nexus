@@ -253,28 +253,53 @@ class Session:
     # ── Class methods ─────────────────────────────────────────────────────────
     @classmethod
     def list_sessions(cls, sessions_dir: str = "~/.shadow313/sessions") -> list[dict]:
+        """List plaintext metadata and safely summarize encrypted sessions.
+
+        Encrypted metadata is intentionally not decrypted here: listing must not
+        require access to a user's key material or expose private session fields.
+        """
         base = Path(sessions_dir).expanduser()
         if not base.exists():
             return []
-        sessions = []
+        sessions: list[dict] = []
         try:
-            # FIX: wrap stat() in try/except — fails on broken symlinks
             entries = sorted(
                 base.iterdir(),
-                key=lambda p: p.stat().st_mtime if p.exists() else 0,
+                key=lambda path: path.stat().st_mtime if path.exists() else 0,
                 reverse=True,
             )
         except OSError:
             return []
-        for d in entries:
-            if d.is_dir():
-                meta_path = d / "meta.json"
-                if meta_path.exists():
-                    try:
-                        with open(meta_path, encoding='utf-8') as fh:
-                            sessions.append(json.load(fh))
-                    except (json.JSONDecodeError, OSError):
-                        pass
+        for directory in entries:
+            try:
+                if not directory.is_dir():
+                    continue
+                meta_path = directory / "meta.json"
+                if not meta_path.is_file():
+                    continue
+                raw = meta_path.read_bytes()
+                try:
+                    metadata = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    # Ciphertext is not UTF-8 JSON. Preserve discoverability
+                    # without attempting decryption or leaking private fields.
+                    stat_result = meta_path.stat()
+                    metadata = {
+                        "session_id": directory.name,
+                        "created_at": datetime.fromtimestamp(
+                            stat_result.st_mtime, timezone.utc
+                        ).isoformat(),
+                        "target": "",
+                        "version": _VERSION,
+                        "encrypted": True,
+                        "metadata_status": "encrypted_or_unreadable",
+                    }
+                if isinstance(metadata, dict):
+                    sessions.append(metadata)
+            except OSError:
+                # A concurrently removed or unreadable session must not hide
+                # other valid sessions from the listing.
+                continue
         return sessions
 
     @classmethod
