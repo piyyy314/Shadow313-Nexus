@@ -57,14 +57,14 @@ class MLDSA65Signer:
             ) from exc
         self._module = ml_dsa_65
         if public_key is None and secret_key is None:
-            public_key, secret_key = self._module.generate_keypair()
+            public_key, secret_key = self._module.keygen()
         if public_key is None or secret_key is None:
             raise ValueError("Both ML-DSA public and secret keys are required.")
         self.public_key = bytes(public_key)
         self.secret_key = bytes(secret_key)
 
     @classmethod
-    def load_or_create(cls, key_name: str = "ml-dsa-65-signing-key") -> "MLDSA65Signer":
+    def load_or_create(cls, key_name: str = "ml-dsa-65-signing-key") -> MLDSA65Signer:
         """Load a persistent signing key from the OS keychain or create one there."""
         try:
             import keyring
