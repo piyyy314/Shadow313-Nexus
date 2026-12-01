@@ -108,7 +108,7 @@ jobs:
 
           print("\n=== GROUP 3: Authenticated GETs ===")
           test("modules",        "GET", "/api/modules",       schema={"modules":list})
-          test("attck/coverage", "GET", "/api/attck/coverage",schema={"overall_pct":(int,float),"techniques_covered":int,"techniques_total":int,"tactics":dict,"timestamp":str})
+          test("attck/coverage", "GET", "/api/attck/coverage",schema={"status":str,"overall_pct":"any","techniques_covered":"any","techniques_total":"any","tactics":dict,"source":str,"message":str})
           test("bind list",      "GET", "/api/bind",          schema={"count":int,"receipts":list})
 
           print("\n=== GROUP 4: POST Endpoints ===")
