@@ -104,3 +104,6 @@ The workflow can rotate both the configured Vault database credential and the
 Shadow313 API key. Third-party provider keys (Vercel, Cloudflare, threat-intel
 vendors, etc.) are not rotated by this generic job; each issuer requires its
 own API adapter, consumer rollout and revocation workflow.
+
+
+Repeated rotations never extend an already-established retirement deadline.
