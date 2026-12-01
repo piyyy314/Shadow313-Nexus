@@ -19,11 +19,17 @@ Covers:
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, TypedDict
+
+
+class MaliciousExtensionSignature(TypedDict):
+    risk: float
+    technique: str
+    desc: str
 
 # ── Malicious file extension patterns ────────────────────────────────────────
 
-MALICIOUS_EXTENSIONS = {
+MALICIOUS_EXTENSIONS: dict[str, MaliciousExtensionSignature] = {
     # Script files — high risk
     ".hta": {
         "risk": 0.90,
