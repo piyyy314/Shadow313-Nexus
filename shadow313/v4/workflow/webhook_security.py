@@ -167,9 +167,9 @@ class HTTPWebhookDelivery:
             timestamp = datetime.now(UTC).isoformat()
             signed_message = (
                 timestamp.encode("utf-8")
-                + b"\\n"
+                + b"\n"
                 + execution_id.encode("utf-8")
-                + b"\\n"
+                + b"\n"
                 + payload_bytes
             )
             signature = hmac.new(
