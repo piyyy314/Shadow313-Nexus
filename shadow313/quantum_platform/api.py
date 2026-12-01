@@ -62,7 +62,10 @@ class RedisRateLimiter:
             raise RuntimeError(
                 "Install the Redis client to use distributed quantum rate limiting."
             ) from exc
-        self.client = redis.Redis.from_url(redis_url, socket_connect_timeout=3, socket_timeout=3)
+        self.client = redis.Redis.from_url(
+            redis_url, socket_connect_timeout=3, socket_timeout=3
+        )
+        self._script = self.client.register_script(self._SCRIPT)
         self.limit = limit
         self.window_ms = int(window_seconds * 1000)
 
