@@ -27,3 +27,32 @@ def test_secret_names_and_values_are_validated():
         set_secret("invalid-name", "value")
     with pytest.raises(ValueError, match="cannot be empty"):
         set_secret("VALID_NAME", "")
+
+
+def test_get_secret_does_not_hide_permission_errors(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=type("KeyringError", (Exception,), {})),
+        get_password=lambda service, name: (_ for _ in ()).throw(PermissionError("denied")),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    monkeypatch.delenv("SHADOW313_TEST_PERMISSION_SECRET", raising=False)
+    with pytest.raises(PermissionError, match="denied"):
+        get_secret("SHADOW313_TEST_PERMISSION_SECRET")
+
+
+def test_get_secret_translates_only_keyring_backend_errors(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    keyring_error = type("KeyringError", (Exception,), {})
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=keyring_error),
+        get_password=lambda service, name: (_ for _ in ()).throw(keyring_error("backend down")),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    monkeypatch.delenv("SHADOW313_TEST_KEYRING_SECRET", raising=False)
+    with pytest.raises(SecretUnavailableError, match="could not retrieve"):
+        get_secret("SHADOW313_TEST_KEYRING_SECRET")
