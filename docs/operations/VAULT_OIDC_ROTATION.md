@@ -65,3 +65,35 @@ receipt containing identifiers and timestamps only—never secret values.
   applicable. Do not mark skipped or quota-blocked scans as passing.
 - The existing local OS-keychain vault remains for developer workstation use;
   it is not a replacement for central production secret management.
+
+
+## Automatic rotation of Shadow313's own API key
+
+The scheduled OIDC workflow can also rotate Shadow313-owned quantum API keys
+stored in Vault KV v2. Configure these additional repository variables:
+
+| Variable | Purpose |
+|---|---|
+| `VAULT_API_KEYS_PATH` | KV v2 API path under `secret/data/shadow313/`, e.g. `secret/data/shadow313/api` |
+| `VAULT_API_KEYS_FIELD` | Field containing the JSON key ring; defaults to `API_KEYS_JSON` |
+| `VAULT_API_KEY_OVERLAP_SECONDS` | Old/new key overlap; defaults to 86400 seconds |
+
+The field value is a JSON document containing a `keys` array. Each item has
+`value` (at least 32 characters) and `expires_at` (Unix timestamp or null).
+The rotation script generates a new 384-bit random token, moves currently active
+keys into a bounded overlap window, removes expired keys, and writes the updated
+document back to Vault. Secret values are never printed. The Vault JWT role needs
+read and update access to this exact KV v2 path.
+
+For live rotation without restarting the API process, construct one reusable
+`VaultOIDCSecretProvider` from the runtime workload JWT supplier and pass
+`create_vault_api_key_provider(provider, "secret/data/shadow313/api")` as
+`api_key_provider` to the quantum `create_app()`. The callback reloads the
+key ring on each authenticated request, so old and new keys work during the
+overlap and expired keys are rejected after the next Vault read. Do not cache
+the returned key map in the API process.
+
+The workflow can rotate both the configured Vault database credential and the
+Shadow313 API key. Third-party provider keys (Vercel, Cloudflare, threat-intel
+vendors, etc.) are not rotated by this generic job; each issuer requires its
+own API adapter, consumer rollout and revocation workflow.
