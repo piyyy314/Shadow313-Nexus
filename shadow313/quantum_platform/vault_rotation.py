@@ -60,9 +60,9 @@ def rotate_api_key_document(
         retained.append(
             {
                 "value": value,
-                "expires_at": max(float(expires_at), overlap_end)
-                if expires_at is not None
-                else overlap_end,
+                "expires_at": (
+                    max(float(expires_at), overlap_end) if expires_at is not None else overlap_end
+                ),
             }
         )
 
