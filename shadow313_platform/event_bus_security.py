@@ -5,9 +5,9 @@ import hmac
 import json
 import os
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from collections.abc import Iterator
 from typing import Any, Literal
 
 from .event_bus import FASTAPI_AVAILABLE, EventPublisher, PlatformEvent
