@@ -25,12 +25,6 @@ from typing import Optional, TypedDict
 class MaliciousExtensionSignature(TypedDict):
     risk: float
     technique: str
-    desc: str, TypedDict
-
-
-class MaliciousExtensionSignature(TypedDict):
-    risk: float
-    technique: str
     desc: str
 
 # ── Malicious file extension patterns ────────────────────────────────────────
