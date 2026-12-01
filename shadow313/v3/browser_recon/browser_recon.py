@@ -53,7 +53,7 @@ class StaticFingerprinter:
                 "User-Agent": "Mozilla/5.0 (shadow313/4.0 security-research)",
                 "Accept": "text/html,application/xhtml+xml",
             })
-            with urlreq.urlopen(req, timeout=15)  # nosec B310 - scoped target URL validated above as resp:
+            with urlreq.urlopen(req, timeout=15) as resp:  # nosec B310 - scoped target URL validated above
                 body    = resp.read().decode("utf-8", errors="replace")
                 headers = dict(resp.headers)
                 result["status_code"] = resp.status
