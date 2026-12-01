@@ -17,7 +17,8 @@ def _dns_record(address: str):
     )
 
 
-def test_webhook_without_hmac_secret_fails_closed():
+def test_webhook_without_hmac_secret_fails_closed(monkeypatch):
+    monkeypatch.delenv("SHADOW313_WEBHOOK_HMAC_SECRET", raising=False)
     delivery = webhook_security.HTTPWebhookDelivery(
         allowed_hosts={"hooks.example.com"}
     )
