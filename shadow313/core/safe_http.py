@@ -6,6 +6,7 @@ import ipaddress
 import socket
 from urllib.parse import urlsplit
 from urllib.request import (
+    BaseHandler,
     HTTPRedirectHandler,
     HTTPSHandler,
     Request,
@@ -70,7 +71,7 @@ def safe_urlopen(
     """Open a validated HTTP(S) request; redirects are validated before following."""
     target = request.full_url if isinstance(request, Request) else str(request)
     validate_http_url(target, allow_private=allow_private)
-    handlers = [
+    handlers: list[BaseHandler] = [
         _ValidatedRedirectHandler(allow_private) if allow_redirects else _NoRedirectHandler()
     ]
     if context is not None:
