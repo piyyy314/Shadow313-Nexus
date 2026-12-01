@@ -3,6 +3,7 @@
 This store does not encrypt data at rest. Use EncryptedSessionStore from
 shadow313.core.crypto_store when encrypted persistence is required.
 """
+
 from __future__ import annotations
 
 import hashlib
