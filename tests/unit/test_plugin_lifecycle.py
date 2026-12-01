@@ -155,7 +155,11 @@ def test_runner_passes_only_scoped_context_and_configures_process(plugin, monkey
     assert context == original
     assert "cwd" not in kwargs
     assert kwargs["env"]["SHADOW313_PLUGIN_MODE"] == "1"
-    assert kwargs["env"]["PYTHONPATH"] == "/plugin"
+    assert "PYTHONPATH" not in kwargs["env"]
+    assert any(
+        args[0][index:index + 3] == ["--setenv", "PYTHONPATH", "/plugin"]
+        for index in range(len(args[0]) - 2)
+    )
     assert kwargs["preexec_fn"] is not None
     assert kwargs["timeout"] == 30
     assert kwargs["check"] is False
