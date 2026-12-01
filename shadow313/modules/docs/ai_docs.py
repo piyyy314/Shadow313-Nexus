@@ -5,11 +5,18 @@ Shadow313 NEXUS — AI Documentation System
 Interactive documentation with AI assistance via local Ollama.
 """
 import json
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, TypedDict
+
+
+class ModuleDoc(TypedDict):
+    name: str
+    desc: str
+    cmds: list[str]
+    outputs: list[str]
 
 from shadow313.core.safe_http import validate_http_url
 
-MODULE_DOCS = {
+MODULE_DOCS: dict[str, ModuleDoc] = {
     "recon": {
         "name": "Recon Module",
         "desc": "DNS enum, subdomain discovery, port scan, OSINT, AI profiling",
@@ -70,7 +77,7 @@ class AIDocsSystem:
             + "\n    ".join(doc["cmds"])
         )
 
-    def ai_help(self, question: str, module: str = None) -> str:
+    def ai_help(self, question: str, module: str | None = None) -> str:
         context = ""
         if module and module in MODULE_DOCS:
             d = MODULE_DOCS[module]
