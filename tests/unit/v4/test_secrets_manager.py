@@ -536,7 +536,7 @@ def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
     monkeypatch.setattr(
         validator,
         "_get_from_vault",
-        lambda path, key: "V" * 48,
+        lambda path, key: generate_strong_secret(48),
     )
     result = validator.validate_secret("WEBUI_SECRET_KEY")
     assert result.source == SecretSource.VAULT.value
