@@ -7,14 +7,20 @@ from scripts.check_action_pins import (
 
 
 def test_extracts_unquoted_action_reference():
-    line = "      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567"
+    line = (
+        "      - uses: actions/checkout@"
+        "0123456789abcdef0123456789abcdef01234567"
+    )
     assert extract_action_reference(line) == (
         "actions/checkout@0123456789abcdef0123456789abcdef01234567"
     )
 
 
 def test_extracts_quoted_key_and_value():
-    line = '      - "uses": "actions/checkout@0123456789abcdef0123456789abcdef01234567"'
+    line = (
+        '      - "uses": "actions/checkout@'
+        '0123456789abcdef0123456789abcdef01234567"'
+    )
     assert extract_action_reference(line) == (
         "actions/checkout@0123456789abcdef0123456789abcdef01234567"
     )
