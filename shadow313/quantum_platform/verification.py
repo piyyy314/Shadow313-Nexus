@@ -15,6 +15,13 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
     hardware_flag = result.metadata.get("hardware_execution")
     if hardware_flag is not None and not isinstance(hardware_flag, bool):
         raise QuantumVerificationError("hardware_execution metadata must be a boolean.")
+    simulator_flag = result.metadata.get("simulator")
+    if simulator_flag is not None and not isinstance(simulator_flag, bool):
+        raise QuantumVerificationError("simulator metadata must be a boolean.")
+    if result.execution_mode == "simulator" and simulator_flag is False:
+        raise QuantumVerificationError("Simulator execution mode conflicts with simulator metadata.")
+    if result.execution_mode != "simulator" and simulator_flag is True:
+        raise QuantumVerificationError("Non-simulator execution conflicts with simulator metadata.")
     if result.execution_mode == "simulator" and hardware_flag is True:
         raise QuantumVerificationError(
             "Simulator result incorrectly marked as hardware execution."
