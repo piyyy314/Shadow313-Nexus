@@ -76,8 +76,10 @@ def test_api_enforces_per_key_rate_limit():
         )
     )
     headers = {"X-API-Key": "c" * 40}
-    assert client.post("/execute", json={"goal": "first"}, headers=headers).status_code == 200
-    assert client.post("/execute", json={"goal": "second"}, headers=headers).status_code == 429
+    first = client.post("/execute", json={"goal": "first"}, headers=headers)
+    assert first.status_code == 200
+    second = client.post("/execute", json={"goal": "second"}, headers=headers)
+    assert second.status_code == 429
 
 
 
@@ -90,8 +92,10 @@ def test_api_rate_limits_invalid_credentials_by_client():
         )
     )
     headers = {"X-API-Key": "incorrect"}
-    assert client.post("/execute", json={"goal": "attempt 1"}, headers=headers).status_code == 401
-    assert client.post("/execute", json={"goal": "attempt 2"}, headers=headers).status_code == 429
+    first = client.post("/execute", json={"goal": "attempt 1"}, headers=headers)
+    assert first.status_code == 401
+    second = client.post("/execute", json={"goal": "attempt 2"}, headers=headers)
+    assert second.status_code == 429
 
 
 def test_api_key_expiration_and_overlap_rotation():
@@ -122,9 +126,11 @@ def test_api_key_provider_supports_live_revocation_without_restart():
         )
     )
     headers = {"X-API-Key": "g" * 40}
-    assert client.post("/execute", json={"goal": "before"}, headers=headers).status_code == 200
+    before = client.post("/execute", json={"goal": "before"}, headers=headers)
+    assert before.status_code == 200
     active.clear()
-    assert client.post("/execute", json={"goal": "after"}, headers=headers).status_code == 401
+    after = client.post("/execute", json={"goal": "after"}, headers=headers)
+    assert after.status_code == 401
 
 
 def test_production_api_requires_distributed_rate_limiter(monkeypatch):
