@@ -16,8 +16,8 @@ Key resolution hierarchy:
   3. Argon2id from passphrase
   4. Auto-generated key (stored in keychain if available)
 """
-import os
 import json
+import os
 from pathlib import Path, PureWindowsPath
 from typing import Optional
 
@@ -50,7 +50,7 @@ class KeyManager:
             self._cached_key = key
             return key
 
-        # Tier 3: PBKDF2 from passphrase
+        # Tier 3: Argon2id from passphrase
         if passphrase:
             key = self._from_passphrase(passphrase)
             self._cached_key = key
