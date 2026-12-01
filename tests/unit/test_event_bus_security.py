@@ -198,3 +198,16 @@ def test_default_event_store_path_is_resolved_only_when_store_is_created(tmp_pat
     store = SQLiteEventStore()
 
     assert store.path == (tmp_path / ".shadow313" / "platform-events.sqlite3").resolve()
+
+
+def test_event_bus_api_normalizes_configured_key_whitespace(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHADOW313_EVENT_BUS_API_KEY", "  event-api-key  ")
+    publisher = SecureEventPublisher(tmp_path / "event-key.sqlite3")
+    client = TestClient(publisher.build_app())
+
+    response = client.get(
+        "/api/events",
+        headers={"x-api-key": "event-api-key"},
+    )
+
+    assert response.status_code == 200
