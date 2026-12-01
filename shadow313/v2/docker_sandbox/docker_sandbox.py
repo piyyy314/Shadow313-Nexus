@@ -307,7 +307,7 @@ class CVEReproducer:
                     from urllib import request as urlreq
                     validate_http_url(verify_url, allow_private=True)
                     req = urlreq.Request(verify_url, headers={"User-Agent": "shadow313/4.0"})
-                    with urlreq.urlopen(req, timeout=self.HTTP_CHECK_TIMEOUT)  # nosec B310 - scoped sandbox endpoint validated above as resp:
+                    with urlreq.urlopen(req, timeout=self.HTTP_CHECK_TIMEOUT) as resp:  # nosec B310 - scoped sandbox endpoint validated above
                         result["service_reachable"] = True
                         result["http_status"]       = resp.status
                 except Exception as exc:
