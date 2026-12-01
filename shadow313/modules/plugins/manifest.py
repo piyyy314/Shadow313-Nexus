@@ -86,7 +86,8 @@ class PluginManifest:
                 text = manifest_file.read_text(encoding="utf-8")
                 if yaml is not None:
                     try:
-                        data = yaml.safe_load(text) or {}
+                        parsed = yaml.safe_load(text)
+                        data = {} if parsed is None else parsed
                     except yaml.YAMLError as exc:
                         raise ValueError(f"Invalid plugin YAML: {exc}") from exc
                 else:
