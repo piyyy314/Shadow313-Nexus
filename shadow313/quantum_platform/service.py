@@ -24,7 +24,20 @@ class QuantumService:
         self.binder = binder or TemporalBinder()
         self.ipfs = ipfs
 
-    def execute(self, goal: str, *, backend: str = "aer", shots: int = 1024) -> dict[str, Any]:
+    def execute(
+        self,
+        goal: str,
+        *,
+        backend: str = "aer",
+        shots: int = 1024,
+        anchor_to_ipfs: bool = False,
+    ) -> dict[str, Any]:
+        """Execute locally and anchor only after an explicit caller opt-in."""
+        if anchor_to_ipfs and self.ipfs is None:
+            raise RuntimeError(
+                "IPFS anchoring was requested but no local IPFS client is configured."
+            )
+
         plan = self.engine.plan(goal)
         result = self.orchestrator.execute(plan, backend=backend, shots=shots, verify=True)
         binding_payload = {
@@ -38,7 +51,13 @@ class QuantumService:
             "metadata": result.metadata,
         }
         binding = self.binder.create(binding_payload).to_dict()
-        ipfs_cid = self.ipfs.add_json(binding) if self.ipfs else None
+        ipfs_cid = self.ipfs.add_json(binding) if anchor_to_ipfs else None
+        hardware_execution = result.metadata.get(
+            "hardware_execution", result.execution_mode == "hardware"
+        )
+        if not isinstance(hardware_execution, bool):
+            raise RuntimeError("Backend returned an invalid hardware_execution capability flag.")
+
         return {
             "plan": {
                 "algorithm": plan.algorithm,
@@ -50,7 +69,7 @@ class QuantumService:
             "execution": {
                 "backend": result.backend,
                 "execution_mode": result.execution_mode,
-                "hardware_execution": False,
+                "hardware_execution": hardware_execution,
                 "shots": result.shots,
                 "counts": result.counts,
                 "job_id": result.job_id,
