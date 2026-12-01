@@ -118,3 +118,23 @@ def test_partial_vault_oidc_configuration_fails_closed(monkeypatch):
     monkeypatch.delenv("SHADOW313_VAULT_JWT_FILE", raising=False)
     with pytest.raises(SecretUnavailableError, match="configuration is incomplete"):
         get_secret("SHADOW313_TEST_PARTIAL_VAULT_SECRET")
+
+
+def test_configured_vault_is_authoritative_over_environment_fallback(
+    monkeypatch, tmp_path
+):
+    from shadow313.quantum_platform.vault import VaultOIDCSecretProvider
+
+    jwt_file = tmp_path / "workload.jwt"
+    jwt_file.write_text("short-lived-workload-jwt", encoding="utf-8")
+    monkeypatch.setenv("SHADOW313_TEST_VAULT_SECRET", "stale-env-value")
+    monkeypatch.setenv("SHADOW313_VAULT_ADDR", "https://vault.example")
+    monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-runtime")
+    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", str(jwt_file))
+    monkeypatch.setattr(
+        VaultOIDCSecretProvider,
+        "read_secret",
+        lambda self, path, key: "vault-current-value",
+    )
+
+    assert get_secret("SHADOW313_TEST_VAULT_SECRET") == "vault-current-value"
