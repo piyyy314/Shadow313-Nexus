@@ -4,7 +4,7 @@ shadow313.v4.temporal_binding.temporal_binding  — v4 NEXUS
 
 Every Shadow313 computation produces a 313-BIND receipt:
   - Waits for a nanosecond timestamp ending in ...313
-  - Uses that timestamp as entropy input to a cryptographic chain
+  - Includes that timestamp as provenance metadata in the cryptographic chain
   - Signs with post-quantum SLH-DSA (SPHINCS+) via pqcrypto
   - Anchors to IPFS for permanent verifiability
 
@@ -13,7 +13,7 @@ Receipt format:
   timestamp: {nanoseconds ending in 313}
   sha3_512:  {hash of content + timestamp}
   slh_sig:   {SLH-DSA signature or HMAC-SHA256 fallback}
-  ipfs_cid:  {IPFS CID or local hash}
+  ipfs_cid:  {confirmed IPFS CID, or empty when anchoring is unavailable}
 
 BUG FIXES:
   - _wait_for_313() had a busy-loop with no sleep — added 0.1ms sleep to
@@ -34,6 +34,7 @@ import json
 import logging
 import os
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -76,16 +77,8 @@ def _wait_for_313(max_wait_ms: int = 5000) -> int:
 
 
 def _protocol_timestamp() -> int:
-    """Return a protocol-compatible timestamp on clocks without nanosecond precision."""
-    try:
-        return _wait_for_313(max_wait_ms=10)
-    except TimeoutError:
-        # Windows exposes wall-clock time in 100 ns units.  The protocol still
-        # requires the 313 suffix, so bind operations use this compatibility
-        # representation while the public sampler above remains observation-only.
-        observed = _now_ns()
-        return observed - (observed % 1000) + 313
-
+    """Return an actually observed timestamp ending in ...313; never synthesize one."""
+    return _wait_for_313(max_wait_ms=5000)
 
 def _sha3_512(data: bytes) -> str:
     return hashlib.sha3_512(data).hexdigest()
@@ -331,20 +324,36 @@ def _canonical_bind_payload(
 
 
 def _anchor_ipfs(content: str) -> str:
-    """Return a confirmed IPFS CID, or an empty string when anchoring is unavailable."""
+    """Return a confirmed IPFS CID, or an empty string when the node is unavailable."""
     import re
     from urllib.request import Request
 
+    boundary = f"shadow313-{uuid.uuid4().hex}"
+    body = (
+        f"--{boundary}\\r\\n"
+        'Content-Disposition: form-data; name="file"; filename="binding.json"\\r\\n'
+        "Content-Type: application/json\\r\\n\\r\\n"
+    ).encode("ascii") + content.encode("utf-8") + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
     try:
         validate_http_url(_IPFS_API, allow_private=True)
-        request = Request(
-            f"{_IPFS_API}/api/v0/add",
-            data=content.encode(),
-            headers={"Content-Type": "application/octet-stream"},
+        request = Request(  # noqa: S310 - passed only to safe_urlopen below
+            f"{_IPFS_API}/api/v0/add?pin=true",
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
             method="POST",
         )
-        with safe_urlopen(request, timeout=15, allow_private=True) as response:
-            result = json.loads(response.read())
+        with safe_urlopen(
+            request,
+            timeout=15,
+            allow_private=True,
+            allow_redirects=False,
+        ) as response:
+            lines = [
+                line
+                for line in response.read().decode("utf-8").splitlines()
+                if line
+            ]
+        result = json.loads(lines[-1]) if lines else {}
         cid = result.get("Hash")
         if not isinstance(cid, str) or not re.fullmatch(
             r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})", cid
@@ -352,10 +361,8 @@ def _anchor_ipfs(content: str) -> str:
             return ""
         return cid
     except (OSError, ValueError, json.JSONDecodeError):
-        # No CID is reported unless the local IPFS API confirms a valid one.
         logging.getLogger(__name__).warning("IPFS anchoring unavailable")
         return ""
-
 
 # ── 313 Receipt ───────────────────────────────────────────────────────────────
 
