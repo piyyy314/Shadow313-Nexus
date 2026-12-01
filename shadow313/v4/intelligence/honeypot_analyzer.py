@@ -31,6 +31,7 @@ from typing import Optional, TypedDict
 
 # ── ATT&CK Technique Definitions ─────────────────────────────────────────────
 
+
 class HoneypotAttackEntry(TypedDict):
     technique: str
     name: str
@@ -293,9 +294,7 @@ class HoneypotAnalyzer:
     """
 
     def __init__(self) -> None:
-        self._compiled: list[
-            tuple[HoneypotAttackEntry, list[re.Pattern[str]]]
-        ] = []
+        self._compiled: list[tuple[HoneypotAttackEntry, list[re.Pattern[str]]]] = []
         self._compile_patterns()
 
     def _compile_patterns(self) -> None:
