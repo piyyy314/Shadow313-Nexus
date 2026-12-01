@@ -1,46 +1,51 @@
-from __future__ import annotations
 """
 shadow313.v2.plugin_signing.plugin_signer
 Feature #15 — Plugin Code Signing
 sigstore/cosign-based verification of plugin manifests.
 Falls back to SHA-256 HMAC signing when sigstore/cosign unavailable.
 """
+
+from __future__ import annotations
+
 import hashlib
 import hmac
 import json
-import os
+import logging
 import secrets
 import subprocess
-import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 try:
-    import sigstore  # type: ignore
+    import sigstore as sigstore  # type: ignore
+
     _HAS_SIGSTORE = True
 except ImportError:
     _HAS_SIGSTORE = False
 
 SIGNING_KEY_PATH = Path("~/.shadow313/.plugin_signing_key").expanduser()
-TRUST_DB_PATH    = Path("~/.shadow313/trusted_plugins.json").expanduser()
-SIGNATURE_EXT    = ".shadow313sig"
+TRUST_DB_PATH = Path("~/.shadow313/trusted_plugins.json").expanduser()
+SIGNATURE_EXT = ".shadow313sig"
+
+logger = logging.getLogger(__name__)
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 # ---------------------------------------------------------------------------
 # HMAC-SHA256 fallback signer (no external tool needed)
 # ---------------------------------------------------------------------------
 
+
 class HMACSigner:
     """Sign plugin manifests with HMAC-SHA256 using a local secret key."""
 
     def __init__(self, key_path: Path = SIGNING_KEY_PATH) -> None:
         self.key_path = key_path
-        self._key: bytes | None = None
+        self._key: bytes
         self._load_or_gen_key()
 
     def _load_or_gen_key(self) -> None:
@@ -58,12 +63,12 @@ class HMACSigner:
         sig = hmac.new(self._key, content, hashlib.sha256).hexdigest()
         sig_path = manifest_path.with_suffix(SIGNATURE_EXT)
         sig_data = {
-            "algorithm":  "HMAC-SHA256",
-            "signer":     "shadow313-local",
-            "signed_at":  _now(),
-            "manifest":   str(manifest_path.name),
-            "signature":  sig,
-            "sha256":     hashlib.sha256(content).hexdigest(),
+            "algorithm": "HMAC-SHA256",
+            "signer": "shadow313-local",
+            "signed_at": _now(),
+            "manifest": str(manifest_path.name),
+            "signature": sig,
+            "sha256": hashlib.sha256(content).hexdigest(),
         }
         sig_path.write_text(json.dumps(sig_data, indent=2))
         return sig
@@ -72,8 +77,11 @@ class HMACSigner:
         """Verify a signed manifest. Returns verification result dict."""
         sig_path = manifest_path.with_suffix(SIGNATURE_EXT)
         if not sig_path.exists():
-            return {"valid": False, "reason": "No signature file found",
-                    "manifest": str(manifest_path)}
+            return {
+                "valid": False,
+                "reason": "No signature file found",
+                "manifest": str(manifest_path),
+            }
         try:
             sig_data = json.loads(sig_path.read_text())
         except Exception as exc:
@@ -82,23 +90,27 @@ class HMACSigner:
         content = manifest_path.read_bytes()
         actual_sha256 = hashlib.sha256(content).hexdigest()
         if actual_sha256 != sig_data.get("sha256", ""):
-            return {"valid": False,
-                    "reason": "SHA-256 mismatch — manifest has been modified",
-                    "manifest": str(manifest_path)}
+            return {
+                "valid": False,
+                "reason": "SHA-256 mismatch — manifest has been modified",
+                "manifest": str(manifest_path),
+            }
 
         expected = sig_data.get("signature", "")
-        actual   = hmac.new(self._key, content, hashlib.sha256).hexdigest()
+        actual = hmac.new(self._key, content, hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected, actual):
-            return {"valid": False,
-                    "reason": "HMAC signature mismatch — not signed by this instance",
-                    "manifest": str(manifest_path)}
+            return {
+                "valid": False,
+                "reason": "HMAC signature mismatch — not signed by this instance",
+                "manifest": str(manifest_path),
+            }
 
         return {
-            "valid":     True,
-            "signer":    sig_data.get("signer", ""),
+            "valid": True,
+            "signer": sig_data.get("signer", ""),
             "signed_at": sig_data.get("signed_at", ""),
             "algorithm": sig_data.get("algorithm", ""),
-            "manifest":  str(manifest_path),
+            "manifest": str(manifest_path),
         }
 
 
@@ -106,14 +118,13 @@ class HMACSigner:
 # Cosign verifier (requires cosign binary in PATH)
 # ---------------------------------------------------------------------------
 
+
 class CosignVerifier:
     """Verify plugin signatures using cosign (https://docs.sigstore.dev/cosign/)."""
 
     def is_available(self) -> bool:
         try:
-            result = subprocess.run(
-                ["cosign", "version"], capture_output=True, timeout=5
-            )
+            result = subprocess.run(["cosign", "version"], capture_output=True, timeout=5)
             return result.returncode == 0
         except Exception:
             return False
@@ -123,11 +134,18 @@ class CosignVerifier:
         sig_path = str(manifest_path) + ".cosign.sig"
         try:
             result = subprocess.run(
-                ["cosign", "sign-blob",
-                 "--key", key_path,
-                 "--output-signature", sig_path,
-                 str(manifest_path)],
-                capture_output=True, text=True, timeout=60,
+                [
+                    "cosign",
+                    "sign-blob",
+                    "--key",
+                    key_path,
+                    "--output-signature",
+                    sig_path,
+                    str(manifest_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=60,
             )
             if result.returncode == 0:
                 return {"status": "signed", "signature_file": sig_path}
@@ -140,11 +158,18 @@ class CosignVerifier:
         sig_path = str(manifest_path) + ".cosign.sig"
         try:
             result = subprocess.run(
-                ["cosign", "verify-blob",
-                 "--key", key_path,
-                 "--signature", sig_path,
-                 str(manifest_path)],
-                capture_output=True, text=True, timeout=30,
+                [
+                    "cosign",
+                    "verify-blob",
+                    "--key",
+                    key_path,
+                    "--signature",
+                    sig_path,
+                    str(manifest_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
             )
             if result.returncode == 0:
                 return {"valid": True, "method": "cosign"}
@@ -156,6 +181,7 @@ class CosignVerifier:
 # ---------------------------------------------------------------------------
 # TrustDB — tracks allowed/denied plugins
 # ---------------------------------------------------------------------------
+
 
 class PluginTrustDB:
     """Persistent database of trusted plugin signatures."""
@@ -169,19 +195,20 @@ class PluginTrustDB:
         if self.path.exists():
             try:
                 self._data = json.loads(self.path.read_text())
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Could not load plugin trust database: %s", exc)
 
     def _save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self._data, indent=2))
 
-    def trust(self, plugin_name: str, sha256: str, signed_at: str = None,
-              signer: str = "local") -> None:
+    def trust(
+        self, plugin_name: str, sha256: str, signed_at: str | None = None, signer: str = "local"
+    ) -> None:
         self._data["trusted"][plugin_name] = {
-            "sha256":    sha256,
+            "sha256": sha256,
             "signed_at": signed_at,
-            "signer":    signer,
+            "signer": signer,
             "trusted_at": _now(),
         }
         self._save()
@@ -189,12 +216,14 @@ class PluginTrustDB:
     def revoke(self, plugin_name: str, reason: str = "") -> None:
         entry = self._data["trusted"].pop(plugin_name, None)
         if entry:
-            self._data["revoked"].append({
-                "plugin":    plugin_name,
-                "sha256":    entry.get("sha256"),
-                "revoked_at": _now(),
-                "reason":    reason,
-            })
+            self._data["revoked"].append(
+                {
+                    "plugin": plugin_name,
+                    "sha256": entry.get("sha256"),
+                    "revoked_at": _now(),
+                    "reason": reason,
+                }
+            )
             self._save()
 
     def is_trusted(self, plugin_name: str, sha256: str) -> bool:
@@ -214,6 +243,7 @@ class PluginTrustDB:
 # PluginSigner — Feature #15 unified facade
 # ---------------------------------------------------------------------------
 
+
 class PluginSigner:
     """
     Feature #15 — Plugin Code Signing.
@@ -222,15 +252,14 @@ class PluginSigner:
     """
 
     def __init__(self) -> None:
-        self._hmac   = HMACSigner()
+        self._hmac = HMACSigner()
         self._cosign = CosignVerifier()
-        self._trust  = PluginTrustDB()
+        self._trust = PluginTrustDB()
 
     # ── Sign ──────────────────────────────────────────────────────────
-    def sign(self, plugin_dir: str | Path,
-             cosign_key: str | None = None) -> dict:
+    def sign(self, plugin_dir: str | Path, cosign_key: str | None = None) -> dict:
         """Sign a plugin manifest. Returns signing result."""
-        plugin_path   = Path(plugin_dir)
+        plugin_path = Path(plugin_dir)
         manifest_file = plugin_path / "plugin.yaml"
         if not manifest_file.exists():
             manifest_file = plugin_path / "manifest.yaml"
@@ -246,78 +275,83 @@ class PluginSigner:
                 return {**result, "plugin": plugin_path.name, "method": "cosign"}
 
         # HMAC fallback
-        sig = self._hmac.sign(manifest_file)
+        self._hmac.sign(manifest_file)
         sha256 = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
         self._trust.trust(plugin_path.name, sha256, _now(), signer="hmac-sha256")
         return {
-            "status":  "signed",
-            "plugin":  plugin_path.name,
-            "method":  "hmac-sha256",
-            "sha256":  sha256,
-            "sig_file":str(manifest_file.with_suffix(SIGNATURE_EXT)),
+            "status": "signed",
+            "plugin": plugin_path.name,
+            "method": "hmac-sha256",
+            "sha256": sha256,
+            "sig_file": str(manifest_file.with_suffix(SIGNATURE_EXT)),
         }
 
     # ── Verify ────────────────────────────────────────────────────────
-    def verify(self, plugin_dir: str | Path,
-               cosign_key: str | None = None,
-               require_trusted: bool = True) -> dict:
+    def verify(
+        self, plugin_dir: str | Path, cosign_key: str | None = None, require_trusted: bool = True
+    ) -> dict:
         """
         Verify a plugin's signature and trust status.
         Returns {valid, reason, plugin, method}.
         """
-        plugin_path   = Path(plugin_dir)
+        plugin_path = Path(plugin_dir)
         manifest_file = plugin_path / "plugin.yaml"
         if not manifest_file.exists():
             manifest_file = plugin_path / "manifest.yaml"
         if not manifest_file.exists():
-            return {"valid": False, "reason": "No manifest found",
-                    "plugin": str(plugin_path)}
+            return {"valid": False, "reason": "No manifest found", "plugin": str(plugin_path)}
 
         sha256 = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
 
         # Check revocation
         if self._trust.is_revoked(sha256):
-            return {"valid": False,
-                    "reason": "Plugin has been revoked",
-                    "plugin": plugin_path.name,
-                    "sha256": sha256}
+            return {
+                "valid": False,
+                "reason": "Plugin has been revoked",
+                "plugin": plugin_path.name,
+                "sha256": sha256,
+            }
 
         # Try cosign
         if cosign_key and self._cosign.is_available():
             result = self._cosign.verify(manifest_file, cosign_key)
             if result["valid"]:
                 if require_trusted and not self._trust.is_trusted(plugin_path.name, sha256):
-                    return {"valid": False,
-                            "reason": "Plugin not in trust DB — run 'shadow313 plugin trust'",
-                            "plugin": plugin_path.name}
+                    return {
+                        "valid": False,
+                        "reason": "Plugin not in trust DB — run 'shadow313 plugin trust'",
+                        "plugin": plugin_path.name,
+                    }
                 return {**result, "plugin": plugin_path.name, "sha256": sha256}
 
         # HMAC fallback
         result = self._hmac.verify(manifest_file)
         if result["valid"] and require_trusted:
             if not self._trust.is_trusted(plugin_path.name, sha256):
-                return {"valid": False,
-                        "reason": "Plugin not in trust DB",
-                        "plugin": plugin_path.name,
-                        "sha256": sha256}
+                return {
+                    "valid": False,
+                    "reason": "Plugin not in trust DB",
+                    "plugin": plugin_path.name,
+                    "sha256": sha256,
+                }
         return {**result, "sha256": sha256}
 
-    def verify_all(self, plugins_dir: str | Path = "~/.shadow313/plugins",
-                   cosign_key: str | None = None) -> list[dict]:
+    def verify_all(
+        self, plugins_dir: str | Path = "~/.shadow313/plugins", cosign_key: str | None = None
+    ) -> list[dict]:
         """Verify all installed plugins."""
         plugins_dir = Path(plugins_dir).expanduser()
         results = []
         if plugins_dir.exists():
             for entry in plugins_dir.iterdir():
                 if entry.is_dir():
-                    result = self.verify(entry, cosign_key=cosign_key,
-                                         require_trusted=True)
+                    result = self.verify(entry, cosign_key=cosign_key, require_trusted=True)
                     results.append(result)
         return results
 
     def trust(self, plugin_dir: str | Path) -> dict:
         """Explicitly trust a plugin (add to trust DB after manual review)."""
-        plugin_path   = Path(plugin_dir)
+        plugin_path = Path(plugin_dir)
         manifest_file = (plugin_path / "plugin.yaml").resolve()
         if not manifest_file.exists():
             return {"status": "error", "message": "No manifest found"}
@@ -339,47 +373,49 @@ class PluginSigner:
 
 
 # ── Backward-compatibility: sign_directory ────────────────────────────────────
-import hashlib as _hashlib
-import json as _json
-from pathlib import Path as _Path
-
 def _hmac_sign_directory(self, directory: str) -> str:
     """Sign all files in a plugin directory and return a combined signature."""
     import hmac as _hmac_mod
-    d = _Path(directory)
+
+    d = Path(directory)
     file_hashes = {}
     for f in sorted(d.rglob("*")):
         if f.is_file():
             file_content = f.read_bytes()
-            file_hashes[str(f.relative_to(d))] = _hashlib.sha256(file_content).hexdigest()
-    canonical = _json.dumps(file_hashes, sort_keys=True).encode()
+            file_hashes[str(f.relative_to(d))] = hashlib.sha256(file_content).hexdigest()
+    canonical = json.dumps(file_hashes, sort_keys=True).encode()
     # Use HMAC directly with the key
-    key = getattr(self, '_key', getattr(self, 'key', b'shadow313-default-key'))
+    key = getattr(self, "_key", getattr(self, "key", b"shadow313-default-key"))
     if isinstance(key, str):
         key = key.encode()
-    return _hmac_mod.new(key, canonical, _hashlib.sha256).hexdigest()
+    return _hmac_mod.new(key, canonical, hashlib.sha256).hexdigest()
 
-def _hmac_verify_directory(self, directory: str, signature: str = None) -> bool:
+
+def _hmac_verify_directory(self, directory: str, signature: str | None = None) -> bool:
     """Verify a directory signature. If no signature given, just checks directory is signable."""
     import hmac as _hmac_mod
-    d = _Path(directory)
+
+    d = Path(directory)
     file_hashes = {}
     for f in sorted(d.rglob("*")):
         if f.is_file():
             file_content = f.read_bytes()
-            file_hashes[str(f.relative_to(d))] = _hashlib.sha256(file_content).hexdigest()
-    canonical = _json.dumps(file_hashes, sort_keys=True).encode()
+            file_hashes[str(f.relative_to(d))] = hashlib.sha256(file_content).hexdigest()
+    canonical = json.dumps(file_hashes, sort_keys=True).encode()
     if signature is None:
         # No signature to verify — just confirm directory can be processed
         return True
-    key = getattr(self, '_key', getattr(self, 'key', b'shadow313-default-key'))
+    key = getattr(self, "_key", getattr(self, "key", b"shadow313-default-key"))
     if isinstance(key, str):
         key = key.encode()
-    expected = _hmac_mod.new(key, canonical, _hashlib.sha256).hexdigest()
+    expected = _hmac_mod.new(key, canonical, hashlib.sha256).hexdigest()
     return _hmac_mod.compare_digest(expected, signature)
 
-HMACSigner.sign_directory   = _hmac_sign_directory
-HMACSigner.verify_directory = _hmac_verify_directory
+
+HMACSigner.sign_directory = _hmac_sign_directory  # type: ignore[attr-defined]
+HMACSigner.verify_directory = _hmac_verify_directory  # type: ignore[attr-defined]
+
+
 class PluginSignerModule:
     """Kernel adapter for v2 plugin signing and verification."""
 
@@ -413,6 +449,4 @@ class PluginSignerModule:
         if action == "verify_all":
             return self.signer.verify_all()
 
-        raise ValueError(
-            f"Unknown plugin-signing action: {action}"
-        )
+        raise ValueError(f"Unknown plugin-signing action: {action}")

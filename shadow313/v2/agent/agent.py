@@ -555,6 +555,8 @@ class AgentExecutor:
             except (OSError, json.JSONDecodeError) as exc:
                 logger.warning("Could not load agent plan %s: %s", f, exc)
         return sorted(plans, key=lambda x: x.get("created_at", ""), reverse=True)
+
+
 class AgentModule:
     """Kernel adapter for the V2 agent execution engine."""
 

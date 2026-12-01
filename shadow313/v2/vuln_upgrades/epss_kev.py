@@ -3,6 +3,7 @@ Shadow313 v2 - EPSS + KEV Scoring Engine
 =========================================
 Integrates EPSS scores and CISA KEV feed for composite risk scoring.
 """
+
 from __future__ import annotations
 
 import csv
@@ -17,10 +18,7 @@ from typing import Any
 logger = logging.getLogger("shadow313.epss_kev")
 
 EPSS_URL = "https://epss.cyentia.com/epss_scores-current.csv.gz"
-KEV_URL = (
-    "https://www.cisa.gov/sites/default/files/feeds/"
-    "known_exploited_vulnerabilities.json"
-)
+KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/" "known_exploited_vulnerabilities.json"
 CACHE_DIR = Path.home() / ".shadow313" / "cache"
 CACHE_TTL = 86400  # 24 hours
 
@@ -42,18 +40,18 @@ class EPSSScore:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "cve_id":                  self.cve_id,
-            "epss":                    round(self.epss, 4),
-            "epss_percentile":         round(self.percentile, 4),
-            "in_kev":                  self.in_kev,
-            "kev_date_added":          self.kev_date_added,
-            "kev_vendor":              self.kev_vendor,
-            "kev_product":             self.kev_product,
+            "cve_id": self.cve_id,
+            "epss": round(self.epss, 4),
+            "epss_percentile": round(self.percentile, 4),
+            "in_kev": self.in_kev,
+            "kev_date_added": self.kev_date_added,
+            "kev_vendor": self.kev_vendor,
+            "kev_product": self.kev_product,
             "kev_ransomware_campaign": self.kev_ransomware,
-            "cvss_score":              self.cvss_score,
-            "composite_risk":          round(self.composite_risk, 4),
-            "risk_tier":               self.risk_tier,
-            "data_unavailable":        self.data_unavailable,
+            "cvss_score": self.cvss_score,
+            "composite_risk": round(self.composite_risk, 4),
+            "risk_tier": self.risk_tier,
+            "data_unavailable": self.data_unavailable,
         }
 
 
@@ -73,8 +71,8 @@ class EPSSKEVScorer:
     def __init__(self, cache_dir: Path | None = None):
         self._cache_dir = cache_dir or CACHE_DIR
         self._cache_dir.mkdir(parents=True, exist_ok=True)
-        self._epss:     dict[str, tuple[float, float]] = {}
-        self._kev:      dict[str, dict] = {}
+        self._epss: dict[str, tuple[float, float]] = {}
+        self._kev: dict[str, dict] = {}
         self._loaded = False
         self._epss_date = ""
 
@@ -121,9 +119,7 @@ class EPSSKEVScorer:
             kev_date_added=kev_entry.get("dateAdded", ""),
             kev_vendor=kev_entry.get("vendorProject", ""),
             kev_product=kev_entry.get("product", ""),
-            kev_ransomware=kev_entry.get(
-                "knownRansomwareCampaignUse", "Unknown"
-            ),
+            kev_ransomware=kev_entry.get("knownRansomwareCampaignUse", "Unknown"),
             cvss_score=cvss,
             composite_risk=composite,
             risk_tier=tier,
@@ -141,18 +137,16 @@ class EPSSKEVScorer:
 
     def get_stats(self) -> dict[str, Any]:
         return {
-            "epss_entries":   len(self._epss),
-            "kev_entries":    len(self._kev),
-            "epss_date":      self._epss_date,
-            "loaded":         self._loaded,
+            "epss_entries": len(self._epss),
+            "kev_entries": len(self._kev),
+            "epss_date": self._epss_date,
+            "loaded": self._loaded,
             "data_available": self.is_data_available,
         }
 
     def load_from_cache(self) -> bool:
         """Load EPSS and KEV from local cache files if available."""
-        epss_ok = self._load_epss_cache(
-            self._cache_dir / "epss_current.csv.gz"
-        )
+        epss_ok = self._load_epss_cache(self._cache_dir / "epss_current.csv.gz")
         kev_ok = self._load_kev_cache(self._cache_dir / "kev.json")
         if epss_ok or kev_ok:
             self._loaded = True
@@ -176,7 +170,8 @@ class EPSSKEVScorer:
                     if len(row) >= 3:
                         try:
                             self._epss[row[0].upper()] = (
-                                float(row[1]), float(row[2]),
+                                float(row[1]),
+                                float(row[2]),
                             )
                         except ValueError:
                             pass
@@ -317,9 +312,7 @@ class EPSSModule:
             cvss = float(kwargs.pop("cvss", 0.0))
 
             if not cve_id:
-                raise ValueError(
-                    "EPSS scoring requires cve_id"
-                )
+                raise ValueError("EPSS scoring requires cve_id")
 
             return self.scorer.score(
                 cve_id,
@@ -329,21 +322,11 @@ class EPSSModule:
         if action == "score_batch":
             cves = kwargs.pop("cves", [])
 
-            normalized = [
-                (str(item[0]), float(item[1]))
-                for item in cves
-            ]
+            normalized = [(str(item[0]), float(item[1])) for item in cves]
 
-            return [
-                result.to_dict()
-                for result in self.scorer.score_batch(
-                    normalized
-                )
-            ]
+            return [result.to_dict() for result in self.scorer.score_batch(normalized)]
 
-        raise ValueError(
-            f"Unknown EPSS action: {action}"
-        )
+        raise ValueError(f"Unknown EPSS action: {action}")
 
 
 class KEVModule:
@@ -370,18 +353,12 @@ class KEVModule:
             cve_id = kwargs.pop("cve_id", "")
 
             if not cve_id:
-                raise ValueError(
-                    "KEV lookup requires cve_id"
-                )
+                raise ValueError("KEV lookup requires cve_id")
 
             return {
                 "cve_id": cve_id.upper(),
-                "in_kev": self.scorer.is_in_kev(
-                    cve_id
-                ),
-                "data_available": (
-                    self.scorer.is_data_available
-                ),
+                "in_kev": self.scorer.is_in_kev(cve_id),
+                "data_available": (self.scorer.is_data_available),
             }
 
         if action == "score":
@@ -389,15 +366,11 @@ class KEVModule:
             cvss = float(kwargs.pop("cvss", 0.0))
 
             if not cve_id:
-                raise ValueError(
-                    "KEV scoring requires cve_id"
-                )
+                raise ValueError("KEV scoring requires cve_id")
 
             return self.scorer.score(
                 cve_id,
                 cvss,
             ).to_dict()
 
-        raise ValueError(
-            f"Unknown KEV action: {action}"
-        )
+        raise ValueError(f"Unknown KEV action: {action}")

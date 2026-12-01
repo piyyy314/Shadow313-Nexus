@@ -735,11 +735,14 @@ def _dispatch(kernel, args, parser) -> int:
         # V2 network upgrades
         if args.ml_anomaly:
             flows = network_result.get("flows") if isinstance(network_result, dict) else None
-            required = {"src_ip", "dst_ip", "dport", "proto", "packets", "bytes"}
+            required_flow_fields = {"src_ip", "dst_ip", "dport", "proto", "packets", "bytes"}
             if (
                 isinstance(flows, list)
                 and flows
-                and all(isinstance(flow, dict) and required <= flow.keys() for flow in flows)
+                and all(
+                    isinstance(flow, dict) and required_flow_fields <= flow.keys()
+                    for flow in flows
+                )
             ):
                 normalized = [
                     {
