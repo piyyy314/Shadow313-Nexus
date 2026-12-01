@@ -159,13 +159,16 @@ class YARARuleEngine:
             if not rule:
                 continue
             for pattern in rule["patterns"]:
-                if pattern.lower() in data_lower:
+                pattern_bytes = (
+                    pattern if isinstance(pattern, bytes) else str(pattern).encode("utf-8")
+                )
+                if pattern_bytes.lower() in data_lower:
                     matches.append(
                         {
                             "rule": rule_name,
                             "description": rule["description"],
                             "severity": rule["severity"],
-                            "pattern": pattern.decode("utf-8", errors="replace"),
+                            "pattern": pattern_bytes.decode("utf-8", errors="replace"),
                             "tags": rule["tags"],
                         }
                     )
@@ -504,7 +507,7 @@ class FileForensics:
 
         if not data:
             return 0.0
-        freq = defaultdict(int)
+        freq: defaultdict[int, int] = defaultdict(int)
         for b in data:
             freq[b] += 1
         n = len(data)
@@ -791,7 +794,12 @@ class ComplianceFramework:
             }
 
         results = []
-        for control_id, control_name in fw["controls"].items():
+        controls = fw.get("controls")
+        if not isinstance(controls, dict):
+            return {"error": f"Framework {framework} has an invalid controls map"}
+        for control_id, control_name in controls.items():
+            control_id = str(control_id)
+            control_name = str(control_name)
             # Check if evidence covers this control
             covered = any(
                 control_id.lower() in str(v).lower() or control_name.lower()[:20] in str(v).lower()
@@ -1030,17 +1038,25 @@ class SBOMGenerator:
             version = component.get("version", "")
             if name in KNOWN_VULNERABLE:
                 vuln = KNOWN_VULNERABLE[name]
-                if version in vuln["versions"]:
+                versions = vuln.get("versions")
+                cve = vuln.get("cve")
+                cvss = vuln.get("cvss")
+                if (
+                    isinstance(versions, list)
+                    and version in versions
+                    and isinstance(cve, str)
+                    and isinstance(cvss, (int, float))
+                ):
                     findings.append(
                         {
                             "component": name,
                             "version": version,
-                            "cve": vuln["cve"],
-                            "cvss": vuln["cvss"],
+                            "cve": cve,
+                            "cvss": float(cvss),
                             "severity": (
                                 "CRITICAL"
-                                if vuln["cvss"] >= 9.0
-                                else "HIGH" if vuln["cvss"] >= 7.0 else "MEDIUM"
+                                if cvss >= 9.0
+                                else "HIGH" if cvss >= 7.0 else "MEDIUM"
                             ),
                         }
                     )
@@ -1595,13 +1611,13 @@ class AdvancedToolsModule:
 
         if tool == "apt_profile":
             techniques = [t.strip() for t in query.split(",") if t.strip()]
-            result = self.suite.apt_profiler.profile(techniques)
+            apt_results = self.suite.apt_profiler.profile(techniques)
             rows = [
                 [r["apt"], r["origin"], str(r["match_score"]), ", ".join(r["matched_techniques"])]
-                for r in result
+                for r in apt_results
             ]
             self.out.table(["APT", "Origin", "Score", "Matched Techniques"], rows, "APT Profiling")
-            return {"matches": result}
+            return {"matches": apt_results}
 
         if tool == "threat_hunt":
             if not target:
