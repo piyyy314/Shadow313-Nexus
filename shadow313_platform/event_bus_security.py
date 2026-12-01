@@ -266,8 +266,8 @@ class SecureEventPublisher(EventPublisher):
         async def require_api_key(
             x_api_key: str | None = Header(default=None, alias="x-api-key"),
         ) -> bool:
-            expected = os.environ.get("SHADOW313_EVENT_BUS_API_KEY", "")
-            provided = x_api_key or ""
+            expected = os.environ.get("SHADOW313_EVENT_BUS_API_KEY", "").strip()
+            provided = (x_api_key or "").strip()
             if not expected:
                 raise HTTPException(
                     status_code=503,
