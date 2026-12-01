@@ -2,7 +2,7 @@
 
 import pytest
 
-from shadow313.quantum_platform.ipfs import LocalIPFSClient
+from shadow313.quantum_platform.ipfs import LocalIPFSClient, _CID_PATTERN
 
 
 def test_ipfs_client_rejects_non_local_endpoint():
@@ -13,3 +13,11 @@ def test_ipfs_client_rejects_non_local_endpoint():
 def test_ipfs_client_rejects_remote_http_endpoint():
     with pytest.raises(ValueError, match="local HTTP IPFS"):
         LocalIPFSClient("http://example.com:5001")
+
+
+def test_cid_validation_rejects_short_base32_values():
+    assert _CID_PATTERN.fullmatch("b" + "a" * 20) is None
+
+
+def test_cidv1_base32_validation_requires_minimum_encoded_length():
+    assert _CID_PATTERN.fullmatch("b" + "a" * 35)
