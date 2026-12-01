@@ -47,6 +47,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 
+from shadow313.core.safe_http import validate_http_url
+
 logger = logging.getLogger("shadow313.anchor_strategies")
 
 
@@ -418,13 +420,14 @@ class HybridAnchor:
         try:
             from urllib import request as urlreq
             data = content.encode()
+            validate_http_url(self._ipfs_api, allow_private=True)
             req  = urlreq.Request(
                 f"{self._ipfs_api}/api/v0/add",
                 data    = data,
                 headers = {"Content-Type": "application/octet-stream"},
                 method  = "POST",
             )
-            with urlreq.urlopen(req, timeout=3) as resp:
+            with urlreq.urlopen(req, timeout=3)  # nosec B310 - configured IPFS endpoint validated above as resp:
                 result = json.loads(resp.read())
                 cid = result.get("Hash", "")
                 if cid:
