@@ -427,7 +427,7 @@ class HybridAnchor:
                 headers = {"Content-Type": "application/octet-stream"},
                 method  = "POST",
             )
-            with urlreq.urlopen(req, timeout=3)  # nosec B310 - configured IPFS endpoint validated above as resp:
+            with urlreq.urlopen(req, timeout=3) as resp:  # nosec B310 - configured IPFS endpoint validated above
                 result = json.loads(resp.read())
                 cid = result.get("Hash", "")
                 if cid:
