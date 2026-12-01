@@ -11,7 +11,8 @@ def build_circuit(plan: AlgorithmPlan):
         from qiskit import QuantumCircuit
     except ImportError as exc:
         raise RuntimeError(
-            "Quantum circuit execution requires the 'quantum' extra: pip install 'shadow313-nexus[quantum]'"
+            "Quantum circuit execution requires the 'quantum' extra: "
+            "pip install 'shadow313-nexus[quantum]'"
         ) from exc
 
     if plan.circuit_kind == "bell_state":
