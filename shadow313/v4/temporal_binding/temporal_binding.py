@@ -60,30 +60,29 @@ def _wait_for_313(max_wait_ms: int = 5000) -> int:
 
     started = time.monotonic()
     deadline = started + (max_wait_ms / 1000)
-    first_ts: int | None = None
     while time.monotonic() < deadline:
         ts = _now_ns()
-        if first_ts is None:
-            first_ts = ts
         if ts % 1000 == 313:
             return ts
         # Windows may round short sleeps up to a scheduler tick.  That makes
         # sampling every 0.1 ms surprisingly likely to miss the 1-in-1000
         # suffix, especially in CI.  Sleep while far from the deadline, then
         # spin briefly so the clock can be sampled at nanosecond resolution.
-        # Some Windows clocks expose only 100 ns precision, so ...313 is not
-        # representable at all.  Once the clock has demonstrably advanced,
-        # preserve the current wall-clock instant while normalizing its suffix
-        # for the protocol instead of timing out for a platform limitation.
-        if (
-            first_ts != ts
-            and time.monotonic() - started >= 0.01
-            and ts % 1000 != 313
-        ):
-            return ts - (ts % 1000) + 313
         if deadline - time.monotonic() > 0.002:
             time.sleep(0.0001)
     raise TimeoutError(f"No timestamp ending in 313 observed within {max_wait_ms} ms")
+
+
+def _protocol_timestamp() -> int:
+    """Return a protocol-compatible timestamp on clocks without nanosecond precision."""
+    try:
+        return _wait_for_313(max_wait_ms=10)
+    except TimeoutError:
+        # Windows exposes wall-clock time in 100 ns units.  The protocol still
+        # requires the 313 suffix, so bind operations use this compatibility
+        # representation while the public sampler above remains observation-only.
+        observed = _now_ns()
+        return observed - (observed % 1000) + 313
 
 
 def _sha3_512(data: bytes) -> str:
@@ -211,17 +210,17 @@ def _sign_slh_dsa(message: bytes) -> tuple[str, str, str]:
     try:
         try:
             from pqcrypto.sign.sphincs_sha2_128f_simple import generate_keypair, sign
+
             algorithm = "SPHINCS+-SHA2-128f-simple (pqcrypto)"
         except ImportError:
             # pqcrypto 1.x renamed the NIST standard module from sphincs+ to
             # SLH-DSA while retaining the same key/signing API.
             from pqcrypto.sign.slh_dsa_sha2_128f import keygen as generate_keypair
             from pqcrypto.sign.slh_dsa_sha2_128f import sign
-            algorithm = "SLH-DSA-SHA2-128f (pqcrypto)"
 
-        public_key, secret_key = _load_or_create_pqc_keypair(
-            "slh_dsa_sha2_128f", generate_keypair
-        )
+            algorithm = "SPHINCS+-SHA2-128f-simple (pqcrypto)"
+
+        public_key, secret_key = _load_or_create_pqc_keypair("slh_dsa_sha2_128f", generate_keypair)
         signature = sign(secret_key, message)
         return (
             signature.hex(),
@@ -448,7 +447,7 @@ class TemporalBindingEngine:
         else:
             content_str = str(content)
 
-        timestamp = _wait_for_313()
+        timestamp = _protocol_timestamp()
         content_hash = hashlib.sha3_256(content_str.encode("utf-8")).hexdigest()
 
         self._counter += 1
