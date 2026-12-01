@@ -112,6 +112,50 @@ class SQLiteEventStore:
                 (self.max_events,),
             )
 
+    def query(
+        self,
+        event_type: str | None = None,
+        severity: str | None = None,
+        limit: int = 100,
+    ) -> list[PlatformEvent]:
+        """Filter and limit in SQLite before decoding event payloads."""
+        bounded_limit = max(1, min(int(limit), 1000))
+        clauses = []
+        parameters: list[str | int] = []
+        if event_type:
+            clauses.append("event_type = ?")
+            parameters.append(event_type)
+        if severity:
+            clauses.append("severity = ?")
+            parameters.append(severity)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        parameters.append(bounded_limit)
+        with self._connection() as connection:
+            rows = connection.execute(
+                f"SELECT event_json FROM platform_events {where} "
+                "ORDER BY rowid DESC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return list(reversed(self._decode(rows)))
+
+    def aggregate_stats(self) -> dict[str, Any]:
+        """Aggregate counts in SQLite without materializing event payloads."""
+        with self._connection() as connection:
+            total = connection.execute(
+                "SELECT COUNT(*) FROM platform_events"
+            ).fetchone()[0]
+            severity_rows = connection.execute(
+                "SELECT severity, COUNT(*) FROM platform_events GROUP BY severity"
+            ).fetchall()
+            type_rows = connection.execute(
+                "SELECT event_type, COUNT(*) FROM platform_events GROUP BY event_type"
+            ).fetchall()
+        return {
+            "total_events": int(total),
+            "by_severity": {str(key): int(value) for key, value in severity_rows},
+            "by_type": {str(key): int(value) for key, value in type_rows},
+        }
+
     def get_all(self) -> list[PlatformEvent]:
         with self._connection() as connection:
             rows = connection.execute(
@@ -169,8 +213,22 @@ class SecureEventPublisher(EventPublisher):
         db_path: str | Path | None = None,
         max_events: int = 10_000,
     ) -> None:
-        super().__init__()
-        self._store = SQLiteEventStore(db_path, max_events=max_events)
+        super().__init__(store=SQLiteEventStore(db_path, max_events=max_events))
+
+    def get_events(
+        self,
+        event_type: str | None = None,
+        severity: str | None = None,
+        limit: int = 100,
+    ) -> list[PlatformEvent]:
+        return self._store.query(event_type, severity, limit)
+
+    def stats(self) -> dict[str, Any]:
+        result = self._store.aggregate_stats()
+        result["subscribers"] = {
+            key: len(value) for key, value in self._subscribers.items()
+        }
+        return result
 
     def build_app(self) -> Any:
         """Build an API that requires an API key for all event data operations."""
