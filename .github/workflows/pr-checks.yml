@@ -40,6 +40,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Verify immutable action references
+        run: python scripts/check_action_pins.py
+
       - name: Resolve comparison base SHA
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref || 'master' }}
