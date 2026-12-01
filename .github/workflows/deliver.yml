@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      pages: write
     outputs:
       delivery_id: ${{ steps.pipeline.outputs.delivery_id }}
       version: ${{ steps.pipeline.outputs.version }}

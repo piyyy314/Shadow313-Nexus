@@ -27,15 +27,18 @@ class _PinnedHTTPSConnection(HTTPSConnection):
         **kwargs: Any,
     ) -> None:
         self._pinned_ip = pinned_ip
-        super().__init__(host, port=port, **kwargs)
+        self._source_address: tuple[str, int] | None = kwargs.get("source_address")
+        context = kwargs.pop("context", None)
+        self._tls_context: ssl.SSLContext = context or ssl.create_default_context()
+        super().__init__(host, port=port, context=self._tls_context, **kwargs)
 
     def connect(self) -> None:
         raw_socket = socket.create_connection(
             (self._pinned_ip, self.port),
             self.timeout,
-            self.source_address,
+            self._source_address,
         )
-        self.sock = self._context.wrap_socket(
+        self.sock = self._tls_context.wrap_socket(
             raw_socket,
             server_hostname=self.host,
         )
@@ -64,9 +67,7 @@ class HTTPWebhookDelivery:
         hmac_secret: bytes | str | None = None,
         allowed_hosts: set[str] | None = None,
     ) -> None:
-        configured_secret = (
-            hmac_secret or os.environ.get("SHADOW313_WEBHOOK_HMAC_SECRET")
-        )
+        configured_secret = hmac_secret or os.environ.get("SHADOW313_WEBHOOK_HMAC_SECRET")
         if isinstance(configured_secret, str):
             configured_secret = configured_secret.encode("utf-8")
         if configured_secret is not None and len(configured_secret) < 32:
@@ -82,8 +83,7 @@ class HTTPWebhookDelivery:
                 if item.strip()
             }
         self._allowed_hosts = {
-            host.rstrip(".").encode("idna").decode("ascii").lower()
-            for host in configured_hosts
+            host.rstrip(".").encode("idna").decode("ascii").lower() for host in configured_hosts
         }
 
     def _validate_target(self, target: str) -> tuple[str, int, str, str]:
@@ -91,17 +91,13 @@ class HTTPWebhookDelivery:
         if parts.scheme.lower() != "https" or not parts.hostname:
             raise ValueError("Webhook targets must use HTTPS and include a hostname")
         if parts.username or parts.password or parts.fragment:
-            raise ValueError(
-                "Webhook target credentials and fragments are not permitted"
-            )
+            raise ValueError("Webhook target credentials and fragments are not permitted")
         if parts.port not in (None, 443):
             raise ValueError("Webhook targets are restricted to TCP port 443")
 
         host = parts.hostname.rstrip(".").encode("idna").decode("ascii").lower()
         if host not in self._allowed_hosts:
-            raise ValueError(
-                "Webhook hostname is not in SHADOW313_WEBHOOK_ALLOWED_HOSTS"
-            )
+            raise ValueError("Webhook hostname is not in SHADOW313_WEBHOOK_ALLOWED_HOSTS")
 
         try:
             literal_ip = ipaddress.ip_address(host)
@@ -167,9 +163,7 @@ class HTTPWebhookDelivery:
                 or not 1 <= len(execution_id) <= 128
                 or any(ord(character) < 32 for character in execution_id)
             ):
-                raise ValueError(
-                    "Webhook execution ID must be a printable 1-128 character value"
-                )
+                raise ValueError("Webhook execution ID must be a printable 1-128 character value")
             host, port, pinned_ip, path = self._validate_target(target)
             payload_bytes = json.dumps(payload, default=str).encode("utf-8")
             payload_hash = hashlib.sha3_256(payload_bytes).hexdigest()
@@ -228,11 +222,7 @@ class HTTPWebhookDelivery:
                 "status": "completed" if success else "failed",
                 "payload_hash": payload_hash,
                 "error": (
-                    (
-                        "Redirect responses are not followed"
-                        if 300 <= status_code < 400
-                        else None
-                    )
+                    "Redirect responses are not followed" if 300 <= status_code < 400 else None
                 ),
             }
         except (OSError, ValueError, http.client.HTTPException, ssl.SSLError) as exc:

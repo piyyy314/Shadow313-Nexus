@@ -10,7 +10,7 @@ import json
 import re as _re
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib import request as urlreq
 
@@ -18,37 +18,35 @@ from urllib import request as urlreq
 # Constants
 # ---------------------------------------------------------------------------
 
-INTEL_DIR      = Path("~/.shadow313/threat_intel").expanduser()
-INTEL_DB       = INTEL_DIR / "threat_intel.db"
+INTEL_DIR = Path("~/.shadow313/threat_intel").expanduser()
+INTEL_DB = INTEL_DIR / "threat_intel.db"
 
 # Feed URLs
-MITRE_ATT_URL  = (
-    "https://raw.githubusercontent.com/mitre/cti/master/"
-    "enterprise-attack/enterprise-attack.json"
+MITRE_ATT_URL = (
+    "https://raw.githubusercontent.com/mitre/cti/master/" "enterprise-attack/enterprise-attack.json"
 )
 ABUSECH_MALWARE_BAZAAR = "https://mb-api.abuse.ch/api/v1/"
-ABUSECH_URLHAUS        = "https://urlhaus-api.abuse.ch/v1/"
-ABUSECH_FEODO          = "https://feodotracker.abuse.ch/downloads/ipblocklist.json"
-SHODAN_INTERNETDB      = "https://internetdb.shodan.io/{ip}"
+ABUSECH_URLHAUS = "https://urlhaus-api.abuse.ch/v1/"
+ABUSECH_FEODO = "https://feodotracker.abuse.ch/downloads/ipblocklist.json"
+SHODAN_INTERNETDB = "https://internetdb.shodan.io/{ip}"
 
 # OTX requires an API key — free tier available
-OTX_API_BASE   = "https://otx.alienvault.com/api/v1"
+OTX_API_BASE = "https://otx.alienvault.com/api/v1"
 
 FEED_TTLS = {
-    "mitre_attack":    86400 * 7,   # 7 days
-    "abusech_feodo":   3600,         # 1 hour (C2 blocklist changes fast)
+    "mitre_attack": 86400 * 7,  # 7 days
+    "abusech_feodo": 3600,  # 1 hour (C2 blocklist changes fast)
     "abusech_urlhaus": 3600,
-    "shodan_ip":       86400,        # 24 hours
-    "otx_pulse":       86400 * 2,   # 2 days
+    "shodan_ip": 86400,  # 24 hours
+    "otx_pulse": 86400 * 2,  # 2 days
 }
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
-def _http_get(url: str, headers: dict | None = None,
-              timeout: int = 30) -> bytes | None:
+def _http_get(url: str, headers: dict | None = None, timeout: int = 30) -> bytes | None:
     try:
         req = urlreq.Request(
             url,
@@ -60,12 +58,13 @@ def _http_get(url: str, headers: dict | None = None,
         return None
 
 
-def _http_post_json(url: str, payload: dict,
-                    headers: dict | None = None, timeout: int = 30) -> dict | None:
+def _http_post_json(
+    url: str, payload: dict, headers: dict | None = None, timeout: int = 30
+) -> dict | None:
     import json as _json
+
     data = _json.dumps(payload).encode()
-    h = {"Content-Type": "application/json",
-         "User-Agent": "shadow313/2.0", **(headers or {})}
+    h = {"Content-Type": "application/json", "User-Agent": "shadow313/2.0", **(headers or {})}
     try:
         req = urlreq.Request(url, data=data, headers=h, method="POST")
         with urlreq.urlopen(req, timeout=timeout) as resp:
@@ -78,6 +77,7 @@ def _http_post_json(url: str, payload: dict,
 # Database
 # ---------------------------------------------------------------------------
 
+
 class ThreatIntelDB:
     def __init__(self, db_path: Path = INTEL_DB) -> None:
         db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +88,7 @@ class ThreatIntelDB:
         """Release SQLite handles deterministically (required before Windows unlink)."""
         self._conn.close()
 
-    def __enter__(self) -> "ThreatIntelDB":
+    def __enter__(self) -> ThreatIntelDB:
         return self
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:
@@ -148,14 +148,20 @@ class ThreatIntelDB:
         """)
         self._conn.commit()
 
-    def upsert_ip(self, ip: str, tags: list, malware: str,
-                   country: str = '', ports: list = None, source: str = 'unknown') -> None:
+    def upsert_ip(
+        self,
+        ip: str,
+        tags: list,
+        malware: str,
+        country: str = "",
+        ports: list | None = None,
+        source: str = "unknown",
+    ) -> None:
         self._conn.execute(
             """INSERT OR REPLACE INTO ioc_ip
                (ip, tags, malware, country, ports, source, fetched_at)
                VALUES (?,?,?,?,?,?,?)""",
-            (ip, json.dumps(tags), malware, country,
-             json.dumps(ports), source, _now())
+            (ip, json.dumps(tags), malware, country, json.dumps(ports), source, _now()),
         )
 
     def upsert_domain(self, domain: str, tags: list, malware: str, source: str) -> None:
@@ -163,35 +169,35 @@ class ThreatIntelDB:
             """INSERT OR REPLACE INTO ioc_domain
                (domain, tags, malware, source, fetched_at)
                VALUES (?,?,?,?,?)""",
-            (domain, json.dumps(tags), malware, source, _now())
+            (domain, json.dumps(tags), malware, source, _now()),
         )
 
-    def upsert_url(self, url: str, tags: list, malware: str,
-                    status: str, source: str) -> None:
+    def upsert_url(self, url: str, tags: list, malware: str, status: str, source: str) -> None:
         self._conn.execute(
             """INSERT OR REPLACE INTO ioc_url
                (url, tags, malware, status, source, fetched_at)
                VALUES (?,?,?,?,?,?)""",
-            (url[:1000], json.dumps(tags), malware, status, source, _now())
+            (url[:1000], json.dumps(tags), malware, status, source, _now()),
         )
 
-    def upsert_hash(self, hash_val: str, hash_type: str,
-                     malware: str, tags: list, source: str) -> None:
+    def upsert_hash(
+        self, hash_val: str, hash_type: str, malware: str, tags: list, source: str
+    ) -> None:
         self._conn.execute(
             """INSERT OR REPLACE INTO ioc_hash
                (hash, hash_type, malware, tags, source, fetched_at)
                VALUES (?,?,?,?,?,?)""",
-            (hash_val, hash_type, malware, json.dumps(tags), source, _now())
+            (hash_val, hash_type, malware, json.dumps(tags), source, _now()),
         )
 
-    def upsert_technique(self, tid: str, name: str, description: str,
-                          tactic: str, platforms: list) -> None:
+    def upsert_technique(
+        self, tid: str, name: str, description: str, tactic: str, platforms: list
+    ) -> None:
         self._conn.execute(
             """INSERT OR REPLACE INTO mitre_techniques
                (id, name, description, tactic, platforms, fetched_at)
                VALUES (?,?,?,?,?,?)""",
-            (tid, name, description[:600], tactic,
-             json.dumps(platforms), _now())
+            (tid, name, description[:600], tactic, json.dumps(platforms), _now()),
         )
 
     def commit(self) -> None:
@@ -201,7 +207,7 @@ class ThreatIntelDB:
         self._conn.execute(
             """INSERT OR REPLACE INTO feed_meta (feed, last_sync, record_count)
                VALUES (?,?,?)""",
-            (feed, _now(), count)
+            (feed, _now(), count),
         )
         self._conn.commit()
 
@@ -209,40 +215,44 @@ class ThreatIntelDB:
         cur = self._conn.execute(
             "SELECT last_sync, record_count FROM feed_meta WHERE feed=?", (feed,)
         )
-        row = cur.fetchone()  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
+        row = (
+            cur.fetchone()
+        )  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
         return {"last_sync": row[0], "count": row[1]} if row else None
 
     def lookup_ip(self, ip: str) -> dict | None:
         cur = self._conn.execute("SELECT * FROM ioc_ip WHERE ip=?", (ip,))
-        row = cur.fetchone()  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
+        row = (
+            cur.fetchone()
+        )  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
         if not row:
             return None
-        cols = ["ip","tags","malware","country","ports","source","first_seen","fetched_at"]
+        cols = ["ip", "tags", "malware", "country", "ports", "source", "first_seen", "fetched_at"]
         d = dict(zip(cols, row))
         d["tags"] = json.loads(d["tags"] or "[]")
         d["ports"] = json.loads(d["ports"] or "[]")
         return d
 
     def lookup_domain(self, domain: str) -> dict | None:
-        cur = self._conn.execute(
-            "SELECT * FROM ioc_domain WHERE domain=?", (domain,)
-        )
-        row = cur.fetchone()  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
+        cur = self._conn.execute("SELECT * FROM ioc_domain WHERE domain=?", (domain,))
+        row = (
+            cur.fetchone()
+        )  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
         if not row:
             return None
-        cols = ["domain","tags","malware","source","first_seen","fetched_at"]
+        cols = ["domain", "tags", "malware", "source", "first_seen", "fetched_at"]
         d = dict(zip(cols, row))
         d["tags"] = json.loads(d["tags"] or "[]")
         return d
 
     def lookup_hash(self, hash_val: str) -> dict | None:
-        cur = self._conn.execute(
-            "SELECT * FROM ioc_hash WHERE hash=?", (hash_val,)
-        )
-        row = cur.fetchone()  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
+        cur = self._conn.execute("SELECT * FROM ioc_hash WHERE hash=?", (hash_val,))
+        row = (
+            cur.fetchone()
+        )  # NOTE: never use fetched data directly in subsequent SQL queries (second-order injection risk)
         if not row:
             return None
-        cols = ["hash","hash_type","malware","tags","source","first_seen","fetched_at"]
+        cols = ["hash", "hash_type", "malware", "tags", "source", "first_seen", "fetched_at"]
         d = dict(zip(cols, row))
         d["tags"] = json.loads(d["tags"] or "[]")
         return d
@@ -251,40 +261,45 @@ class ThreatIntelDB:
         cur = self._conn.execute(
             "SELECT ip, malware, country, source FROM ioc_ip "
             "WHERE ip LIKE ? OR malware LIKE ? LIMIT ?",
-            (f"%{keyword}%", f"%{keyword}%", limit)
+            (f"%{keyword}%", f"%{keyword}%", limit),
         )
-        return [{"ip": r[0], "malware": r[1], "country": r[2], "source": r[3]}
-                for r in cur.fetchall()]
+        return [
+            {"ip": r[0], "malware": r[1], "country": r[2], "source": r[3]} for r in cur.fetchall()
+        ]
 
     def stats(self) -> dict:
         def _count(table):
-            return self._conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # nosec B608 — internal table/col names, not user input
+            return self._conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[
+                0
+            ]  # nosec B608 — internal table/col names, not user input
+
         meta = {}
         for row in self._conn.execute("SELECT feed, last_sync, record_count FROM feed_meta"):
             meta[row[0]] = {"last_sync": row[1], "count": row[2]}
-        ip_count     = _count("ioc_ip")
+        ip_count = _count("ioc_ip")
         domain_count = _count("ioc_domain")
-        url_count    = _count("ioc_url")
-        hash_count   = _count("ioc_hash")
+        url_count = _count("ioc_url")
+        hash_count = _count("ioc_hash")
         return {
             # New keys
-            "ips":        ip_count,
-            "domains":    domain_count,
-            "urls":       url_count,
-            "hashes":     hash_count,
+            "ips": ip_count,
+            "domains": domain_count,
+            "urls": url_count,
+            "hashes": hash_count,
             "techniques": _count("mitre_techniques"),
-            "feeds":      meta,
+            "feeds": meta,
             # Backward-compatible keys (table names)
-            "ioc_ip":     ip_count,
+            "ioc_ip": ip_count,
             "ioc_domain": domain_count,
-            "ioc_url":    url_count,
-            "ioc_hash":   hash_count,
+            "ioc_url": url_count,
+            "ioc_hash": hash_count,
         }
 
 
 # ---------------------------------------------------------------------------
 # Feed syncer implementations
 # ---------------------------------------------------------------------------
+
 
 class FeodoTracker:
     """Abuse.ch Feodo Tracker — C2 IP blocklist."""
@@ -310,7 +325,7 @@ class FeodoTracker:
 
         count = 0
         for entry in data:
-            ip      = entry.get("ip_address", "")
+            ip = entry.get("ip_address", "")
             malware = entry.get("malware", "")
             country = entry.get("country", "")
             if ip:
@@ -363,10 +378,7 @@ class URLhausSync:
 
     def sync_recent(self, limit: int = 1000) -> dict:
         """Sync recent malicious URLs."""
-        result = _http_post_json(
-            ABUSECH_URLHAUS + "urls/recent/",
-            {"limit": limit}
-        )
+        result = _http_post_json(ABUSECH_URLHAUS + "urls/recent/", {"limit": limit})
         if not result or "urls" not in result:
             return {"status": "error"}
         count = 0
@@ -462,15 +474,15 @@ class ShodanInternetDB:
         except Exception:
             return {"status": "error", "ip": ip}
 
-        if "detail" in data:   # 404 / not found
+        if "detail" in data:  # 404 / not found
             return {"status": "not_found", "ip": ip}
 
         # Parse and store
-        tags    = data.get("tags", []) or []
-        vulns   = data.get("vulns", []) or []
-        ports   = data.get("ports", []) or []
+        tags = data.get("tags", []) or []
+        vulns = data.get("vulns", []) or []
+        ports = data.get("ports", []) or []
         hostnames = data.get("hostnames", []) or []
-        cpes    = data.get("cpes", []) or []
+        cpes = data.get("cpes", []) or []
 
         self.db.upsert_ip(
             ip=ip,
@@ -483,13 +495,13 @@ class ShodanInternetDB:
         self.db.commit()
 
         return {
-            "status":    "found",
-            "ip":        ip,
-            "ports":     ports,
+            "status": "found",
+            "ip": ip,
+            "ports": ports,
             "hostnames": hostnames,
-            "tags":      tags,
-            "vulns":     vulns,
-            "cpes":      cpes,
+            "tags": tags,
+            "vulns": vulns,
+            "cpes": cpes,
             "is_malicious": bool(tags),
         }
 
@@ -498,7 +510,7 @@ class OTXSync:
     """AlienVault OTX — Open Threat Exchange pulses."""
 
     def __init__(self, db: ThreatIntelDB, api_key: str = "") -> None:
-        self.db      = db
+        self.db = db
         self.api_key = api_key
 
     def _headers(self) -> dict:
@@ -520,19 +532,21 @@ class OTXSync:
         if pulse_count > 0:
             self.db.upsert_ip(
                 ip=ip,
-                tags=["otx"] + [p.get("name","")[:30]
-                                  for p in data.get("pulse_info",{}).get("pulses",[])[:5]],
-                malware=data.get("country_name",""),
-                country=data.get("country_code",""),
+                tags=["otx"]
+                + [
+                    p.get("name", "")[:30] for p in data.get("pulse_info", {}).get("pulses", [])[:5]
+                ],
+                malware=data.get("country_name", ""),
+                country=data.get("country_code", ""),
                 ports=[],
                 source="otx",
             )
             self.db.commit()
         return {
-            "status":       "ok",
-            "ip":           ip,
-            "pulse_count":  pulse_count,
-            "reputation":   data.get("reputation", 0),
+            "status": "ok",
+            "ip": ip,
+            "pulse_count": pulse_count,
+            "reputation": data.get("reputation", 0),
             "is_malicious": pulse_count > 0,
         }
 
@@ -549,17 +563,15 @@ class OTXSync:
         for pulse in data.get("results", []):
             for ioc in pulse.get("indicators", []):
                 itype = ioc.get("type", "")
-                val   = ioc.get("indicator", "")
+                val = ioc.get("indicator", "")
                 if itype in ("IPv4", "IPv6") and val:
-                    self.db.upsert_ip(val, ["otx"], pulse.get("name",""),
-                                      "", [], "otx")
+                    self.db.upsert_ip(val, ["otx"], pulse.get("name", ""), "", [], "otx")
                     count += 1
                 elif itype in ("domain", "hostname") and val:
-                    self.db.upsert_domain(val, ["otx"], pulse.get("name",""), "otx")
+                    self.db.upsert_domain(val, ["otx"], pulse.get("name", ""), "otx")
                     count += 1
                 elif itype in ("FileHash-SHA256",) and val:
-                    self.db.upsert_hash(val, "sha256", pulse.get("name",""),
-                                        ["otx"], "otx")
+                    self.db.upsert_hash(val, "sha256", pulse.get("name", ""), ["otx"], "otx")
                     count += 1
         self.db.commit()
         self.db.update_meta("otx_pulse", count)
@@ -570,48 +582,48 @@ class OTXSync:
 # ThreatIntelManager — Feature #16 unified facade
 # ---------------------------------------------------------------------------
 
+
 class ThreatIntelManager:
     """
     Unified threat intelligence manager.
     Orchestrates sync, lookup, and enrichment across all feeds.
     """
 
-    def __init__(self, otx_api_key: str = "",
-                 db_path: Path | None = None) -> None:
-        self.db       = ThreatIntelDB(db_path or INTEL_DB)
-        self.feodo    = FeodoTracker(self.db)
-        self.urlhaus  = URLhausSync(self.db)
-        self.bazaar   = MalwareBazaarSync(self.db)
-        self.shodan   = ShodanInternetDB(self.db)
-        self.otx      = OTXSync(self.db, otx_api_key)
+    def __init__(self, otx_api_key: str = "", db_path: Path | None = None) -> None:
+        self.db = ThreatIntelDB(db_path or INTEL_DB)
+        self.feodo = FeodoTracker(self.db)
+        self.urlhaus = URLhausSync(self.db)
+        self.bazaar = MalwareBazaarSync(self.db)
+        self.shodan = ShodanInternetDB(self.db)
+        self.otx = OTXSync(self.db, otx_api_key)
 
     def sync_all(self, sources: list[str] | None = None) -> dict:
         """Sync all (or selected) threat intel feeds."""
         sources = sources or ["feodo", "urlhaus", "bazaar"]
         results = {}
         if "feodo" in sources:
-            results["feodo"]   = self.feodo.sync()
+            results["feodo"] = self.feodo.sync()
         if "urlhaus" in sources:
             results["urlhaus"] = self.urlhaus.sync_recent()
         if "bazaar" in sources:
-            results["bazaar"]  = self.bazaar.sync_recent()
+            results["bazaar"] = self.bazaar.sync_recent()
         if "otx" in sources:
-            results["otx"]     = self.otx.sync_subscribed_pulses()
+            results["otx"] = self.otx.sync_subscribed_pulses()
         return results
 
     def enrich_ip(self, ip: str) -> dict:
         """Enrich an IP with all available threat intel."""
-        local  = self.db.lookup_ip(ip)
+        local = self.db.lookup_ip(ip)
         shodan = self.shodan.lookup(ip)
-        otx    = self.otx.lookup_ip(ip)
+        otx = self.otx.lookup_ip(ip)
         is_malicious = bool(local) or shodan.get("is_malicious") or otx.get("is_malicious")
         return {
-            "ip":          ip,
-            "is_malicious":is_malicious,
-            "local_ioc":   local,
-            "shodan":      shodan,
-            "otx":         otx,
-            "threat_score":self._threat_score(local, shodan, otx),
+            "ip": ip,
+            "is_malicious": is_malicious,
+            "local_ioc": local,
+            "shodan": shodan,
+            "otx": otx,
+            "threat_score": self._threat_score(local, shodan, otx),
         }
 
     def enrich_findings(self, findings: list[dict]) -> list[dict]:
@@ -635,6 +647,7 @@ class ThreatIntelManager:
     def lookup_ioc(self, value: str) -> dict:
         """Auto-detect IOC type and look it up."""
         import re
+
         # IPv4
         if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", value):
             return self.enrich_ip(value)
@@ -642,19 +655,19 @@ class ThreatIntelManager:
         if re.match(r"^[0-9a-f]{64}$", value, re.I):
             local = self.db.lookup_hash(value)
             bazaar = self.bazaar.lookup_hash(value)
-            return {"type": "sha256", "value": value,
-                    "local": local, "bazaar": bazaar}
+            return {"type": "sha256", "value": value, "local": local, "bazaar": bazaar}
         # URL
         if value.startswith(("http://", "https://")):
-            return {"type": "url", "value": value,
-                    "urlhaus": self.urlhaus.lookup_url(value)}
+            return {"type": "url", "value": value, "urlhaus": self.urlhaus.lookup_url(value)}
         # Domain
-        return {"type": "domain", "value": value,
-                "local": self.db.lookup_domain(value),
-                "otx": self.otx.lookup_ip(value)}   # OTX handles domains too
+        return {
+            "type": "domain",
+            "value": value,
+            "local": self.db.lookup_domain(value),
+            "otx": self.otx.lookup_ip(value),
+        }  # OTX handles domains too
 
-    def _threat_score(self, local: dict | None,
-                       shodan: dict, otx: dict) -> int:
+    def _threat_score(self, local: dict | None, shodan: dict, otx: dict) -> int:
         score = 0
         if local:
             score += 50
@@ -673,10 +686,17 @@ class ThreatIntelManager:
 
 # ── Backward-compatibility helpers ────────────────────────────────────────────
 # SQL injection protection — allowlist of valid table names
-ALLOWED_TABLES = frozenset({
-    "ioc_ip", "ioc_domain", "ioc_url", "ioc_hash",
-    "mitre_techniques", "feed_meta",
-})
+ALLOWED_TABLES = frozenset(
+    {
+        "ioc_ip",
+        "ioc_domain",
+        "ioc_url",
+        "ioc_hash",
+        "mitre_techniques",
+        "feed_meta",
+    }
+)
+
 
 def _validate_table(table: str) -> str:
     """Validate table name against allowlist to prevent SQL injection."""
@@ -688,33 +708,35 @@ def _validate_table(table: str) -> str:
 def _detect_ioc_type(value: str) -> str:
     """Detect IOC type from value string."""
     # IPv4
-    if _re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', value):
+    if _re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", value):
         return "ip"
     # IPv6
-    if ':' in value and _re.match(r'^[0-9a-fA-F:]+$', value):
+    if ":" in value and _re.match(r"^[0-9a-fA-F:]+$", value):
         return "ipv6"
     # MD5
-    if _re.match(r'^[a-fA-F0-9]{32}$', value):
+    if _re.match(r"^[a-fA-F0-9]{32}$", value):
         return "md5"
     # SHA1
-    if _re.match(r'^[a-fA-F0-9]{40}$', value):
+    if _re.match(r"^[a-fA-F0-9]{40}$", value):
         return "sha1"
     # SHA256
-    if _re.match(r'^[a-fA-F0-9]{64}$', value):
+    if _re.match(r"^[a-fA-F0-9]{64}$", value):
         return "sha256"
     # URL
-    if value.startswith(('http://', 'https://', 'ftp://')):
+    if value.startswith(("http://", "https://", "ftp://")):
         return "url"
     # Email
-    if '@' in value and '.' in value.split('@')[-1]:
+    if "@" in value and "." in value.split("@")[-1]:
         return "email"
     # CVE
-    if _re.match(r'^CVE-\d{4}-\d+$', value, _re.IGNORECASE):
+    if _re.match(r"^CVE-\d{4}-\d+$", value, _re.IGNORECASE):
         return "cve"
     # Domain
-    if '.' in value and not value.startswith('/'):
+    if "." in value and not value.startswith("/"):
         return "domain"
     return "unknown"
+
+
 class ThreatIntelModule:
     """Kernel adapter for the v2 threat-intelligence manager."""
 
@@ -734,6 +756,4 @@ class ThreatIntelModule:
                 "available": True,
             }
 
-        raise ValueError(
-            f"Unknown threat-intelligence action: {action}"
-        )
+        raise ValueError(f"Unknown threat-intelligence action: {action}")
