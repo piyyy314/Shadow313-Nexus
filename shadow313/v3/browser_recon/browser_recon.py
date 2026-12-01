@@ -13,6 +13,9 @@ import ssl
 from typing import Any
 from urllib import request as urlreq
 import logging
+
+from shadow313.core.safe_http import validate_http_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -45,11 +48,12 @@ class StaticFingerprinter:
             url = f"https://{url}"
         result: dict[str, Any] = {"url": url, "method": "static"}
         try:
+            validate_http_url(url, allow_private=True)
             req = urlreq.Request(url, headers={
                 "User-Agent": "Mozilla/5.0 (shadow313/4.0 security-research)",
                 "Accept": "text/html,application/xhtml+xml",
             })
-            with urlreq.urlopen(req, timeout=15) as resp:
+            with urlreq.urlopen(req, timeout=15)  # nosec B310 - scoped target URL validated above as resp:
                 body    = resp.read().decode("utf-8", errors="replace")
                 headers = dict(resp.headers)
                 result["status_code"] = resp.status
