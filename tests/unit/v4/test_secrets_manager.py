@@ -565,3 +565,10 @@ def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
     assert result.source == SecretSource.VAULT.value
     assert result.rotation_due is False
     assert result.valid is True
+
+
+def test_only_api_keys_with_an_implemented_adapter_are_marked_auto_rotated():
+    schedule = {item["name"]: item for item in get_secret_rotation_schedule()}
+    assert schedule["SHADOW313_API_KEY"]["auto_rotate"] is True
+    assert schedule["VERCEL_TOKEN"]["auto_rotate"] is False
+    assert schedule["HETZNER_API_TOKEN"]["auto_rotate"] is False
