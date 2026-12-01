@@ -1,6 +1,7 @@
 """Regression tests for plugin path containment and fail-closed execution."""
 
 from pathlib import Path
+import sys
 
 import yaml
 
@@ -271,3 +272,43 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
     if Path("/lib64").is_symlink() and Path("/lib64").exists():
         expected = ["--ro-bind", str(Path("/lib64").resolve()), "/lib64"]
         assert any(command[index:index + 3] == expected for index in range(len(command) - 2))
+
+
+def test_plugin_runner_bounds_stdout_and_stderr(tmp_path):
+    import sys
+
+    from shadow313.modules.plugins.runner import PluginRunner
+
+    stdout = PluginRunner._run_bounded(
+        [sys.executable, "-c", "import sys; sys.stdout.write('x' * 1000000)"],
+        "",
+    )
+    stderr = PluginRunner._run_bounded(
+        [sys.executable, "-c", "import sys; sys.stderr.write('x' * 1000000)"],
+        "",
+    )
+
+    assert stdout["status"] == "rejected"
+    assert stderr["status"] == "rejected"
+
+
+def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
+    from shadow313.modules.plugins.runner import PluginRunner
+
+    plugin_path = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin_path)
+    manifest = PluginManifest(plugin_path)
+    runner = PluginRunner(manifest, signer=signer)
+    observed = {}
+
+    def command_for_snapshot(snapshot_manifest):
+        observed["snapshot_entry"] = snapshot_manifest.entry_path.read_text(encoding="utf-8")
+        (plugin_path / "plugin.py").write_text("print('changed after snapshot')\\n", encoding="utf-8")
+        return [sys.executable, "-c", "import json; print(json.dumps({'status': 'completed'}))"]
+
+    monkeypatch.setattr(runner, "_sandbox_command", command_for_snapshot)
+    result = runner.execute({"session_id": "snapshot-test"})
+
+    assert observed["snapshot_entry"] == "print('{}')\\n"
+    assert result["status"] == "completed"
