@@ -38,21 +38,20 @@ import re
 import secrets
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from enum import Enum
-from typing import Optional
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 
 
 # ── Secret Classification ─────────────────────────────────────────────────────
 
-class SecretClass(str, Enum):
+class SecretClass(StrEnum):
     CRITICAL = "CRITICAL"   # Rotate every 24h — JWT, API keys
     HIGH     = "HIGH"       # Rotate every 7d  — service tokens
     MEDIUM   = "MEDIUM"     # Rotate every 30d — integration keys
     LOW      = "LOW"        # Rotate every 90d — non-sensitive config
 
 
-class SecretSource(str, Enum):
+class SecretSource(StrEnum):
     VAULT       = "VAULT"        # HashiCorp Vault
     GITHUB_OIDC = "GITHUB_OIDC"  # GitHub Actions OIDC
     ENV_FILE    = "ENV_FILE"     # .env file (local dev only)
@@ -204,7 +203,7 @@ class SecretsAuditReport:
     rotation_due:     list[str] = field(default_factory=list)
     default_values:   list[str] = field(default_factory=list)
     overall_pass:     bool = False
-    timestamp:        str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp:        str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def to_dict(self) -> dict:
         return {
@@ -309,7 +308,7 @@ class SecretsValidator:
         due = validator.check_rotation_due("SHADOW313_API_KEY", last_rotated_iso)
     """
 
-    def __init__(self, vault_url: Optional[str] = None) -> None:
+    def __init__(self, vault_url: str | None = None) -> None:
         self.vault_url = vault_url or os.environ.get("VAULT_ADDR")
         self._vault_available = False
         self._check_vault()
@@ -460,7 +459,7 @@ class SecretsValidator:
         try:
             last_rotated = datetime.fromisoformat(last_rotated_iso)
             if last_rotated.tzinfo is None:
-                last_rotated = last_rotated.replace(tzinfo=timezone.utc)
+                last_rotated = last_rotated.replace(tzinfo=UTC)
             age_hours = (datetime.now(timezone.utc) - last_rotated).total_seconds() / 3600
             return age_hours >= rotation_hours
         except (ValueError, TypeError):
@@ -470,7 +469,7 @@ class SecretsValidator:
         """Generate a cryptographically secure secret."""
         return secrets.token_urlsafe(length)
 
-    def _get_from_vault(self, path: str, key: str) -> Optional[str]:
+    def _get_from_vault(self, path: str, key: str) -> str | None:
         """Retrieve secret from HashiCorp Vault (stub — real impl uses hvac)."""
         try:
             import urllib.request, json
