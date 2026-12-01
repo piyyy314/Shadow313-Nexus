@@ -56,6 +56,11 @@ class RedisRateLimiter:
     def __init__(self, redis_url: str, limit: int, window_seconds: float = 60.0):
         if limit < 1 or window_seconds <= 0:
             raise ValueError("Rate-limit bounds must be positive.")
+        if (
+            os.environ.get("SHADOW313_ENV", "").lower() == "production"
+            and not redis_url.startswith("rediss://")
+        ):
+            raise ValueError("Production distributed rate limiting requires TLS Redis.")
         try:
             import redis
         except ImportError as exc:
