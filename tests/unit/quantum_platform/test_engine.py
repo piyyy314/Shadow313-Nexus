@@ -5,7 +5,7 @@ import pytest
 from shadow313.quantum_platform.engine import (
     ALGORITHMS,
     QuantumThoughtEngine,
-    UnsupportedQuantumGoal,
+    UnsupportedQuantumGoalError,
 )
 
 
