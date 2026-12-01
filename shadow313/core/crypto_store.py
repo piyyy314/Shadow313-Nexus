@@ -187,51 +187,71 @@ class AESGCMCipher:
 
 
 class EncryptedSessionStore:
-    """
-    Drop-in replacement for plain file I/O.
-    Transparently encrypts writes and decrypts reads.
-    Falls back to plain I/O if cryptography library is unavailable.
-    """
+    """Fail-closed AES-256-GCM session storage; never falls back to plaintext."""
 
     def __init__(
         self,
         session_dir: Path,
         passphrase: str | None = None,
     ) -> None:
-        self._dir = session_dir
-        self._cipher: Optional[AESGCMCipher] = None
+        self._dir = Path(session_dir)
+        self._dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name == "posix":
+            self._dir.chmod(0o700)
         try:
-            km  = KeyManager()
-            key = km.get_key(passphrase)
-            self._cipher = AESGCMCipher(key)
-        except ImportError:
-            pass  # cryptography not installed — plain I/O fallback
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM as _AESGCM
+        except ImportError as exc:
+            raise RuntimeError(
+                "Encrypted session storage requires cryptography; plaintext fallback is disabled"
+            ) from exc
+        if _AESGCM is None:
+            raise RuntimeError("AES-GCM support is unavailable")
+        key_manager = KeyManager()
+        self._cipher = AESGCMCipher(key_manager.get_key(passphrase))
+
+    @staticmethod
+    def _safe_filename(filename: str) -> str:
+        name = Path(filename).name
+        if not name or name in {".", ".."} or name != filename:
+            raise ValueError("Encrypted session filename must be a single safe path component")
+        return name
 
     def write_encrypted(self, filename: str, content: str) -> None:
-        path = self._dir / filename
-        if self._cipher:
-            path.write_bytes(self._cipher.encrypt(content))
-        else:
-            path.write_text(content)
+        """Encrypt and atomically persist one session file with owner-only permissions."""
+        safe_name = self._safe_filename(filename)
+        encrypted = self._cipher.encrypt(content)
+        target = self._dir / safe_name
+        temporary = target.with_name(f".{safe_name}.{os.urandom(8).hex()}.tmp")
+        try:
+            with open(temporary, "xb") as stream:
+                stream.write(encrypted)
+            if os.name == "posix":
+                temporary.chmod(0o600)
+            os.replace(temporary, target)
+            if os.name == "posix":
+                target.chmod(0o600)
+        finally:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def read_encrypted(self, filename: str) -> Optional[str]:
-        path = self._dir / filename
-        if not path.exists():
+        """Decrypt a session file; authentication failures never fall back to plaintext."""
+        safe_name = self._safe_filename(filename)
+        target = self._dir / safe_name
+        if not target.exists():
             return None
-        if self._cipher:
-            try:
-                return self._cipher.decrypt(path.read_bytes())
-            except Exception:
-                # Fallback: try plain read (file may not be encrypted)
-                try:
-                    return path.read_text()
-                except Exception:
-                    return None
-        return path.read_text()
+        try:
+            return self._cipher.decrypt(target.read_bytes())
+        except Exception as exc:
+            raise ValueError(
+                f"Encrypted session file {safe_name!r} failed authentication or decryption"
+            ) from exc
 
     @property
     def is_encrypted(self) -> bool:
-        return self._cipher is not None
+        return True
 
 
 # ── SLHDSASigner — pyspx signatures with an explicit symmetric fallback ──────
