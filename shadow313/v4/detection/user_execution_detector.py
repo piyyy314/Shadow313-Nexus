@@ -206,7 +206,7 @@ class UserExecutionDetector:
 
         # Boost if downloaded (common download paths)
         download_paths = ["\\downloads\\", "\\temp\\", "\\appdata\\local\\temp\\",
-                          "/tmp/", "/downloads/"]
+                          "/tmp/", "/downloads/"]  # nosec B108 - detection indicator strings, not filesystem writes
         if any(p in file_path.lower() for p in download_paths):
             risk = min(1.0, risk + 0.05)
 
