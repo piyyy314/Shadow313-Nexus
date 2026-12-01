@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import sys
 
 import yaml
 
@@ -275,8 +276,6 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
 
 
 def test_plugin_runner_bounds_stdout_and_stderr(tmp_path):
-    import sys
-
     from shadow313.modules.plugins.runner import PluginRunner
 
     stdout = PluginRunner._run_bounded(
@@ -304,11 +303,11 @@ def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
 
     def command_for_snapshot(snapshot_manifest):
         observed["snapshot_entry"] = snapshot_manifest.entry_path.read_text(encoding="utf-8")
-        (plugin_path / "plugin.py").write_text("print('changed after snapshot')\\n", encoding="utf-8")
+        (plugin_path / "plugin.py").write_text("print('changed after snapshot')\n", encoding="utf-8")
         return [sys.executable, "-c", "import json; print(json.dumps({'status': 'completed'}))"]
 
     monkeypatch.setattr(runner, "_sandbox_command", command_for_snapshot)
     result = runner.execute({"session_id": "snapshot-test"})
 
-    assert observed["snapshot_entry"] == "print('{}')\\n"
+    assert observed["snapshot_entry"] == "print('{}')\n"
     assert result["status"] == "completed"
