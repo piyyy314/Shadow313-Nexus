@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import datetime
+import json
+import os
 import sqlite3
 import uuid
-from collections.abc import Mapping
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -59,7 +60,7 @@ class JobStore:
 
     @staticmethod
     def _now() -> str:
-        return datetime.now(UTC).isoformat()
+        return datetime.datetime.now(datetime.UTC).isoformat()
 
     def create(self, goal: str, backend: str, shots: int) -> dict[str, Any]:
         if not goal.strip() or len(goal) > 2000:
@@ -93,7 +94,7 @@ class JobStore:
         job_id: str,
         state: str,
         *,
-        result: dict[str, Any] | Mapping[str, Any] | None = None,
+        result: dict[str, Any] | None = None,
         error: str | None = None,
     ) -> dict[str, Any]:
         with self._connect() as connection:
