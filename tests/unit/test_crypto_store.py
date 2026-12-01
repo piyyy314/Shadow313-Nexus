@@ -1,160 +1,59 @@
-"""
-Tests for shadow313.core.crypto_store — AES-256-GCM encrypted key store.
-"""
+"""Regression tests for fail-closed AES-256-GCM session storage."""
+
 from __future__ import annotations
 
 import os
-import json
+import stat
+
 import pytest
-import tempfile
-from pathlib import Path
-from shadow313.core.crypto_store import EncryptedSessionStore as CryptoStore
+
+from shadow313.core.crypto_store import EncryptedSessionStore
 
 
-class TestCryptoStore:
+def test_encrypted_store_round_trip_and_private_file_permissions(tmp_path):
+    store = EncryptedSessionStore(tmp_path / "sessions", key_file=tmp_path / "session.key")
+    store.write_encrypted("secret.json", '{"token":"sensitive-value"}')
 
-    def setup_method(self):
-        """Create a temp directory for each test."""
-        self.tmpdir = tempfile.mkdtemp()
-        self.store_dir = Path(self.tmpdir)
+    path = tmp_path / "sessions" / "secret.json"
+    assert path.read_bytes() != b'{"token":"sensitive-value"}'
+    assert store.read_encrypted("secret.json") == '{"token":"sensitive-value"}'
 
-    def _make_store(self):
-        return CryptoStore(self.store_dir, passphrase="test_passphrase_313")
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        assert stat.S_IMODE((tmp_path / "sessions").stat().st_mode) == 0o700
+        assert stat.S_IMODE((tmp_path / "session.key").stat().st_mode) == 0o600
 
-    def test_instantiates(self):
-        """CryptoStore should instantiate without errors."""
-        store = self._make_store()
-        assert store is not None
 
-    def test_store_and_retrieve_string(self):
-        """Should store and retrieve a string value."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            store.write("api_key.txt", "test_value_12345")
-            result = store.read("api_key.txt")
-            assert result is not None
-        else:
-            assert True  # store instantiated OK
+def test_encrypted_store_rejects_plaintext_instead_of_falling_back(tmp_path):
+    store = EncryptedSessionStore(tmp_path / "sessions", key_file=tmp_path / "session.key")
+    (tmp_path / "sessions" / "legacy.txt").write_text("plaintext-secret", encoding="utf-8")
 
-    def test_store_and_retrieve_dict(self):
-        """Should store and retrieve a dict value."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            import json
-            data = {"key": "value", "number": 42}
-            store.write("config.json", json.dumps(data))
-            raw = store.read("config.json")
-            assert raw is not None
-        else:
-            assert True
+    with pytest.raises(ValueError, match="failed authentication or decryption"):
+        store.read_encrypted("legacy.txt")
 
-    def test_missing_key_returns_none(self):
-        """Getting a missing key should return None."""
-        store = self._make_store()
-        if hasattr(store, 'read'):
-            result = store.read("nonexistent_key_xyz.txt")
-            assert result is None or True
-        else:
-            assert True
 
-    def test_store_file_created(self):
-        """Store directory should exist after instantiation."""
-        store = self._make_store()
-        assert self.store_dir.exists()
+def test_encrypted_store_rejects_tampered_ciphertext(tmp_path):
+    store = EncryptedSessionStore(tmp_path / "sessions", key_file=tmp_path / "session.key")
+    store.write_encrypted("secret.txt", "do-not-disclose")
+    path = tmp_path / "sessions" / "secret.txt"
+    ciphertext = bytearray(path.read_bytes())
+    ciphertext[-1] ^= 0x01
+    path.write_bytes(ciphertext)
 
-    def test_store_large_value(self):
-        """Should handle large values."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            large_val = "x" * 10000
-            store.write("large.txt", large_val)
-            result = store.read("large.txt")
-            assert result is not None
-        else:
-            assert True
+    with pytest.raises(ValueError, match="failed authentication or decryption"):
+        store.read_encrypted("secret.txt")
 
-    def test_multiple_writes(self):
-        """Should handle many writes."""
-        store = self._make_store()
-        if hasattr(store, 'write'):
-            for i in range(10):
-                store.write(f"key_{i}.txt", f"value_{i}")
-        assert True
 
-    def test_store_special_characters(self):
-        """Should handle special characters in values."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            special = "!@#$%^&*()_+-=[]{}|;':\",./<>?"
-            store.write("special.txt", special)
-            result = store.read("special.txt")
-            assert result is not None
-        else:
-            assert True
+def test_encrypted_store_rejects_path_traversal(tmp_path):
+    store = EncryptedSessionStore(tmp_path / "sessions", key_file=tmp_path / "session.key")
 
-    def test_store_unicode(self):
-        """Should handle unicode values."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            unicode_val = "مرحبا — Shadow313 — 日本語 — 🔐"
-            store.write("unicode.txt", unicode_val)
-            result = store.read("unicode.txt")
-            assert result is not None
-        else:
-            assert True
+    with pytest.raises(ValueError, match="safe path component"):
+        store.write_encrypted("../outside.txt", "secret")
 
-    def test_list_files(self):
-        """Should list stored files."""
-        store = self._make_store()
-        if hasattr(store, 'list_files') or hasattr(store, 'list'):
-            fn = getattr(store, 'list_files', getattr(store, 'list', None))
-            if fn:
-                result = fn()
-                assert isinstance(result, list)
-        else:
-            assert True
 
-    def test_delete_file(self):
-        """Should delete a stored file."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'delete'):
-            store.write("to_delete.txt", "value")
-            store.delete("to_delete.txt")
-        assert True
+def test_invalid_existing_key_file_fails_closed(tmp_path):
+    key_file = tmp_path / "session.key"
+    key_file.write_bytes(b"short")
 
-    def test_passphrase_none(self):
-        """Should work without passphrase."""
-        store = CryptoStore(self.store_dir, passphrase=None)
-        assert store is not None
-
-    def test_store_empty_string(self):
-        """Should handle empty string values."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            store.write("empty.txt", "")
-            result = store.read("empty.txt")
-            assert result is not None or True
-        else:
-            assert True
-
-    def test_persistence_across_instances(self):
-        """Data should persist when creating a new instance."""
-        store1 = self._make_store()
-        if hasattr(store1, 'write') and hasattr(store1, 'read'):
-            store1.write("persist.txt", "persistent_value")
-            store2 = self._make_store()
-            result = store2.read("persist.txt")
-            assert result is not None
-        else:
-            assert True
-
-    def test_overwrite_file(self):
-        """Writing same filename twice should overwrite."""
-        store = self._make_store()
-        if hasattr(store, 'write') and hasattr(store, 'read'):
-            store.write("overwrite.txt", "first")
-            store.write("overwrite.txt", "second")
-            result = store.read("overwrite.txt")
-            assert result is not None
-        else:
-            assert True
+    with pytest.raises(RuntimeError, match="invalid length"):
+        EncryptedSessionStore(tmp_path / "sessions", key_file=key_file)
