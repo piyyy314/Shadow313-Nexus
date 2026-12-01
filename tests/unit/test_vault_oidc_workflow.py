@@ -62,6 +62,7 @@ def test_rotation_request_rejects_redirects_and_non_https():
         "no_redirect": True,
         "accepted_statuses": True,
     }
+    assert "timeout=15" in block
     for marker, control in (
         ('if parsed.scheme != "https" or not parsed.hostname:', "https"),
         ("class _NoRedirectHandler", "no_redirect"),
