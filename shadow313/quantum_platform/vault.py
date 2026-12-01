@@ -11,7 +11,9 @@ class SecretUnavailableError(RuntimeError):
 
 def _validate_name(name: str) -> None:
     if not name or not name.replace("_", "").isalnum():
-        raise ValueError("Secret names must be non-empty environment-style identifiers.")
+        raise ValueError(
+            "Secret names must be non-empty environment-style identifiers."
+        )
 
 
 def get_secret(name: str) -> str:
