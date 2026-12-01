@@ -214,6 +214,10 @@ def test_vault_api_key_rotation_rejects_invalid_overlap_and_duplicate_new_key():
         rotate_api_key_document({}, overlap_seconds=30)
     with pytest.raises(ValueError, match="differ"):
         rotate_api_key_document(
-            {"API_KEYS_JSON": '{"keys":[{"value":"' + "a" * 40 + '","expires_at":null}]}'},
+            {
+                "API_KEYS_JSON": (
+                    '{"keys":[{"value":"' + "a" * 40 + '","expires_at":null}]}'
+                )
+            },
             new_key="a" * 40,
         )
