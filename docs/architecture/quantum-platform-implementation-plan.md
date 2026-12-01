@@ -99,3 +99,62 @@ Add IDE extensions, a signed marketplace, QML bridges, domain solvers, private d
 The supplied transcript proposes Core (free/local), Pro ($19/month) and Enterprise (custom/on-prem) tiers. These are product proposals only; no billing, entitlement or pricing claim is active until commercial, legal, support, provider-cost and compliance requirements are implemented. Add cost caps before exposing any paid hardware execution.
 
 Required launch documents include an acceptable-use policy, threat model, API reference, quickstart, algorithm limitations, privacy/data-flow statement, release policy, incident response, provider credential guide and security disclosure process.
+
+
+## Additional product and ecosystem requirements from the transcript
+
+The following requirements are part of the product scope even where they are not implemented in the first code tranche.
+
+### User experience and developer tools
+- Quantum Chat supports natural-language goal discussion, explainable algorithm selection, circuit preview, resource estimates, run confirmation and result interpretation.
+- CLI command surface: `chat`, `run`, `agent`, `bind`, `verify`, `status`, `history`, and `config`. The root `shadow313` CLI now routes these commands to the isolated QTE subsystem; `shadow313 agent --plan ...` retains its existing cybersecurity-agent behavior.
+- VS Code and JetBrains extensions are planned for syntax highlighting, circuit visualization, inline binding verification, debugger integration and one-click local simulation.
+- Dashboard roadmap includes job monitoring, team/project management, resource usage, cost analytics, audit trails, circuit visualization and marketplace discovery.
+
+### QTE and algorithm intelligence
+- Natural-language-to-quantum-circuit (NL2QC) translation must produce a typed intermediate representation and explain its assumptions. Generated code must never be executed as unrestricted Python.
+- Goal decomposition, algorithm selection, qubit/depth/gate estimates, backend capability matching and verifier feedback are required.
+- The learning loop may use prior verified jobs to improve recommendations, but must not silently train on private circuits or send user data to remote model providers.
+- The 23-entry catalogue spans factoring, search, sampling, variational optimization, QKD, QML, phase estimation, quantum walks, linear systems, Fourier transforms, teleportation, superdense coding, error correction and circuit primitives.
+
+### Compiler, optimizer and error handling
+- Circuit compilation must account for backend topology, native gates, connectivity, depth and qubit budgets.
+- Planned optimization includes gate cancellation/re-synthesis, layout/routing optimization, noise modelling, Zero-Noise Extrapolation (ZNE), Probabilistic Error Cancellation (PEC) and Mitiq integration.
+- Every optimization must be measured against an unoptimized baseline with reproducible seeds, circuit metadata, confidence intervals and known-answer tests. Error mitigation must not be described as error correction or as guaranteed fidelity improvement.
+
+### Provider matrix
+- Local: Qiskit Aer simulator (implemented).
+- IBM: Qiskit Runtime and explicitly selected IBM hardware targets (planned).
+- AWS: Braket-managed simulators and provider devices such as Rigetti, IonQ, OQC and Pasqal where actually available in the user's region/account (planned).
+- Google: Cirq-based simulators and hardware programs where access is available (planned).
+- Extensibility: PennyLane, custom hardware and user-authored provider adapters behind the same capability contract (planned).
+- Provider availability, target names, queue times, cost and regional access are runtime data, never hard-coded guarantees.
+
+### Provenance, ledgers and marketplace
+- IPFS content addressing is optional and must be confirmed by a local node or explicitly selected pinning provider.
+- Hyperledger Fabric/private-ledger integration is an enterprise roadmap item, not a prerequisite for local execution.
+- A circuit marketplace requires signed packages, source review, dependency manifests, sandboxed execution, resource limits, reproducible benchmarks, provenance and ownership/licensing metadata.
+- On-chain ownership or payment claims require a separately reviewed smart-contract, key-custody, legal and incident-response design.
+
+### QML and domain solvers
+- Planned QML bridges include PennyLane and Qiskit Machine Learning, variational quantum classifiers, quantum kernels/SVMs, data re-uploading and hybrid classical/quantum training.
+- Domain solver candidates include quantum chemistry (for example, H2 VQE), optimization, materials research and finance. Each solver must state its input model, assumptions, baseline, resource requirements and limitations.
+- A quantum machine-learning label does not imply quantum advantage. Each workload needs a fair classical baseline and statistically sound evaluation.
+
+### Vault, access and enterprise controls
+- Local secrets use the OS keychain; HashiCorp Vault integration is planned for managed deployments.
+- Enterprise controls include RBAC, project isolation, private VPC/on-prem execution, custom provider adapters, audit export, key rotation, SLA and security/compliance evidence.
+- SOC 2 is a target requiring an actual control environment and independent audit; it is not claimed by this code.
+- API hardening roadmap includes OAuth/OIDC integration, scoped API keys, distributed rate limits, request-size limits, per-tenant quotas, abuse detection and operator audit events.
+
+### Commercial proposal — not an active offer
+The transcript proposes:
+- Core: free local development and simulation.
+- Pro: $19/month with eligible hardware access, enhanced orchestration, QTE agent and developer tooling.
+- Enterprise: custom pricing for private deployment, domain solvers, private ledger and enterprise controls.
+- An early-access promotion is also proposed for the first 313 signups, including a 50% lifetime Pro discount. The stated remaining-spots count is a historical transcript claim, not live inventory or a currently valid offer.
+
+No billing, subscriptions, entitlements, paid hardware access, promotion, marketplace payments or SLA is enabled by this PR. Commercial launch requires provider cost modelling, payment integration, support operations, legal review and abuse controls.
+
+### Demo scenarios requested
+The transcript proposes demos for factoring 21 with Shor, QRNG 1024, H2 VQE and Grover search. Only Bell-state and simulator-QRNG circuits are implemented in this tranche. Shor, VQE and Grover must remain unavailable until their circuit implementations, mathematical assumptions, small-instance known-answer tests and resource bounds are complete. A classical factorization result must never be presented as a quantum Shor result.
