@@ -2,7 +2,9 @@
 
 import pytest
 
+from shadow313.quantum_platform.jobs import JobStore
 from shadow313.quantum_platform.queue import create_celery_app
+from shadow313.quantum_platform.worker import create_worker_app
 
 
 def test_queue_requires_distinct_broker_and_result_backend(monkeypatch):
@@ -32,9 +34,6 @@ def test_queue_uses_separate_configured_urls(monkeypatch):
 
 def test_worker_registers_soft_and_hard_timeouts(monkeypatch, tmp_path):
     pytest.importorskip("celery")
-    from shadow313.quantum_platform.worker import create_worker_app
-    from shadow313.quantum_platform.jobs import JobStore
-
     monkeypatch.setenv("SHADOW313_REDIS_BROKER_URL", "rediss://broker.example/0")
     monkeypatch.setenv(
         "SHADOW313_REDIS_RESULT_BACKEND_URL", "rediss://results.example/1"
