@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from .models import AlgorithmPlan
 
 
-class UnsupportedQuantumGoal(ValueError):
+class UnsupportedQuantumGoalError(ValueError):
     """Raised when a requested algorithm is not implemented and verified."""
 
 
