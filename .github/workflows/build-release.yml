@@ -113,7 +113,7 @@ jobs:
         run: find dist/ -type f | sort
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
         with:
           name: Shadow313 NEXUS ${{ github.ref_name }}
           body: |
