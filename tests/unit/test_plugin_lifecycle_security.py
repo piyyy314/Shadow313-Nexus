@@ -342,5 +342,5 @@ def test_plugin_signer_rejects_special_files(tmp_path):
     os.mkfifo(plugin_path / "plugin-channel")
     signer = PluginArtifactSigner(tmp_path / "signing.key")
 
-    with pytest.raises(ValueError, match="Unsupported file type"):
+    with pytest.raises(ValueError, match="non-regular file"):
         signer.sign(plugin_path)
