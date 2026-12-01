@@ -11,7 +11,9 @@ from shadow313.quantum_platform.vault import (
 
 def test_get_secret_raises_declared_error_when_not_configured(monkeypatch):
     monkeypatch.delenv("SHADOW313_TEST_PROVIDER_SECRET", raising=False)
-    with pytest.raises(SecretUnavailableError, match="not configured|could not retrieve"):
+    with pytest.raises(
+        SecretUnavailableError, match="not configured|could not retrieve"
+    ):
         get_secret("SHADOW313_TEST_PROVIDER_SECRET")
 
 
@@ -35,7 +37,9 @@ def test_get_secret_does_not_hide_permission_errors(monkeypatch):
 
     fake_keyring = SimpleNamespace(
         errors=SimpleNamespace(KeyringError=type("KeyringError", (Exception,), {})),
-        get_password=lambda service, name: (_ for _ in ()).throw(PermissionError("denied")),
+        get_password=lambda service, name: (_ for _ in ()).throw(
+            PermissionError("denied")
+        ),
     )
     monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
     monkeypatch.delenv("SHADOW313_TEST_PERMISSION_SECRET", raising=False)
@@ -50,7 +54,9 @@ def test_get_secret_translates_only_keyring_backend_errors(monkeypatch):
     keyring_error = type("KeyringError", (Exception,), {})
     fake_keyring = SimpleNamespace(
         errors=SimpleNamespace(KeyringError=keyring_error),
-        get_password=lambda service, name: (_ for _ in ()).throw(keyring_error("backend down")),
+        get_password=lambda service, name: (_ for _ in ()).throw(
+            keyring_error("backend down")
+        ),
     )
     monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
     monkeypatch.delenv("SHADOW313_TEST_KEYRING_SECRET", raising=False)
