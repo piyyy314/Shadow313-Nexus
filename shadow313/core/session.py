@@ -16,7 +16,7 @@ import time
 import os
 import re
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 _VERSION = "4.0.0"
@@ -73,8 +73,15 @@ class Session:
     # ── File helpers ──────────────────────────────────────────────────────────
     def write(self, filename: str, data: Any, mode: str = "json") -> Path:
         # FIX: sanitize filename to prevent path traversal
-        safe_filename = Path(filename).name  # strips any directory components
-        if not safe_filename or safe_filename.startswith('.'):
+        safe_filename = Path(filename).name
+        if (
+            not safe_filename
+            or safe_filename.startswith(".")
+            or safe_filename != filename
+            or PureWindowsPath(filename).name != filename
+            or "/" in filename
+            or "\\" in filename
+        ):
             raise ValueError(f"Invalid filename: {filename!r}")
         path = self.session_dir / safe_filename
         content = (
@@ -91,6 +98,15 @@ class Session:
     def read(self, filename: str) -> Any:
         # FIX: sanitize filename to prevent path traversal
         safe_filename = Path(filename).name
+        if (
+            not safe_filename
+            or safe_filename.startswith(".")
+            or safe_filename != filename
+            or PureWindowsPath(filename).name != filename
+            or "/" in filename
+            or "\\" in filename
+        ):
+            raise ValueError(f"Invalid filename: {filename!r}")
         path = self.session_dir / safe_filename
         if not path.exists():
             return None
@@ -120,7 +136,14 @@ class Session:
     def path(self, filename: str) -> Path:
         """Return safe path within session directory. Raises ValueError on traversal."""
         safe = Path(filename).name
-        if not safe or safe.startswith('.'):
+        if (
+            not safe
+            or safe.startswith(".")
+            or safe != filename
+            or PureWindowsPath(filename).name != filename
+            or "/" in filename
+            or "\\" in filename
+        ):
             raise ValueError(f"Invalid filename: {filename!r}")
         resolved = (self.session_dir / safe).resolve()
         if not str(resolved).startswith(str(self.session_dir.resolve())):
