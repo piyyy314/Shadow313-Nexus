@@ -62,9 +62,7 @@ class RedisRateLimiter:
             raise RuntimeError(
                 "Install the Redis client to use distributed quantum rate limiting."
             ) from exc
-        self.client = redis.Redis.from_url(
-            redis_url, socket_connect_timeout=3, socket_timeout=3
-        )
+        self.client = redis.Redis.from_url(redis_url, socket_connect_timeout=3, socket_timeout=3)
         self.limit = limit
         self.window_ms = int(window_seconds * 1000)
 
@@ -106,9 +104,7 @@ def create_app(
     if api_key:
         configured_keys.setdefault(api_key, None)
     if not configured_keys and api_key_provider is None:
-        raise ValueError(
-            "At least one quantum API key or API key provider is required."
-        )
+        raise ValueError("At least one quantum API key or API key provider is required.")
     if any(not key or len(key) < 32 for key in configured_keys):
         raise ValueError("Quantum API keys must contain at least 32 characters.")
 
@@ -116,9 +112,7 @@ def create_app(
         from fastapi import FastAPI, Header, HTTPException, Request
         from pydantic import BaseModel, Field
     except ImportError as exc:
-        raise RuntimeError(
-            "Install the 'dashboard' extra to expose the quantum API."
-        ) from exc
+        raise RuntimeError("Install the 'dashboard' extra to expose the quantum API.") from exc
 
     class ExecuteRequest(BaseModel):
         goal: str = Field(min_length=1, max_length=2000)
@@ -148,9 +142,7 @@ def create_app(
 
     def require_key(x_api_key: str | None, http_request: Request) -> None:
         client_identity = (
-            http_request.client.host
-            if http_request.client is not None
-            else "unknown-client"
+            http_request.client.host if http_request.client is not None else "unknown-client"
         )
         try:
             allowed = rate_limiter.allow(client_identity)
@@ -168,9 +160,7 @@ def create_app(
             raise HTTPException(status_code=401, detail="Invalid API key")
 
         try:
-            active_keys = (
-                dict(api_key_provider()) if api_key_provider else configured_keys
-            )
+            active_keys = dict(api_key_provider()) if api_key_provider else configured_keys
         except Exception as exc:
             raise HTTPException(
                 status_code=503,
@@ -185,10 +175,7 @@ def create_app(
                 or len(candidate) < 32
                 or (
                     expires_at is not None
-                    and (
-                        isinstance(expires_at, bool)
-                        or not isinstance(expires_at, (int, float))
-                    )
+                    and (isinstance(expires_at, bool) or not isinstance(expires_at, (int, float)))
                 )
                 or (expires_at is not None and expires_at <= now)
             ):
@@ -270,9 +257,7 @@ def create_app(
         try:
             return job_store.get(job_id)
         except JobStateError as exc:
-            raise HTTPException(
-                status_code=404, detail="Quantum job not found"
-            ) from exc
+            raise HTTPException(status_code=404, detail="Quantum job not found") from exc
 
     @app.post("/verify-binding")
     def verify_binding(
