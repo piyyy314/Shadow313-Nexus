@@ -63,6 +63,12 @@ class MLDSA65Signer:
             raise ValueError("Both ML-DSA public and secret keys are required.")
         self.public_key = bytes(public_key)
         self.secret_key = bytes(secret_key)
+        challenge = b"shadow313-ml-dsa-65-key-pair-integrity-check-v2"
+        try:
+            signature = self._module.sign(self.secret_key, challenge)
+            self._module.verify(self.public_key, challenge, signature)
+        except Exception as exc:
+            raise ValueError("ML-DSA public/private key pair does not match.") from exc
 
     @classmethod
     def load_or_create(
@@ -111,53 +117,76 @@ class MLDSA65Signer:
             if len(wrapping_key) != 32:
                 raise RuntimeError("OS keychain returned an invalid wrapping key.")
 
+            def persist_v2(signer: MLDSA65Signer) -> None:
+                nonce = secrets.token_bytes(12)
+                aad = (
+                    b"shadow313-ml-dsa-65-v2|"
+                    + cls.algorithm.encode("ascii")
+                    + b"|"
+                    + signer.public_key
+                )
+                ciphertext = AESGCM(wrapping_key).encrypt(
+                    nonce,
+                    signer.secret_key,
+                    aad,
+                )
+                stored_v2 = {
+                    "version": 2,
+                    "algorithm": cls.algorithm,
+                    "public_key": base64.b64encode(signer.public_key).decode("ascii"),
+                    "nonce": base64.b64encode(nonce).decode("ascii"),
+                    "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+                }
+                temporary_v2 = path.with_name(
+                    f".{path.name}.{uuid.uuid4().hex}.tmp"
+                )
+                try:
+                    temporary_v2.write_text(
+                        json.dumps(stored_v2, sort_keys=True, separators=(",", ":")),
+                        encoding="utf-8",
+                    )
+                    if os.name == "posix":
+                        temporary_v2.chmod(0o600)
+                    os.replace(temporary_v2, path)
+                    if os.name == "posix":
+                        path.chmod(0o600)
+                finally:
+                    if temporary_v2.exists():
+                        temporary_v2.unlink()
+
             if path.exists():
                 if os.name == "posix" and path.stat().st_mode & 0o077:
                     raise RuntimeError("ML-DSA key file permissions are broader than mode 0600.")
                 stored = json.loads(path.read_text(encoding="utf-8"))
-                if stored.get("algorithm") != cls.algorithm:
-                    raise RuntimeError("ML-DSA key file algorithm metadata is invalid.")
+                algorithm = stored.get("algorithm")
+                version = stored.get("version", 1)
+                if (
+                    algorithm != cls.algorithm
+                    or isinstance(version, bool)
+                    or version not in (1, 2)
+                ):
+                    raise RuntimeError("ML-DSA key file metadata is invalid.")
                 public_key = base64.b64decode(stored["public_key"], validate=True)
                 nonce = base64.b64decode(stored["nonce"], validate=True)
                 ciphertext = base64.b64decode(stored["ciphertext"], validate=True)
-                secret_key = AESGCM(wrapping_key).decrypt(
-                    nonce,
-                    ciphertext,
-                    b"shadow313-ml-dsa-65-v1",
+                aad = (
+                    b"shadow313-ml-dsa-65-v1"
+                    if version == 1
+                    else (
+                        b"shadow313-ml-dsa-65-v2|"
+                        + algorithm.encode("ascii")
+                        + b"|"
+                        + public_key
+                    )
                 )
+                secret_key = AESGCM(wrapping_key).decrypt(nonce, ciphertext, aad)
                 signer = cls(public_key=public_key, secret_key=secret_key)
-                challenge = b"shadow313-ml-dsa-65-key-pair-integrity-v1"
-                if not signer.verify(challenge, signer.sign(challenge)):
-                    raise RuntimeError("Stored ML-DSA public/private key pair does not match.")
+                if version == 1:
+                    persist_v2(signer)
                 return signer
 
             signer = cls()
-            nonce = secrets.token_bytes(12)
-            ciphertext = AESGCM(wrapping_key).encrypt(
-                nonce,
-                signer.secret_key,
-                b"shadow313-ml-dsa-65-v1",
-            )
-            stored = {
-                "algorithm": cls.algorithm,
-                "public_key": base64.b64encode(signer.public_key).decode("ascii"),
-                "nonce": base64.b64encode(nonce).decode("ascii"),
-                "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
-            }
-            temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-            try:
-                temporary.write_text(
-                    json.dumps(stored, sort_keys=True, separators=(",", ":")),
-                    encoding="utf-8",
-                )
-                if os.name == "posix":
-                    temporary.chmod(0o600)
-                os.replace(temporary, path)
-                if os.name == "posix":
-                    path.chmod(0o600)
-            finally:
-                if temporary.exists():
-                    temporary.unlink()
+            persist_v2(signer)
             return signer
         except Exception as exc:
             raise RuntimeError(
