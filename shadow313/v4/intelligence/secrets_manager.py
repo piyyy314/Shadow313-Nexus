@@ -310,6 +310,7 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
 
 # ── Secrets Validator ─────────────────────────────────────────────────────────
 
+
 class _VaultNoRedirectHandler(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
