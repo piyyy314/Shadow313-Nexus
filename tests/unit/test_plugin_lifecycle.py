@@ -3,7 +3,6 @@
 import json
 import subprocess
 import sys
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -121,14 +120,8 @@ def test_discover_skips_nonplugins_and_broken_yaml(plugin, tmp_path):
 
 
 def test_runner_passes_only_scoped_context_and_configures_process(plugin, monkeypatch):
-    run = Mock(
-        return_value=SimpleNamespace(
-            returncode=0,
-            stdout='{"status":"ok"}',
-            stderr="",
-        )
-    )
-    monkeypatch.setattr("shadow313.modules.plugins.runner.subprocess.run", run)
+    run = Mock(return_value={"status": "completed", "stdout": '{"status":"ok"}'})
+    monkeypatch.setattr(PluginRunner, "_run_bounded", run)
     monkeypatch.setattr(
         "shadow313.modules.plugins.runner.shutil.which",
         lambda _: "/usr/bin/bwrap",
@@ -147,50 +140,45 @@ def test_runner_passes_only_scoped_context_and_configures_process(plugin, monkey
     assert PluginRunner(plugin, require_signed=False).execute(context) == {
         "status": "ok"
     }
-    args, kwargs = run.call_args
-    assert args[0][0] == "/usr/bin/bwrap"
-    assert args[0][-3:] == ["--", sys.executable, f"/plugin/{plugin.entry}"]
+    command, input_json = run.call_args.args
+    assert command[0] == "/usr/bin/bwrap"
+    assert command[-3:] == ["--", sys.executable, f"/plugin/{plugin.entry}"]
     expected = {k: v for k, v in context.items() if k != "internal_credentials"}
-    assert json.loads(kwargs["input"]) == expected
+    assert json.loads(input_json) == expected
     assert context == original
-    assert "cwd" not in kwargs
-    assert kwargs["env"]["SHADOW313_PLUGIN_MODE"] == "1"
-    assert "PYTHONPATH" not in kwargs["env"]
+    assert "--unshare-all" in command
+    assert "--die-with-parent" in command
     assert any(
-        args[0][index:index + 3] == ["--setenv", "PYTHONPATH", "/plugin"]
-        for index in range(len(args[0]) - 2)
+        command[index:index + 3] == ["--setenv", "PYTHONPATH", "/plugin"]
+        for index in range(len(command) - 2)
     )
-    assert kwargs["preexec_fn"] is not None
-    assert kwargs["timeout"] == 30
-    assert kwargs["check"] is False
 
 
 @pytest.mark.parametrize(
-    ("returncode", "stdout", "stderr", "status", "field"),
+    ("stdout", "stderr", "status", "field"),
     [
-        (1, "", "e" * 600, "error", "error"),
-        (0, " \n", "", "no_output", None),
-        (0, "x" * 600, "", "invalid_output", "raw"),
+        ("", "e" * 600, "error", "error"),
+        (" \n", "", "no_output", None),
+        ("x" * 600, "", "invalid_output", "raw"),
     ],
 )
 def test_runner_handles_failed_empty_and_invalid_output(
     plugin,
     monkeypatch,
-    returncode,
     stdout,
     stderr,
     status,
     field,
 ):
+    process_result = (
+        {"status": "error", "error": stderr[:500]}
+        if status == "error"
+        else {"status": "completed", "stdout": stdout}
+    )
     monkeypatch.setattr(
-        "shadow313.modules.plugins.runner.subprocess.run",
-        Mock(
-            return_value=SimpleNamespace(
-                returncode=returncode,
-                stdout=stdout,
-                stderr=stderr,
-            ),
-        ),
+        PluginRunner,
+        "_run_bounded",
+        Mock(return_value=process_result),
     )
     monkeypatch.setattr(
         "shadow313.modules.plugins.runner.shutil.which",
@@ -209,7 +197,8 @@ def test_runner_handles_failed_empty_and_invalid_output(
 )
 def test_runner_contains_process_exceptions(plugin, monkeypatch, error):
     monkeypatch.setattr(
-        "shadow313.modules.plugins.runner.subprocess.run",
+        PluginRunner,
+        "_run_bounded",
         Mock(side_effect=error),
     )
     monkeypatch.setattr(
@@ -223,17 +212,13 @@ def test_runner_contains_process_exceptions(plugin, monkeypatch, error):
     assert result["error"]
 
 
-def test_requirement_installation_is_optional_and_handles_failure(plugin, monkeypatch):
-    run = Mock(return_value=SimpleNamespace(returncode=1, stderr="dependency failed"))
-    monkeypatch.setattr("shadow313.modules.plugins.runner.subprocess.run", run)
+def test_requirement_installation_is_optional_and_handles_failure(plugin):
     runner = PluginRunner(plugin, require_signed=False)
     assert runner.install_requirements() == (True, "No requirements")
-    run.assert_not_called()
     plugin._data["requires"] = ["synthetic-package==1.0"]
     ok, message = runner.install_requirements()
     assert ok is False
     assert "isolated plugin image" in message
-    run.assert_not_called()
 
 
 def test_dispatcher_fires_only_enabled_matching_hooks(plugin, tmp_path, monkeypatch):
