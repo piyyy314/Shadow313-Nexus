@@ -27,7 +27,7 @@ Install local quantum dependencies with:
 pip install -e ".[quantum]"  # includes Qiskit, Aer, pqcrypto and keyring
 ```
 
-The CLI entry point is `shadow313-quantum`. Use `shadow313-quantum plan "generate 256 quantum random bits"` to inspect an approved plan before execution.
+The CLI entry points are `shadow313-quantum` and the root `shadow313` commands. Supported commands include `status`, `plan`, `run`, `agent`, `chat`, `bind`, `verify`, `history` and `config`. For example, use `shadow313 qte plan "generate 256 quantum random bits"` to inspect an approved plan before execution.
 
 
 ## Optional asynchronous execution
