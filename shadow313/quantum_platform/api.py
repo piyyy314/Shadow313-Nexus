@@ -70,14 +70,9 @@ class RedisRateLimiter:
         digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
         now_ms = int(time.time() * 1000)
         member = f"{now_ms}:{secrets.token_hex(8)}"
-        result = self.client.eval(
-            self._SCRIPT,
-            1,
-            f"shadow313:quantum:ratelimit:{digest}",
-            now_ms,
-            self.window_ms,
-            self.limit,
-            member,
+        result = self._script(
+            keys=[f"shadow313:quantum:ratelimit:{digest}"],
+            args=[now_ms, self.window_ms, self.limit, member],
         )
         return bool(result)
 
