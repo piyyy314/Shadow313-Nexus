@@ -55,7 +55,7 @@ class AIDocsSystem:
     def __init__(self, ollama_url: str = "http://localhost:11434"):
         self.ollama_url = ollama_url
 
-    def get_module_docs(self, module: str) -> Optional[Dict]:
+    def get_module_docs(self, module: str) -> Optional[ModuleDoc]:
         return MODULE_DOCS.get(module)
 
     def list_modules(self) -> List[str]:
