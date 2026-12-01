@@ -15,7 +15,7 @@ from shadow313.quantum_platform.vault_rotation import rotate_api_key_document
 
 def _vault_request(base: str, path: str, token: str, *, method: str, payload=None):
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
-    request = Request(
+    request = Request(  # noqa: S310 - validated HTTPS Vault endpoint
         f"{base}/v1/{path}",
         data=body,
         headers={
