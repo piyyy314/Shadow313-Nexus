@@ -2,6 +2,8 @@
 from __future__ import annotations
 from urllib import request as urlreq
 
+from shadow313.core.safe_http import validate_http_url
+
 
 def _http_get(url: str, timeout: int = 10) -> dict:
     """Fetch response status, decoded body, and headers with timeout in seconds.
@@ -9,8 +11,9 @@ def _http_get(url: str, timeout: int = 10) -> dict:
     Request failures return status zero, empty body/headers, and an error string.
     """
     try:
+        validate_http_url(url, allow_private=True)
         req = urlreq.Request(url, headers={"User-Agent": "shadow313/2.0 (security-research)"})
-        with urlreq.urlopen(req, timeout=timeout) as resp:
+        with urlreq.urlopen(req, timeout=timeout)  # nosec B310 - scoped target URL validated above as resp:
             return {
                 "status":  resp.status,
                 "body":    resp.read().decode("utf-8", errors="replace"),
