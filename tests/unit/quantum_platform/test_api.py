@@ -62,5 +62,6 @@ def test_async_api_queues_jobs_and_exposes_durable_state(tmp_path):
     body = response.json()
     assert body["state"] == "queued"
     assert queued[0][0] == body["job_id"]
-    assert client.get(f"/jobs/{body['job_id']}", headers=headers).json()["task_id"] == "queued-task-1"
+    job_response = client.get(f"/jobs/{body['job_id']}", headers=headers)
+    assert job_response.json()["task_id"] == "queued-task-1"
     assert client.get("/jobs/not-a-job", headers=headers).status_code == 404
