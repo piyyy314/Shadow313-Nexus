@@ -612,7 +612,7 @@ class BYOVDStagingDetector:
     """
 
     SUSPICIOUS_PATHS = [
-        "/temp/", "/tmp/", "/downloads/",
+        "/temp/", "/tmp/", "/downloads/",  # nosec B108 - detection indicator strings, not filesystem writes
         "/appdata/local/temp/", "/users/public/",
         "\\temp\\", "\\tmp\\", "\\downloads\\",
     ]
