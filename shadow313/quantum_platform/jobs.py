@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -92,7 +93,7 @@ class JobStore:
         job_id: str,
         state: str,
         *,
-        result: dict[str, Any] | None = None,
+        result: dict[str, Any] | Mapping[str, Any] | None = None,
         error: str | None = None,
     ) -> dict[str, Any]:
         with self._connect() as connection:
