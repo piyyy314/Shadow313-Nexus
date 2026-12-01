@@ -85,32 +85,32 @@ target-version = ["py311"]
 # they remain candidates for a dedicated repository-wide formatting change.
 force-exclude = '''
 (
-  /shadow313/core/crypto_store\\.py
- |/shadow313/modules/defense/cis_checker\\.py
- |/shadow313/modules/network/network_module\\.py
- |/shadow313/modules/recon/geoip\\.py
- |/shadow313/modules/recon/fingerprint\\.py
- |/shadow313/modules/recon/subdomain\\.py
- |/shadow313/modules/vuln/cve_db\\.py
- |/shadow313/modules/network/network\\.py
- |/shadow313/modules/vuln/exploit_check\\.py
- |/shadow313/modules/defense/defense\\.py
- |/shadow313/modules/recon/recon\\.py
- |/shadow313/v2/vuln_upgrades/attack_mapping\\.py
- |/shadow313/v2/docker_sandbox/docker_sandbox\\.py
- |/shadow313/v3/browser_recon/browser_recon\\.py
- |/shadow313/modules/vuln/vuln\\.py
- |/shadow313/v3/siem/siem\\.py
- |/shadow313/v3/malware_sandbox/malware_sandbox\\.py
- |/shadow313/v4/detection/user_execution_detector\\.py
- |/shadow313/v4/detection/crypto_hardening_audit\\.py
- |/shadow313/v4/detection/zero_evasion/zero_evasion_countermeasure\\.py
- |/shadow313/v4/health/health_check\\.py
- |/shadow313/v4/ghost_watch/ghost_watch\\.py
- |/shadow313/v4/temporal_binding/anchor_strategies\\.py
- |/shadow313/v4/temporal_binding/cmmc_audit_package\\.py
- |/shadow313/v4/workflow/workflow_engine\\.py
- |/shadow313/v4/tools/advanced_tools\\.py
+  /shadow313/core/crypto_store\.py
+ |/shadow313/modules/defense/cis_checker\.py
+ |/shadow313/modules/network/network_module\.py
+ |/shadow313/modules/recon/geoip\.py
+ |/shadow313/modules/recon/fingerprint\.py
+ |/shadow313/modules/recon/subdomain\.py
+ |/shadow313/modules/vuln/cve_db\.py
+ |/shadow313/modules/network/network\.py
+ |/shadow313/modules/vuln/exploit_check\.py
+ |/shadow313/modules/defense/defense\.py
+ |/shadow313/modules/recon/recon\.py
+ |/shadow313/v2/vuln_upgrades/attack_mapping\.py
+ |/shadow313/v2/docker_sandbox/docker_sandbox\.py
+ |/shadow313/v3/browser_recon/browser_recon\.py
+ |/shadow313/modules/vuln/vuln\.py
+ |/shadow313/v3/siem/siem\.py
+ |/shadow313/v3/malware_sandbox/malware_sandbox\.py
+ |/shadow313/v4/detection/user_execution_detector\.py
+ |/shadow313/v4/detection/crypto_hardening_audit\.py
+ |/shadow313/v4/detection/zero_evasion/zero_evasion_countermeasure\.py
+ |/shadow313/v4/health/health_check\.py
+ |/shadow313/v4/ghost_watch/ghost_watch\.py
+ |/shadow313/v4/temporal_binding/anchor_strategies\.py
+ |/shadow313/v4/temporal_binding/cmmc_audit_package\.py
+ |/shadow313/v4/workflow/workflow_engine\.py
+ |/shadow313/v4/tools/advanced_tools\.py
 )
 '''
 
