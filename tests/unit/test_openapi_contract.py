@@ -22,7 +22,7 @@ def test_openapi_paths_match_api_routes():
     assert implementation_paths == contract_paths
 
 
-def test_unavailable_integrations_document_200_without_503():
+def test_unavailable_integrations_document_200_without_503_and_event_auth_503():
     with open("api/openapi.yaml", encoding="utf-8") as contract_file:
         contract = yaml.safe_load(contract_file)
 
@@ -34,13 +34,16 @@ def test_unavailable_integrations_document_200_without_503():
         "/api/mobile/alerts",
         "/api/mobile/findings",
         "/api/mobile/sessions",
-        "/api/events",
     )
     for path in paths:
         operations = contract["paths"][path]
         for operation in operations.values():
             assert "200" in operation["responses"]
             assert "503" not in operation["responses"]
+
+    event_operations = contract["paths"]["/api/events"]
+    for operation in event_operations.values():
+        assert "503" in operation["responses"]
 
 
 def test_static_api_adapter_returns_503_when_backend_is_not_configured():
@@ -138,6 +141,17 @@ def test_openapi_auth_and_request_schemas_match_api_behavior():
 
     assert contract["paths"]["/api/bind/{bind_id}"]["get"].get("security") is None
     assert contract["paths"]["/api/attck/coverage"]["get"]["security"] == [{"ApiKeyAuth": []}]
+
+    event_query = contract["paths"]["/api/events"]["get"]["parameters"]
+    event_type = next(parameter for parameter in event_query if parameter["name"] == "event_type")
+    severity = next(parameter for parameter in event_query if parameter["name"] == "severity")
+    assert event_type["schema"]["maxLength"] == 128
+    assert severity["schema"]["enum"] == ["INFO", "MEDIUM", "HIGH", "CRITICAL"]
+
+    event_body = contract["paths"]["/api/events"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"]
+    assert event_body["additionalProperties"] is False
 
 
 def test_openapi_documents_soc_alert_cursor_parameters():
