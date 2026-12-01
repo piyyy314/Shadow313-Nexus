@@ -564,13 +564,10 @@ class SecretsValidator:
         if vault_configured and rotation_key and self._vault_available:
             try:
                 last_rotated_iso = (
-                    self._get_from_vault(config["vault_path"], rotation_key)
-                    or last_rotated_iso
+                    self._get_from_vault(config["vault_path"], rotation_key) or last_rotated_iso
                 )
             except (OSError, RuntimeError, ValueError) as exc:
-                issues.append(
-                    f"Vault rotation receipt unavailable: {type(exc).__name__}."
-                )
+                issues.append(f"Vault rotation receipt unavailable: {type(exc).__name__}.")
         rotation_due = (
             self.check_rotation_due(name, last_rotated_iso)
             if last_rotated_iso
