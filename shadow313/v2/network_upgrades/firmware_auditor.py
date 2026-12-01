@@ -7,6 +7,7 @@ Cisco, and generic SNMP-based appliances.
 
 Patch: P-23 (FW-01) — firmware hash verification module.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -18,6 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib import request as urlreq
+
+from shadow313.core.safe_http import validate_http_url
 
 # ── Known-good firmware hash database (vendor advisory hashes) ───────────────
 # Format: {vendor: {product: {version: hash_string}}}
@@ -54,10 +57,10 @@ DEFAULT_KNOWN_GOOD: dict[str, dict[str, dict[str, str]]] = {
 # ── SNMP OIDs for firmware version retrieval ─────────────────────────────────
 SNMP_FIRMWARE_OIDS = {
     "watchguard": "1.3.6.1.4.1.3097.6.3.1",
-    "fortinet":   "1.3.6.1.4.1.12356.101.4.1.1",
-    "paloalto":   "1.3.6.1.4.1.25461.2.1.2.1.1",
-    "cisco":      "1.3.6.1.2.1.1.1.0",
-    "generic":    "1.3.6.1.2.1.1.1.0",
+    "fortinet": "1.3.6.1.4.1.12356.101.4.1.1",
+    "paloalto": "1.3.6.1.4.1.25461.2.1.2.1.1",
+    "cisco": "1.3.6.1.2.1.1.1.0",
+    "generic": "1.3.6.1.2.1.1.1.0",
 }
 
 _VERSION_RE = re.compile(r"(\d+\.\d+[\.\d]*)")
@@ -78,7 +81,10 @@ def _snmp_get(host: str, oid: str, community: str = "public", timeout: int = 5) 
     try:
         res = subprocess.run(
             ["snmpget", "-v2c", f"-c{community}", "-Oqv", host, oid],
-            capture_output=True, text=True, timeout=timeout, check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
         )
         if res.returncode == 0 and res.stdout.strip():
             return res.stdout.strip().strip('"')
@@ -91,6 +97,7 @@ def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | Non
     """Attempt to retrieve firmware version from HTTP management API."""
     try:
         import ssl
+
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
@@ -98,7 +105,10 @@ def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | Non
             f"https://{host}:{port}/api/v1/system/version",
             headers={"Accept": "application/json"},
         )
-        with urlreq.urlopen(req, timeout=timeout, context=ctx) as resp:  # noqa: S310
+        validate_http_url(req.full_url, allow_private=True)
+        with urlreq.urlopen(  # noqa: S310
+            req, timeout=timeout, context=ctx
+        ) as resp:  # noqa: S310  # nosec B310 - host is validated for permitted HTTP(S) use
             data = json.loads(resp.read())
             return data.get("version") or data.get("firmware_version")
     except Exception:
@@ -166,47 +176,47 @@ class FirmwareAuditor:
         Returns:
             dict with keys: known_good, hash_match, expected_hash, status, detail
         """
-        vendor_key  = vendor.lower()
+        vendor_key = vendor.lower()
         product_key = product.lower()
 
         vendor_db = self.known_good.get(vendor_key, {})
         if not vendor_db:
             return {
-                "known_good":    False,
-                "hash_match":    None,
+                "known_good": False,
+                "hash_match": None,
                 "expected_hash": None,
-                "status":        "UNKNOWN_PRODUCT",
-                "detail":        f"No known-good hashes for {vendor}/{product}",
+                "status": "UNKNOWN_PRODUCT",
+                "detail": f"No known-good hashes for {vendor}/{product}",
             }
 
         product_db = vendor_db.get(product_key, {})
         if not product_db:
             return {
-                "known_good":    False,
-                "hash_match":    None,
+                "known_good": False,
+                "hash_match": None,
                 "expected_hash": None,
-                "status":        "UNKNOWN_PRODUCT",
-                "detail":        f"No known-good hashes for {vendor}/{product}",
+                "status": "UNKNOWN_PRODUCT",
+                "detail": f"No known-good hashes for {vendor}/{product}",
             }
 
         expected_hash = product_db.get(version)
         if expected_hash is None:
             latest = max(product_db.keys()) if product_db else "unknown"
             return {
-                "known_good":    False,
-                "hash_match":    None,
+                "known_good": False,
+                "hash_match": None,
                 "expected_hash": None,
-                "status":        "VERSION_NOT_IN_DB",
-                "detail":        f"Version {version} not in known-good DB. Latest known: {latest}",
+                "status": "VERSION_NOT_IN_DB",
+                "detail": f"Version {version} not in known-good DB. Latest known: {latest}",
             }
 
         return {
-            "known_good":         True,
+            "known_good": True,
             # hash_match is version-string verification only (not byte-level).
             # Full byte-level verification requires TPM PCR attestation.
-            "hash_match":         "version_string_only",
-            "expected_hash":      expected_hash,
-            "status":             "VERIFIED",
+            "hash_match": "version_string_only",
+            "expected_hash": expected_hash,
+            "status": "VERIFIED",
             "verification_level": "version_string",
             "detail": (
                 f"Version {version} is in known-good advisory DB for {vendor}/{product}. "
@@ -224,10 +234,10 @@ class FirmwareAuditor:
     ) -> dict:
         """Audit a single network appliance for firmware integrity."""
         result: dict[str, Any] = {
-            "host":         host,
-            "vendor":       vendor,
-            "product":      product,
-            "audited_at":   _now(),
+            "host": host,
+            "vendor": vendor,
+            "product": product,
+            "audited_at": _now(),
             "version_source": "manual" if version else "auto",
         }
 
@@ -237,7 +247,7 @@ class FirmwareAuditor:
 
         if version is None:
             result["status"] = "VERSION_UNDETECTABLE"
-            result["alert"]  = False
+            result["alert"] = False
             result["detail"] = "Could not retrieve firmware version via SNMP or HTTP"
             return result
 
@@ -266,24 +276,28 @@ class FirmwareAuditor:
                 )
                 results.append(r)
             except Exception as exc:
-                results.append({
-                    "host":   t.get("host", "unknown"),
-                    "status": "ERROR",
-                    "detail": str(exc),
-                    "alert":  False,
-                })
+                results.append(
+                    {
+                        "host": t.get("host", "unknown"),
+                        "status": "ERROR",
+                        "detail": str(exc),
+                        "alert": False,
+                    }
+                )
         return results
 
     def summary(self, results: list[dict]) -> dict:
         """Summarise batch audit results."""
-        total    = len(results)
+        total = len(results)
         verified = sum(1 for r in results if r.get("status") == "VERIFIED")
-        alerted  = sum(1 for r in results if r.get("alert"))
-        unknown  = sum(1 for r in results if r.get("status") in ("UNKNOWN_PRODUCT", "VERSION_UNDETECTABLE"))
+        alerted = sum(1 for r in results if r.get("alert"))
+        unknown = sum(
+            1 for r in results if r.get("status") in ("UNKNOWN_PRODUCT", "VERSION_UNDETECTABLE")
+        )
         return {
-            "total":      total,
-            "verified":   verified,
-            "alerted":    alerted,
-            "unknown":    unknown,
+            "total": total,
+            "verified": verified,
+            "alerted": alerted,
+            "unknown": unknown,
             "alert_rate": round(alerted / total, 3) if total else 0,
         }

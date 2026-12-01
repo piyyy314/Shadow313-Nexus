@@ -24,8 +24,9 @@ def test_delivery_forces_tracking_of_ignored_artifacts():
     content = workflow.read_text()
     assert "delivery-records-${{ github.run_id }}" in content
     assert "retention-days: 30" in content
-    assert "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9" in content
-    assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in content
+    assert "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9" in content
+    assert "actions/upload-pages-artifact@" not in content
+    assert "actions/deploy-pages@" not in content
     assert "git push origin HEAD:master" not in content
     assert "contents: write" not in content
     assert "commit-manifest:" not in content

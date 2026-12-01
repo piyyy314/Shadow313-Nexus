@@ -22,8 +22,9 @@ Layer 3 — Environment validation (fail-fast)
   - Enforces minimum entropy requirements
 
 Layer 4 — Secret rotation policy
-  - Automatic rotation schedules per secret class
-  - Rotation receipts anchored to 313-BIND
+  - Per-secret rotation targets and receipts
+  - Automatic rotation only for configured issuer adapters
+  - Rotation receipts stored with Vault KV data; no blanket auto-rotation claim
 
 Secret classes:
   CRITICAL  — rotate every 24h (API keys, JWT secrets)
@@ -33,15 +34,22 @@ Secret classes:
 """
 
 import hashlib
+import json
 import math
 import os
 import re
 import secrets
 import time
+import urllib.error
+import urllib.request
+from urllib.request import HTTPRedirectHandler, build_opener
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from enum import StrEnum
 from typing import TypedDict, cast
+
+from shadow313.core.safe_http import validate_http_url
 
 # ── Secret Classification ─────────────────────────────────────────────────────
 
@@ -91,6 +99,8 @@ SECRET_REGISTRY: dict[str, dict] = {
         "rotation_h": 24,
         "vault_path": "secret/data/shadow313/api",
         "vault_key": "api_key",
+        "vault_rotation_key": "API_KEY_LAST_ROTATED",
+        "auto_rotate": True,
         "required": True,
         "env_var": "SHADOW313_API_KEY",
     },
@@ -301,6 +311,97 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
 # ── Secrets Validator ─────────────────────────────────────────────────────────
 
 
+class _VaultNoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class VaultOIDCClient:
+    """Minimal Vault KV client using a workload JWT and leased Vault token."""
+
+    def __init__(self, vault_url: str, role: str, jwt_file: str) -> None:
+        if not vault_url.startswith("https://"):
+            raise ValueError("Vault OIDC requires an HTTPS endpoint.")
+        if not role or not jwt_file:
+            raise ValueError("Vault JWT role and workload JWT file are required.")
+        self.vault_url = vault_url.rstrip("/")
+        self.role = role
+        self.jwt_file = Path(jwt_file)
+        self._token = ""
+        self._token_expires_at = 0.0
+
+    def _request(
+        self,
+        path: str,
+        *,
+        method: str = "GET",
+        payload: dict | None = None,
+        token: str = "",
+    ) -> dict:
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {"Content-Type": "application/json"}
+        if token:
+            headers["X-Vault-Token"] = token
+        request = urllib.request.Request(  # noqa: S310 - configured HTTPS Vault origin
+            f"{self.vault_url}/v1/{path.lstrip('/')}",
+            data=body,
+            headers=headers,
+            method=method,
+        )
+        try:
+            with build_opener(_VaultNoRedirectHandler()).open(
+                request, timeout=5
+            ) as response:  # noqa: S310 - configured HTTPS Vault origin; redirects disabled
+                result = json.loads(response.read().decode("utf-8"))
+        except (
+            urllib.error.HTTPError,
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            json.JSONDecodeError,
+        ) as exc:
+            raise RuntimeError(f"Vault OIDC request failed ({type(exc).__name__}).") from exc
+        if not isinstance(result, dict):
+            raise RuntimeError("Vault returned a malformed response.")
+        return result
+
+    def _get_token(self) -> str:
+        if self._token and time.monotonic() < self._token_expires_at:
+            return self._token
+        jwt = self.jwt_file.read_text(encoding="utf-8").strip()
+        if not jwt:
+            raise RuntimeError("Workload identity JWT file is empty.")
+        result = self._request(
+            "auth/jwt/login",
+            method="POST",
+            payload={"role": self.role, "jwt": jwt},
+        )
+        auth = result.get("auth")
+        if not isinstance(auth, dict):
+            raise RuntimeError("Vault JWT login response is missing auth metadata.")
+        token = auth.get("client_token")
+        if not isinstance(token, str) or not token:
+            raise RuntimeError("Vault JWT login did not return a client token.")
+        lease_duration = auth.get("lease_duration", 0)
+        if not isinstance(lease_duration, int):
+            raise RuntimeError("Vault returned an invalid token lease duration.")
+        self._token = token
+        self._token_expires_at = time.monotonic() + max(0, lease_duration - 15)
+        return token
+
+    def read_secret(self, path: str, key: str) -> str | None:
+        if not path or ".." in path.split("/") or not re.fullmatch(r"[A-Za-z0-9._/-]+", path):
+            raise ValueError("Vault secret path is invalid.")
+        result = self._request(path, token=self._get_token())
+        data = result.get("data")
+        if not isinstance(data, dict):
+            return None
+        if isinstance(data.get("data"), dict):
+            data = data["data"]
+        value = data.get(key)
+        return value if isinstance(value, str) and value else None
+
+
 class SecretsValidator:
     """
     Validates secrets at startup — fail-fast if critical secrets are missing or weak.
@@ -321,6 +422,7 @@ class SecretsValidator:
     def __init__(self, vault_url: str | None = None) -> None:
         self.vault_url = vault_url or os.environ.get("VAULT_ADDR")
         self._vault_available = False
+        self._vault_client: VaultOIDCClient | None = None
         self._check_vault()
 
     def _check_vault(self) -> None:
@@ -330,11 +432,16 @@ class SecretsValidator:
         try:
             import urllib.request
 
+            if not self.vault_url.startswith("https://"):
+                raise ValueError("Vault requires HTTPS for OIDC authentication.")
+            validate_http_url(self.vault_url, allow_private=True)
             req = urllib.request.Request(
                 f"{self.vault_url}/v1/sys/health",
                 headers={"User-Agent": "shadow313-nexus/4.0.0"},
             )
-            with urllib.request.urlopen(req, timeout=2) as resp:
+            with build_opener(_VaultNoRedirectHandler()).open(
+                req, timeout=2
+            ) as resp:  # noqa: S310 - configured HTTPS Vault origin; redirects disabled
                 self._vault_available = resp.status in (200, 429, 472, 473)
         except Exception:
             self._vault_available = False
@@ -395,18 +502,39 @@ class SecretsValidator:
                 issues=[f"Unknown secret: {name}"],
             )
 
-        # Get value from environment
-        value = os.environ.get(config["env_var"], "")
-        source = SecretSource.ENV_VAR.value if value else SecretSource.MISSING.value
+        issues: list[str] = []
+        vault_configured = any(
+            os.environ.get(key)
+            for key in (
+                "SHADOW313_VAULT_ROLE",
+                "SHADOW313_VAULT_JWT_FILE",
+                "VAULT_ADDR",
+            )
+        )
+        value = ""
+        source = SecretSource.MISSING.value
 
-        # Try Vault if available
-        if not value and self._vault_available and config.get("vault_path"):
-            vault_value = self._get_from_vault(config["vault_path"], config["vault_key"])
-            if vault_value:
-                value = vault_value
-                source = SecretSource.VAULT.value
+        if vault_configured:
+            try:
+                if not self._vault_available or not config.get("vault_path"):
+                    raise RuntimeError("Vault OIDC is unavailable or the secret path is missing.")
+                vault_value = self._get_from_vault(config["vault_path"], config["vault_key"])
+                if vault_value:
+                    value = vault_value
+                    source = SecretSource.VAULT.value
+                else:
+                    issues.append("Secret is missing from the configured Vault path.")
+            except (OSError, RuntimeError, ValueError) as exc:
+                issues.append(f"Vault OIDC retrieval failed: {type(exc).__name__}.")
+        else:
+            if os.environ.get("SHADOW313_ENV", "").lower() == "production":
+                issues.append(
+                    "Production secret access requires workload OIDC authentication to Vault."
+                )
+            else:
+                value = os.environ.get(config["env_var"], "")
+                source = SecretSource.ENV_VAR.value if value else SecretSource.MISSING.value
 
-        issues = []
         present = bool(value)
 
         # Length check
@@ -430,15 +558,34 @@ class SecretsValidator:
         # Pattern-based detection (Layer 3 gap fix)
         # Real leaked secrets pass entropy/length but match known patterns
         if present:
-            pattern_matches = detect_secret_patterns(value, context=name)
+            pattern_context = name if source != SecretSource.VAULT.value else ""
+            pattern_matches = detect_secret_patterns(value, context=pattern_context)
             if pattern_matches:
                 for match in pattern_matches:
                     issues.append(f"Secret pattern detected: {match}")
                 # Pattern match in wrong context = potential leak
                 # (e.g., GitHub token as WEBUI_SECRET_KEY)
 
-        # Rotation check (simplified — in production use Vault lease TTL)
-        rotation_due = False  # Would check Vault lease expiry in production
+        # Prefer Vault's rotation receipt when OIDC-backed Vault is configured.
+        last_rotated_iso = os.environ.get(f"{name}_LAST_ROTATED", "")
+        rotation_key = config.get("vault_rotation_key")
+        if vault_configured and rotation_key and self._vault_available:
+            try:
+                last_rotated_iso = (
+                    self._get_from_vault(config["vault_path"], rotation_key) or last_rotated_iso
+                )
+            except (OSError, RuntimeError, ValueError) as exc:
+                issues.append(f"Vault rotation receipt unavailable: {type(exc).__name__}.")
+        rotation_due = (
+            self.check_rotation_due(name, last_rotated_iso)
+            if last_rotated_iso
+            else bool(
+                config.get(
+                    "auto_rotate",
+                    ROTATION_POLICIES[config["class"].value]["auto_rotate"],
+                )
+            )
+        )
 
         return SecretValidationResult(
             name=name,
@@ -477,25 +624,16 @@ class SecretsValidator:
         return secrets.token_urlsafe(length)
 
     def _get_from_vault(self, path: str, key: str) -> str | None:
-        """Retrieve secret from HashiCorp Vault (stub — real impl uses hvac)."""
-        try:
-            import urllib.request, json
-
-            vault_token = os.environ.get("VAULT_TOKEN", "")
-            if not vault_token:
-                return None
-            req = urllib.request.Request(
-                f"{self.vault_url}/v1/{path}",
-                headers={
-                    "X-Vault-Token": vault_token,
-                    "User-Agent": "shadow313-nexus/4.0.0",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=5) as resp:
-                data = json.loads(resp.read())
-                return data.get("data", {}).get("data", {}).get(key)
-        except Exception:
-            return None
+        """Retrieve a KV secret using a workload JWT, never a static Vault token."""
+        if not self.vault_url:
+            raise RuntimeError("VAULT_ADDR is not configured.")
+        role = os.environ.get("SHADOW313_VAULT_ROLE", "")
+        jwt_file = os.environ.get("SHADOW313_VAULT_JWT_FILE", "")
+        if not role or not jwt_file:
+            raise RuntimeError("SHADOW313_VAULT_ROLE and SHADOW313_VAULT_JWT_FILE are required.")
+        if self._vault_client is None:
+            self._vault_client = VaultOIDCClient(self.vault_url, role, jwt_file)
+        return self._vault_client.read_secret(path, key)
 
     @staticmethod
     def _shannon_entropy(s: str) -> float:
@@ -550,15 +688,15 @@ VAULT_CONFIG = {
     "rotation_policies": {
         SecretClass.CRITICAL.value: {
             "interval": "24h",
-            "auto_rotate": True,
+            "auto_rotate": False,
             "notify": True,
-            "description": "JWT secrets, API keys — rotate every 24 hours",
+            "description": "24-hour target; issuer-specific rotation adapters are required",
         },
         SecretClass.HIGH.value: {
             "interval": "7d",
-            "auto_rotate": True,
+            "auto_rotate": False,
             "notify": True,
-            "description": "Service tokens — rotate every 7 days",
+            "description": "7-day target; issuer-specific rotation adapters are required",
         },
         SecretClass.MEDIUM.value: {
             "interval": "30d",
@@ -704,7 +842,10 @@ def get_secret_rotation_schedule() -> list[dict]:
                 "class": config["class"].value,
                 "rotation_h": config["rotation_h"],
                 "rotation_d": config["rotation_h"] / 24,
-                "auto_rotate": ROTATION_POLICIES[config["class"].value]["auto_rotate"],
+                "auto_rotate": config.get(
+                    "auto_rotate",
+                    ROTATION_POLICIES[config["class"].value]["auto_rotate"],
+                ),
                 "vault_path": config.get("vault_path"),
                 "required": config["required"],
             }
