@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -55,6 +56,7 @@ def main() -> None:
     if (
         not token
         or not path.startswith("secret/data/shadow313/")
+        or not re.fullmatch(r"[A-Za-z0-9._/-]+", path)
         or ".." in path.split("/")
         or not field.replace("_", "").isalnum()
     ):
