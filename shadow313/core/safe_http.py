@@ -43,6 +43,11 @@ def validate_http_url(url: str, *, allow_private: bool = False) -> None:
         raise ValueError("Private, loopback, link-local, or reserved destinations are blocked")
 
 
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class _ValidatedRedirectHandler(HTTPRedirectHandler):
     def __init__(self, allow_private: bool) -> None:
         super().__init__()
@@ -59,11 +64,16 @@ def safe_urlopen(
     *,
     allow_private: bool = False,
     context=None,
+    allow_redirects: bool = True,
 ):
     """Open a validated HTTP(S) request; redirects are validated before following."""
     target = request.full_url if isinstance(request, Request) else str(request)
     validate_http_url(target, allow_private=allow_private)
-    handlers = [_ValidatedRedirectHandler(allow_private)]
+    handlers = [
+        _ValidatedRedirectHandler(allow_private)
+        if allow_redirects
+        else _NoRedirectHandler()
+    ]
     if context is not None:
         handlers.append(HTTPSHandler(context=context))
     opener = build_opener(*handlers)
