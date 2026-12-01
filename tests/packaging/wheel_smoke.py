@@ -99,7 +99,7 @@ class InstalledWheelChecks(unittest.TestCase):
             self.assertEqual(client.post("/api/scan/recon", json={}).status_code, 401)
             headers = {"X-API-Key": "wheel-fixture"}
             self.assertEqual(
-                client.post("/api/scan/recon", json={}, headers=headers).status_code, 503
+                client.post("/api/scan/recon", json={}, headers=headers).status_code, 200
             )
             self.assertEqual(
                 client.post("/api/detect", content=b"x" * 1_048_577, headers=headers).status_code,
