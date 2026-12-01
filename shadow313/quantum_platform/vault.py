@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 
-class SecretUnavailable(RuntimeError):
+class SecretUnavailableError(RuntimeError):
     """Raised when a requested provider credential is not configured."""
 
 
