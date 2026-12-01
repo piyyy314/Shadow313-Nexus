@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.core.crypto_store  — v4
 AES-256-GCM encrypted session store with 4-tier key resolution.
@@ -65,6 +66,7 @@ class KeyManager:
     def _from_keychain(self) -> Optional[bytes]:
         try:
             import keyring
+
             val = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
             if val:
                 key = bytes.fromhex(val)
@@ -73,6 +75,7 @@ class KeyManager:
                 return key
         except Exception as _e:
             import logging
+
             logging.getLogger("shadow313.crypto").debug(f"Keychain unavailable: {_e}")
         return None
 
@@ -168,6 +171,7 @@ class AESGCMCipher:
     def encrypt(self, plaintext: str | bytes) -> bytes:
         """Returns nonce(12) || ciphertext+tag."""
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
         if isinstance(plaintext, str):
             plaintext = plaintext.encode()
         nonce = os.urandom(12)
@@ -178,10 +182,11 @@ class AESGCMCipher:
     def decrypt(self, ciphertext: bytes) -> str:
         """Expects nonce(12) || ciphertext+tag. Returns plaintext string."""
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
         if len(ciphertext) < 13:
             raise ValueError("Ciphertext too short")
         nonce = ciphertext[:12]
-        ct    = ciphertext[12:]
+        ct = ciphertext[12:]
         aesgcm = AESGCM(self._key)
         plaintext = aesgcm.decrypt(nonce, ct, None)
         return plaintext.decode()
@@ -330,6 +335,9 @@ class SLHDSASigner:
     def sign_receipt(self, receipt_data: dict) -> dict:
         payload = json.dumps(receipt_data, sort_keys=True).encode()
         sig = self.sign(payload)
-        return {**receipt_data, "signature": sig.hex(),
-                "algorithm": self.ALGORITHM,
-                "public_key": self._public_key.hex() if self._public_key is not None else None}
+        return {
+            **receipt_data,
+            "signature": sig.hex(),
+            "algorithm": self.ALGORITHM,
+            "public_key": self._public_key.hex() if self._public_key is not None else None,
+        }
