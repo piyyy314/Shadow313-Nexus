@@ -85,6 +85,9 @@ class KeyManager:
                 raise RuntimeError("Existing session key file cannot be read") from exc
             if len(data) != 32:
                 raise RuntimeError("Existing session key file has an invalid length; refusing key replacement")
+            if os.name == "posix":
+                self._key_file.parent.chmod(0o700)
+                self._key_file.chmod(0o600)
             return data
         return None
 
@@ -99,6 +102,9 @@ class KeyManager:
         salt_file = self._key_file.parent / "session.salt"
         if salt_file.exists():
             salt = salt_file.read_bytes()
+            if os.name == "posix":
+                salt_file.parent.chmod(0o700)
+                salt_file.chmod(0o600)
         else:
             salt = os.urandom(32)
             salt_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
