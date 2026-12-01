@@ -6,7 +6,6 @@ claims that a containment action occurred merely because a playbook ran.
 from __future__ import annotations
 
 import copy
-
 import time
 import uuid
 from collections.abc import Callable
