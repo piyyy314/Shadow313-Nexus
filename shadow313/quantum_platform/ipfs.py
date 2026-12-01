@@ -6,7 +6,11 @@ import json
 import re
 import uuid
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import (
+    HTTPRedirectHandler,
+    Request,
+    build_opener,
+)
 
 
 _CID_PATTERN = re.compile(r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})")
@@ -35,7 +39,7 @@ class LocalIPFSClient:
     def _open_local(self, request: Request):
         # The endpoint is restricted to loopback and redirects are rejected so
         # a local daemon cannot redirect binding payloads to an external host.
-        return self._opener.open(request, timeout=self.timeout)  # noqa: S310 - loopback-only URL, redirects rejected
+        return self._opener.open(request, timeout=self.timeout)  # noqa: S310
 
     def add_json(self, value: dict) -> str:
         boundary = f"shadow313-{uuid.uuid4().hex}"
@@ -54,14 +58,14 @@ class LocalIPFSClient:
             method="POST",
         )
         try:
-            with self._open_local(request) as response:
+            with self._open_local(request) as response:  # noqa: S310
                 lines = [line for line in response.read().decode("utf-8").splitlines() if line]
             payload = json.loads(lines[-1]) if lines else {}
         except Exception as exc:
-            raise IPFSUnavailable("Local IPFS node did not confirm the add operation.") from exc
+            raise IPFSUnavailableError("Local IPFS node did not confirm the add operation.") from exc
         cid = payload.get("Hash")
         if not isinstance(cid, str) or not _CID_PATTERN.fullmatch(cid):
-            raise IPFSUnavailable("Local IPFS node returned an invalid content identifier.")
+            raise IPFSUnavailableError("Local IPFS node returned an invalid content identifier.")
         return cid
 
     def cat_json(self, cid: str) -> dict:
@@ -72,9 +76,9 @@ class LocalIPFSClient:
             with self._open_local(request) as response:
                 value = json.loads(response.read())
         except Exception as exc:
-            raise IPFSUnavailable(
+            raise IPFSUnavailableError(
                 "Local IPFS node could not retrieve the requested record."
             ) from exc
         if not isinstance(value, dict):
-            raise IPFSUnavailable("IPFS record is not a JSON object.")
+            raise IPFSUnavailableError("IPFS record is not a JSON object.")
         return value
