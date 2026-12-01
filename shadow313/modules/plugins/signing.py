@@ -163,14 +163,13 @@ class PluginArtifactSigner:
 
         if signature_path.stat().st_size > 64 * 1024:
             return {"valid": False, "reason": "Plugin signature file exceeds 64 KiB"}
-        key = self._load_key(create=False)
-        if key is None:
-            return {
-                "valid": False,
-                "reason": "Plugin signing trust key is not configured",
-            }
-
         try:
+            key = self._load_key(create=False)
+            if key is None:
+                return {
+                    "valid": False,
+                    "reason": "Plugin signing trust key is not configured",
+                }
             record = json.loads(signature_path.read_text(encoding="utf-8"))
             if not isinstance(record, dict):
                 return {
