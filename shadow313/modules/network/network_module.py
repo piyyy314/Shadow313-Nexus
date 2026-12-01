@@ -1,4 +1,5 @@
 """shadow313.modules.network.network_module — NetworkModule orchestrator."""
+
 from __future__ import annotations
 import os
 import subprocess
@@ -8,10 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .pcap_parser  import PCAPParser
+from .pcap_parser import PCAPParser
 from .flow_tracker import FlowTracker
-from .anomaly      import AnomalyDetector
-from .topology     import TopologyMapper
+from .anomaly import AnomalyDetector
+from .topology import TopologyMapper
 
 
 def _now() -> str:
@@ -53,14 +54,15 @@ class NetworkModule:
         result: dict[str, Any] = {"timestamp": _now()}
 
         # Live capture
-        iface     = capture or interface
+        iface = capture or interface
         pcap_path = analyze
         if iface:
             self.out.info(f"Capturing on {iface} for {duration}s …")
             try:
                 pcap_path = self._live_capture(
-                    iface, duration,
-                    bpf_filter or capture_filter or self.config.get("capture_filter", "")
+                    iface,
+                    duration,
+                    bpf_filter or capture_filter or self.config.get("capture_filter", ""),
                 )
                 self.out.success(f"Capture saved → {pcap_path}")
             except PermissionError as exc:
@@ -70,16 +72,16 @@ class NetworkModule:
         # PCAP analysis
         if pcap_path:
             self.out.info(f"Parsing PCAP: {pcap_path} …")
-            parser  = PCAPParser(pcap_path)
+            parser = PCAPParser(pcap_path)
             packets = parser.parse()
             tracker = FlowTracker()
-            flows   = tracker.from_packets(packets)
+            flows = tracker.from_packets(packets)
 
             result["packet_count"] = len(packets)
-            result["flow_count"]   = len(flows)
-            result["flows"]        = flows[:100]
-            result["dns_queries"]  = parser.extract_dns_queries()
-            result["http_hosts"]   = parser.extract_http_hosts()
+            result["flow_count"] = len(flows)
+            result["flows"] = flows[:100]
+            result["dns_queries"] = parser.extract_dns_queries()
+            result["http_hosts"] = parser.extract_http_hosts()
 
             self.out.info(f"Parsed {len(packets):,} packets, {len(flows):,} flows.")
 
@@ -121,12 +123,12 @@ class NetworkModule:
             cidr = topo_range or self.config.get("default_interface", "192.168.1.0/24")
             self.out.info(f"Mapping topology for {cidr} …")
             mapper = TopologyMapper(cidr)
-            hosts  = mapper.sweep()
+            hosts = mapper.sweep()
             result["topology"] = hosts
             self.out.info("\n" + mapper.ascii_graph(hosts))
 
         path = self.session.write("network.json", result)
-        self.session.write("flows.json",  result.get("flows", []))
+        self.session.write("flows.json", result.get("flows", []))
         self.session.write("alerts.json", result.get("alerts", []))
         self.out.success(f"Network analysis saved → {path}")
         self.session.audit("network", "complete", str(path))
@@ -136,11 +138,11 @@ class NetworkModule:
         """Summarize the saved packet, flow, and alert counts for AI requests."""
         data = self.session.read("network.json") or {}
         return {
-            "module":       "network",
+            "module": "network",
             "packet_count": data.get("packet_count", 0),
-            "flow_count":   data.get("flow_count", 0),
-            "alert_count":  len(data.get("alerts", [])),
-            "top_alerts":   data.get("alerts", [])[:3],
+            "flow_count": data.get("flow_count", 0),
+            "alert_count": len(data.get("alerts", [])),
+            "top_alerts": data.get("alerts", [])[:3],
         }
 
     def _live_capture(self, interface: str, duration: int, bpf_filter: str) -> str:
@@ -173,11 +175,11 @@ class NetworkModule:
         """Request an AI assessment of alerts and selected traffic records."""
         ctx = {
             "packet_count": data.get("packet_count"),
-            "flow_count":   data.get("flow_count"),
-            "alerts":       data.get("alerts", []),
-            "top_flows":    data.get("flows", [])[:20],
-            "geoip":        data.get("geoip", [])[:10],
-            "dns_queries":  data.get("dns_queries", [])[:20],
+            "flow_count": data.get("flow_count"),
+            "alerts": data.get("alerts", []),
+            "top_flows": data.get("flows", [])[:20],
+            "geoip": data.get("geoip", [])[:10],
+            "dns_queries": data.get("dns_queries", [])[:20],
         }
         return self.ai.chat(
             "Analyse this network traffic data for signs of compromise, data exfiltration, "
