@@ -42,6 +42,7 @@ import secrets
 import time
 import urllib.error
 import urllib.request
+from urllib.request import HTTPRedirectHandler, build_opener
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -309,6 +310,11 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
 
 # ── Secrets Validator ─────────────────────────────────────────────────────────
 
+class _VaultNoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class VaultOIDCClient:
     """Minimal Vault KV client using a workload JWT and leased Vault token."""
 
@@ -342,9 +348,9 @@ class VaultOIDCClient:
             method=method,
         )
         try:
-            with urllib.request.urlopen(
+            with build_opener(_VaultNoRedirectHandler()).open(
                 request, timeout=5
-            ) as response:  # nosec B310 - configured HTTPS Vault origin  # noqa: S310
+            ) as response:  # noqa: S310 - configured HTTPS Vault origin; redirects disabled
                 result = json.loads(response.read().decode("utf-8"))
         except (
             urllib.error.HTTPError,
@@ -432,9 +438,9 @@ class SecretsValidator:
                 f"{self.vault_url}/v1/sys/health",
                 headers={"User-Agent": "shadow313-nexus/4.0.0"},
             )
-            with urllib.request.urlopen(
+            with build_opener(_VaultNoRedirectHandler()).open(
                 req, timeout=2
-            ) as resp:  # nosec B310 - configured Vault URL validated above  # noqa: S310
+            ) as resp:  # noqa: S310 - configured HTTPS Vault origin; redirects disabled
                 self._vault_available = resp.status in (200, 429, 472, 473)
         except Exception:
             self._vault_available = False
