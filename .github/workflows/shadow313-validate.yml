@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: "FAIL-FAST: Verify 404.html exists"
         run: |
@@ -90,6 +92,8 @@ jobs:
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: "Validate all HTML files"
         run: |
           python3 << 'PYEOF'
@@ -123,6 +127,8 @@ jobs:
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12", cache: pip }
       - run: pip install -e ".[dev]" -q 2>/dev/null || pip install -r requirements.txt -q
@@ -174,6 +180,8 @@ jobs:
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12" }
       - name: "Validate JSON files"
@@ -216,6 +224,8 @@ jobs:
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: "Detect wrongly committed artifacts"
         run: |
           python3 << 'PYEOF'
@@ -248,6 +258,8 @@ jobs:
     needs: [file-integrity, python-validation]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12", cache: pip }
       - run: |
@@ -263,6 +275,8 @@ jobs:
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - run: sudo apt-get install -y shellcheck -q
       - run: |
           errors=0
@@ -308,6 +322,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
