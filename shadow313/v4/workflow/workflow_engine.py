@@ -170,7 +170,7 @@ class HTTPWebhookDelivery:
                 headers = req_headers,
                 method  = method,
             )
-            with urlreq.urlopen(req, timeout=timeout_ms / 1000)  # nosec B310 - configured webhook URL validated above as resp:
+            with urlreq.urlopen(req, timeout=timeout_ms / 1000) as resp:  # nosec B310 - configured webhook URL validated above
                 return {
                     "status_code":  resp.status,
                     "success":      200 <= resp.status < 300,
