@@ -148,7 +148,7 @@ CONTAINER_SECURITY_FLAGS = [
     "--cpus", "0.5",
     "--no-new-privileges",
     "--read-only",
-    "--tmpfs", "/tmp:noexec,nosuid,size=64m",
+    "--tmpfs", "/tmp:noexec,nosuid,size=64m",  # nosec B108 - isolated ephemeral container tmpfs
     "--security-opt", "no-new-privileges:true",
     "--cap-drop", "ALL",
     "--pids-limit", "100",
