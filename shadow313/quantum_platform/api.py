@@ -60,7 +60,10 @@ def create_app(service, *, api_key: str, job_store=None, enqueue=None):
     ) -> dict[str, Any]:
         require_key(x_api_key)
         if job_store is None or enqueue is None:
-            raise HTTPException(status_code=503, detail="Asynchronous quantum queue is not configured")
+            raise HTTPException(
+                status_code=503,
+                detail="Asynchronous quantum queue is not configured",
+            )
         job = job_store.create(request.goal, request.backend, request.shots)
         try:
             task = enqueue(
