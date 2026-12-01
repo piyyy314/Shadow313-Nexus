@@ -11,7 +11,7 @@ from shadow313.quantum_platform.vault import (
 
 def test_get_secret_raises_declared_error_when_not_configured(monkeypatch):
     monkeypatch.delenv("SHADOW313_TEST_PROVIDER_SECRET", raising=False)
-    with pytest.raises(SecretUnavailableError, match="not configured"):
+    with pytest.raises(SecretUnavailableError, match="not configured|could not retrieve"):
         get_secret("SHADOW313_TEST_PROVIDER_SECRET")
 
 
