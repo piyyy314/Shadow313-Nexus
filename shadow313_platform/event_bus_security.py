@@ -8,11 +8,11 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Literal
 
 from .event_bus import FASTAPI_AVAILABLE, EventPublisher, PlatformEvent
 
-DEFAULT_DB_PATH = Path("~/.shadow313/platform-events.sqlite3").expanduser()
+DEFAULT_DB_PATH = "~/.shadow313/platform-events.sqlite3"
 VALID_SEVERITIES = {"INFO", "MEDIUM", "HIGH", "CRITICAL"}
 
 
@@ -24,17 +24,28 @@ class SQLiteEventStore:
         db_path: str | Path | None = None,
         max_events: int = 10_000,
     ) -> None:
-        self.path = Path(db_path or os.environ.get(
-            "SHADOW313_EVENT_STORE_PATH",
-            str(DEFAULT_DB_PATH),
-        )).expanduser()
-        if self.path.is_symlink():
+        configured_path = (
+            db_path
+            if db_path is not None
+            else os.environ.get("SHADOW313_EVENT_STORE_PATH") or DEFAULT_DB_PATH
+        )
+        requested_path = Path(configured_path).expanduser()
+        if requested_path.is_symlink():
             raise ValueError("Event database path must not be a symlink")
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path = self.path.resolve()
+        parent_existed = requested_path.parent.exists()
+        requested_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if not parent_existed:
+            requested_path.parent.chmod(0o700)
+        self.path = requested_path.resolve()
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(self.path, flags, 0o600)
+        try:
+            if hasattr(os, "fchmod"):
+                os.fchmod(descriptor, 0o600)
+        finally:
+            os.close(descriptor)
         self.max_events = max(1, int(max_events))
         self._initialize()
-        self.path.chmod(0o600)
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -87,30 +98,36 @@ class SQLiteEventStore:
 
     def append(self, event: PlatformEvent) -> None:
         with self._connection() as connection:
-            connection.execute(
-                """
-                INSERT OR IGNORE INTO platform_events
-                (event_id, event_type, severity, timestamp, event_json)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    event.event_id,
-                    event.event_type,
-                    event.severity,
-                    event.timestamp,
-                    event.to_json(),
-                ),
-            )
-            connection.execute(
-                """
-                DELETE FROM platform_events
-                WHERE event_id NOT IN (
-                    SELECT event_id FROM platform_events
-                    ORDER BY rowid DESC LIMIT ?
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO platform_events
+                    (event_id, event_type, severity, timestamp, event_json)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        event.event_id,
+                        event.event_type,
+                        event.severity,
+                        event.timestamp,
+                        event.to_json(),
+                    ),
                 )
-                """,
-                (self.max_events,),
-            )
+                connection.execute(
+                    """
+                    DELETE FROM platform_events
+                    WHERE rowid <= (
+                        SELECT rowid FROM platform_events
+                        ORDER BY rowid DESC LIMIT 1 OFFSET ?
+                    )
+                    """,
+                    (self.max_events,),
+                )
+                connection.execute("COMMIT")
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
 
     def query(
         self,
@@ -261,9 +278,9 @@ class SecureEventPublisher(EventPublisher):
             return True
 
         @app.get("/api/events")
-        async def get_events(
-            event_type: str | None = None,
-            severity: str | None = None,
+        def get_events(
+            event_type: str | None = Query(default=None, max_length=128),
+            severity: Literal["INFO", "MEDIUM", "HIGH", "CRITICAL"] | None = Query(default=None),
             limit: int = Query(default=100, ge=1, le=1000),
             _: bool = Depends(require_api_key),
         ):
@@ -274,13 +291,13 @@ class SecureEventPublisher(EventPublisher):
             }
 
         @app.get("/api/events/stats")
-        async def get_stats(
+        def get_stats(
             _: bool = Depends(require_api_key),
         ):
             return self.stats()
 
         @app.post("/api/events/publish")
-        async def publish_event(
+        def publish_event(
             body: dict,
             _: bool = Depends(require_api_key),
         ):
@@ -288,6 +305,13 @@ class SecureEventPublisher(EventPublisher):
                 raise HTTPException(
                     status_code=413,
                     detail="Event payload exceeds 64 KiB",
+                )
+            allowed_fields = {"event_type", "source", "severity", "payload", "bind_id"}
+            unknown_fields = set(body) - allowed_fields
+            if unknown_fields:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Unsupported event fields: {', '.join(sorted(unknown_fields))}",
                 )
             event_type = body.get("event_type", "generic")
             source = body.get("source", "api")
@@ -334,7 +358,7 @@ class SecureEventPublisher(EventPublisher):
             }
 
         @app.get("/api/health")
-        async def health():
+        def health():
             return {
                 "status": "healthy",
                 "platform": "Shadow313 NEXUS",
