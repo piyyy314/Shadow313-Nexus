@@ -39,9 +39,7 @@ class QuantumService:
             )
 
         plan = self.engine.plan(goal)
-        result = self.orchestrator.execute(
-            plan, backend=backend, shots=shots, verify=True
-        )
+        result = self.orchestrator.execute(plan, backend=backend, shots=shots, verify=True)
         binding_payload = {
             "goal": plan.goal,
             "algorithm": plan.algorithm,
@@ -58,9 +56,7 @@ class QuantumService:
             "hardware_execution", result.execution_mode == "hardware"
         )
         if not isinstance(hardware_execution, bool):
-            raise RuntimeError(
-                "Backend returned an invalid hardware_execution capability flag."
-            )
+            raise RuntimeError("Backend returned an invalid hardware_execution capability flag.")
 
         return {
             "plan": {
