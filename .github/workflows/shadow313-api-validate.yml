@@ -1,8 +1,5 @@
 name: Shadow313 NEXUS — API Endpoint Validation
 
-permissions:
-  contents: read
-
 on:
   push:
     branches: ['**']
