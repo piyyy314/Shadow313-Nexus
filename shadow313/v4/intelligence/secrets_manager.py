@@ -460,7 +460,7 @@ class SecretsValidator:
             last_rotated = datetime.fromisoformat(last_rotated_iso)
             if last_rotated.tzinfo is None:
                 last_rotated = last_rotated.replace(tzinfo=UTC)
-            age_hours = (datetime.now(timezone.utc) - last_rotated).total_seconds() / 3600
+            age_hours = (datetime.now(UTC) - last_rotated).total_seconds() / 3600
             return age_hours >= rotation_hours
         except (ValueError, TypeError):
             return True  # Unknown rotation time → assume due
