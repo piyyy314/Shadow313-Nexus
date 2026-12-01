@@ -155,7 +155,9 @@ class NetworkModule:
                 "Packet capture requires root or CAP_NET_RAW. "
                 "Run with: sudo shadow313 network --capture"
             )
-        with tempfile.NamedTemporaryFile(prefix="shadow313_capture_", suffix=".pcap", delete=False) as capture:
+        with tempfile.NamedTemporaryFile(
+            prefix="shadow313_capture_", suffix=".pcap", delete=False
+        ) as capture:
             out_path = capture.name
         cmd = ["tcpdump", "-i", interface, "-w", out_path,
                "-G", str(duration), "-W", "1", "--immediate-mode"]
