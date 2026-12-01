@@ -17,6 +17,7 @@ class ModuleDoc(TypedDict):
     outputs: list[str]
 
 
+
 MODULE_DOCS: dict[str, ModuleDoc] = {
     "recon": {
         "name": "Recon Module",
