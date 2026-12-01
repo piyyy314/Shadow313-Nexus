@@ -4,6 +4,7 @@ Plugins execute only inside bubblewrap with isolated namespaces, read-only
 runtime/plugin mounts, no network namespace access, and a minimal environment.
 If bubblewrap is unavailable, execution fails closed.
 """
+
 from __future__ import annotations
 
 import json
@@ -70,10 +71,7 @@ class PluginRunner:
             mounted_roots.append(source_path)
 
         prefix = Path(sys.prefix).resolve()
-        if not any(
-            prefix == root or prefix.is_relative_to(root)
-            for root in mounted_roots
-        ):
+        if not any(prefix == root or prefix.is_relative_to(root) for root in mounted_roots):
             command.extend(["--ro-bind", str(prefix), str(prefix)])
 
         command.extend(["--dir", "/etc"])
