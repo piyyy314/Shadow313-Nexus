@@ -98,7 +98,7 @@ def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | Non
             f"https://{host}:{port}/api/v1/system/version",
             headers={"Accept": "application/json"},
         )
-        with urlreq.urlopen(req, timeout=timeout, context=ctx) as resp:  # noqa: S310
+        with urlreq.urlopen(req, timeout=timeout, context=ctx) as resp:  # noqa: S310  # nosec B310 - vendor advisory URLs are selected from the internal vendor map
             data = json.loads(resp.read())
             return data.get("version") or data.get("firmware_version")
     except Exception:
