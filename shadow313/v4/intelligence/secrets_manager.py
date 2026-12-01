@@ -336,7 +336,7 @@ class VaultOIDCClient:
         headers = {"Content-Type": "application/json"}
         if token:
             headers["X-Vault-Token"] = token
-        request = urllib.request.Request(
+        request = urllib.request.Request(  # noqa: S310 - configured HTTPS Vault origin
             f"{self.vault_url}/v1/{path.lstrip('/')}",
             data=body,
             headers=headers,
@@ -345,7 +345,7 @@ class VaultOIDCClient:
         try:
             with urllib.request.urlopen(
                 request, timeout=5
-            ) as response:  # nosec B310 - configured HTTPS Vault origin
+            ) as response:  # nosec B310 - configured HTTPS Vault origin  # noqa: S310
                 result = json.loads(response.read().decode("utf-8"))
         except (
             urllib.error.HTTPError,
@@ -430,6 +430,8 @@ class SecretsValidator:
         try:
             import urllib.request
 
+            if not self.vault_url.startswith("https://"):
+                raise ValueError("Vault requires HTTPS for OIDC authentication.")
             validate_http_url(self.vault_url, allow_private=True)
             req = urllib.request.Request(
                 f"{self.vault_url}/v1/sys/health",
@@ -437,7 +439,7 @@ class SecretsValidator:
             )
             with urllib.request.urlopen(
                 req, timeout=2
-            ) as resp:  # nosec B310 - configured Vault URL validated above
+            ) as resp:  # nosec B310 - configured Vault URL validated above  # noqa: S310
                 self._vault_available = resp.status in (200, 429, 472, 473)
         except Exception:
             self._vault_available = False
