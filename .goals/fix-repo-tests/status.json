@@ -16,6 +16,11 @@
       "iteration": 2,
       "verdict": "FAIL",
       "summary": "Full tests pass but Ruff, mypy, PowerShell credential redaction, secret coverage, deletion, YAML, and Git failure handling remain incomplete"
+    },
+    {
+      "iteration": 3,
+      "verdict": "FAIL",
+      "summary": "All test and lint gates pass, but PowerShell atomic/YAML helpers are nested out of usable scope"
     }
   ]
 }
