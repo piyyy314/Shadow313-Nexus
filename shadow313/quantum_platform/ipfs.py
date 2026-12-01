@@ -72,7 +72,9 @@ class LocalIPFSClient:
             with self._open_local(request) as response:
                 value = json.loads(response.read())
         except Exception as exc:
-            raise IPFSUnavailable("Local IPFS node could not retrieve the requested record.") from exc
+            raise IPFSUnavailable(
+                "Local IPFS node could not retrieve the requested record."
+            ) from exc
         if not isinstance(value, dict):
             raise IPFSUnavailable("IPFS record is not a JSON object.")
         return value
