@@ -487,7 +487,7 @@ class AETHERDecoyHub:
     Deploys convincing fake services to attract and detect attackers.
     """
 
-    DECOY_TYPES = {
+    DECOY_TYPES: dict[str, dict[str, Any]] = {
         "api_server": {
             "description": "Fake REST API server with realistic endpoints",
             "fake_responses": {
