@@ -1,5 +1,7 @@
 """Regression tests for SSRF-resistant workflow webhook delivery."""
 
+import hashlib
+import hmac
 import socket
 
 from shadow313.v4.workflow import webhook_security
@@ -152,6 +154,15 @@ def test_webhook_uses_pinned_public_ip_and_does_not_follow_redirects(monkeypatch
     assert captured["host"] == "hooks.example.com"
     assert captured["path"] == "/events?source=nexus"
     assert captured["method"] == "POST"
+    signed_message = (
+        captured["headers"]["X-Nexus-Timestamp"].encode("utf-8")
+        + b"\\n"
+        + b"execution-6"
+        + b"\\n"
+        + captured["body"]
+    )
+    expected_signature = hmac.new(b"s" * 32, signed_message, hashlib.sha256).hexdigest()
+    assert captured["headers"]["X-Nexus-Signature"] == f"sha256={expected_signature}"
     assert captured["closed"] is True
     assert result["status_code"] == 302
     assert result["success"] is False
