@@ -273,7 +273,10 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
         )
     if Path("/lib64").is_symlink() and Path("/lib64").exists():
         expected = ["--ro-bind", str(Path("/lib64").resolve()), "/lib64"]
-        assert any(command[index:index + 3] == expected for index in range(len(command) - 2))
+        assert any(
+            command[index : index + 3] == expected
+            for index in range(len(command) - 2)
+        )
 
 
 def test_plugin_runner_bounds_stdout_and_stderr(tmp_path):
@@ -303,9 +306,15 @@ def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
     observed = {}
 
     def command_for_snapshot(snapshot_manifest):
-        observed["snapshot_entry"] = snapshot_manifest.entry_path.read_text(encoding="utf-8")
+        observed["snapshot_entry"] = snapshot_manifest.entry_path.read_text(
+            encoding="utf-8"
+        )
         (plugin_path / "plugin.py").write_text("print('changed after snapshot')\n", encoding="utf-8")
-        return [sys.executable, "-c", "import json; print(json.dumps({'status': 'completed'}))"]
+        return [
+            sys.executable,
+            "-c",
+            "import json; print(json.dumps({'status': 'completed'}))",
+        ]
 
     monkeypatch.setattr(runner, "_sandbox_command", command_for_snapshot)
     result = runner.execute({"session_id": "snapshot-test"})
@@ -333,7 +342,9 @@ def test_install_collision_does_not_delete_concurrent_plugin(tmp_path, monkeypat
 
     assert not ok
     assert "already exists" in message
-    assert (destination / "concurrent.txt").read_text(encoding="utf-8") == "other installer"
+    assert (destination / "concurrent.txt").read_text(
+        encoding="utf-8"
+    ) == "other installer"
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO creation requires POSIX")
