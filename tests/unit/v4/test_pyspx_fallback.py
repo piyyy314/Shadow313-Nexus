@@ -154,10 +154,14 @@ class TestReceiptWithPyspx:
         # SPHINCS+ shake_128f signature = 17088 bytes = 34176 hex chars
         assert len(r.slh_sig) == 34176, f"Expected 34176, got {len(r.slh_sig)}"
 
-    def test_receipt_has_ipfs_cid(self, engine):
-        r = engine.bind({"test": "data"})
-        assert r.ipfs_cid is not None
-        assert len(r.ipfs_cid) > 0
+    def test_receipt_has_only_confirmed_ipfs_cid(self, engine):
+        import re
+
+        receipt = engine.bind({"test": "data"})
+        assert receipt.ipfs_cid == "" or re.fullmatch(
+            r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})",
+            receipt.ipfs_cid,
+        )
 
     def test_receipt_has_sha3_512(self, engine):
         r = engine.bind({"test": "data"})
