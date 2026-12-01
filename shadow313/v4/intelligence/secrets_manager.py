@@ -38,12 +38,12 @@ import os
 import re
 import secrets
 import time
-
-from shadow313.core.safe_http import validate_http_url
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import TypedDict, cast
+
+from shadow313.core.safe_http import validate_http_url
 
 # ── Secret Classification ─────────────────────────────────────────────────────
 
