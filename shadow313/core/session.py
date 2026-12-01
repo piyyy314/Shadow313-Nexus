@@ -179,7 +179,7 @@ class Session:
         elif meta_path.exists():
             try:
                 return json.loads(meta_path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError):
+            except (json.JSONDecodeError, UnicodeDecodeError, OSError):
                 pass
         meta = {
             "session_id": self.id,
