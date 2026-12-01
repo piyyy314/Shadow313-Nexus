@@ -33,3 +33,15 @@ def test_job_input_is_bounded(tmp_path):
     store = JobStore(tmp_path / "jobs.sqlite3")
     with pytest.raises(ValueError, match="shots"):
         store.create("prepare Bell pair", "aer", 100001)
+
+
+
+def test_job_history_is_bounded_and_newest_first(tmp_path):
+    store = JobStore(tmp_path / "jobs.sqlite3")
+    first = store.create("first goal", "aer", 10)
+    second = store.create("second goal", "aer", 10)
+
+    history = store.list_jobs(limit=2)
+    assert [job["job_id"] for job in history] == [second["job_id"], first["job_id"]]
+    with pytest.raises(ValueError, match="between 1 and 500"):
+        store.list_jobs(limit=0)
