@@ -716,3 +716,25 @@ def _detect_ioc_type(value: str) -> str:
     if '.' in value and not value.startswith('/'):
         return "domain"
     return "unknown"
+class ThreatIntelModule:
+    """Kernel adapter for the v2 threat-intelligence manager."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.manager = ThreatIntelManager()
+
+    def register(self, kernel) -> None:
+        kernel.register("threat_intel", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "status")
+
+        if action == "status":
+            return {
+                "backend": type(self.manager).__name__,
+                "available": True,
+            }
+
+        raise ValueError(
+            f"Unknown threat-intelligence action: {action}"
+        )
