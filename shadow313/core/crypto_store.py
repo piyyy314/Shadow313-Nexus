@@ -135,10 +135,12 @@ class KeyManager:
         # Try keychain first
         try:
             import keyring
+
             keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key.hex())
             return
         except Exception as _e:
             import logging
+
             logging.getLogger("shadow313.crypto").debug(f"Keychain store failed: {_e}")
         # Fall back to key file
         try:
@@ -306,7 +308,7 @@ class SLHDSASigner:
                     )
                 self._private_key = private_key
                 # pyspx secret keys contain SK_SEED || SK_PRF || PUB_SEED || root.
-                self._public_key = private_key[-backend.crypto_sign_PUBLICKEYBYTES:]
+                self._public_key = private_key[-backend.crypto_sign_PUBLICKEYBYTES :]
             self.ALGORITHM = "SPHINCS+-SHAKE-128f"
         self.algorithm_name = self.ALGORITHM
 
