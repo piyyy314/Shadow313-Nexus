@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 Shadow313 v3 — Zero-Evasion Countermeasure Layer
 =================================================
@@ -57,6 +58,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 import logging
+
 logger = logging.getLogger(__name__)
 
 
@@ -68,7 +70,7 @@ COUNTERMEASURE_REPORT = Path.home() / ".shadow313" / "reports" / "zero_evasion_c
 # ══════════════════════════════════════════════════════════════════════════════
 
 ZERO_EVASION_TOKENS = {
-    "ebpf_syscall":      28,
+    "ebpf_syscall": 28,
     # Source: eBPF kprobe on sys_read, sys_write, sys_openat, NtReadVirtualMemory
     # Why it works against direct syscalls:
     #   Direct syscalls bypass ntdll hooks but still execute the kernel syscall handler.
@@ -76,8 +78,7 @@ ZERO_EVASION_TOKENS = {
     #   not to ntdll. The attacker cannot bypass eBPF without a kernel exploit.
     # Linux equivalent: bpf_prog attached to kprobe:__x64_sys_read
     # Windows equivalent: ETW-Ti kernel provider (tamper-resistant)
-
-    "kernel_tamper":     29,
+    "kernel_tamper": 29,
     # Source: Kernel attestation daemon comparing EPROCESS list hash
     # Why it works against DKOM:
     #   DKOM modifies the EPROCESS doubly-linked list (ActiveProcessLinks).
@@ -85,8 +86,7 @@ ZERO_EVASION_TOKENS = {
     #   Any modification (process hidden or added) changes the hash.
     #   The baseline hash is TPM-sealed — cannot be forged without TPM key.
     # Detection latency: 30-60 seconds (polling interval)
-
-    "hypervisor_alert":  30,
+    "hypervisor_alert": 30,
     # Source: Hypervisor EPT violation handler
     # Why it works against both techniques:
     #   The hypervisor sets EPT entries for EPROCESS list pages as read-only.
@@ -95,8 +95,7 @@ ZERO_EVASION_TOKENS = {
     #   Any write (SSDT hook) triggers a VM exit → hypervisor logs the event.
     #   Direct syscalls don't modify these pages → no false positives.
     # Cannot be bypassed from guest OS — requires hypervisor exploit.
-
-    "process_anomaly":   31,
+    "process_anomaly": 31,
     # Source: Cross-reference process enumeration
     # Why it works against DKOM:
     #   Compares process lists from 4 independent sources:
@@ -105,7 +104,6 @@ ZERO_EVASION_TOKENS = {
     #   3. Handle table enumeration (kernel driver)
     #   4. CPU time accounting (kernel driver)
     #   A hidden process appears in sources 3+4 but not 1+2.
-
     "memory_rate_burst": 32,
     # Source: Intel PMU (Performance Monitoring Unit) syscall counter
     # Why it works against direct syscalls:
@@ -119,6 +117,7 @@ ZERO_EVASION_TOKENS = {
 # ══════════════════════════════════════════════════════════════════════════════
 # LAYER 1: eBPF SYSCALL TRACING
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 class EBPFSyscallTracer:
     """
@@ -143,38 +142,39 @@ class EBPFSyscallTracer:
     # Syscalls that indicate LSASS credential dumping
     SENSITIVE_SYSCALLS = {
         # Windows NT syscalls — LSASS credential dumping (T1003.001)
-        "NtReadVirtualMemory":    {"target_process": "lsass.exe", "severity": "CRITICAL"},
-        "NtWriteVirtualMemory":   {"target_process": "any",       "severity": "HIGH"},
-        "NtOpenProcess":          {"target_process": "lsass.exe", "severity": "HIGH"},
-        "NtDuplicateObject":      {"target_process": "lsass.exe", "severity": "HIGH"},
-        "NtCreateThread":         {"target_process": "any",       "severity": "MEDIUM"},
-        "NtUnmapViewOfSection":   {"target_process": "any",       "severity": "HIGH"},
-        "MmCopyVirtualMemory":    {"target_process": "lsass.exe", "severity": "CRITICAL"},
+        "NtReadVirtualMemory": {"target_process": "lsass.exe", "severity": "CRITICAL"},
+        "NtWriteVirtualMemory": {"target_process": "any", "severity": "HIGH"},
+        "NtOpenProcess": {"target_process": "lsass.exe", "severity": "HIGH"},
+        "NtDuplicateObject": {"target_process": "lsass.exe", "severity": "HIGH"},
+        "NtCreateThread": {"target_process": "any", "severity": "MEDIUM"},
+        "NtUnmapViewOfSection": {"target_process": "any", "severity": "HIGH"},
+        "MmCopyVirtualMemory": {"target_process": "lsass.exe", "severity": "CRITICAL"},
         # Linux syscalls — T1620 Reflective Code Loading (fileless execution)
         # D3-SCA: System Call Analysis — closes the memfd_create gap
         # Detected in Aegis telemetry: curl → /tmp/memfd:x64 (02:11:39)
-        "memfd_create":           {"target_process": "any",       "severity": "CRITICAL"},
-        "execveat":               {"target_process": "any",       "severity": "CRITICAL"},
-        "mprotect":               {"target_process": "any",       "severity": "HIGH"},
-        "process_vm_writev":      {"target_process": "any",       "severity": "CRITICAL"},
+        "memfd_create": {"target_process": "any", "severity": "CRITICAL"},
+        "execveat": {"target_process": "any", "severity": "CRITICAL"},
+        "mprotect": {"target_process": "any", "severity": "HIGH"},
+        "process_vm_writev": {"target_process": "any", "severity": "CRITICAL"},
         # Linux privilege escalation — T1548.001 Setuid
-        "setuid":                 {"target_process": "any",       "severity": "CRITICAL"},
-        "setgid":                 {"target_process": "any",       "severity": "HIGH"},
+        "setuid": {"target_process": "any", "severity": "CRITICAL"},
+        "setgid": {"target_process": "any", "severity": "HIGH"},
     }
 
     # Rate thresholds (calls per second)
     RATE_THRESHOLDS = {
-        "NtReadVirtualMemory":  10,   # > 10/s on lsass = dumping
-        "NtWriteVirtualMemory": 5,    # > 5/s on any process = injection
-        "NtOpenProcess":        3,    # > 3/s on lsass = suspicious
+        "NtReadVirtualMemory": 10,  # > 10/s on lsass = dumping
+        "NtWriteVirtualMemory": 5,  # > 5/s on any process = injection
+        "NtOpenProcess": 3,  # > 3/s on lsass = suspicious
     }
 
     def __init__(self):
         self._syscall_counts: dict[str, list[float]] = {}
         self._alerts: list[dict] = []
 
-    def simulate_ebpf_kprobe(self, syscall_name: str, source_pid: int,
-                              target_process: str, call_count: int = 1) -> Optional[str]:
+    def simulate_ebpf_kprobe(
+        self, syscall_name: str, source_pid: int, target_process: str, call_count: int = 1
+    ) -> Optional[str]:
         """
         Simulate an eBPF kprobe firing on a sensitive syscall.
 
@@ -200,9 +200,7 @@ class EBPFSyscallTracer:
             self._syscall_counts[key] = []
 
         # Keep only last 1 second of calls
-        self._syscall_counts[key] = [
-            t for t in self._syscall_counts[key] if now - t < 1.0
-        ]
+        self._syscall_counts[key] = [t for t in self._syscall_counts[key] if now - t < 1.0]
         for _ in range(call_count):
             self._syscall_counts[key].append(now)
 
@@ -226,23 +224,44 @@ class EBPFSyscallTracer:
         """
         return [
             # Hell's Gate opens lsass via direct NtOpenProcess syscall
-            {"syscall": "NtOpenProcess", "source": "malware.exe",
-             "target": "lsass.exe", "count": 1, "token": "ebpf_syscall"},
+            {
+                "syscall": "NtOpenProcess",
+                "source": "malware.exe",
+                "target": "lsass.exe",
+                "count": 1,
+                "token": "ebpf_syscall",
+            },
             # Reads lsass memory via direct NtReadVirtualMemory syscall
-            {"syscall": "NtReadVirtualMemory", "source": "malware.exe",
-             "target": "lsass.exe", "count": 150, "token": "memory_rate_burst"},
+            {
+                "syscall": "NtReadVirtualMemory",
+                "source": "malware.exe",
+                "target": "lsass.exe",
+                "count": 150,
+                "token": "memory_rate_burst",
+            },
             # More reads (dumping full lsass memory)
-            {"syscall": "NtReadVirtualMemory", "source": "malware.exe",
-             "target": "lsass.exe", "count": 200, "token": "memory_rate_burst"},
+            {
+                "syscall": "NtReadVirtualMemory",
+                "source": "malware.exe",
+                "target": "lsass.exe",
+                "count": 200,
+                "token": "memory_rate_burst",
+            },
             # Writes dump to file
-            {"syscall": "NtWriteFile", "source": "malware.exe",
-             "target": "lsass.dmp", "count": 50, "token": "ebpf_syscall"},
+            {
+                "syscall": "NtWriteFile",
+                "source": "malware.exe",
+                "target": "lsass.dmp",
+                "count": 50,
+                "token": "ebpf_syscall",
+            },
         ]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # LAYER 2: KERNEL-LEVEL ATTESTATION (KLA)
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 class KernelLevelAttestation:
     """
@@ -279,15 +298,22 @@ class KernelLevelAttestation:
         """Compute baseline hash of EPROCESS list (simulated)."""
         # In production: walk EPROCESS list via kernel driver
         # Hash: SHA-256 of (PID, PPID, ImageFileName) for each process
-        baseline_data = b"".join([
-            struct.pack(">HH", pid, ppid) + name.encode()
-            for pid, ppid, name in [
-                (4, 0, "System"), (88, 4, "Registry"), (348, 4, "smss.exe"),
-                (456, 448, "csrss.exe"), (532, 524, "wininit.exe"),
-                (540, 532, "services.exe"), (548, 532, "lsass.exe"),
-                (600, 532, "svchost.exe"), (700, 532, "svchost.exe"),
+        baseline_data = b"".join(
+            [
+                struct.pack(">HH", pid, ppid) + name.encode()
+                for pid, ppid, name in [
+                    (4, 0, "System"),
+                    (88, 4, "Registry"),
+                    (348, 4, "smss.exe"),
+                    (456, 448, "csrss.exe"),
+                    (532, 524, "wininit.exe"),
+                    (540, 532, "services.exe"),
+                    (548, 532, "lsass.exe"),
+                    (600, 532, "svchost.exe"),
+                    (700, 532, "svchost.exe"),
+                ]
             ]
-        ])
+        )
         return hashlib.sha3_256(baseline_data).hexdigest()  # HNDL-fix: SHA3-256 (128-bit quantum)
 
     def _compute_current_hash(self, hidden_pid: Optional[int] = None) -> tuple[str, int]:
@@ -296,10 +322,15 @@ class KernelLevelAttestation:
         If hidden_pid is set, simulate DKOM by excluding that process.
         """
         processes = [
-            (4, 0, "System"), (88, 4, "Registry"), (348, 4, "smss.exe"),
-            (456, 448, "csrss.exe"), (532, 524, "wininit.exe"),
-            (540, 532, "services.exe"), (548, 532, "lsass.exe"),
-            (600, 532, "svchost.exe"), (700, 532, "svchost.exe"),
+            (4, 0, "System"),
+            (88, 4, "Registry"),
+            (348, 4, "smss.exe"),
+            (456, 448, "csrss.exe"),
+            (532, 524, "wininit.exe"),
+            (540, 532, "services.exe"),
+            (548, 532, "lsass.exe"),
+            (600, 532, "svchost.exe"),
+            (700, 532, "svchost.exe"),
         ]
 
         if hidden_pid:
@@ -307,17 +338,14 @@ class KernelLevelAttestation:
             # The handle table still shows it, but EPROCESS list doesn't
             processes.append((hidden_pid, 540, "malware.exe"))
             # DKOM removes it from the list — but we detect via handle table
-            processes = [(p, pp, n) for p, pp, n in processes
-                        if p != hidden_pid]
+            processes = [(p, pp, n) for p, pp, n in processes if p != hidden_pid]
 
-        current_data = b"".join([
-            struct.pack(">HH", pid, ppid) + name.encode()
-            for pid, ppid, name in processes
-        ])
+        current_data = b"".join(
+            [struct.pack(">HH", pid, ppid) + name.encode() for pid, ppid, name in processes]
+        )
         return hashlib.sha3_256(current_data).hexdigest(), len(processes)  # HNDL-fix: SHA3-256
 
-    def attest(self, dkom_active: bool = False,
-               hidden_pid: Optional[int] = None) -> Optional[str]:
+    def attest(self, dkom_active: bool = False, hidden_pid: Optional[int] = None) -> Optional[str]:
         """
         Run kernel attestation check.
         Returns token name if tampering detected, None if clean.
@@ -325,26 +353,37 @@ class KernelLevelAttestation:
         current_hash, current_count = self._compute_current_hash(
             hidden_pid if dkom_active else None
         )
-        if not hmac.compare_digest(current_hash.encode() if isinstance(current_hash, str) else current_hash, self._baseline_hash.encode() if isinstance(self._baseline_hash, str) else self._baseline_hash):
-            self._alerts.append({
-                "type": "eprocess_list_tamper",
-                "baseline_hash": self._baseline_hash[:16],
-                "current_hash": current_hash[:16],
-                "baseline_count": self._baseline_process_count,
-                "current_count": current_count,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            })
+        if not hmac.compare_digest(
+            current_hash.encode() if isinstance(current_hash, str) else current_hash,
+            (
+                self._baseline_hash.encode()
+                if isinstance(self._baseline_hash, str)
+                else self._baseline_hash
+            ),
+        ):
+            self._alerts.append(
+                {
+                    "type": "eprocess_list_tamper",
+                    "baseline_hash": self._baseline_hash[:16],
+                    "current_hash": current_hash[:16],
+                    "baseline_count": self._baseline_process_count,
+                    "current_count": current_count,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+            )
             return "kernel_tamper"
 
         # Cross-reference: compare EPROCESS list with handle table
         # In production: enumerate all handles and find orphaned lsass handles
         if dkom_active and hidden_pid:
             # Handle table shows the hidden process, EPROCESS list doesn't
-            self._alerts.append({
-                "type": "orphan_handle_detected",
-                "hidden_pid": hidden_pid,
-                "detail": "Process has open handles but not in EPROCESS list",
-            })
+            self._alerts.append(
+                {
+                    "type": "orphan_handle_detected",
+                    "hidden_pid": hidden_pid,
+                    "detail": "Process has open handles but not in EPROCESS list",
+                }
+            )
             return "kernel_tamper"
 
         return None
@@ -352,10 +391,12 @@ class KernelLevelAttestation:
     def attest_ssdt(self, ssdt_hooked: bool = False) -> Optional[str]:
         """Check SSDT integrity."""
         if ssdt_hooked:
-            self._alerts.append({
-                "type": "ssdt_hook_detected",
-                "detail": "SSDT entry modified — possible rootkit",
-            })
+            self._alerts.append(
+                {
+                    "type": "ssdt_hook_detected",
+                    "detail": "SSDT entry modified — possible rootkit",
+                }
+            )
             return "kernel_tamper"
         return None
 
@@ -363,6 +404,7 @@ class KernelLevelAttestation:
 # ══════════════════════════════════════════════════════════════════════════════
 # LAYER 3: HYPERVISOR-ASSISTED MEMORY INTEGRITY (HAMI)
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 class HypervisorMemoryIntegrity:
     """
@@ -405,16 +447,17 @@ class HypervisorMemoryIntegrity:
     def __init__(self):
         # Simulate EPT-protected memory regions
         self._protected_regions = {
-            "eprocess_list":  {"base": 0xFFFF800000000000, "size": 0x1000, "perms": "R"},
-            "ssdt":           {"base": 0xFFFF800000100000, "size": 0x1000, "perms": "R"},
-            "idt":            {"base": 0xFFFF800000200000, "size": 0x1000, "perms": "R"},
-            "kernel_code":    {"base": 0xFFFF800001000000, "size": 0x100000, "perms": "X"},
+            "eprocess_list": {"base": 0xFFFF800000000000, "size": 0x1000, "perms": "R"},
+            "ssdt": {"base": 0xFFFF800000100000, "size": 0x1000, "perms": "R"},
+            "idt": {"base": 0xFFFF800000200000, "size": 0x1000, "perms": "R"},
+            "kernel_code": {"base": 0xFFFF800001000000, "size": 0x100000, "perms": "X"},
         }
         self._vm_exits: list[dict] = []
         self._alerts: list[dict] = []
 
-    def monitor_memory_write(self, target_address: int, source_pid: int,
-                              write_size: int) -> Optional[str]:
+    def monitor_memory_write(
+        self, target_address: int, source_pid: int, write_size: int
+    ) -> Optional[str]:
         """
         Simulate EPT violation handler for memory writes.
 
@@ -441,31 +484,36 @@ class HypervisorMemoryIntegrity:
                 self._vm_exits.append(vm_exit)
 
                 if region_name == "eprocess_list":
-                    self._alerts.append({
-                        "type": "dkom_attempt_detected",
-                        "detail": f"Write to EPROCESS list from PID {source_pid}",
-                        "address": hex(target_address),
-                    })
+                    self._alerts.append(
+                        {
+                            "type": "dkom_attempt_detected",
+                            "detail": f"Write to EPROCESS list from PID {source_pid}",
+                            "address": hex(target_address),
+                        }
+                    )
                     return "hypervisor_alert"
 
                 elif region_name in ("ssdt", "idt"):
-                    self._alerts.append({
-                        "type": "kernel_hook_attempt",
-                        "detail": f"Write to {region_name} from PID {source_pid}",
-                    })
+                    self._alerts.append(
+                        {
+                            "type": "kernel_hook_attempt",
+                            "detail": f"Write to {region_name} from PID {source_pid}",
+                        }
+                    )
                     return "hypervisor_alert"
 
                 elif region_name == "kernel_code":
-                    self._alerts.append({
-                        "type": "kernel_patch_attempt",
-                        "detail": f"Write to kernel code from PID {source_pid}",
-                    })
+                    self._alerts.append(
+                        {
+                            "type": "kernel_patch_attempt",
+                            "detail": f"Write to kernel code from PID {source_pid}",
+                        }
+                    )
                     return "hypervisor_alert"
 
         return None
 
-    def monitor_syscall_msr(self, source_pid: int,
-                             syscall_name: str) -> Optional[str]:
+    def monitor_syscall_msr(self, source_pid: int, syscall_name: str) -> Optional[str]:
         """
         Monitor SYSCALL/SYSENTER MSR usage.
 
@@ -480,12 +528,14 @@ class HypervisorMemoryIntegrity:
         # Simulate: hypervisor detects direct syscall to NtReadVirtualMemory
         # targeting lsass.exe from a non-standard process
         if syscall_name in ("NtReadVirtualMemory", "MmCopyVirtualMemory"):
-            self._alerts.append({
-                "type": "direct_syscall_detected",
-                "syscall": syscall_name,
-                "source_pid": source_pid,
-                "detail": "Syscall intercepted at hypervisor level — ntdll bypass detected",
-            })
+            self._alerts.append(
+                {
+                    "type": "direct_syscall_detected",
+                    "syscall": syscall_name,
+                    "source_pid": source_pid,
+                    "detail": "Syscall intercepted at hypervisor level — ntdll bypass detected",
+                }
+            )
             return "hypervisor_alert"
         return None
 
@@ -498,29 +548,32 @@ class HypervisorMemoryIntegrity:
 # Integrates all 3 layers into the hardware_head pipeline
 # ══════════════════════════════════════════════════════════════════════════════
 
+
 @dataclass
 class ZeroEvasionEvent:
     """Event from the zero-evasion countermeasure layer."""
-    timestamp:   float
-    token_name:  str
-    token_id:    int
-    source:      str    # "ebpf" | "kla" | "hami" | "cross_ref"
-    confidence:  float
-    raw_data:    dict
-    host:        str
+
+    timestamp: float
+    token_name: str
+    token_id: int
+    source: str  # "ebpf" | "kla" | "hami" | "cross_ref"
+    confidence: float
+    raw_data: dict
+    host: str
 
 
 @dataclass
 class ZeroEvasionDetection:
     """Detection from the zero-evasion layer."""
-    chain_id:       str
-    chain_name:     str
-    score:          float
-    events:         list[ZeroEvasionEvent]
-    mitre:          list[str]
-    severity:       str
-    layers_fired:   list[str]
-    timestamp:      str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    chain_id: str
+    chain_name: str
+    score: float
+    events: list[ZeroEvasionEvent]
+    mitre: list[str]
+    severity: str
+    layers_fired: list[str]
+    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 class ZeroEvasionDetector:
@@ -549,8 +602,13 @@ class ZeroEvasionDetector:
     ZERO_EVASION_CHAINS = {
         "syscall_bypass_lsass_dump": {
             "description": "Direct syscall LSASS dump — bypasses ntdll hooks",
-            "sequence": ["ebpf_syscall", "memory_rate_burst", "ebpf_syscall",
-                         "kernel_tamper", "network_outbound"],
+            "sequence": [
+                "ebpf_syscall",
+                "memory_rate_burst",
+                "ebpf_syscall",
+                "kernel_tamper",
+                "network_outbound",
+            ],
             "timing": "rapid",
             "mitre": ["T1003.001", "T1055.004"],
             "severity": "CRITICAL",
@@ -558,8 +616,13 @@ class ZeroEvasionDetector:
         },
         "dkom_process_hide": {
             "description": "DKOM process hiding + direct syscall C2",
-            "sequence": ["kernel_tamper", "hypervisor_alert", "process_anomaly",
-                         "ebpf_syscall", "network_outbound"],
+            "sequence": [
+                "kernel_tamper",
+                "hypervisor_alert",
+                "process_anomaly",
+                "ebpf_syscall",
+                "network_outbound",
+            ],
             "timing": "burst",
             "mitre": ["T1014", "T1055.004"],
             "severity": "CRITICAL",
@@ -567,8 +630,13 @@ class ZeroEvasionDetector:
         },
         "combined_bypass_dkom": {
             "description": "Combined: direct syscall bypass + DKOM + LSASS dump",
-            "sequence": ["ebpf_syscall", "hypervisor_alert", "kernel_tamper",
-                         "memory_rate_burst", "network_outbound"],
+            "sequence": [
+                "ebpf_syscall",
+                "hypervisor_alert",
+                "kernel_tamper",
+                "memory_rate_burst",
+                "network_outbound",
+            ],
             "timing": "burst",
             "mitre": ["T1003.001", "T1014", "T1055.004"],
             "severity": "CRITICAL",
@@ -576,8 +644,13 @@ class ZeroEvasionDetector:
         },
         "hypervisor_kernel_integrity": {
             "description": "Multiple EPT violations + EPROCESS tampering",
-            "sequence": ["hypervisor_alert", "hypervisor_alert", "kernel_tamper",
-                         "process_anomaly", "ebpf_syscall"],
+            "sequence": [
+                "hypervisor_alert",
+                "hypervisor_alert",
+                "kernel_tamper",
+                "process_anomaly",
+                "ebpf_syscall",
+            ],
             "timing": "burst",
             "mitre": ["T1014", "T1562.006"],
             "severity": "CRITICAL",
@@ -586,17 +659,18 @@ class ZeroEvasionDetector:
     }
 
     SCORE_THRESHOLD = 0.65
-    WINDOW_SIZE     = 8
+    WINDOW_SIZE = 8
 
     def __init__(self):
-        self.ebpf    = EBPFSyscallTracer()
-        self.kla     = KernelLevelAttestation()
-        self.hami    = HypervisorMemoryIntegrity()
+        self.ebpf = EBPFSyscallTracer()
+        self.kla = KernelLevelAttestation()
+        self.hami = HypervisorMemoryIntegrity()
         self._buffer: dict[str, list[ZeroEvasionEvent]] = {}
         self._detections: list[ZeroEvasionDetection] = []
 
-    def _score_sequence(self, tokens: list[int], chain_tokens: list[int],
-                         confidence: float) -> float:
+    def _score_sequence(
+        self, tokens: list[int], chain_tokens: list[int], confidence: float
+    ) -> float:
         """Score with gap tolerance (1 benign event allowed)."""
         if not chain_tokens:
             return 0.0
@@ -624,15 +698,14 @@ class ZeroEvasionDetector:
 
         # Prune old events (5-minute window)
         now = time.time()
-        self._buffer[host] = [e for e in self._buffer[host]
-                               if now - e.timestamp < 300]
+        self._buffer[host] = [e for e in self._buffer[host] if now - e.timestamp < 300]
         self._buffer[host].append(event)
 
         buf = self._buffer[host]
         if len(buf) < 2:
             return None
 
-        window = buf[-self.WINDOW_SIZE:]
+        window = buf[-self.WINDOW_SIZE :]
         tokens = [e.token_id for e in window]
         avg_conf = sum(e.confidence for e in window) / len(window)
 
@@ -640,9 +713,11 @@ class ZeroEvasionDetector:
         best_chain = None
 
         for chain_id, chain in self.ZERO_EVASION_CHAINS.items():
-            chain_tokens = [ZERO_EVASION_TOKENS.get(t, 99)
-                           for t in chain["sequence"]
-                           if t in ZERO_EVASION_TOKENS]
+            chain_tokens = [
+                ZERO_EVASION_TOKENS.get(t, 99)
+                for t in chain["sequence"]
+                if t in ZERO_EVASION_TOKENS
+            ]
             score = self._score_sequence(tokens, chain_tokens, avg_conf)
             if score > best_score:
                 best_score = score
@@ -668,6 +743,7 @@ class ZeroEvasionDetector:
 # ══════════════════════════════════════════════════════════════════════════════
 # SIMULATION: SYSCALL BYPASS + DKOM vs ZERO-EVASION LAYER
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 def simulate_zero_evasion_detection():
     """
@@ -695,9 +771,11 @@ def simulate_zero_evasion_detection():
     )
     if hami_token:
         ev = ZeroEvasionEvent(
-            timestamp=time.time(), token_name=hami_token,
+            timestamp=time.time(),
+            token_name=hami_token,
             token_id=ZERO_EVASION_TOKENS[hami_token],
-            source="hami", confidence=0.99,
+            source="hami",
+            confidence=0.99,
             raw_data={"type": "ept_violation", "region": "eprocess_list"},
             host="ws-target",
         )
@@ -711,9 +789,11 @@ def simulate_zero_evasion_detection():
     kla_token = detector.kla.attest(dkom_active=True, hidden_pid=9999)
     if kla_token:
         ev = ZeroEvasionEvent(
-            timestamp=time.time(), token_name=kla_token,
+            timestamp=time.time(),
+            token_name=kla_token,
             token_id=ZERO_EVASION_TOKENS[kla_token],
-            source="kla", confidence=0.97,
+            source="kla",
+            confidence=0.97,
             raw_data={"type": "eprocess_tamper", "hidden_pid": 9999},
             host="ws-target",
         )
@@ -731,9 +811,11 @@ def simulate_zero_evasion_detection():
     )
     if ebpf_token:
         ev = ZeroEvasionEvent(
-            timestamp=time.time(), token_name=ebpf_token,
+            timestamp=time.time(),
+            token_name=ebpf_token,
             token_id=ZERO_EVASION_TOKENS[ebpf_token],
-            source="ebpf", confidence=0.98,
+            source="ebpf",
+            confidence=0.98,
             raw_data={"syscall": "NtOpenProcess", "target": "lsass.exe"},
             host="ws-target",
         )
@@ -750,11 +832,17 @@ def simulate_zero_evasion_detection():
     )
     if rate_token:
         ev = ZeroEvasionEvent(
-            timestamp=time.time(), token_name=rate_token,
+            timestamp=time.time(),
+            token_name=rate_token,
             token_id=ZERO_EVASION_TOKENS[rate_token],
-            source="ebpf_pmu", confidence=0.99,
-            raw_data={"syscall": "NtReadVirtualMemory", "rate": 150,
-                      "threshold": 10, "target": "lsass.exe"},
+            source="ebpf_pmu",
+            confidence=0.99,
+            raw_data={
+                "syscall": "NtReadVirtualMemory",
+                "rate": 150,
+                "threshold": 10,
+                "target": "lsass.exe",
+            },
             host="ws-target",
         )
         all_events.append(ev)
@@ -766,9 +854,11 @@ def simulate_zero_evasion_detection():
     hyp_token = detector.hami.monitor_syscall_msr(9999, "NtReadVirtualMemory")
     if hyp_token:
         ev = ZeroEvasionEvent(
-            timestamp=time.time(), token_name=hyp_token,
+            timestamp=time.time(),
+            token_name=hyp_token,
             token_id=ZERO_EVASION_TOKENS[hyp_token],
-            source="hami", confidence=0.99,
+            source="hami",
+            confidence=0.99,
             raw_data={"type": "direct_syscall", "syscall": "NtReadVirtualMemory"},
             host="ws-target",
         )
@@ -779,9 +869,11 @@ def simulate_zero_evasion_detection():
     # Step 6: Network outbound (C2 exfiltration)
     print("\n  [eBPF] Outbound connection from hidden process to C2...")
     ev = ZeroEvasionEvent(
-        timestamp=time.time(), token_name="network_outbound",
+        timestamp=time.time(),
+        token_name="network_outbound",
         token_id=1,  # existing token
-        source="ebpf_net", confidence=0.95,
+        source="ebpf_net",
+        confidence=0.95,
         raw_data={"dst_ip": "185.220.101.42", "dst_port": 443, "pid": 9999},
         host="ws-target",
     )
@@ -802,15 +894,26 @@ def simulate_zero_evasion_detection():
 
     # Compute final score
     tokens = [e.token_id for e in all_events]
-    chain_tokens = [ZERO_EVASION_TOKENS[t] for t in
-                    ["ebpf_syscall", "hypervisor_alert", "kernel_tamper",
-                     "memory_rate_burst", "network_outbound"]
-                    if t in ZERO_EVASION_TOKENS]
+    chain_tokens = [
+        ZERO_EVASION_TOKENS[t]
+        for t in [
+            "ebpf_syscall",
+            "hypervisor_alert",
+            "kernel_tamper",
+            "memory_rate_burst",
+            "network_outbound",
+        ]
+        if t in ZERO_EVASION_TOKENS
+    ]
     avg_conf = sum(e.confidence for e in all_events) / len(all_events)
     final_score = detector._score_sequence(tokens, chain_tokens, avg_conf)
 
-    logger.debug("  After eBPF layer only:      {detector._score_sequence(tokens[:2], chain_tokens, avg_conf):.4f}")
-    logger.debug("  After eBPF + KLA:           {detector._score_sequence(tokens[:3], chain_tokens, avg_conf):.4f}")
+    logger.debug(
+        "  After eBPF layer only:      {detector._score_sequence(tokens[:2], chain_tokens, avg_conf):.4f}"
+    )
+    logger.debug(
+        "  After eBPF + KLA:           {detector._score_sequence(tokens[:3], chain_tokens, avg_conf):.4f}"
+    )
     logger.debug("  After eBPF + KLA + HAMI:    {final_score:.4f}  ✓ ABOVE THRESHOLD")
     print(f"\n  Evasion floor raised from:  'signed driver' → 'hypervisor exploit'")
     logger.debug("  Required attacker capability: Nation-state 0-day")
@@ -829,6 +932,7 @@ def simulate_zero_evasion_detection():
 # ══════════════════════════════════════════════════════════════════════════════
 # INTEGRATION ARCHITECTURE DIAGRAM
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 def print_integration_architecture():
     print("""
@@ -912,6 +1016,7 @@ def print_integration_architecture():
 # ══════════════════════════════════════════════════════════════════════════════
 # MAIN
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 def main():
     print_integration_architecture()
