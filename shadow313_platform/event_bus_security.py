@@ -29,14 +29,17 @@ class SQLiteEventStore:
             if db_path is not None
             else os.environ.get("SHADOW313_EVENT_STORE_PATH") or DEFAULT_DB_PATH
         )
-        requested_path = Path(configured_path).expanduser()
+        requested_path = Path(os.path.abspath(Path(configured_path).expanduser()))
         if requested_path.is_symlink():
             raise ValueError("Event database path must not be a symlink")
         parent_existed = requested_path.parent.exists()
         requested_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if not parent_existed:
             requested_path.parent.chmod(0o700)
-        self.path = requested_path.resolve()
+        resolved_parent = requested_path.parent.resolve()
+        self.path = resolved_parent / requested_path.name
+        if self.path.is_symlink():
+            raise ValueError("Event database path must not be a symlink")
         flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(self.path, flags, 0o600)
         try:
