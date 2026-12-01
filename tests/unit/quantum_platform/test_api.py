@@ -1,7 +1,7 @@
 """API authentication and request-bound tests."""
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from shadow313.quantum_platform.api import create_app
 
