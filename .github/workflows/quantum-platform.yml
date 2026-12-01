@@ -1,0 +1,51 @@
+name: Shadow313 Quantum Platform
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "shadow313/quantum_platform/**"
+      - "tests/unit/quantum_platform/**"
+      - "pyproject.toml"
+      - ".github/workflows/quantum-platform.yml"
+  pull_request:
+    paths:
+      - "shadow313/quantum_platform/**"
+      - "tests/unit/quantum_platform/**"
+      - "pyproject.toml"
+      - ".github/workflows/quantum-platform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quantum-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-quantum:
+    name: Local quantum subsystem (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install quantum test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,quantum,dashboard]"
+      - name: Run quantum subsystem tests
+        run: python -m pytest tests/unit/quantum_platform -q --tb=short
+      - name: Lint quantum subsystem
+        run: ruff check shadow313/quantum_platform tests/unit/quantum_platform
+      - name: Check quantum subsystem formatting
+        run: black --check shadow313/quantum_platform tests/unit/quantum_platform
