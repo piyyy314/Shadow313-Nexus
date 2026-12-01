@@ -202,6 +202,7 @@ class EncryptedSessionStore:
         self,
         session_dir: Path,
         passphrase: str | None = None,
+        key_file: Path | None = None,
     ) -> None:
         self._dir = Path(session_dir)
         self._dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -215,7 +216,7 @@ class EncryptedSessionStore:
             ) from exc
         if _AESGCM is None:
             raise RuntimeError("AES-GCM support is unavailable")
-        key_manager = KeyManager()
+        key_manager = KeyManager(key_file or _KEY_FILE)
         self._cipher = AESGCMCipher(key_manager.get_key(passphrase))
 
     @staticmethod
