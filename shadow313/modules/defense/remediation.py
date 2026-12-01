@@ -1,4 +1,5 @@
 """shadow313.modules.defense.remediation — Bash and Ansible remediation generator."""
+
 from __future__ import annotations
 import json
 from datetime import datetime, timezone
@@ -71,31 +72,45 @@ class RemediationGenerator:
                 continue
             check = f.get("check", "")
             if "SSH" in check:
-                tasks.append({
-                    "name": f"Harden SSH — {check}",
-                    "lineinfile": {
-                        "path": "/etc/ssh/sshd_config",
-                        "regexp": "^#?PermitRootLogin",
-                        "line": "PermitRootLogin no",
-                    },
-                })
+                tasks.append(
+                    {
+                        "name": f"Harden SSH — {check}",
+                        "lineinfile": {
+                            "path": "/etc/ssh/sshd_config",
+                            "regexp": "^#?PermitRootLogin",
+                            "line": "PermitRootLogin no",
+                        },
+                    }
+                )
             if "ASLR" in check:
-                tasks.append({
-                    "name": "Enable full ASLR",
-                    "sysctl": {"name": "kernel.randomize_va_space", "value": "2"},
-                })
+                tasks.append(
+                    {
+                        "name": "Enable full ASLR",
+                        "sysctl": {"name": "kernel.randomize_va_space", "value": "2"},
+                    }
+                )
             if "Firewall" in check:
-                tasks.append({
-                    "name": "Enable UFW firewall",
-                    "community.general.ufw": {"state": "enabled", "policy": "deny"},
-                })
-        play = [{"name": "Shadow313 v2 Hardening Playbook",
-                 "hosts": "all", "become": True, "tasks": tasks}]
+                tasks.append(
+                    {
+                        "name": "Enable UFW firewall",
+                        "community.general.ufw": {"state": "enabled", "policy": "deny"},
+                    }
+                )
+        play = [
+            {
+                "name": "Shadow313 v2 Hardening Playbook",
+                "hosts": "all",
+                "become": True,
+                "tasks": tasks,
+            }
+        ]
         try:
             import yaml
+
             return yaml.dump(play, default_flow_style=False)
         except ImportError:
             return json.dumps(play, indent=2)
+
 
 # ── File Encryption Rate Monitor (RW-01) ─────────────────────────────────────
 import threading
@@ -183,10 +198,7 @@ class FileEncryptionRateMonitor:
             with self._lock:
                 self._events.extend(new_events)
                 # Prune events outside sliding window
-                self._events = [
-                    (ts, p) for ts, p in self._events
-                    if now - ts <= self.window_s
-                ]
+                self._events = [(ts, p) for ts, p in self._events if now - ts <= self.window_s]
                 count = len(self._events)
                 rate = count / self.window_s
                 if rate >= self.threshold_per_s and self._events:
