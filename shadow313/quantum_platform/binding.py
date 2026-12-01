@@ -63,6 +63,39 @@ class MLDSA65Signer:
         self.public_key = bytes(public_key)
         self.secret_key = bytes(secret_key)
 
+    @classmethod
+    def load_or_create(cls, key_name: str = "ml-dsa-65-signing-key") -> "MLDSA65Signer":
+        """Load a persistent signing key from the OS keychain or create one there."""
+        try:
+            import keyring
+        except ImportError as exc:
+            raise RuntimeError(
+                "Persistent ML-DSA key custody requires the 'quantum' extra and an OS keychain."
+            ) from exc
+        service_name = "shadow313-quantum"
+        try:
+            stored = keyring.get_password(service_name, key_name)
+            if stored:
+                key_data = json.loads(stored)
+                public_key = base64.b64decode(key_data["public_key"], validate=True)
+                secret_key = base64.b64decode(key_data["secret_key"], validate=True)
+                return cls(public_key=public_key, secret_key=secret_key)
+            signer = cls()
+            keyring.set_password(
+                service_name,
+                key_name,
+                json.dumps({
+                    "public_key": base64.b64encode(signer.public_key).decode("ascii"),
+                    "secret_key": base64.b64encode(signer.secret_key).decode("ascii"),
+                }),
+            )
+            return signer
+        except Exception as exc:
+            raise RuntimeError(
+                "OS keychain could not load or persist the ML-DSA signing key; "
+                "refusing ephemeral production signing."
+            ) from exc
+
     def sign(self, message: bytes) -> bytes:
         return bytes(self._module.sign(self.secret_key, message))
 
@@ -78,7 +111,7 @@ class TemporalBinder:
     """Create SHA3-256/ML-DSA-65 signed records with a ...313 timestamp."""
 
     def __init__(self, signer: MLDSA65Signer | None = None, *, max_wait_seconds: float = 5.0):
-        self.signer = signer or MLDSA65Signer()
+        self.signer = signer or MLDSA65Signer.load_or_create()
         self.max_wait_seconds = max_wait_seconds
 
     def _timestamp(self) -> int:
