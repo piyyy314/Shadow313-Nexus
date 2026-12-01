@@ -43,10 +43,10 @@ class LocalIPFSClient:
             value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
         ).encode("utf-8")
         body = (
-            f"--{boundary}\\r\\n"
-            'Content-Disposition: form-data; name="file"; filename="binding.json"\\r\\n'
-            "Content-Type: application/json\\r\\n\\r\\n"
-        ).encode("ascii") + serialized + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="file"; filename="binding.json"\r\n'
+            "Content-Type: application/json\r\n\r\n"
+        ).encode("ascii") + serialized + f"\r\n--{boundary}--\r\n".encode("ascii")
         request = Request(
             f"{self.api_url}/api/v0/add?pin=true",
             data=body,
