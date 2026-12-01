@@ -36,6 +36,10 @@ on:
       - "scripts/**"
   workflow_dispatch:
 
+concurrency:
+  group: shadow313-security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
