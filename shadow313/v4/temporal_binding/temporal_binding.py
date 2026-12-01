@@ -67,12 +67,8 @@ def _wait_for_313(max_wait_ms: int = 5000) -> int:
         ts = _now_ns()
         if ts % 1000 == 313:
             return ts
-        # Windows may round short sleeps up to a scheduler tick.  That makes
-        # sampling every 0.1 ms surprisingly likely to miss the 1-in-1000
-        # suffix, especially in CI.  Sleep while far from the deadline, then
-        # spin briefly so the clock can be sampled at nanosecond resolution.
-        if deadline - time.monotonic() > 0.002:
-            time.sleep(0.0001)
+        # This convention requires an actually observed clock value. Sleeping
+        # can skip the narrow suffix window, so poll until the bounded deadline.
     raise TimeoutError(f"No timestamp ending in 313 observed within {max_wait_ms} ms")
 
 
