@@ -29,7 +29,7 @@ index 1cc3b9d..d56eeec 100644
  
  env:
    DEFAULT_BRANCH:   master
-@@ -27,6 +35,24 @@ jobs:
+@@ -27,8 +35,26 @@ jobs:
        - name: Checkout code
          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
          with:
@@ -200,7 +200,7 @@ new file mode 100644
 index 0000000..ebd8c24
 --- /dev/null
 +++ b/tests/unit/test_manual_workflow.py
-@@ -0,0 +1,27 @@
+@@ -0,1 +1,28 @@
 +"""Regression check installed with the manual workflow patch."""
 +
 +from pathlib import Path
