@@ -5,7 +5,7 @@ name: Shadow313 CI/CD
 
 on:
   push:
-    branches: ["**"]
+    branches: ["master"]
     tags: ["v*.*.*"]          # triggers PyPI publish
   pull_request:
     branches: ["**"]

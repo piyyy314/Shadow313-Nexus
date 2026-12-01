@@ -2,7 +2,7 @@ name: Shadow313 Quantum Platform
 
 on:
   push:
-    branches: ["**"]
+    branches: ["master"]
     paths:
       - "shadow313/quantum_platform/**"
       - "tests/unit/quantum_platform/**"

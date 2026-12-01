@@ -2,7 +2,7 @@ name: Shadow313 NEXUS — API Endpoint Validation
 
 on:
   push:
-    branches: ['**']
+    branches: ['master']
   pull_request:
     branches: ['**']
   workflow_dispatch:

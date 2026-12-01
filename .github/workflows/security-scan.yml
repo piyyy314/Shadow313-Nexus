@@ -22,8 +22,7 @@ on:
       - "scripts/**"
   push:
     branches:
-      - 'fix/**'
-      - 'claude/**'
+      - master
     paths:
       - ".github/workflows/security-scan.yml"
       - "Dockerfile"
