@@ -28,3 +28,11 @@ def test_mldsa_signature_is_not_hmac():
     assert signer.algorithm == "ML-DSA-65"
     assert signer.verify(message, signature)
     assert not signer.verify(message + b"!", signature)
+
+
+
+def test_binding_can_require_a_trusted_public_key():
+    binder = TemporalBinder(signer=MLDSA65Signer(), max_wait_seconds=10)
+    payload = binder.create({"purpose": "trusted-key-check"}).to_dict()
+    assert TemporalBinder.verify(payload, trusted_public_key=binder.signer.public_key)
+    assert not TemporalBinder.verify(payload, trusted_public_key=b"untrusted-key")
