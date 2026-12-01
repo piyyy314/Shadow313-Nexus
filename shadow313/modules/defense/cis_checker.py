@@ -1,4 +1,5 @@
 """shadow313.modules.defense.cis_checker — CIS Benchmark Level 1 and 2 checks."""
+
 from __future__ import annotations
 import os
 import re
@@ -9,10 +10,14 @@ from .system_info import _run
 
 def _sev(critical=False, high=False, medium=False, low=False) -> str:
     """Return the highest enabled severity, defaulting to INFO."""
-    if critical: return "CRITICAL"
-    if high:     return "HIGH"
-    if medium:   return "MEDIUM"
-    if low:      return "LOW"
+    if critical:
+        return "CRITICAL"
+    if high:
+        return "HIGH"
+    if medium:
+        return "MEDIUM"
+    if low:
+        return "LOW"
     return "INFO"
 
 
@@ -95,10 +100,13 @@ class CISBenchmarkChecker:
                 m = re.search(rf"^{key}\s+(\d+)", text, re.MULTILINE)
                 if not m or int(m.group(1)) > minval:
                     issues.append(f"{key} not set or exceeds {minval}")
-        return {"check": "Password Policy", "status": "PASS" if not issues else "FAIL",
-                "severity": _sev(medium=bool(issues)),
-                "detail": "; ".join(issues) if issues else "Password policy configured",
-                "cis_id": "5.4"}
+        return {
+            "check": "Password Policy",
+            "status": "PASS" if not issues else "FAIL",
+            "severity": _sev(medium=bool(issues)),
+            "detail": "; ".join(issues) if issues else "Password policy configured",
+            "cis_id": "5.4",
+        }
 
     def check_firewall(self) -> dict:
         """Return the first successful firewall probe's status, or FAIL if none succeeds."""
