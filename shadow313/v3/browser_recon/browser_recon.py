@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v3.browser_recon.browser_recon  — v4
 Playwright-powered fingerprinting of JavaScript-heavy SPAs.
@@ -19,28 +20,35 @@ from shadow313.core.safe_http import validate_http_url
 logger = logging.getLogger(__name__)
 
 
-
 # ── Static fallback fingerprinter ─────────────────────────────────────────────
+
 
 class StaticFingerprinter:
     """HTTP-based fingerprinting without browser (fallback)."""
 
     SPA_SIGNATURES = {
-        "React":      ["__reactFiber", "react.development.js", "react.production.min.js"],
-        "Vue":        ["__vue__", "vue.min.js", "vue.esm.js"],
-        "Angular":    ["ng-version", "angular.min.js", "ng-app"],
-        "Svelte":     ["__svelte", "svelte.js"],
-        "Next.js":    ["__NEXT_DATA__", "_next/static"],
-        "Nuxt.js":    ["__nuxt", "__NUXT__"],
-        "Gatsby":     ["gatsby-chunk", "___gatsby"],
-        "Ember":      ["ember.min.js", "Ember.VERSION"],
-        "Backbone":   ["Backbone.VERSION", "backbone.js"],
+        "React": ["__reactFiber", "react.development.js", "react.production.min.js"],
+        "Vue": ["__vue__", "vue.min.js", "vue.esm.js"],
+        "Angular": ["ng-version", "angular.min.js", "ng-app"],
+        "Svelte": ["__svelte", "svelte.js"],
+        "Next.js": ["__NEXT_DATA__", "_next/static"],
+        "Nuxt.js": ["__nuxt", "__NUXT__"],
+        "Gatsby": ["gatsby-chunk", "___gatsby"],
+        "Ember": ["ember.min.js", "Ember.VERSION"],
+        "Backbone": ["Backbone.VERSION", "backbone.js"],
     }
 
     CSP_DIRECTIVES = [
-        "default-src", "script-src", "style-src", "img-src",
-        "connect-src", "font-src", "object-src", "frame-src",
-        "base-uri", "form-action",
+        "default-src",
+        "script-src",
+        "style-src",
+        "img-src",
+        "connect-src",
+        "font-src",
+        "object-src",
+        "frame-src",
+        "base-uri",
+        "form-action",
     ]
 
     def fingerprint(self, url: str) -> dict:
@@ -49,12 +57,17 @@ class StaticFingerprinter:
         result: dict[str, Any] = {"url": url, "method": "static"}
         try:
             validate_http_url(url, allow_private=True)
-            req = urlreq.Request(url, headers={
-                "User-Agent": "Mozilla/5.0 (shadow313/4.0 security-research)",
-                "Accept": "text/html,application/xhtml+xml",
-            })
-            with urlreq.urlopen(req, timeout=15) as resp:  # nosec B310 - scoped target URL validated above
-                body    = resp.read().decode("utf-8", errors="replace")
+            req = urlreq.Request(
+                url,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (shadow313/4.0 security-research)",
+                    "Accept": "text/html,application/xhtml+xml",
+                },
+            )
+            with urlreq.urlopen(
+                req, timeout=15
+            ) as resp:  # nosec B310 - scoped target URL validated above
+                body = resp.read().decode("utf-8", errors="replace")
                 headers = dict(resp.headers)
                 result["status_code"] = resp.status
         except Exception as exc:
@@ -75,11 +88,11 @@ class StaticFingerprinter:
         # Security headers
         result["security_headers"] = {
             "Strict-Transport-Security": headers.get("Strict-Transport-Security", "MISSING"),
-            "Content-Security-Policy":   csp_header or "MISSING",
-            "X-Frame-Options":           headers.get("X-Frame-Options", "MISSING"),
-            "X-Content-Type-Options":    headers.get("X-Content-Type-Options", "MISSING"),
-            "Referrer-Policy":           headers.get("Referrer-Policy", "MISSING"),
-            "Permissions-Policy":        headers.get("Permissions-Policy", "MISSING"),
+            "Content-Security-Policy": csp_header or "MISSING",
+            "X-Frame-Options": headers.get("X-Frame-Options", "MISSING"),
+            "X-Content-Type-Options": headers.get("X-Content-Type-Options", "MISSING"),
+            "Referrer-Policy": headers.get("Referrer-Policy", "MISSING"),
+            "Permissions-Policy": headers.get("Permissions-Policy", "MISSING"),
         }
 
         # Extract inline scripts (first 5)
@@ -114,14 +127,15 @@ class StaticFingerprinter:
             if m:
                 directives[directive] = m.group(1).strip()
         return {
-            "present":    True,
+            "present": True,
             "directives": directives,
-            "issues":     issues,
-            "score":      max(0, 10 - len(issues) * 2),
+            "issues": issues,
+            "score": max(0, 10 - len(issues) * 2),
         }
 
 
 # ── Playwright fingerprinter ──────────────────────────────────────────────────
+
 
 class PlaywrightFingerprinter:
     """Playwright-based dynamic fingerprinting for SPAs."""
@@ -130,6 +144,7 @@ class PlaywrightFingerprinter:
         self._available = False
         try:
             import playwright  # noqa: F401
+
             self._available = True
         except ImportError:
             pass
@@ -140,14 +155,17 @@ class PlaywrightFingerprinter:
 
     def fingerprint(self, url: str) -> dict:
         if not self._available:
-            return {"error": "playwright not installed — pip install playwright && playwright install chromium"}
+            return {
+                "error": "playwright not installed — pip install playwright && playwright install chromium"
+            }
         if not url.startswith("http"):
             url = f"https://{url}"
         try:
             from playwright.sync_api import sync_playwright
+
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
-                page    = browser.new_page()
+                page = browser.new_page()
 
                 # Collect network requests
                 requests_made: list[str] = []
@@ -156,7 +174,7 @@ class PlaywrightFingerprinter:
                 page.goto(url, wait_until="networkidle", timeout=30000)
 
                 # Extract dynamic content
-                title   = page.title()
+                title = page.title()
                 content = page.content()
 
                 # JavaScript evaluation
@@ -184,15 +202,15 @@ class PlaywrightFingerprinter:
 
                 static = StaticFingerprinter()
                 return {
-                    "url":             url,
-                    "method":          "playwright",
-                    "title":           title,
-                    "spa_frameworks":  [k for k, v in js_globals.items() if v],
-                    "api_calls":       api_calls[:20],
-                    "csp_meta":        csp_meta,
-                    "csp":             static._analyse_csp(csp_meta),
-                    "network_requests":len(requests_made),
-                    "content_length":  len(content),
+                    "url": url,
+                    "method": "playwright",
+                    "title": title,
+                    "spa_frameworks": [k for k, v in js_globals.items() if v],
+                    "api_calls": api_calls[:20],
+                    "csp_meta": csp_meta,
+                    "csp": static._analyse_csp(csp_meta),
+                    "network_requests": len(requests_made),
+                    "content_length": len(content),
                 }
         except Exception as exc:
             return {"error": str(exc), "url": url}
@@ -200,15 +218,16 @@ class PlaywrightFingerprinter:
 
 # ── BrowserReconModule ────────────────────────────────────────────────────────
 
+
 class BrowserReconModule:
     """shadow313.v3.browser_recon — Browser-based recon. Registered: browser_recon"""
 
     def __init__(self, kernel) -> None:
-        self.kernel   = kernel
-        self.out      = kernel.out
-        self.session  = kernel.session
-        self._pw      = PlaywrightFingerprinter()
-        self._static  = StaticFingerprinter()
+        self.kernel = kernel
+        self.out = kernel.out
+        self.session = kernel.session
+        self._pw = PlaywrightFingerprinter()
+        self._static = StaticFingerprinter()
 
     def register(self, kernel) -> None:
         kernel.register("browser_recon", self.run)
