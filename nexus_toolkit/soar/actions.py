@@ -153,12 +153,12 @@ class SOARActions:
                             "reason": "Adapter returned a non-dictionary result",
                         }
                     elif str(adapter_result.get("status", "")).lower() == "completed":
-                        result = {**base, **adapter_result, "status": "completed"}
+                        result = {**adapter_result, **base, "status": "completed"}
                     else:
                         adapter_status = str(adapter_result.get("status", "")).lower()
                         result = {
-                            **base,
                             **adapter_result,
+                            **base,
                             "status": adapter_status
                             if adapter_status in {"failed", "pending", "not_configured"}
                             else "failed",
