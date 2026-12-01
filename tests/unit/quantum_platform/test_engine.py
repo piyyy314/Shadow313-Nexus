@@ -29,10 +29,10 @@ def test_bell_state_goal_selects_supported_circuit():
 
 
 def test_shor_request_fails_closed_instead_of_fabricating_a_result():
-    with pytest.raises(UnsupportedQuantumGoal, match="not implemented yet"):
+    with pytest.raises(UnsupportedQuantumGoalError, match="not implemented yet"):
         QuantumThoughtEngine().plan("factor 21")
 
 
 def test_qrng_limits_are_enforced():
-    with pytest.raises(UnsupportedQuantumGoal, match="between 1 and 256"):
+    with pytest.raises(UnsupportedQuantumGoalError, match="between 1 and 256"):
         QuantumThoughtEngine().plan("generate 1024 quantum random bits")
