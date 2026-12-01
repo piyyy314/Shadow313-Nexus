@@ -93,11 +93,8 @@ class KeyManager:
 
     def _from_passphrase(self, passphrase: str) -> bytes:
         """
-        CRQC-007 fix: Argon2id replaces PBKDF2-SHA256.
-        Argon2id is memory-hard — Grover's algorithm provides at most √2 speedup
-        against the key search, but the memory cost makes quantum brute-force
-        infeasible even with a CRQC. Falls back to PBKDF2-SHA256 if argon2-cffi
-        is not installed (e.g., air-gapped environments without the package).
+        Derive a 256-bit key with Argon2id. No weaker KDF fallback is permitted.
+        This KDF configuration is not a claim of quantum resistance.
         """
         salt_file = self._key_file.parent / "session.salt"
         if salt_file.exists():
@@ -127,8 +124,7 @@ class KeyManager:
                 type=Type.ID,
             )
         except ImportError:
-            import hashlib
-            import logging
+                        import logging
             logging.getLogger("shadow313.crypto").warning(
                 "argon2-cffi not installed — falling back to PBKDF2-SHA256 (CRQC-007 unmitigated). "
                 "Install with: pip install argon2-cffi"
