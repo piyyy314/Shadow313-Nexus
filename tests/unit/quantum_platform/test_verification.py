@@ -44,3 +44,17 @@ def test_simulator_accepts_false_hardware_execution_flag():
         metadata={"hardware_execution": False},
     )
     verify_result(plan, result)
+
+
+def test_simulator_metadata_must_be_a_boolean_not_a_string():
+    plan = QuantumThoughtEngine().plan("prepare a Bell pair")
+    result = ExecutionResult(
+        "qiskit-aer",
+        "simulator",
+        100,
+        {"00": 50, "11": 50},
+        "job-6",
+        metadata={"simulator": "true"},
+    )
+    with pytest.raises(QuantumVerificationError, match="simulator metadata must be a boolean"):
+        verify_result(plan, result)
