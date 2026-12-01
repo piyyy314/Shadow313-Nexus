@@ -309,9 +309,6 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
 
 # ── Secrets Validator ─────────────────────────────────────────────────────────
 
-
-
-
 class VaultOIDCClient:
     """Minimal Vault KV client using a workload JWT and leased Vault token."""
 
