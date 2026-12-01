@@ -167,11 +167,31 @@ def create_app(
         if not x_api_key:
             raise HTTPException(status_code=401, detail="Invalid API key")
 
-        active_keys = dict(api_key_provider()) if api_key_provider else configured_keys
+        try:
+            active_keys = (
+                dict(api_key_provider()) if api_key_provider else configured_keys
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Quantum API key service unavailable",
+            ) from exc
+
         now = time.time()
         matched = False
         for candidate, expires_at in active_keys.items():
-            if not candidate or (expires_at is not None and expires_at <= now):
+            if (
+                not isinstance(candidate, str)
+                or len(candidate) < 32
+                or (
+                    expires_at is not None
+                    and (
+                        isinstance(expires_at, bool)
+                        or not isinstance(expires_at, (int, float))
+                    )
+                )
+                or (expires_at is not None and expires_at <= now)
+            ):
                 continue
             matched = secrets.compare_digest(x_api_key, candidate) or matched
         if not matched:
