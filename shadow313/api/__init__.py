@@ -24,7 +24,7 @@ VALID_EVENT_SEVERITIES = {"INFO", "MEDIUM", "HIGH", "CRITICAL"}
 def create_app(api_key: str | None = None):
     """Create the main API and bind its event routes to the durable event bus."""
     app = _original_create_app(api_key)
-    resolved_api_key = api_key if api_key is not None else os.environ.get("SHADOW313_API_KEY")
+    resolved_api_key = api_key or os.environ.get("SHADOW313_API_KEY")
     resolved_api_key = resolved_api_key.strip() if resolved_api_key else None
 
     def verify_event_access(request: Request) -> None:
