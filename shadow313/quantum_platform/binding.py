@@ -10,9 +10,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import secrets
 import time
+import uuid
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 
@@ -64,35 +67,90 @@ class MLDSA65Signer:
         self.secret_key = bytes(secret_key)
 
     @classmethod
-    def load_or_create(cls, key_name: str = "ml-dsa-65-signing-key") -> MLDSA65Signer:
-        """Load a persistent signing key from the OS keychain or create one there."""
+    def load_or_create(
+        cls,
+        key_name: str = "ml-dsa-65-wrapping-key",
+        key_path: str | Path | None = None,
+    ) -> MLDSA65Signer:
+        """Load a signing key encrypted at rest with an OS-keychain wrapping key.
+
+        Only the 32-byte AES wrapping key is stored in the OS keychain. The larger
+        ML-DSA private key remains encrypted in a mode-0600 local file.
+        """
         try:
             import keyring
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         except ImportError as exc:
             raise RuntimeError(
-                "Persistent ML-DSA key custody requires the 'quantum' extra and an OS keychain."
+                "Persistent ML-DSA key custody requires keyring and cryptography."
             ) from exc
+
         service_name = "shadow313-quantum"
+        path = Path(
+            key_path or "~/.shadow313/quantum/ml-dsa-65.json"
+        ).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if path.is_symlink():
+            raise RuntimeError("ML-DSA key file must not be a symlink.")
+
         try:
-            stored = keyring.get_password(service_name, key_name)
-            if stored:
-                key_data = json.loads(stored)
-                public_key = base64.b64decode(key_data["public_key"], validate=True)
-                secret_key = base64.b64decode(key_data["secret_key"], validate=True)
+            stored_wrap_key = keyring.get_password(service_name, key_name)
+            if stored_wrap_key:
+                wrapping_key = base64.b64decode(stored_wrap_key, validate=True)
+            else:
+                if path.exists():
+                    raise RuntimeError(
+                        "OS keychain wrapping key is missing; refusing to replace the signing key."
+                    )
+                wrapping_key = secrets.token_bytes(32)
+                keyring.set_password(
+                    service_name,
+                    key_name,
+                    base64.b64encode(wrapping_key).decode("ascii"),
+                )
+
+            if len(wrapping_key) != 32:
+                raise RuntimeError("OS keychain returned an invalid wrapping key.")
+
+            if path.exists():
+                stored = json.loads(path.read_text(encoding="utf-8"))
+                public_key = base64.b64decode(stored["public_key"], validate=True)
+                nonce = base64.b64decode(stored["nonce"], validate=True)
+                ciphertext = base64.b64decode(stored["ciphertext"], validate=True)
+                secret_key = AESGCM(wrapping_key).decrypt(
+                    nonce,
+                    ciphertext,
+                    b"shadow313-ml-dsa-65-v1",
+                )
                 return cls(public_key=public_key, secret_key=secret_key)
+
             signer = cls()
-            keyring.set_password(
-                service_name,
-                key_name,
-                json.dumps({
-                    "public_key": base64.b64encode(signer.public_key).decode("ascii"),
-                    "secret_key": base64.b64encode(signer.secret_key).decode("ascii"),
-                }),
+            nonce = secrets.token_bytes(12)
+            ciphertext = AESGCM(wrapping_key).encrypt(
+                nonce,
+                signer.secret_key,
+                b"shadow313-ml-dsa-65-v1",
             )
+            stored = {
+                "algorithm": cls.algorithm,
+                "public_key": base64.b64encode(signer.public_key).decode("ascii"),
+                "nonce": base64.b64encode(nonce).decode("ascii"),
+                "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+            }
+            temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+            temporary.write_text(
+                json.dumps(stored, sort_keys=True, separators=(",", ":")),
+                encoding="utf-8",
+            )
+            if os.name == "posix":
+                temporary.chmod(0o600)
+            os.replace(temporary, path)
+            if os.name == "posix":
+                path.chmod(0o600)
             return signer
         except Exception as exc:
             raise RuntimeError(
-                "OS keychain could not load or persist the ML-DSA signing key; "
+                "OS keychain or encrypted ML-DSA key storage failed; "
                 "refusing ephemeral production signing."
             ) from exc
 
