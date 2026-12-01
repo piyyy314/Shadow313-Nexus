@@ -535,11 +535,13 @@ class AETHERDecoyHub:
         if port == 0:
             port = 8000 + len(self._hubs)  # Auto-assign port
 
+        decoy_config = self.DECOY_TYPES[hub_type]
+        fake_service = str(decoy_config.get("description", "Unknown decoy service"))
         hub = DecoyHub(
             hub_id=hub_id,
             hub_type=hub_type,
             listen_port=port,
-            fake_service=self.DECOY_TYPES[hub_type]["description"],
+            fake_service=fake_service,
             deployed_at=_now_iso(),
         )
         self._hubs[hub_id] = hub
@@ -836,16 +838,16 @@ class GhostWatchModule:
             result["bsau_profile"] = asdict(profile)
 
         if score_node:
-            profile = next(
+            scored_profile = next(
                 (p for p in self.bsau.get_all_profiles() if p.node_id == score_node), None
             )
-            if profile:
+            if scored_profile:
                 self.out.result(
                     {
-                        "node_id": profile.node_id,
-                        "score": profile.score,
-                        "risk_level": profile.risk_level,
-                        "anomalies": len(profile.anomalies),
+                        "node_id": scored_profile.node_id,
+                        "score": scored_profile.score,
+                        "risk_level": scored_profile.risk_level,
+                        "anomalies": len(scored_profile.anomalies),
                     },
                     f"BSAU Score: {score_node}",
                 )
