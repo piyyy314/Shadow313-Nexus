@@ -3,12 +3,12 @@
 from fastapi.testclient import TestClient
 
 from shadow313_platform import event_bus
+from shadow313_platform.event_bus import PlatformEvent
 from shadow313_platform.event_bus_security import (
     DEFAULT_DB_PATH,
     SQLiteEventStore,
     SecureEventPublisher,
 )
-from shadow313_platform.event_bus import PlatformEvent
 
 
 def test_sqlite_event_store_persists_and_filters(tmp_path):
