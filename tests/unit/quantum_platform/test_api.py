@@ -137,3 +137,22 @@ def test_production_api_requires_distributed_rate_limiter(monkeypatch):
     monkeypatch.delenv("SHADOW313_RATE_LIMIT_REDIS_URL", raising=False)
     with pytest.raises(ValueError, match="requires SHADOW313_RATE_LIMIT_REDIS_URL"):
         create_app(StubService(), api_key="h" * 40)
+
+
+def test_api_fails_closed_when_live_vault_key_provider_is_unavailable():
+    def unavailable_provider():
+        raise RuntimeError("Vault unavailable")
+
+    client = TestClient(
+        create_app(
+            StubService(),
+            api_key_provider=unavailable_provider,
+        )
+    )
+    response = client.post(
+        "/execute",
+        json={"goal": "must fail closed"},
+        headers={"X-API-Key": "z" * 40},
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Quantum API key service unavailable"
