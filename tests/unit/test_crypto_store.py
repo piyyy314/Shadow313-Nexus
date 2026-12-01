@@ -72,3 +72,25 @@ def test_invalid_existing_key_file_fails_closed(tmp_path):
 
     with pytest.raises(RuntimeError, match="invalid length"):
         EncryptedSessionStore(tmp_path / "sessions", key_file=key_file)
+
+def test_passphrase_key_derivation_uses_argon2id(tmp_path):
+    from shadow313.core.crypto_store import KeyManager
+
+    manager = KeyManager(tmp_path / "session.key")
+    key = manager._from_passphrase("test-only-passphrase")
+
+    assert len(key) == 32
+    salt_path = tmp_path / "session.salt"
+    assert len(salt_path.read_bytes()) == 32
+    if os.name == "posix":
+        assert stat.S_IMODE(salt_path.stat().st_mode) == 0o600
+
+
+def test_passphrase_key_derivation_rejects_invalid_salt(tmp_path):
+    from shadow313.core.crypto_store import KeyManager
+
+    (tmp_path / "session.salt").write_bytes(b"bad-salt")
+    manager = KeyManager(tmp_path / "session.key")
+
+    with pytest.raises(RuntimeError, match="salt is invalid"):
+        manager._from_passphrase("test-only-passphrase")
