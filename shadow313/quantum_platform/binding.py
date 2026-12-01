@@ -184,7 +184,9 @@ class TemporalBinder:
             ):
                 return False
             signature = base64.b64decode(record["signature"], validate=True)
-            verifier = MLDSA65Signer(public_key=public_key, secret_key=bytes(0))
-            return verifier.verify(digest, signature, public_key)
+            from pqcrypto.sign.ml_dsa_65 import verify
+
+            verify(public_key, digest, signature)
+            return True
         except (KeyError, TypeError, ValueError, BindingError):
             return False
