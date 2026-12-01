@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib import request as urlreq
 
+from shadow313.core.safe_http import validate_http_url
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -161,13 +163,14 @@ class HTTPWebhookDelivery:
         }
 
         try:
+            validate_http_url(target, allow_private=True)
             req = urlreq.Request(
                 target,
                 data    = payload_bytes,
                 headers = req_headers,
                 method  = method,
             )
-            with urlreq.urlopen(req, timeout=timeout_ms / 1000, encoding='utf-8') as resp:
+            with urlreq.urlopen(req, timeout=timeout_ms / 1000)  # nosec B310 - configured webhook URL validated above as resp:
                 return {
                     "status_code":  resp.status,
                     "success":      200 <= resp.status < 300,
