@@ -562,7 +562,7 @@ class SecretsValidator:
         rotation_due = (
             self.check_rotation_due(name, last_rotated_iso)
             if last_rotated_iso
-            else False
+            else bool(ROTATION_POLICIES[config["class"].value]["auto_rotate"])
         )
 
         return SecretValidationResult(
