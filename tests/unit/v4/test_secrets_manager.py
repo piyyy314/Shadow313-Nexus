@@ -488,7 +488,9 @@ def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(
     )
     assert sum(call.full_url.endswith("/auth/jwt/login") for call in calls) == 1
     assert all(
-        call.get_header("X-vault-token") == "ephemeral-test-token"
+        {
+            key.lower(): value for key, value in call.header_items()
+        }["x-vault-token"] == "ephemeral-test-token"
         for call in calls[1:]
     )
 
@@ -499,6 +501,9 @@ def test_secrets_manager_never_uses_static_vault_token(monkeypatch):
     monkeypatch.setenv("VAULT_TOKEN", "legacy-static-token-must-not-be-used")
     monkeypatch.delenv("SHADOW313_VAULT_ROLE", raising=False)
     monkeypatch.delenv("SHADOW313_VAULT_JWT_FILE", raising=False)
+    monkeypatch.setattr(
+        SecretsValidator, "_check_vault", lambda self: setattr(self, "_vault_available", True)
+    )
     validator = SecretsValidator(vault_url="https://vault.example")
     with pytest.raises(RuntimeError, match="JWT_FILE are required"):
         validator._get_from_vault("secret/data/shadow313/webui", "secret_key")
@@ -514,8 +519,10 @@ def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
     monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-test-role")
     monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", "/tmp/workload.jwt")
     monkeypatch.setenv("WEBUI_SECRET_KEY", "stale-environment-value")
+    monkeypatch.setattr(
+        SecretsValidator, "_check_vault", lambda self: setattr(self, "_vault_available", True)
+    )
     validator = SecretsValidator(vault_url="https://vault.example")
-    validator._vault_available = True
     monkeypatch.setattr(
         validator,
         "_get_from_vault",
