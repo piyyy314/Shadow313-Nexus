@@ -1,4 +1,3 @@
-from __future__ import annotations
 """
 shadow313.v4.update.updater  — NEXUS Complete
 Auto-update system with integrity verification and rollback support.
@@ -12,9 +11,10 @@ Features:
   - Offline update support (local package)
   - 313 Temporal Binding for update receipts
 """
+from __future__ import annotations
+
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import time
@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib import request as urlreq
+
+from shadow313.core.safe_http import validate_http_url
 
 
 def _now_iso() -> str:
@@ -76,6 +78,7 @@ class VersionChecker:
     def check_pypi(self) -> VersionInfo | None:
         """Check PyPI for latest version."""
         try:
+            validate_http_url(PYPI_URL)
             req = urlreq.Request(PYPI_URL, headers={"User-Agent": "shadow313/4.0"})
             with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 data = json.loads(resp.read())
@@ -100,6 +103,7 @@ class VersionChecker:
     def check_github(self) -> VersionInfo | None:
         """Check GitHub releases for latest version."""
         try:
+            validate_http_url(GITHUB_API)
             req = urlreq.Request(GITHUB_API, headers={
                 "User-Agent": "shadow313/4.0",
                 "Accept":     "application/vnd.github.v3+json",
@@ -262,8 +266,9 @@ class RollbackManager:
                 if info_file.exists():
                     try:
                         backups.append(json.loads(info_file.read_text()))
-                    except Exception:
-                        pass
+                    except (OSError, ValueError, json.JSONDecodeError) as exc:
+                        import logging
+                        logging.getLogger(__name__).debug("Skipping unreadable update backup %s: %s", info_file, exc)
         return sorted(backups, key=lambda b: b.get("created_at",""), reverse=True)
 
 
@@ -303,7 +308,7 @@ class Updater:
                 from_version = CURRENT_VERSION,
                 to_version   = CURRENT_VERSION,
                 method       = "none",
-                message      = f"Already at latest version ({CURRENT_VERSION})",
+                message      = "Already at latest version ({CURRENT_VERSION})",
             )
 
         target_version = version or check_result.get("latest_version", CURRENT_VERSION)
@@ -314,7 +319,7 @@ class Updater:
                 from_version = CURRENT_VERSION,
                 to_version   = target_version,
                 method       = "dry_run",
-                message      = f"Dry run: would update {CURRENT_VERSION} → {target_version}",
+                message      = "Dry run: would update {CURRENT_VERSION} → {target_version}",
             )
 
         # Create backup
@@ -330,7 +335,9 @@ class Updater:
                 cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", pkg]
                 method = source
 
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            result = subprocess.run(  # noqa: S603 - fixed interpreter/pip argv, no shell; package path is an explicit user input
+                cmd, capture_output=True, text=True, timeout=120
+            )
 
             if result.returncode == 0:
                 # 313 Temporal Binding for update receipt
@@ -362,7 +369,10 @@ class Updater:
                     from_version = CURRENT_VERSION,
                     to_version   = target_version,
                     method       = method,
-                    message      = f"Update failed: {result.stderr[:200]}. Rolled back to {CURRENT_VERSION}.",
+                    message      = (
+                        f"Update failed: {result.stderr[:200]}. "
+                        f"Rolled back to {CURRENT_VERSION}."
+                    ),
                 )
         except subprocess.TimeoutExpired:
             self.rollback.rollback(backup_id)
@@ -386,7 +396,8 @@ class Updater:
     def show_changelog(self, version: str = "") -> str:
         """Show changelog for a version."""
         try:
-            url = f"https://raw.githubusercontent.com/piyyy314/Shadow313-Nexus/main/CHANGELOG.md"
+            url = "https://raw.githubusercontent.com/piyyy314/Shadow313-Nexus/main/CHANGELOG.md"
+            validate_http_url(url)
             req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
             with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 changelog = resp.read().decode("utf-8", errors="replace")
@@ -480,7 +491,7 @@ class UpdateModule:
             if dry_run:
                 self.out.info("Dry run — checking update without installing …")
             else:
-                self.out.warn(f"Updating Shadow313 …")
+                self.out.warn("Updating Shadow313 …")
 
             update_result = self.updater.update(
                 version    = version,
