@@ -69,9 +69,9 @@ The transcript calls for Shor factoring, Grover search, QRNG, VQE, QAOA, BB84/QK
 | Golden result verification | Implemented for current circuits | Negative and positive tests |
 | SHA3 + ML-DSA-65 binding | Implemented in isolated subsystem | Key, sign, verify, tamper tests |
 | Local IPFS adapter | Implemented, optional | CID validation and integration test against local node |
-| Authenticated FastAPI interface | Implemented | Auth, schema and bounds tests |
-| Celery/Redis configuration | Initial configuration only | Durable task lifecycle and integration tests |
-| Durable job database | Planned | Crash recovery and concurrency tests |
+| Authenticated FastAPI interface | Implemented | API-key auth, request schema/bounds, per-client in-process rate limit and trusted-key verification tests |
+| Celery/Redis configuration | Initial configuration only | Durable task lifecycle, worker redelivery, distributed rate limiting and integration tests |
+| Durable job database | Implemented core | SQLite job persistence, bounded history, state transitions and file permissions; crash-recovery and concurrency tests remain |
 | IBM Quantum adapter | Planned | Live canary with explicit user credentials |
 | AWS Braket adapter | Planned | Live canary, cost cap and cancellation tests |
 | Google/Cirq adapter | Planned | Live canary and provider contract tests |
