@@ -95,7 +95,8 @@ class ThreatIntelDB:
         self.close()
 
     def _init_schema(self) -> None:
-        self._conn.executescript("""
+        self._conn.executescript(
+            """
             CREATE TABLE IF NOT EXISTS ioc_ip (
                 ip          TEXT PRIMARY KEY,
                 tags        TEXT,
@@ -145,7 +146,8 @@ class ThreatIntelDB:
                 last_sync   TEXT,
                 record_count INTEGER
             );
-        """)
+            """
+        )
         self._conn.commit()
 
     def upsert_ip(
