@@ -682,7 +682,7 @@ class WoW64ProcessCreationDetector:
         "mshta.exe", "regsvr32.exe", "rundll32.exe", "wmic.exe",
         "excel.exe", "word.exe", "outlook.exe",
     }
-    SUSPICIOUS_PATHS = ["/temp/", "/tmp/", "/downloads/", "/appdata/local/temp/",
+    SUSPICIOUS_PATHS = ["/temp/", "/tmp/", "/downloads/", "/appdata/local/temp/",  # nosec B108 - detection indicator strings, not filesystem writes
                          "/users/public/", "/programdata/"]
     # Hardened: removed setup.exe/install.exe (too broad — easily abused)
     # Only truly OS-level 32-bit processes are always trusted
