@@ -8,12 +8,12 @@ Cipher spec:
   Key size:   256 bits (32 bytes)
   Nonce size: 96 bits (12 bytes) — random per operation
   Wire format: nonce(12) || ciphertext+tag (variable)
-  PBKDF2:     480,000 iterations, SHA-256 (NIST SP 800-132)
+  Passphrase KDF: Argon2id (time_cost=3, memory_cost=64 MiB, parallelism=4)
 
 Key resolution hierarchy:
   1. OS Keychain (keyring library)
   2. Key file (~/.shadow313/session.key)
-  3. PBKDF2 from passphrase
+  3. Argon2id from passphrase
   4. Auto-generated key (stored in keychain if available)
 """
 import os
@@ -25,7 +25,6 @@ from typing import Optional
 _KEY_FILE = Path("~/.shadow313/session.key").expanduser()
 _KEYRING_SERVICE = "shadow313"
 _KEYRING_USERNAME = "session_key"
-_PBKDF2_ITERATIONS = 480_000
 
 
 class KeyManager:
@@ -92,10 +91,7 @@ class KeyManager:
         return None
 
     def _from_passphrase(self, passphrase: str) -> bytes:
-        """
-        Derive a 256-bit key with Argon2id. No weaker KDF fallback is permitted.
-        This KDF configuration is not a claim of quantum resistance.
-        """
+        """Derive a 256-bit key with Argon2id; no weaker KDF fallback is permitted."""
         salt_file = self._key_file.parent / "session.salt"
         if salt_file.exists():
             salt = salt_file.read_bytes()
@@ -108,35 +104,26 @@ class KeyManager:
             if os.name == "posix":
                 salt_file.parent.chmod(0o700)
             salt_file.write_bytes(salt)
-            salt_file.chmod(0o600)
+            if os.name == "posix":
+                salt_file.chmod(0o600)
 
+        if len(salt) != 32:
+            raise RuntimeError("Session passphrase salt is invalid; refusing KDF downgrade")
         try:
             from argon2.low_level import hash_secret_raw, Type
-            # Argon2id parameters: time_cost=3, memory_cost=65536 (64MB), parallelism=4
-            # 64MB memory cost makes quantum brute-force infeasible (CRQC-007 fix)
-            key = hash_secret_raw(
-                secret=passphrase.encode(),
-                salt=salt,
-                time_cost=3,
-                memory_cost=65536,
-                parallelism=4,
-                hash_len=32,
-                type=Type.ID,
-            )
-        except ImportError:
-                        import logging
-            logging.getLogger("shadow313.crypto").warning(
-                "argon2-cffi not installed — falling back to PBKDF2-SHA256 (CRQC-007 unmitigated). "
-                "Install with: pip install argon2-cffi"
-            )
-            key = hashlib.pbkdf2_hmac(
-                "sha256",
-                passphrase.encode(),
-                salt,
-                _PBKDF2_ITERATIONS,
-                dklen=32,
-            )
-        return key
+        except ImportError as exc:
+            raise RuntimeError(
+                "Passphrase-protected sessions require argon2-cffi; no weaker KDF fallback is allowed"
+            ) from exc
+        return hash_secret_raw(
+            secret=passphrase.encode(),
+            salt=salt,
+            time_cost=3,
+            memory_cost=65536,
+            parallelism=4,
+            hash_len=32,
+            type=Type.ID,
+        )
 
     def _store_key(self, key: bytes) -> None:
         # Try keychain first
