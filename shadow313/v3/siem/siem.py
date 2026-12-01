@@ -201,7 +201,7 @@ class SIEMRouter:
             self._backends.append(
                 WazuhSender(
                     config.get("wazuh_url", ""),
-                    ***"wazuh_password", ""),
+                    config.get("wazuh_password", ""),
                 )
             )
         elif backend == "all":
