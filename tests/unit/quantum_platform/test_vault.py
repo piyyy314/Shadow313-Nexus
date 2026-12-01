@@ -173,3 +173,48 @@ def test_vault_api_key_provider_loads_overlap_and_expiry_without_restart():
         ]
     }
     assert provider() == {old_key: None, new_key: None}
+
+
+def test_vault_api_key_rotation_keeps_bounded_overlap_and_prunes_expired_keys():
+    import json
+    from shadow313.quantum_platform.vault_rotation import rotate_api_key_document
+
+    old_key = "o" * 40
+    expired_key = "e" * 40
+    new_key = "n" * 40
+    updated, count = rotate_api_key_document(
+        {
+            "other_setting": "preserved",
+            "API_KEYS_JSON": json.dumps(
+                {
+                    "keys": [
+                        {"value": old_key, "expires_at": None},
+                        {"value": expired_key, "expires_at": 99},
+                    ]
+                }
+            ),
+        },
+        now=100,
+        overlap_seconds=3600,
+        new_key=new_key,
+    )
+    document = json.loads(updated["API_KEYS_JSON"])
+    assert count == 2
+    assert updated["other_setting"] == "preserved"
+    assert document["keys"] == [
+        {"value": old_key, "expires_at": 3700.0},
+        {"value": new_key, "expires_at": None},
+    ]
+
+
+def test_vault_api_key_rotation_rejects_invalid_overlap_and_duplicate_new_key():
+    import pytest
+    from shadow313.quantum_platform.vault_rotation import rotate_api_key_document
+
+    with pytest.raises(ValueError, match="at least 60"):
+        rotate_api_key_document({}, overlap_seconds=30)
+    with pytest.raises(ValueError, match="differ"):
+        rotate_api_key_document(
+            {"API_KEYS_JSON": '{"keys":[{"value":"' + "a" * 40 + '","expires_at":null}]}'},
+            new_key="a" * 40,
+        )
