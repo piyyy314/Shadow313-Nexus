@@ -120,6 +120,8 @@
 }
 
 body {
+    display: flex;
+    flex-direction: column;
     background-color: var(--bg-dark);
     color: var(--text);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
