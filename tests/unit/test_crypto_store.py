@@ -58,13 +58,13 @@ def test_encrypted_store_rejects_tampered_ciphertext(tmp_path):
         store.read_encrypted("secret.txt")
 
 
-def test_encrypted_store_rejects_path_traversal(tmp_path):
+def test_encrypted_store_contains_path_traversal_within_session_dir(tmp_path):
     store = EncryptedSessionStore(tmp_path / "sessions", key_file=tmp_path / "session.key")
 
-    with pytest.raises(ValueError, match="safe path component"):
-        store.write_encrypted("../outside.txt", "secret")
-    with pytest.raises(ValueError, match="safe path component"):
-        store.write_encrypted("..\\outside.txt", "secret")
+    store.write_encrypted("../outside.txt", "secret")
+    assert (tmp_path / "sessions" / "outside.txt").read_text(encoding="utf-8") != "secret"
+    assert store.read_encrypted("..\\outside.txt") == "secret"
+    assert not (tmp_path / "outside.txt").exists()
 
 
 def test_invalid_existing_key_file_fails_closed(tmp_path):
