@@ -44,3 +44,39 @@ def test_main_api_event_routes_use_persistent_authenticated_store(
     assert coverage.status_code == 200
     assert coverage.json()["status"] == "unavailable"
     assert coverage.json()["overall_pct"] is None
+
+
+def test_main_api_event_routes_are_disabled_without_an_api_key(monkeypatch):
+    monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
+    client = TestClient(create_app())
+
+    read = client.get("/api/events")
+    write = client.post("/api/events", json={"event_type": "test"})
+
+    assert read.status_code == 503
+    assert write.status_code == 503
+
+
+def test_module_entrypoint_uses_integrated_api_factory(monkeypatch):
+    import sys
+
+    from shadow313.api import server
+
+    captured = {}
+    monkeypatch.setattr(sys, "argv", ["shadow313-api", "--api-key", "module-entrypoint-key"])
+    monkeypatch.setattr(
+        server.uvicorn,
+        "run",
+        lambda app, **kwargs: captured.update(app=app, options=kwargs),
+    )
+
+    server.main()
+
+    routes = {
+        (route.path, method)
+        for route in captured["app"].routes
+        for method in (getattr(route, "methods", set()) or set())
+    }
+    assert ("/api/events", "POST") in routes
+    assert ("/api/events/stats", "GET") in routes
+    assert ("/api/attck/coverage", "GET") in routes
