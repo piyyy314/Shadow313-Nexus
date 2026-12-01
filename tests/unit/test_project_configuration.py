@@ -27,5 +27,7 @@ def test_development_extra_includes_coverage_plugin():
 def test_requirements_markdown_bound_is_resolvable():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
 
-    assert "markdown>=3.11.4,<4" in requirements
-    assert "markdown>=3.11.4" not in requirements
+    requirement_lines = [line.strip() for line in requirements.splitlines()]
+
+    assert requirement_lines.count("markdown>=3.11.4,<4") == 1
+    assert "markdown>=3.11.4" not in requirement_lines
