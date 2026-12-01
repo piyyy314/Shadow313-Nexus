@@ -38,6 +38,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from shadow313.core.safe_http import validate_http_url
+
 _RECEIPTS_DIR = Path("~/.shadow313/receipts").expanduser()
 _BIND_COUNTER_FILE = Path("~/.shadow313/bind_counter.json").expanduser()
 _IPFS_GATEWAY = "https://ipfs.io"
@@ -336,6 +338,7 @@ def _anchor_ipfs(content: str) -> str:
     from urllib import request as urlreq
 
     try:
+        validate_http_url(_IPFS_API, allow_private=True)
         data = content.encode()
         req = urlreq.Request(  # noqa: S310 - fixed localhost IPFS daemon endpoint
             f"{_IPFS_API}/api/v0/add",
@@ -343,7 +346,7 @@ def _anchor_ipfs(content: str) -> str:
             headers={"Content-Type": "application/octet-stream"},
             method="POST",
         )
-        with urlreq.urlopen(  # noqa: S310 - fixed localhost IPFS daemon endpoint
+        with urlreq.urlopen(  # nosec B310 - fixed local IPFS endpoint validated above
             req, timeout=15
         ) as resp:
             result = json.loads(resp.read())
