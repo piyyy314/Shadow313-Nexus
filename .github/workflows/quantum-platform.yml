@@ -27,6 +27,7 @@ jobs:
   local-quantum:
     name: Local quantum subsystem (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
