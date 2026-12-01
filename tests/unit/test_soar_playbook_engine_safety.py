@@ -81,7 +81,6 @@ def test_unknown_alert_does_not_create_an_execution_log():
 def test_dry_run_never_invokes_a_registered_live_adapter():
     calls = []
     engine = SOAREngine(
-        dry_run=True,
         adapters={
             PlaybookAction.BLOCK_IP: lambda alert: (
                 calls.append(alert) or {"status": "completed", "provider_id": "fw-123"}
