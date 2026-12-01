@@ -312,7 +312,7 @@ def fetch_live_mitre(timeout: int = 30, retries: int = 2) -> dict | None:
                 _MITRE_STIX_URL,
                 headers={"User-Agent": "shadow313/4.0"},
             )
-            with urlreq.urlopen(req, timeout=timeout) as resp:
+            with urlreq.urlopen(req, timeout=timeout) as resp:  # nosec B310 - fixed MITRE ATT&CK public feed endpoint
                 return json.loads(resp.read())
         except Exception:
             if attempt == retries:
