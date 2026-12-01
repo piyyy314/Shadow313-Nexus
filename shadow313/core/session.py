@@ -72,18 +72,8 @@ class Session:
 
     # ── File helpers ──────────────────────────────────────────────────────────
     def write(self, filename: str, data: Any, mode: str = "json") -> Path:
-        # FIX: sanitize filename to prevent path traversal
-        safe_filename = Path(filename).name
-        if (
-            not safe_filename
-            or safe_filename.startswith(".")
-            or safe_filename != filename
-            or PureWindowsPath(filename).name != filename
-            or "/" in filename
-            or "\\" in filename
-        ):
-            raise ValueError(f"Invalid filename: {filename!r}")
-        path = self.session_dir / safe_filename
+        path = self.path(filename)
+        safe_filename = path.name
         content = (
             json.dumps(data, indent=2, default=str)
             if mode == "json"
@@ -96,18 +86,8 @@ class Session:
         return path
 
     def read(self, filename: str) -> Any:
-        # FIX: sanitize filename to prevent path traversal
-        safe_filename = Path(filename).name
-        if (
-            not safe_filename
-            or safe_filename.startswith(".")
-            or safe_filename != filename
-            or PureWindowsPath(filename).name != filename
-            or "/" in filename
-            or "\\" in filename
-        ):
-            raise ValueError(f"Invalid filename: {filename!r}")
-        path = self.session_dir / safe_filename
+        path = self.path(filename)
+        safe_filename = path.name
         if not path.exists():
             return None
         if self._store:
@@ -118,15 +98,13 @@ class Session:
                 return json.loads(raw)
             except json.JSONDecodeError:
                 return raw
-        # Read as binary first to handle binary/plaintext files
         try:
             raw_bytes = path.read_bytes()
         except OSError:
             return None
         try:
-            text = raw_bytes.decode('utf-8')
+            text = raw_bytes.decode("utf-8")
         except UnicodeDecodeError:
-            # Binary content — not a valid plaintext session file
             return None
         try:
             return json.loads(text)
@@ -134,19 +112,13 @@ class Session:
             return text
 
     def path(self, filename: str) -> Path:
-        """Return safe path within session directory. Raises ValueError on traversal."""
-        safe = Path(filename).name
-        if (
-            not safe
-            or safe.startswith(".")
-            or safe != filename
-            or PureWindowsPath(filename).name != filename
-            or "/" in filename
-            or "\\" in filename
-        ):
+        """Return a sanitized path that is always a direct child of the session directory."""
+        safe = PureWindowsPath(str(filename)).name
+        if not safe or safe in {".", ".."} or safe.startswith("."):
             raise ValueError(f"Invalid filename: {filename!r}")
-        resolved = (self.session_dir / safe).resolve()
-        if not str(resolved).startswith(str(self.session_dir.resolve())):
+        base = self.session_dir.resolve()
+        resolved = (base / safe).resolve()
+        if resolved.parent != base:
             raise ValueError(f"Path traversal detected: {filename!r}")
         return resolved
 
