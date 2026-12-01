@@ -12,7 +12,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 _CID_PATTERN = re.compile(r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})")
 
 
-class IPFSUnavailable(RuntimeError):
+class IPFSUnavailableError(RuntimeError):
     """Raised when a configured local IPFS node cannot anchor or retrieve data."""
 
 
@@ -35,7 +35,7 @@ class LocalIPFSClient:
     def _open_local(self, request: Request):
         # The endpoint is restricted to loopback and redirects are rejected so
         # a local daemon cannot redirect binding payloads to an external host.
-        return self._opener.open(request, timeout=self.timeout)
+        return self._opener.open(request, timeout=self.timeout)  # noqa: S310 - loopback-only URL, redirects rejected
 
     def add_json(self, value: dict) -> str:
         boundary = f"shadow313-{uuid.uuid4().hex}"
