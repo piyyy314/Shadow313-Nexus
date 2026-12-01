@@ -10,7 +10,7 @@ import json
 import re as _re
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib import request as urlreq
 
@@ -44,7 +44,7 @@ FEED_TTLS = {
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _http_get(url: str, headers: dict | None = None,
@@ -88,7 +88,7 @@ class ThreatIntelDB:
         """Release SQLite handles deterministically (required before Windows unlink)."""
         self._conn.close()
 
-    def __enter__(self) -> "ThreatIntelDB":
+    def __enter__(self) -> ThreatIntelDB:
         return self
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:
