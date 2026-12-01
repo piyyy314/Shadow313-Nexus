@@ -520,8 +520,13 @@ class SecretsValidator:
             except (OSError, RuntimeError, ValueError) as exc:
                 issues.append(f"Vault OIDC retrieval failed: {type(exc).__name__}.")
         else:
-            value = os.environ.get(config["env_var"], "")
-            source = SecretSource.ENV_VAR.value if value else SecretSource.MISSING.value
+            if os.environ.get("SHADOW313_ENV", "").lower() == "production":
+                issues.append(
+                    "Production secret access requires workload OIDC authentication to Vault."
+                )
+            else:
+                value = os.environ.get(config["env_var"], "")
+                source = SecretSource.ENV_VAR.value if value else SecretSource.MISSING.value
 
         present = bool(value)
 
