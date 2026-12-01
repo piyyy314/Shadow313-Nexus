@@ -56,6 +56,7 @@ class HTTPWebhookDelivery:
         "proxy-authorization",
         "x-nexus-signature",
         "x-nexus-timestamp",
+        "x-nexus-execution-id",
     }
 
     def __init__(
@@ -154,6 +155,12 @@ class HTTPWebhookDelivery:
             }
 
         try:
+            if (
+                not isinstance(execution_id, str)
+                or not 1 <= len(execution_id) <= 128
+                or any(ord(character) < 32 for character in execution_id)
+            ):
+                raise ValueError("Webhook execution ID must be a printable 1-128 character value")
             host, port, pinned_ip, path = self._validate_target(target)
             payload_bytes = json.dumps(payload, default=str).encode("utf-8")
             payload_hash = hashlib.sha3_256(payload_bytes).hexdigest()
