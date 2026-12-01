@@ -65,7 +65,7 @@ class VaultOIDCSecretProvider:
         headers = {"Content-Type": "application/json"}
         if token:
             headers["X-Vault-Token"] = token
-        request = Request(
+        request = Request(  # noqa: S310 - configured HTTPS Vault origin only
             f"{self.vault_addr}/v1/{path.lstrip('/')}",
             data=body,
             headers=headers,
