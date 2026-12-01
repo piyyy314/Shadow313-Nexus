@@ -38,7 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from shadow313.core.safe_http import validate_http_url
+from shadow313.core.safe_http import safe_urlopen, validate_http_url
 
 _RECEIPTS_DIR = Path("~/.shadow313/receipts").expanduser()
 _BIND_COUNTER_FILE = Path("~/.shadow313/bind_counter.json").expanduser()
@@ -331,29 +331,30 @@ def _canonical_bind_payload(
 
 
 def _anchor_ipfs(content: str) -> str:
-    """
-    Anchor content to IPFS. Returns CID or local hash fallback.
-    FIX: uses urllib with 15s timeout instead of requests.
-    """
-    from urllib import request as urlreq
+    """Return a confirmed IPFS CID, or an empty string when anchoring is unavailable."""
+    import re
+    from urllib.request import Request
 
     try:
         validate_http_url(_IPFS_API, allow_private=True)
-        data = content.encode()
-        req = urlreq.Request(  # noqa: S310 - fixed localhost IPFS daemon endpoint
+        request = Request(
             f"{_IPFS_API}/api/v0/add",
-            data=data,
+            data=content.encode(),
             headers={"Content-Type": "application/octet-stream"},
             method="POST",
         )
-        with urlreq.urlopen(  # nosec B310 - fixed local IPFS endpoint validated above
-            req, timeout=15
-        ) as resp:
-            result = json.loads(resp.read())
-            return result.get("Hash", "")
-    except Exception:
-        # Local hash fallback when IPFS daemon not running
-        return "local:" + hashlib.sha3_256(content.encode()).hexdigest()[:32]
+        with safe_urlopen(request, timeout=15, allow_private=True) as response:
+            result = json.loads(response.read())
+        cid = result.get("Hash")
+        if not isinstance(cid, str) or not re.fullmatch(
+            r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})", cid
+        ):
+            return ""
+        return cid
+    except (OSError, ValueError, json.JSONDecodeError):
+        # No CID is reported unless the local IPFS API confirms a valid one.
+        logging.getLogger(__name__).warning("IPFS anchoring unavailable")
+        return ""
 
 
 # ── 313 Receipt ───────────────────────────────────────────────────────────────
