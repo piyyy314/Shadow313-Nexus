@@ -73,7 +73,8 @@ class AIDocsSystem:
         if not doc:
             return f"No docs for: {module}"
         return (
-            f"NAME\n    shadow313 {module} — {doc['name']}\n\nDESCRIPTION\n    {doc['desc']}\n\nCOMMANDS\n    "
+            f"NAME\n    shadow313 {module} — {doc['name']}\n\n"
+            f"DESCRIPTION\n    {doc['desc']}\n\nCOMMANDS\n    "
             + "\n    ".join(doc["cmds"])
         )
 
