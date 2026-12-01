@@ -30,7 +30,7 @@ def _http_get(url: str, timeout: int = 10, headers: dict | None = None) -> dict:
         req = urlreq.Request(url, headers=headers or {
             "User-Agent": "shadow313/1.0 (security-research)"
         })
-        with urlreq.urlopen(req, timeout=timeout)  # nosec B310 - scoped target URL validated above as resp:
+        with urlreq.urlopen(req, timeout=timeout) as resp:  # nosec B310 - scoped target URL validated above
             return {
                 "status":  resp.status,
                 "body":    resp.read().decode("utf-8", errors="replace"),
