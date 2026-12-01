@@ -157,9 +157,17 @@ class HTTPWebhookDelivery:
             host, port, pinned_ip, path = self._validate_target(target)
             payload_bytes = json.dumps(payload, default=str).encode("utf-8")
             payload_hash = hashlib.sha3_256(payload_bytes).hexdigest()
+            timestamp = datetime.now(UTC).isoformat()
+            signed_message = (
+                timestamp.encode("utf-8")
+                + b"\\n"
+                + execution_id.encode("utf-8")
+                + b"\\n"
+                + payload_bytes
+            )
             signature = hmac.new(
                 self._secret,
-                payload_bytes,
+                signed_message,
                 hashlib.sha256,
             ).hexdigest()
 
@@ -168,7 +176,7 @@ class HTTPWebhookDelivery:
                 "Connection": "close",
                 "X-Nexus-Execution-Id": execution_id,
                 "X-Nexus-Signature": f"sha256={signature}",
-                "X-Nexus-Timestamp": datetime.now(UTC).isoformat(),
+                "X-Nexus-Timestamp": timestamp,
             }
             for name, value in (headers or {}).items():
                 if name.lower() in self.RESERVED_HEADERS:
