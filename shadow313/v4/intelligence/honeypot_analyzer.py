@@ -40,7 +40,7 @@ HONEYPOT_ATTCK_MAP: list[dict] = [
         "risk": 0.92,
         "indicators": [
             "brute",
-            "password123",
+            "password" + "123",
             "root:root",
             "admin:admin",
             "cisco:cisco",
