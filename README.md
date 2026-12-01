@@ -292,6 +292,24 @@ For release and integration decisions, see
 [`docs/PLATFORM_INTEGRATION_STATUS.md`](docs/PLATFORM_INTEGRATION_STATUS.md)
 and the [GitHub Actions history](https://github.com/piyyy314/Shadow313-Nexus/actions).
 
+### Quantum Thought Engine CLI
+
+After installing `pip install -e ".[quantum]"`, the local-first QTE commands are available:
+
+```bash
+shadow313 qte status
+shadow313 qte plan "prepare an entangled Bell pair"
+shadow313 agent "generate 8 quantum random bits" --shots 512
+shadow313 run "prepare an entangled Bell pair" --shots 1024
+shadow313 chat
+shadow313 bind payload.json --output binding.json
+shadow313 verify binding.json --trusted-public-key trusted-public-key.txt
+shadow313 history --limit 50
+shadow313 config
+```
+
+The positional `shadow313 agent "goal"` form invokes the quantum agent; the existing cybersecurity agent remains available through `shadow313 agent --plan quick_vuln`. Unsupported algorithms such as Shor are rejected rather than simulated with fabricated results. See the [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md).
+
 ## Quantum platform subsystem
 
 NEXUS now contains an isolated, opt-in quantum-computing subsystem under `shadow313/quantum_platform/`. It does not replace the security engineering toolkit.
