@@ -1,17 +1,18 @@
-from __future__ import annotations
 """
 shadow313.v2.threat_intel.threat_intel
 Feature #16 — Threat Intelligence Feeds
 Auto-sync MITRE ATT&CK, AlienVault OTX, Abuse.ch, Shodan InternetDB.
 All data stored locally under ~/.shadow313/threat_intel/
 """
+
+from __future__ import annotations
 import json
+import re as _re
 import sqlite3
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
-from urllib import request as urlreq, error as urlerr
+from urllib import request as urlreq
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -671,8 +672,6 @@ class ThreatIntelManager:
 
 
 # ── Backward-compatibility helpers ────────────────────────────────────────────
-import re as _re
-
 # SQL injection protection — allowlist of valid table names
 ALLOWED_TABLES = frozenset({
     "ioc_ip", "ioc_domain", "ioc_url", "ioc_hash",
