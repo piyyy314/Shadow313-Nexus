@@ -62,7 +62,7 @@ class SplunkHECSender:
             method="POST",
         )
         try:
-            with urlreq.urlopen(req, timeout=30)  # nosec B310 - configured SIEM endpoint validated above as resp:
+            with urlreq.urlopen(req, timeout=30) as resp:  # nosec B310 - configured SIEM endpoint validated above
                 body = json.loads(resp.read())
                 return {"sent": len(events), "response": body}
         except Exception as exc:
@@ -133,7 +133,7 @@ class WazuhSender:
             method="POST",
         )
         try:
-            with urlreq.urlopen(req, timeout=10)  # nosec B310 - configured SIEM endpoint validated above as resp:
+            with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - configured SIEM endpoint validated above
                 data = json.loads(resp.read())
                 self._token = data.get("data", {}).get("token", "")
                 return bool(self._token)
