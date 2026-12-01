@@ -50,7 +50,9 @@ def create_app(api_key: str | None = None):
 
     def list_events(
         event_type: str | None = Query(default=None, max_length=128),
-        severity: Literal["INFO", "MEDIUM", "HIGH", "CRITICAL"] | None = Query(default=None),
+        severity: Literal["INFO", "MEDIUM", "HIGH", "CRITICAL"] | None = Query(
+            default=None
+        ),
         limit: int = Query(default=100, ge=1, le=1000),
     ) -> dict[str, Any]:
         events = get_event_bus().get_events(event_type, severity, limit)
@@ -69,7 +71,9 @@ def create_app(api_key: str | None = None):
         if unknown_fields:
             raise HTTPException(
                 status_code=422,
-                detail=f"Unsupported event fields: {', '.join(sorted(unknown_fields))}",
+                detail=(
+                    f"Unsupported event fields: {', '.join(sorted(unknown_fields))}"
+                ),
             )
         event_type = body.get("event_type", "generic")
         source = body.get("source", "api")
