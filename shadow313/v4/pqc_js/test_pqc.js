@@ -20,6 +20,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const assert = require('node:assert/strict');
 const mlKem  = require('./node_modules/@noble/post-quantum/ml-kem.js');
 const mlDsa  = require('./node_modules/@noble/post-quantum/ml-dsa.js');
 const slhDsa = require('./node_modules/@noble/post-quantum/slh-dsa.js');
@@ -170,3 +171,20 @@ console.log('Integration status:');
 console.log('  pqc_middleware.js  — use sign(msg, sk) / verify(sig, msg, pk) order');
 console.log('  crypto_sbom.py     — liboqs needed for Python (C build required)');
 console.log('  temporal_chain.py  — SLH-DSA upgrade ready when liboqs available');
+
+ // Fail the Node test run if any primitive, parameter size, or tamper check is wrong.
+ assert.equal(kemKeys.publicKey.length, 1184, 'ML-KEM-768 public key length');
+ assert.equal(kemKeys.secretKey.length, 2400, 'ML-KEM-768 secret key length');
+ assert.equal(cipherText.length, 1088, 'ML-KEM-768 ciphertext length');
+ assert.equal(kemMatch, true, 'ML-KEM encapsulation and decapsulation must agree');
+ assert.equal(sigKeys.publicKey.length, 1952, 'ML-DSA-65 public key length');
+ assert.equal(sigKeys.secretKey.length, 4032, 'ML-DSA-65 secret key length');
+ assert.equal(sig.length, 3309, 'ML-DSA-65 signature length');
+ assert.equal(valid, true, 'ML-DSA-65 signature must verify');
+ assert.equal(tamperedValid, false, 'tampered ML-DSA-65 payload must be rejected');
+ assert.equal(slhKeys.publicKey.length, 32, 'SLH-DSA-SHA2-128f public key length');
+ assert.equal(slhKeys.secretKey.length, 64, 'SLH-DSA-SHA2-128f secret key length');
+ assert.equal(slhSig.length, 17088, 'SLH-DSA-SHA2-128f signature length');
+ assert.equal(slhValid, true, 'SLH-DSA signature must verify');
+ assert.equal(chain.length, 4, 'four linked temporal records must be created');
+ assert.equal(chain.every((record) => record.mldsaValid), true, 'every chain signature must verify');

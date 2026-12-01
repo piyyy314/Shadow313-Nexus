@@ -22,6 +22,7 @@ import logging
 import math
 import random
 import statistics
+import tempfile
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -457,7 +458,7 @@ class LedgerPartitionSimulation:
         engine = LedgerSyncEngine(
             node_id="sim-node-1",
             peer_nodes=["sim-node-2", "sim-node-3"],
-            ledger_dir="/tmp/shadow313_sim_ledger",  # noqa: S108
+            ledger_dir=tempfile.mkdtemp(prefix="shadow313_sim_ledger_"),
         )
 
         # Phase 1: Normal operation

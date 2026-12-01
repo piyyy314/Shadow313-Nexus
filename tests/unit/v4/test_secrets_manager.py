@@ -417,7 +417,10 @@ class TestPatternDetection:
 
         # But pattern detection fires
         pattern_issues = [i for i in result.issues if "pattern" in i.lower()]
-        assert len(pattern_issues) >= 1,             f"Layer 3 gap NOT closed — pattern detection missed leaked secret. Issues: {result.issues}"
+        assert len(pattern_issues) >= 1, (
+            "Layer 3 gap NOT closed — pattern detection missed leaked secret. "
+            f"Issues: {result.issues}"
+        )
 
     def test_github_token_as_api_key_detected(self, validator, monkeypatch):
         """GitHub token accidentally used as SHADOW313_API_KEY."""
@@ -437,3 +440,138 @@ class TestPatternDetection:
         pattern_issues = [i for i in result.issues if "pattern" in i.lower() or "AWS" in i]
         # AWS key is short — may fail length check first
         assert not result.valid  # Should fail for some reason
+
+
+# ── Vault OIDC Authentication ─────────────────────────────────────────────────
+
+def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(
+    tmp_path, monkeypatch
+):
+    import json
+    import urllib.request
+
+    from shadow313.v4.intelligence.secrets_manager import VaultOIDCClient
+
+    jwt_file = tmp_path / "workload.jwt"
+    jwt_file.write_text("synthetic-workload-jwt", encoding="utf-8")
+    calls = []
+
+    class FakeResponse:
+        status = 200
+
+        def __init__(self, payload):
+            self.payload = json.dumps(payload).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return self.payload
+
+    def fake_urlopen(request, timeout):
+        calls.append(request)
+        if request.full_url.endswith("/auth/jwt/login"):
+            return FakeResponse(
+                {"auth": {"client_token": "ephemeral-test-token", "lease_duration": 3600}}
+            )
+        return FakeResponse({"data": {"data": {"secret_key": "vault-secret-value"}}})
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    client = VaultOIDCClient(
+        "https://vault.example", "shadow313-test-role", str(jwt_file)
+    )
+    assert client.read_secret("secret/data/shadow313/webui", "secret_key") == (
+        "vault-secret-value"
+    )
+    assert client.read_secret("secret/data/shadow313/webui", "secret_key") == (
+        "vault-secret-value"
+    )
+    assert sum(call.full_url.endswith("/auth/jwt/login") for call in calls) == 1
+    assert all(
+        {
+            key.lower(): value for key, value in call.header_items()
+        }["x-vault-token"] == "ephemeral-test-token"
+        for call in calls[1:]
+    )
+
+
+def test_secrets_manager_never_uses_static_vault_token(monkeypatch):
+    from shadow313.v4.intelligence.secrets_manager import SecretsValidator
+
+    monkeypatch.setenv("VAULT_TOKEN", "legacy-static-token-must-not-be-used")
+    monkeypatch.delenv("SHADOW313_VAULT_ROLE", raising=False)
+    monkeypatch.delenv("SHADOW313_VAULT_JWT_FILE", raising=False)
+    monkeypatch.setattr(
+        SecretsValidator, "_check_vault", lambda self: setattr(self, "_vault_available", True)
+    )
+    validator = SecretsValidator(vault_url="https://vault.example")
+    with pytest.raises(RuntimeError, match="JWT_FILE are required"):
+        validator._get_from_vault("secret/data/shadow313/webui", "secret_key")
+
+
+def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
+    from shadow313.v4.intelligence.secrets_manager import (
+        SecretsValidator,
+        SecretSource,
+    )
+
+    monkeypatch.setenv("VAULT_ADDR", "https://vault.example")
+    monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-test-role")
+    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", "/tmp/workload.jwt")
+    monkeypatch.setenv("WEBUI_SECRET_KEY", "stale-environment-value")
+    monkeypatch.setattr(
+        SecretsValidator, "_check_vault", lambda self: setattr(self, "_vault_available", True)
+    )
+    validator = SecretsValidator(vault_url="https://vault.example")
+    monkeypatch.setattr(
+        validator,
+        "_get_from_vault",
+        lambda path, key: "V" * 48,
+    )
+    result = validator.validate_secret("WEBUI_SECRET_KEY")
+    assert result.source == SecretSource.VAULT.value
+    assert result.valid is True
+
+
+def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
+    from datetime import datetime, timezone
+
+    from shadow313.v4.intelligence.secrets_manager import (
+        SecretsValidator,
+        SecretSource,
+    )
+
+    monkeypatch.setenv("VAULT_ADDR", "https://vault.example")
+    monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-test-role")
+    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", "/tmp/workload.jwt")
+    monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
+    monkeypatch.setattr(
+        SecretsValidator,
+        "_check_vault",
+        lambda self: setattr(self, "_vault_available", True),
+    )
+    validator = SecretsValidator(vault_url="https://vault.example")
+    recent = datetime.now(timezone.utc).isoformat()
+
+    def fake_read(path, key):
+        if key == "api_key":
+            return generate_strong_secret(48)
+        if key == "API_KEY_LAST_ROTATED":
+            return recent
+        return None
+
+    monkeypatch.setattr(validator, "_get_from_vault", fake_read)
+    result = validator.validate_secret("SHADOW313_API_KEY")
+    assert result.source == SecretSource.VAULT.value
+    assert result.rotation_due is False
+    assert result.valid is True
+
+
+def test_only_api_keys_with_an_implemented_adapter_are_marked_auto_rotated():
+    schedule = {item["name"]: item for item in get_secret_rotation_schedule()}
+    assert schedule["SHADOW313_API_KEY"]["auto_rotate"] is True
+    assert schedule["VERCEL_TOKEN"]["auto_rotate"] is False
+    assert schedule["HETZNER_API_TOKEN"]["auto_rotate"] is False

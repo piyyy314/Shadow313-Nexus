@@ -1,4 +1,3 @@
-from __future__ import annotations
 """
 shadow313.v4.update.updater  — NEXUS Complete
 Auto-update system with integrity verification and rollback support.
@@ -12,9 +11,12 @@ Features:
   - Offline update support (local package)
   - 313 Temporal Binding for update receipts
 """
+
+from __future__ import annotations
+
 import hashlib
+import logging
 import json
-import os
 import subprocess
 import sys
 import time
@@ -24,38 +26,42 @@ from pathlib import Path
 from typing import Any
 from urllib import request as urlreq
 
+from shadow313.core.safe_http import validate_http_url
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-PYPI_URL     = "https://pypi.org/pypi/shadow313/json"
-GITHUB_API   = "https://api.github.com/repos/piyyy314/Shadow313-Nexus/releases/latest"
+PYPI_URL = "https://pypi.org/pypi/shadow313/json"
+GITHUB_API = "https://api.github.com/repos/piyyy314/Shadow313-Nexus/releases/latest"
 CURRENT_VERSION = "4.0.0"
 
 
 @dataclass
 class VersionInfo:
     """Version information from PyPI or GitHub."""
-    version:     str
-    release_date:str
-    changelog:   str
-    download_url:str
-    sha256:      str
-    is_newer:    bool
-    source:      str  # pypi | github | local
+
+    version: str
+    release_date: str
+    changelog: str
+    download_url: str
+    sha256: str
+    is_newer: bool
+    source: str  # pypi | github | local
 
 
 @dataclass
 class UpdateResult:
     """Result of an update operation."""
-    success:     bool
-    from_version:str
-    to_version:  str
-    method:      str
-    message:     str
-    receipt_id:  str = ""
-    timestamp:   str = field(default_factory=_now_iso)
+
+    success: bool
+    from_version: str
+    to_version: str
+    method: str
+    message: str
+    receipt_id: str = ""
+    timestamp: str = field(default_factory=_now_iso)
 
 
 def _version_tuple(v: str) -> tuple:
@@ -76,77 +82,88 @@ class VersionChecker:
     def check_pypi(self) -> VersionInfo | None:
         """Check PyPI for latest version."""
         try:
+            validate_http_url(PYPI_URL)
             req = urlreq.Request(PYPI_URL, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(
+                req, timeout=10
+            ) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 data = json.loads(resp.read())
 
-            latest  = data["info"]["version"]
-            releases= data["releases"].get(latest, [])
-            wheel   = next((r for r in releases if r["filename"].endswith(".whl")), None)
+            latest = data["info"]["version"]
+            releases = data["releases"].get(latest, [])
+            wheel = next((r for r in releases if r["filename"].endswith(".whl")), None)
 
             return VersionInfo(
-                version      = latest,
-                release_date = data["info"].get("release_url", ""),
-                changelog    = data["info"].get("description", "")[:500],
-                download_url = wheel["url"] if wheel else "",
-                sha256       = wheel["digests"]["sha256"] if wheel else "",
-                is_newer     = _is_newer(latest),
-                source       = "pypi",
+                version=latest,
+                release_date=data["info"].get("release_url", ""),
+                changelog=data["info"].get("description", "")[:500],
+                download_url=wheel["url"] if wheel else "",
+                sha256=wheel["digests"]["sha256"] if wheel else "",
+                is_newer=_is_newer(latest),
+                source="pypi",
             )
         except Exception as _exc:  # S01-fixed
-            import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
+            logging.getLogger(__name__).debug("Update metadata lookup failed: %s", _exc)
             return None
 
     def check_github(self) -> VersionInfo | None:
         """Check GitHub releases for latest version."""
         try:
-            req = urlreq.Request(GITHUB_API, headers={
-                "User-Agent": "shadow313/4.0",
-                "Accept":     "application/vnd.github.v3+json",
-            })
-            with urlreq.urlopen(req, timeout=10) as resp:
+            validate_http_url(GITHUB_API)
+            req = urlreq.Request(
+                GITHUB_API,
+                headers={
+                    "User-Agent": "shadow313/4.0",
+                    "Accept": "application/vnd.github.v3+json",
+                },
+            )
+            with urlreq.urlopen(
+                req, timeout=10
+            ) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 data = json.loads(resp.read())
 
-            tag     = data.get("tag_name", "").lstrip("v")
-            body    = data.get("body", "")[:500]
-            assets  = data.get("assets", [])
-            wheel   = next((a for a in assets if a["name"].endswith(".whl")), None)
+            tag = data.get("tag_name", "").lstrip("v")
+            body = data.get("body", "")[:500]
+            assets = data.get("assets", [])
+            wheel = next((a for a in assets if a["name"].endswith(".whl")), None)
 
             return VersionInfo(
-                version      = tag,
-                release_date = data.get("published_at", ""),
-                changelog    = body,
-                download_url = wheel["browser_download_url"] if wheel else "",
-                sha256       = "",  # GitHub doesn't provide SHA256 in API
-                is_newer     = _is_newer(tag),
-                source       = "github",
+                version=tag,
+                release_date=data.get("published_at", ""),
+                changelog=body,
+                download_url=wheel["browser_download_url"] if wheel else "",
+                sha256="",  # GitHub doesn't provide SHA256 in API
+                is_newer=_is_newer(tag),
+                source="github",
             )
         except Exception as _exc:  # S01-fixed
-            import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
+            import logging as _log
+
+            _log.getLogger(__name__).debug("suppressed: %s", _exc)
             return None
 
     def check_all(self) -> dict:
         """Check all update sources."""
-        pypi   = self.check_pypi()
+        pypi = self.check_pypi()
         github = self.check_github()
 
-        results = {
+        results: dict[str, Any] = {
             "current_version": CURRENT_VERSION,
-            "checked_at":      _now_iso(),
-            "sources":         {},
+            "checked_at": _now_iso(),
+            "sources": {},
         }
 
         if pypi:
             results["sources"]["pypi"] = {
-                "version":  pypi.version,
+                "version": pypi.version,
                 "is_newer": pypi.is_newer,
-                "source":   "pypi",
+                "source": "pypi",
             }
         if github:
             results["sources"]["github"] = {
-                "version":  github.version,
+                "version": github.version,
                 "is_newer": github.is_newer,
-                "source":   "github",
+                "source": "github",
             }
 
         # Determine best available version
@@ -154,11 +171,11 @@ class VersionChecker:
         if candidates:
             best = max(candidates, key=lambda v: _version_tuple(v.version))
             results["update_available"] = True
-            results["latest_version"]   = best.version
-            results["update_source"]    = best.source
+            results["latest_version"] = best.version
+            results["update_source"] = best.source
         else:
             results["update_available"] = False
-            results["latest_version"]   = CURRENT_VERSION
+            results["latest_version"] = CURRENT_VERSION
 
         return results
 
@@ -182,9 +199,9 @@ class IntegrityVerifier:
         if not path.exists():
             return {"valid": False, "error": f"File not found: {package_path}"}
 
-        data   = path.read_bytes()
+        data = path.read_bytes()
         sha256 = hashlib.sha3_256(data).hexdigest()
-        size   = len(data)
+        size = len(data)
 
         # Basic sanity checks
         if size < 1000:
@@ -196,10 +213,10 @@ class IntegrityVerifier:
                 return {"valid": False, "error": "Invalid wheel file (not a ZIP archive)"}
 
         return {
-            "valid":   True,
-            "sha256":  sha256,
-            "size":    size,
-            "path":    str(path),
+            "valid": True,
+            "sha256": sha256,
+            "size": size,
+            "path": str(path),
         }
 
 
@@ -218,12 +235,13 @@ class RollbackManager:
         try:
             # Record current version and package location
             import shadow313
+
             pkg_path = Path(shadow313.__file__).parent
             backup_info = {
-                "version":    CURRENT_VERSION,
-                "pkg_path":   str(pkg_path),
+                "version": CURRENT_VERSION,
+                "pkg_path": str(pkg_path),
                 "created_at": _now_iso(),
-                "backup_id":  backup_id,
+                "backup_id": backup_id,
             }
             (backup_path).mkdir(parents=True, exist_ok=True)
             (backup_path / "backup_info.json").write_text(json.dumps(backup_info, indent=2))
@@ -242,13 +260,18 @@ class RollbackManager:
             # In production: would restore the package files
             # Here: record the rollback attempt
             rollback_log = self._dir / "rollback.log"
-            with open(rollback_log, "a", encoding='utf-8') as fh:
-                fh.write(json.dumps({
-                    "ts":        _now_iso(),
-                    "backup_id": backup_id,
-                    "version":   info.get("version"),
-                    "status":    "rollback_recorded",
-                }) + "\n")
+            with open(rollback_log, "a", encoding="utf-8") as fh:
+                fh.write(
+                    json.dumps(
+                        {
+                            "ts": _now_iso(),
+                            "backup_id": backup_id,
+                            "version": info.get("version"),
+                            "status": "rollback_recorded",
+                        }
+                    )
+                    + "\n"
+                )
             return True
         except Exception:
             return False
@@ -262,9 +285,13 @@ class RollbackManager:
                 if info_file.exists():
                     try:
                         backups.append(json.loads(info_file.read_text()))
-                    except Exception:
-                        pass
-        return sorted(backups, key=lambda b: b.get("created_at",""), reverse=True)
+                    except (OSError, ValueError, json.JSONDecodeError) as exc:
+                        import logging
+
+                        logging.getLogger(__name__).debug(
+                            "Skipping unreadable update backup %s: %s", info_file, exc
+                        )
+        return sorted(backups, key=lambda b: b.get("created_at", ""), reverse=True)
 
 
 class Updater:
@@ -274,10 +301,10 @@ class Updater:
     """
 
     def __init__(self, kernel=None) -> None:
-        self._kernel   = kernel
-        self.checker   = VersionChecker()
-        self.verifier  = IntegrityVerifier()
-        self.rollback  = RollbackManager()
+        self._kernel = kernel
+        self.checker = VersionChecker()
+        self.verifier = IntegrityVerifier()
+        self.rollback = RollbackManager()
 
     def check(self) -> dict:
         """Check for available updates."""
@@ -285,10 +312,10 @@ class Updater:
 
     def update(
         self,
-        version:    str  = "",
-        source:     str  = "pypi",
-        local_path: str  = "",
-        dry_run:    bool = False,
+        version: str = "",
+        source: str = "pypi",
+        local_path: str = "",
+        dry_run: bool = False,
     ) -> UpdateResult:
         """
         Perform an update.
@@ -299,22 +326,22 @@ class Updater:
 
         if not check_result.get("update_available") and not local_path and not version:
             return UpdateResult(
-                success      = True,
-                from_version = CURRENT_VERSION,
-                to_version   = CURRENT_VERSION,
-                method       = "none",
-                message      = f"Already at latest version ({CURRENT_VERSION})",
+                success=True,
+                from_version=CURRENT_VERSION,
+                to_version=CURRENT_VERSION,
+                method="none",
+                message=f"Already at latest version ({CURRENT_VERSION})",
             )
 
         target_version = version or check_result.get("latest_version", CURRENT_VERSION)
 
         if dry_run:
             return UpdateResult(
-                success      = True,
-                from_version = CURRENT_VERSION,
-                to_version   = target_version,
-                method       = "dry_run",
-                message      = f"Dry run: would update {CURRENT_VERSION} → {target_version}",
+                success=True,
+                from_version=CURRENT_VERSION,
+                to_version=target_version,
+                method="dry_run",
+                message=f"Dry run: would update {CURRENT_VERSION} → {target_version}",
             )
 
         # Create backup
@@ -330,7 +357,9 @@ class Updater:
                 cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", pkg]
                 method = source
 
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            result = subprocess.run(  # noqa: S603 - fixed interpreter/pip argv, no shell; package path is an explicit user input
+                cmd, capture_output=True, text=True, timeout=120
+            )
 
             if result.returncode == 0:
                 # 313 Temporal Binding for update receipt
@@ -338,57 +367,67 @@ class Updater:
                 if self._kernel:
                     temporal = self._kernel.get_module("temporal")
                     if temporal:
-                        receipt = temporal.engine.bind({
-                            "update": True,
-                            "from":   CURRENT_VERSION,
-                            "to":     target_version,
-                            "method": method,
-                        }, session_id="updater", module="update")
+                        receipt = temporal.engine.bind(
+                            {
+                                "update": True,
+                                "from": CURRENT_VERSION,
+                                "to": target_version,
+                                "method": method,
+                            },
+                            session_id="updater",
+                            module="update",
+                        )
                         receipt_id = receipt.receipt_id
 
                 return UpdateResult(
-                    success      = True,
-                    from_version = CURRENT_VERSION,
-                    to_version   = target_version,
-                    method       = method,
-                    message      = f"Successfully updated to {target_version}",
-                    receipt_id   = receipt_id,
+                    success=True,
+                    from_version=CURRENT_VERSION,
+                    to_version=target_version,
+                    method=method,
+                    message=f"Successfully updated to {target_version}",
+                    receipt_id=receipt_id,
                 )
             else:
                 # Rollback
                 self.rollback.rollback(backup_id)
                 return UpdateResult(
-                    success      = False,
-                    from_version = CURRENT_VERSION,
-                    to_version   = target_version,
-                    method       = method,
-                    message      = f"Update failed: {result.stderr[:200]}. Rolled back to {CURRENT_VERSION}.",
+                    success=False,
+                    from_version=CURRENT_VERSION,
+                    to_version=target_version,
+                    method=method,
+                    message=(
+                        f"Update failed: {result.stderr[:200]}. "
+                        f"Rolled back to {CURRENT_VERSION}."
+                    ),
                 )
         except subprocess.TimeoutExpired:
             self.rollback.rollback(backup_id)
             return UpdateResult(
-                success      = False,
-                from_version = CURRENT_VERSION,
-                to_version   = target_version,
-                method       = "pip",
-                message      = "Update timed out after 120s. Rolled back.",
+                success=False,
+                from_version=CURRENT_VERSION,
+                to_version=target_version,
+                method="pip",
+                message="Update timed out after 120s. Rolled back.",
             )
         except Exception as exc:
             self.rollback.rollback(backup_id)
             return UpdateResult(
-                success      = False,
-                from_version = CURRENT_VERSION,
-                to_version   = target_version,
-                method       = "pip",
-                message      = f"Update error: {exc}. Rolled back.",
+                success=False,
+                from_version=CURRENT_VERSION,
+                to_version=target_version,
+                method="pip",
+                message=f"Update error: {exc}. Rolled back.",
             )
 
     def show_changelog(self, version: str = "") -> str:
         """Show changelog for a version."""
         try:
-            url = f"https://raw.githubusercontent.com/piyyy314/Shadow313-Nexus/main/CHANGELOG.md"
+            url = "https://raw.githubusercontent.com/piyyy314/Shadow313-Nexus/main/CHANGELOG.md"
+            validate_http_url(url)
             req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(
+                req, timeout=10
+            ) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 changelog = resp.read().decode("utf-8", errors="replace")
             if version:
                 # Extract section for specific version
@@ -416,8 +455,8 @@ class UpdateModule:
     """shadow313.v4.update — Auto-updater. Registered: update"""
 
     def __init__(self, kernel) -> None:
-        self.kernel  = kernel
-        self.out     = kernel.out
+        self.kernel = kernel
+        self.out = kernel.out
         self.updater = Updater(kernel)
 
     def register(self, kernel) -> None:
@@ -425,14 +464,14 @@ class UpdateModule:
 
     def run(
         self,
-        check:      bool = False,
-        install:    bool = False,
-        version:    str  = "",
-        local:      str  = "",
-        dry_run:    bool = False,
-        changelog:  bool = False,
-        rollback:   str  = "",
-        list_backups:bool= False,
+        check: bool = False,
+        install: bool = False,
+        version: str = "",
+        local: str = "",
+        dry_run: bool = False,
+        changelog: bool = False,
+        rollback: str = "",
+        list_backups: bool = False,
     ) -> dict:
         self.out.section("SHADOW313 NEXUS — AUTO-UPDATER")
         result: dict[str, Any] = {}
@@ -444,8 +483,8 @@ class UpdateModule:
             result["check"] = check_result
 
             if check_result.get("update_available"):
-                latest = check_result.get("latest_version","")
-                source = check_result.get("update_source","")
+                latest = check_result.get("latest_version", "")
+                source = check_result.get("update_source", "")
                 self.out.warn(f"Update available: {CURRENT_VERSION} → {latest} (via {source})")
                 self.out.info("Run: shadow313 update --install to update")
             else:
@@ -460,9 +499,11 @@ class UpdateModule:
         if list_backups:
             backups = self.updater.rollback.list_backups()
             if backups:
-                rows = [[b.get("backup_id",""), b.get("version",""), b.get("created_at","")[:19]]
-                        for b in backups[:10]]
-                self.out.table(["Backup ID","Version","Created"], rows, "Available Backups")
+                rows = [
+                    [b.get("backup_id", ""), b.get("version", ""), b.get("created_at", "")[:19]]
+                    for b in backups[:10]
+                ]
+                self.out.table(["Backup ID", "Version", "Created"], rows, "Available Backups")
             else:
                 self.out.info("No backups available")
             result["backups"] = backups
@@ -480,12 +521,12 @@ class UpdateModule:
             if dry_run:
                 self.out.info("Dry run — checking update without installing …")
             else:
-                self.out.warn(f"Updating Shadow313 …")
+                self.out.warn("Updating Shadow313 …")
 
             update_result = self.updater.update(
-                version    = version,
-                local_path = local,
-                dry_run    = dry_run,
+                version=version,
+                local_path=local,
+                dry_run=dry_run,
             )
 
             if update_result.success:
@@ -496,11 +537,11 @@ class UpdateModule:
                 self.out.error(f"Update failed: {update_result.message}")
 
             result["update"] = {
-                "success":      update_result.success,
+                "success": update_result.success,
                 "from_version": update_result.from_version,
-                "to_version":   update_result.to_version,
-                "message":      update_result.message,
-                "receipt_id":   update_result.receipt_id,
+                "to_version": update_result.to_version,
+                "message": update_result.message,
+                "receipt_id": update_result.receipt_id,
             }
 
         return result
