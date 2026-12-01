@@ -76,3 +76,34 @@ def test_unknown_alert_does_not_create_an_execution_log():
     assert result["triggered"] is False
     assert result["status"] == "not_matched"
     assert engine.get_log() == []
+
+
+def test_dry_run_never_invokes_a_registered_live_adapter():
+    calls = []
+    engine = SOAREngine(
+        dry_run=True,
+        adapters={
+            PlaybookAction.BLOCK_IP: lambda alert: (
+                calls.append(alert) or {"status": "completed", "provider_id": "fw-123"}
+            ),
+        },
+    )
+
+    result = engine.trigger({"severity": "critical", "src_ip": "192.0.2.10"})
+
+    assert calls == []
+    assert result["dry_run"] is True
+    assert all(action["status"] == "simulated" for action in result["actions"])
+
+
+def test_execution_log_returns_deep_copies_of_alert_and_action_data():
+    engine = SOAREngine()
+    engine.trigger({"severity": "critical", "src_ip": "192.0.2.10"})
+
+    returned = engine.get_log()
+    returned[0]["alert"]["severity"] = "low"
+    returned[0]["actions"][0]["status"] = "completed"
+
+    fresh = engine.get_log()
+    assert fresh[0]["alert"]["severity"] == "critical"
+    assert fresh[0]["actions"][0]["status"] == "simulated"
