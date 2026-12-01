@@ -27,3 +27,40 @@ def test_api_requires_long_key_and_authenticates_requests():
     )
     assert response.status_code == 200
     assert response.json()["shots"] == 512
+
+
+
+def test_async_api_queues_jobs_and_exposes_durable_state(tmp_path):
+    from shadow313.quantum_platform.jobs import JobStore
+
+    queued = []
+
+    class FakeTask:
+        id = "queued-task-1"
+
+    def enqueue(job_id, goal, backend, shots):
+        queued.append((job_id, goal, backend, shots))
+        return FakeTask()
+
+    store = JobStore(tmp_path / "jobs.sqlite3")
+    client = TestClient(
+        create_app(
+            StubService(),
+            api_key="b" * 40,
+            job_store=store,
+            enqueue=enqueue,
+        )
+    )
+    headers = {"X-API-Key": "b" * 40}
+    response = client.post(
+        "/jobs",
+        json={"goal": "prepare Bell pair", "backend": "aer", "shots": 256},
+        headers=headers,
+    )
+
+    assert response.status_code == 202
+    body = response.json()
+    assert body["state"] == "queued"
+    assert queued[0][0] == body["job_id"]
+    assert client.get(f"/jobs/{body['job_id']}", headers=headers).json()["task_id"] == "queued-task-1"
+    assert client.get("/jobs/not-a-job", headers=headers).status_code == 404
