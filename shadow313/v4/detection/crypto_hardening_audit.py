@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 Shadow313 v3 — Cryptographic Hardening Audit
 =============================================
@@ -44,6 +45,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 import logging
+
 logger = logging.getLogger(__name__)
 
 
@@ -53,6 +55,7 @@ AUDIT_REPORT_PATH = Path.home() / ".shadow313" / "reports" / "crypto_hardening_a
 # ══════════════════════════════════════════════════════════════════════════════
 # VULNERABILITY 1: Hardware RNG Thermal Side-Channel Bias
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 class EntropyBiasDetector:
     """
@@ -77,9 +80,9 @@ class EntropyBiasDetector:
         Checks that the number of 1s and 0s are approximately equal.
         Returns (passed, p_value).
         """
-        bits = ''.join(f'{b:08b}' for b in byte_sequence)
+        bits = "".join(f"{b:08b}" for b in byte_sequence)
         n = len(bits)
-        ones = bits.count('1')
+        ones = bits.count("1")
         s_obs = abs(ones - (n - ones)) / math.sqrt(n)
         p_value = math.erfc(s_obs / math.sqrt(2))
         passed = p_value >= 0.01
@@ -91,7 +94,7 @@ class EntropyBiasDetector:
         Checks for oscillation between 0s and 1s.
         A biased RNG will show too few or too many runs.
         """
-        bits = [int(ch) for byte in byte_sequence for ch in f'{byte:08b}']
+        bits = [int(ch) for byte in byte_sequence for ch in f"{byte:08b}"]
         n = len(bits)
         pi = sum(bits) / n
 
@@ -163,9 +166,11 @@ class EntropyBiasDetector:
             runs_pass, _ = self.runs_test(biased)
             entropy = self.entropy_estimate(biased)
             status = "PASS" if (mono_pass and runs_pass and entropy >= 7.5) else "FAIL"
-            print(f"  Biased RNG (load={load:.0%}): entropy={entropy:.3f}  "
-                  f"monobit={'✓' if mono_pass else '✗'}  "
-                  f"runs={'✓' if runs_pass else '✗'}  [{status}]")
+            print(
+                f"  Biased RNG (load={load:.0%}): entropy={entropy:.3f}  "
+                f"monobit={'✓' if mono_pass else '✗'}  "
+                f"runs={'✓' if runs_pass else '✗'}  [{status}]"
+            )
             results[f"biased_load_{int(load * 100)}"] = {
                 "entropy": entropy,
                 "monobit_pass": mono_pass,
@@ -178,9 +183,11 @@ class EntropyBiasDetector:
         runs_pass, _ = self.runs_test(hardened)
         entropy = self.entropy_estimate(hardened)
         status = "PASS" if (mono_pass and runs_pass and entropy >= 7.5) else "FAIL"
-        print(f"  Hardened RNG (os.urandom):  entropy={entropy:.3f}  "
-              f"monobit={'✓' if mono_pass else '✗'}  "
-              f"runs={'✓' if runs_pass else '✗'}  [{status}]")
+        print(
+            f"  Hardened RNG (os.urandom):  entropy={entropy:.3f}  "
+            f"monobit={'✓' if mono_pass else '✗'}  "
+            f"runs={'✓' if runs_pass else '✗'}  [{status}]"
+        )
         results["hardened_osurandom"] = {
             "entropy": entropy,
             "monobit_pass": mono_pass,
@@ -197,15 +204,17 @@ class EntropyBiasDetector:
 # VULNERABILITY 2: Behavioral Biometric GAN Bypass
 # ══════════════════════════════════════════════════════════════════════════════
 
+
 @dataclass
 class KeystrokeProfile:
     """Keystroke dynamics profile for one user session."""
+
     inter_key_delays: list[float]
-    dwell_times:      list[float]
-    error_rate:       float
+    dwell_times: list[float]
+    error_rate: float
     session_duration: float
-    mouse_velocity:   list[float]
-    scroll_pattern:   list[float]
+    mouse_velocity: list[float]
+    scroll_pattern: list[float]
 
 
 class BiometricGANBypassDetector:
@@ -220,14 +229,12 @@ class BiometricGANBypassDetector:
     """
 
     MOUSE_LINEARITY_MAX = 0.95
-    ERROR_RATE_MIN      = 0.005
+    ERROR_RATE_MIN = 0.005
 
     def _generate_human_profile(self) -> KeystrokeProfile:
-        delays = [max(50.0, random.gauss(150, 40) + random.expovariate(0.02))
-                  for _ in range(100)]
-        dwell  = [max(20.0, random.gauss(80, 20)) for _ in range(100)]
-        mouse  = [random.gauss(200, 80) * (1 + 0.3 * math.sin(i * 0.5))
-                  for i in range(50)]
+        delays = [max(50.0, random.gauss(150, 40) + random.expovariate(0.02)) for _ in range(100)]
+        dwell = [max(20.0, random.gauss(80, 20)) for _ in range(100)]
+        mouse = [random.gauss(200, 80) * (1 + 0.3 * math.sin(i * 0.5)) for i in range(50)]
         scroll = [random.gauss(500, 200) for _ in range(20)]
         return KeystrokeProfile(
             inter_key_delays=delays,
@@ -246,15 +253,15 @@ class BiometricGANBypassDetector:
         2. Natural error rate (GANs tend toward perfection)
         3. Non-Gaussian tail behavior
         """
-        target_mean  = statistics.mean(target.inter_key_delays)
+        target_mean = statistics.mean(target.inter_key_delays)
         target_stdev = statistics.stdev(target.inter_key_delays)
         delays = [random.gauss(target_mean, target_stdev) for _ in range(100)]
-        dwell  = [random.gauss(statistics.mean(target.dwell_times),
-                               statistics.stdev(target.dwell_times))
-                  for _ in range(100)]
+        dwell = [
+            random.gauss(statistics.mean(target.dwell_times), statistics.stdev(target.dwell_times))
+            for _ in range(100)
+        ]
         # GAN weakness: mouse velocity too linear
-        mouse = [statistics.mean(target.mouse_velocity) + random.gauss(0, 5)
-                 for _ in range(50)]
+        mouse = [statistics.mean(target.mouse_velocity) + random.gauss(0, 5) for _ in range(50)]
         # GAN weakness: near-zero error rate
         error_rate = random.uniform(0.0, 0.002)
         # GAN weakness: scroll pattern uncorrelated with keystroke speed
@@ -268,22 +275,25 @@ class BiometricGANBypassDetector:
             scroll_pattern=scroll,
         )
 
-    def _keystroke_only_score(self, profile: KeystrokeProfile,
-                               baseline: KeystrokeProfile) -> float:
+    def _keystroke_only_score(self, profile: KeystrokeProfile, baseline: KeystrokeProfile) -> float:
         """Single-modal detection — easily bypassed by GANs."""
-        mean_diff = abs(statistics.mean(profile.inter_key_delays) -
-                        statistics.mean(baseline.inter_key_delays))
-        std_diff  = abs(statistics.stdev(profile.inter_key_delays) -
-                        statistics.stdev(baseline.inter_key_delays))
+        mean_diff = abs(
+            statistics.mean(profile.inter_key_delays) - statistics.mean(baseline.inter_key_delays)
+        )
+        std_diff = abs(
+            statistics.stdev(profile.inter_key_delays) - statistics.stdev(baseline.inter_key_delays)
+        )
         return round(min(1.0, (mean_diff / 50 + std_diff / 30) / 2), 4)
 
-    def _multimodal_score(self, profile: KeystrokeProfile,
-                           baseline: KeystrokeProfile) -> tuple[float, dict]:
+    def _multimodal_score(
+        self, profile: KeystrokeProfile, baseline: KeystrokeProfile
+    ) -> tuple[float, dict]:
         """Multi-modal detection: keystroke + mouse + error rate + cross-modal."""
         signals: dict[str, float] = {}
 
-        mean_diff = abs(statistics.mean(profile.inter_key_delays) -
-                        statistics.mean(baseline.inter_key_delays))
+        mean_diff = abs(
+            statistics.mean(profile.inter_key_delays) - statistics.mean(baseline.inter_key_delays)
+        )
         signals["keystroke_timing"] = min(1.0, mean_diff / 100)
 
         if profile.error_rate < self.ERROR_RATE_MIN:
@@ -292,26 +302,26 @@ class BiometricGANBypassDetector:
             signals["error_rate"] = max(0.0, 1.0 - profile.error_rate / 0.1)
 
         mouse_var = statistics.variance(profile.mouse_velocity)
-        base_var  = statistics.variance(baseline.mouse_velocity)
+        base_var = statistics.variance(baseline.mouse_velocity)
         linearity = 1.0 - min(1.0, mouse_var / max(base_var, 1))
         signals["mouse_linearity"] = linearity if linearity > self.MOUSE_LINEARITY_MAX else 0.0
 
-        typing_speed    = 1000 / max(statistics.mean(profile.inter_key_delays), 1)
-        mouse_speed     = statistics.mean(profile.mouse_velocity)
-        base_typing     = 1000 / max(statistics.mean(baseline.inter_key_delays), 1)
-        base_mouse      = statistics.mean(baseline.mouse_velocity)
+        typing_speed = 1000 / max(statistics.mean(profile.inter_key_delays), 1)
+        mouse_speed = statistics.mean(profile.mouse_velocity)
+        base_typing = 1000 / max(statistics.mean(baseline.inter_key_delays), 1)
+        base_mouse = statistics.mean(baseline.mouse_velocity)
         if base_typing > 0 and base_mouse > 0:
-            profile_ratio  = typing_speed / max(mouse_speed, 1)
-            baseline_ratio = base_typing  / max(base_mouse, 1)
+            profile_ratio = typing_speed / max(mouse_speed, 1)
+            baseline_ratio = base_typing / max(base_mouse, 1)
             gap = abs(profile_ratio - baseline_ratio) / max(baseline_ratio, 1)
             signals["cross_modal_consistency"] = min(1.0, gap)
         else:
             signals["cross_modal_consistency"] = 0.5
 
         weights = {
-            "keystroke_timing":        0.25,
-            "error_rate":              0.30,
-            "mouse_linearity":         0.20,
+            "keystroke_timing": 0.25,
+            "error_rate": 0.30,
+            "mouse_linearity": 0.20,
             "cross_modal_consistency": 0.25,
         }
         final = sum(signals[k] * weights[k] for k in signals)
@@ -324,11 +334,11 @@ class BiometricGANBypassDetector:
         n_trials = 20
         threshold = 0.35
         single_detections = 0
-        multi_detections  = 0
+        multi_detections = 0
 
         for _ in range(n_trials):
             human = self._generate_human_profile()
-            gan   = self._generate_gan_profile(human)
+            gan = self._generate_gan_profile(human)
             if self._keystroke_only_score(gan, human) > threshold:
                 single_detections += 1
             multi_score, _ = self._multimodal_score(gan, human)
@@ -336,13 +346,17 @@ class BiometricGANBypassDetector:
                 multi_detections += 1
 
         single_rate = single_detections / n_trials
-        multi_rate  = multi_detections  / n_trials
+        multi_rate = multi_detections / n_trials
 
         logger.debug("  Trials: {n_trials}")
-        print(f"  Single-modal detection rate: {single_rate:.1%}  "
-              f"({'VULNERABLE' if single_rate < 0.7 else 'OK'})")
-        print(f"  Multi-modal detection rate:  {multi_rate:.1%}  "
-              f"({'VULNERABLE' if multi_rate < 0.7 else 'OK'})")
+        print(
+            f"  Single-modal detection rate: {single_rate:.1%}  "
+            f"({'VULNERABLE' if single_rate < 0.7 else 'OK'})"
+        )
+        print(
+            f"  Multi-modal detection rate:  {multi_rate:.1%}  "
+            f"({'VULNERABLE' if multi_rate < 0.7 else 'OK'})"
+        )
         print(f"\n  Key signals that catch GANs:")
         logger.debug("    • Error rate < 0.5% → suspiciously perfect typing")
         logger.debug("    • Mouse linearity > 95% → no natural hand tremor")
@@ -353,9 +367,9 @@ class BiometricGANBypassDetector:
         return {
             "trials": n_trials,
             "single_modal_detection_rate": round(single_rate, 4),
-            "multi_modal_detection_rate":  round(multi_rate, 4),
+            "multi_modal_detection_rate": round(multi_rate, 4),
             "single_modal_vulnerable": single_rate < 0.70,
-            "multi_modal_vulnerable":  multi_rate < 0.70,
+            "multi_modal_vulnerable": multi_rate < 0.70,
             "threshold": threshold,
         }
 
@@ -364,14 +378,16 @@ class BiometricGANBypassDetector:
 # VULNERABILITY 3: Key Rotation TOCTOU Race Condition
 # ══════════════════════════════════════════════════════════════════════════════
 
+
 @dataclass
 class CryptoKey:
     """A cryptographic key with validity window."""
-    key_id:      str
-    key_bytes:   bytes
-    valid_from:  float
+
+    key_id: str
+    key_bytes: bytes
+    valid_from: float
     valid_until: float
-    algorithm:   str = "HMAC-SHA256"
+    algorithm: str = "HMAC-SHA256"
 
     def is_valid(self, at_time: Optional[float] = None) -> bool:
         t = at_time or time.time()
@@ -406,7 +422,7 @@ class VulnerableKeyRotation:
         """Naive rotation: revoke then activate — creates null window."""
         self.active_key = None
         t0 = time.perf_counter_ns()
-        time.sleep(0.000001)   # 1 µs simulated gap
+        time.sleep(0.000001)  # 1 µs simulated gap
         t1 = time.perf_counter_ns()
         self.active_key = self._make_key()
         return self.active_key, float(t1 - t0)
@@ -433,11 +449,13 @@ class HardenedKeyRotation:
         self._log: list[dict] = []
 
     def _record(self, event: str, key_id: str) -> None:
-        self._log.append({
-            "event": event,
-            "key_id": key_id,
-            "ts": datetime.now(timezone.utc).isoformat(),
-        })
+        self._log.append(
+            {
+                "event": event,
+                "key_id": key_id,
+                "ts": datetime.now(timezone.utc).isoformat(),
+            }
+        )
 
     def initialize(self, validity: float = 3600.0) -> CryptoKey:
         now = time.time()
@@ -520,8 +538,10 @@ class KeyRotationAuditor:
         avg_null = statistics.mean(null_windows)
         logger.debug("    Rotations:        {n}")
         logger.debug("    Avg null window:  {avg_null:.0f} ns")
-        print(f"    Signing failures: {failures_v} "
-              f"({'VULNERABLE — null state exists' if True else 'OK'})")
+        print(
+            f"    Signing failures: {failures_v} "
+            f"({'VULNERABLE — null state exists' if True else 'OK'})"
+        )
         results["vulnerable"] = {
             "rotations": n,
             "avg_null_window_ns": round(avg_null, 1),
@@ -548,8 +568,10 @@ class KeyRotationAuditor:
                 hard.cleanup()
 
         logger.debug("    Rotations:        {n}")
-        print(f"    Signing failures: {failures_h}  "
-              f"({'SECURE' if failures_h == 0 else 'VULNERABLE'})")
+        print(
+            f"    Signing failures: {failures_h}  "
+            f"({'SECURE' if failures_h == 0 else 'VULNERABLE'})"
+        )
         logger.debug("    Overlap windows:  {overlaps} rotations had >1 valid key")
         logger.debug("    Null state:       Never")
         logger.debug("    Audit log:        {len(hard._log)} entries")
@@ -570,6 +592,7 @@ class KeyRotationAuditor:
 # Master Audit Runner
 # ══════════════════════════════════════════════════════════════════════════════
 
+
 def run_full_audit() -> dict:
     print("\n" + "=" * 70)
     print("  SHADOW313 v3 — CRYPTOGRAPHIC HARDENING AUDIT")
@@ -578,9 +601,9 @@ def run_full_audit() -> dict:
 
     t_start = time.perf_counter()
 
-    entropy_results   = EntropyBiasDetector(sample_size=5000).audit()
+    entropy_results = EntropyBiasDetector(sample_size=5000).audit()
     biometric_results = BiometricGANBypassDetector().audit()
-    keyrot_results    = KeyRotationAuditor().audit()
+    keyrot_results = KeyRotationAuditor().audit()
 
     total_ms = (time.perf_counter() - t_start) * 1000
 
@@ -591,21 +614,27 @@ def run_full_audit() -> dict:
     print(f"\n{'=' * 70}")
     logger.debug("  AUDIT SUMMARY")
     print(f"{'=' * 70}")
-    print(f"  [{'✓' if vuln1_ok else '✗'}] VUL-1 Entropy Bias:         "
-          f"{'HARDENED' if vuln1_ok else 'NEEDS WORK'} — use os.urandom()")
-    print(f"  [{'✓' if vuln2_ok else '✗'}] VUL-2 Biometric GAN Bypass: "
-          f"{'HARDENED' if vuln2_ok else 'NEEDS WORK'} — multi-modal fusion")
-    print(f"  [{'✓' if vuln3_ok else '✗'}] VUL-3 Key Rotation TOCTOU:  "
-          f"{'HARDENED' if vuln3_ok else 'NEEDS WORK'} — overlapping windows")
+    print(
+        f"  [{'✓' if vuln1_ok else '✗'}] VUL-1 Entropy Bias:         "
+        f"{'HARDENED' if vuln1_ok else 'NEEDS WORK'} — use os.urandom()"
+    )
+    print(
+        f"  [{'✓' if vuln2_ok else '✗'}] VUL-2 Biometric GAN Bypass: "
+        f"{'HARDENED' if vuln2_ok else 'NEEDS WORK'} — multi-modal fusion"
+    )
+    print(
+        f"  [{'✓' if vuln3_ok else '✗'}] VUL-3 Key Rotation TOCTOU:  "
+        f"{'HARDENED' if vuln3_ok else 'NEEDS WORK'} — overlapping windows"
+    )
     print(f"\n  Total audit time: {total_ms:.0f} ms")
 
     report = {
         "audit_timestamp": datetime.now(timezone.utc).isoformat(),
         "total_ms": round(total_ms, 1),
         "vulnerabilities": {
-            "vul1_entropy_bias":        {"results": entropy_results,   "hardened": vuln1_ok},
-            "vul2_biometric_bypass":    {"results": biometric_results, "hardened": vuln2_ok},
-            "vul3_key_rotation_toctou": {"results": keyrot_results,    "hardened": vuln3_ok},
+            "vul1_entropy_bias": {"results": entropy_results, "hardened": vuln1_ok},
+            "vul2_biometric_bypass": {"results": biometric_results, "hardened": vuln2_ok},
+            "vul3_key_rotation_toctou": {"results": keyrot_results, "hardened": vuln3_ok},
         },
         "all_hardened": all([vuln1_ok, vuln2_ok, vuln3_ok]),
         "references": [
