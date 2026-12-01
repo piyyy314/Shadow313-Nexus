@@ -63,7 +63,9 @@ def test_encrypted_store_contains_path_traversal_within_session_dir(tmp_path):
 
     store.write_encrypted("../outside.txt", "secret")
     assert (tmp_path / "sessions" / "outside.txt").read_bytes() != b"secret"
-    assert store.read_encrypted("..\\outside.txt") == "secret"
+    assert store.read_encrypted("../outside.txt") == "secret"
+    with pytest.raises(ValueError, match="Windows path separators"):
+        store.read_encrypted("..\\outside.txt")
     assert not (tmp_path / "outside.txt").exists()
 
 
