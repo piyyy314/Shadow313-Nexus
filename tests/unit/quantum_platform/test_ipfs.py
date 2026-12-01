@@ -2,7 +2,7 @@
 
 import pytest
 
-from shadow313.quantum_platform.ipfs import LocalIPFSClient, _CID_PATTERN
+from shadow313.quantum_platform.ipfs import _CID_PATTERN, LocalIPFSClient
 
 
 def test_ipfs_client_rejects_non_local_endpoint():
