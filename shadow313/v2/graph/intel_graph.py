@@ -494,3 +494,25 @@ def _ig_has_node(self, node_id: str) -> bool:
 IntelligenceGraph.add_node = _ig_add_node
 IntelligenceGraph.add_edge = _ig_add_edge
 IntelligenceGraph.has_node = _ig_has_node
+class GraphModule:
+    """Kernel adapter for the v2 intelligence graph."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.graph = IntelligenceGraph()
+
+    def register(self, kernel) -> None:
+        kernel.register("graph", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "status")
+
+        if action == "status":
+            return {
+                "backend": type(self.graph).__name__,
+                "available": True,
+            }
+
+        raise ValueError(
+            f"Unknown graph action: {action}"
+        )
