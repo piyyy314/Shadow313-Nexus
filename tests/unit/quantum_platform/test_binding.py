@@ -65,10 +65,18 @@ def test_load_or_create_uses_keychain_wrapped_encrypted_file(tmp_path, monkeypat
 
     assert first.secret_key.hex() not in stored_file
     assert "ciphertext" in stored_file
+    assert json.loads(stored_file)["version"] == 2
     second = MLDSA65Signer.load_or_create(key_path=key_path)
 
     assert second.public_key == first.public_key
     assert second.secret_key == first.secret_key
+
+    import base64
+    tampered = json.loads(stored_file)
+    tampered["public_key"] = base64.b64encode(b"x" * len(first.public_key)).decode("ascii")
+    key_path.write_text(json.dumps(tampered), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="storage failed"):
+        MLDSA65Signer.load_or_create(key_path=key_path)
 
 
 def test_key_file_algorithm_metadata_tampering_is_rejected(tmp_path, monkeypatch):
