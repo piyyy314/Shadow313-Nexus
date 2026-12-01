@@ -417,7 +417,10 @@ class TestPatternDetection:
 
         # But pattern detection fires
         pattern_issues = [i for i in result.issues if "pattern" in i.lower()]
-        assert len(pattern_issues) >= 1,             f"Layer 3 gap NOT closed — pattern detection missed leaked secret. Issues: {result.issues}"
+        assert len(pattern_issues) >= 1, (
+            "Layer 3 gap NOT closed — pattern detection missed leaked secret. "
+            f"Issues: {result.issues}"
+        )
 
     def test_github_token_as_api_key_detected(self, validator, monkeypatch):
         """GitHub token accidentally used as SHADOW313_API_KEY."""
