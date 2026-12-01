@@ -208,13 +208,13 @@ class QuantumThoughtEngine:
     def plan(self, goal: str) -> AlgorithmPlan:
         normalized = goal.strip()
         if not normalized:
-            raise UnsupportedQuantumGoal("A non-empty quantum goal is required.")
+            raise UnsupportedQuantumGoalError("A non-empty quantum goal is required.")
 
         qrng = self._QRNG.search(normalized)
         if qrng and ("random" in normalized.lower() or "qrng" in normalized.lower()):
             count = int(qrng.group(1))
             if not 1 <= count <= 256:
-                raise UnsupportedQuantumGoal("QRNG requests must contain between 1 and 256 bits.")
+                raise UnsupportedQuantumGoalError("QRNG requests must contain between 1 and 256 bits.")
             return AlgorithmPlan(
                 goal=normalized,
                 algorithm="qrng",
@@ -240,12 +240,12 @@ class QuantumThoughtEngine:
         factor = self._FACTOR.search(normalized)
         if factor:
             number = int(factor.group(1))
-            raise UnsupportedQuantumGoal(
+            raise UnsupportedQuantumGoalError(
                 f"Shor factoring for {number} is not implemented yet. "
                 "No factorization result will be fabricated or inferred from a template."
             )
 
-        raise UnsupportedQuantumGoal(
+        raise UnsupportedQuantumGoalError(
             "No verified circuit template matches this goal. "
             "Currently implemented: Bell-state preparation and simulated QRNG."
         )
