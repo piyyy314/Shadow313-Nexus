@@ -12,3 +12,8 @@ pytest-asyncio>=0.21.0
 pytest-cov>=7.1.0
 
 # Safety CLI is installed by CI after the application dependency audit; it is not an application dependency.
+
+# Match the versions used by GitHub Actions and pyproject.toml
+ruff==0.17.6
+black==26.10.1
+mypy>=2.4.1
