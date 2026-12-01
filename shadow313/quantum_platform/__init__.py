@@ -9,7 +9,7 @@ __all__ = [
     "ExecutionResult",
     "JobState",
     "QuantumThoughtEngine",
-    "UnsupportedQuantumGoal",
+    "UnsupportedQuantumGoalError",
 ]
 
 __version__ = "0.1.0"
