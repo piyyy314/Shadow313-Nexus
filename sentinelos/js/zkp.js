@@ -34,7 +34,7 @@
                 <div class="zkp-proof">
                     <div class="zkp-proof-header">
                         <span class="zkp-proof-title">Auth Token: ZK-AUTH-7412</span>
-                        <span class="zkp-proof-status status-verified">VERIFIED</span>
+                        <span class="zkp-proof-status status-pending">LAB SAMPLE — NOT VERIFIED</span>
                     </div>
                     <div class="zkp-proof-details">
                         <div class="zkp-detail"><span class="zkp-detail-label">Hash:</span><span class="zkp-detail-value">9f8e...3c2a</span></div>
