@@ -448,8 +448,7 @@ def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(
     tmp_path, monkeypatch
 ):
     import json
-    import urllib.request
-
+    from shadow313.v4.intelligence import secrets_manager
     from shadow313.v4.intelligence.secrets_manager import VaultOIDCClient
 
     jwt_file = tmp_path / "workload.jwt"
@@ -471,15 +470,23 @@ def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(
         def read(self):
             return self.payload
 
-    def fake_urlopen(request, timeout):
-        calls.append(request)
-        if request.full_url.endswith("/auth/jwt/login"):
+    class FakeOpener:
+        def open(self, request, timeout):
+            calls.append(request)
+            if request.full_url.endswith("/auth/jwt/login"):
+                return FakeResponse(
+                    {
+                        "auth": {
+                            "client_token": "ephemeral-test-token",
+                            "lease_duration": 3600,
+                        }
+                    }
+                )
             return FakeResponse(
-                {"auth": {"client_token": "ephemeral-test-token", "lease_duration": 3600}}
+                {"data": {"data": {"secret_key": "vault-secret-value"}}}
             )
-        return FakeResponse({"data": {"data": {"secret_key": "vault-secret-value"}}})
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(secrets_manager, "build_opener", lambda handler: FakeOpener())
     client = VaultOIDCClient(
         "https://vault.example", "shadow313-test-role", str(jwt_file)
     )
