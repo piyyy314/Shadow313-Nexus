@@ -69,3 +69,32 @@ def test_load_or_create_uses_keychain_wrapped_encrypted_file(tmp_path, monkeypat
 
     assert second.public_key == first.public_key
     assert second.secret_key == first.secret_key
+
+
+def test_key_file_algorithm_metadata_tampering_is_rejected(tmp_path, monkeypatch):
+    import json
+    import sys
+    from types import SimpleNamespace
+
+    pytest.importorskip("pqcrypto")
+    secrets_store = {}
+
+    def get_password(service, username):
+        return secrets_store.get((service, username))
+
+    def set_password(service, username, value):
+        secrets_store[(service, username)] = value
+
+    monkeypatch.setitem(
+        sys.modules,
+        "keyring",
+        SimpleNamespace(get_password=get_password, set_password=set_password),
+    )
+    key_path = tmp_path / "ml-dsa-65.json"
+    MLDSA65Signer.load_or_create(key_path=key_path)
+    stored = json.loads(key_path.read_text(encoding="utf-8"))
+    stored["algorithm"] = "HMAC"
+    key_path.write_text(json.dumps(stored), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="key storage failed"):
+        MLDSA65Signer.load_or_create(key_path=key_path)
