@@ -138,3 +138,38 @@ def test_configured_vault_is_authoritative_over_environment_fallback(
     )
 
     assert get_secret("SHADOW313_TEST_VAULT_SECRET") == "vault-current-value"
+
+
+def test_vault_api_key_provider_loads_overlap_and_expiry_without_restart():
+    import json
+    from shadow313.quantum_platform.vault import create_vault_api_key_provider
+
+    old_key = "o" * 40
+    new_key = "n" * 40
+
+    class FakeVault:
+        def __init__(self):
+            self.document = {
+                "keys": [
+                    {"value": old_key, "expires_at": None},
+                    {"value": "x" * 40, "expires_at": 1},
+                ]
+            }
+
+        def read_secret(self, path, field):
+            assert path == "secret/data/shadow313/api"
+            assert field == "API_KEYS_JSON"
+            return json.dumps(self.document)
+
+    vault = FakeVault()
+    provider = create_vault_api_key_provider(
+        vault, "secret/data/shadow313/api"
+    )
+    assert provider() == {old_key: None}
+    vault.document = {
+        "keys": [
+            {"value": old_key, "expires_at": None},
+            {"value": new_key, "expires_at": None},
+        ]
+    }
+    assert provider() == {old_key: None, new_key: None}
