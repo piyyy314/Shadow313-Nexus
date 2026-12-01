@@ -27,15 +27,17 @@ class _PinnedHTTPSConnection(HTTPSConnection):
         **kwargs: Any,
     ) -> None:
         self._pinned_ip = pinned_ip
-        super().__init__(host, port=port, **kwargs)
+        self._source_address: tuple[str, int] | None = kwargs.get("source_address")
+        self._tls_context: ssl.SSLContext = kwargs.get("context") or ssl.create_default_context()
+        super().__init__(host, port=port, context=self._tls_context, **kwargs)
 
     def connect(self) -> None:
         raw_socket = socket.create_connection(
             (self._pinned_ip, self.port),
             self.timeout,
-            self.source_address,
+            self._source_address,
         )
-        self.sock = self._context.wrap_socket(
+        self.sock = self._tls_context.wrap_socket(
             raw_socket,
             server_hostname=self.host,
         )
