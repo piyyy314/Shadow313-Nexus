@@ -166,7 +166,7 @@ class CISBenchmarkChecker:
 
     def check_sticky_bit(self) -> dict:
         """Return findings for directories lacking the sticky bit under temporary directories."""
-        out, _, _ = _run(["find", "/tmp", "/var/tmp", "/dev/shm", "-type", "d",
+        out, _, _ = _run(["find", "/tmp", "/var/tmp", "/dev/shm", "-type", "d",  # nosec B108 - intentional CIS scan of temp roots
                            "-not", "-perm", "-1000"], timeout=10)
         dirs = [l.strip() for l in out.splitlines() if l.strip()]
         return {"check": "Sticky Bit on World-Writable Dirs",
