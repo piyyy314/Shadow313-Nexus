@@ -40,8 +40,13 @@ def create_app(
     enqueue=None,
     rate_limit_per_minute: int = 60,
     trusted_signing_public_key: bytes | None = None,
+    rate_limiter=None,
 ):
-    """Create an authenticated API app. No telemetry or public execution routes."""
+    """Create an authenticated API app.
+
+    A shared/distributed rate_limiter can be injected by production deployments.
+    The process-local limiter is retained only as a development-safe default.
+    """
     if not api_key or len(api_key) < 32:
         raise ValueError("Quantum API keys must contain at least 32 characters.")
 
@@ -55,8 +60,9 @@ def create_app(
         goal: str = Field(min_length=1, max_length=2000)
         backend: str = Field(default="aer", max_length=64)
         shots: int = Field(default=1024, ge=1, le=100_000)
+        anchor_to_ipfs: bool = False
 
-    rate_limiter = _RateLimiter(rate_limit_per_minute)
+    limiter = rate_limiter or _RateLimiter(rate_limit_per_minute)
 
     app = FastAPI(
         title="Shadow313 Quantum API",
@@ -66,16 +72,13 @@ def create_app(
         openapi_url=None,
     )
 
-    def require_key(
-        x_api_key: str | None,
-        http_request: Request,
-    ) -> None:
+    def require_key(x_api_key: str | None, http_request: Request) -> None:
         client_identity = (
             http_request.client.host
             if http_request.client is not None
             else "unknown-client"
         )
-        if not rate_limiter.allow(client_identity):
+        if not limiter.allow(client_identity):
             raise HTTPException(
                 status_code=429,
                 detail="Quantum API rate limit exceeded",
@@ -95,11 +98,13 @@ def create_app(
     ) -> dict[str, Any]:
         require_key(x_api_key, http_request)
         try:
-            return service.execute(
-                request.goal,
-                backend=request.backend,
-                shots=request.shots,
-            )
+            kwargs = {
+                "backend": request.backend,
+                "shots": request.shots,
+            }
+            if request.anchor_to_ipfs:
+                kwargs["anchor_to_ipfs"] = True
+            return service.execute(request.goal, **kwargs)
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -110,6 +115,11 @@ def create_app(
         x_api_key: str | None = Header(default=None),
     ) -> dict[str, Any]:
         require_key(x_api_key, http_request)
+        if request.anchor_to_ipfs:
+            raise HTTPException(
+                status_code=400,
+                detail="IPFS anchoring is not supported for queued jobs; use explicit synchronous opt-in.",
+            )
         if job_store is None or enqueue is None:
             raise HTTPException(
                 status_code=503,
