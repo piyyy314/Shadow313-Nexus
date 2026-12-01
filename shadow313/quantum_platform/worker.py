@@ -39,7 +39,7 @@ def create_worker_app(
         store.transition(job_id, "running")
         try:
             result = service_factory().execute(goal, backend=backend, shots=shots)
-        except SoftTimeLimitExceeded as exc:
+        except SoftTimeLimitExceeded:
             store.transition(
                 job_id,
                 "failed",
