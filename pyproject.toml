@@ -65,9 +65,20 @@ dev = [
     "fastapi>=0.104","uvicorn[standard]>=0.24","httpx>=0.27",
 ]
 
+quantum = [
+    "qiskit>=1.2.0",
+    "qiskit-aer>=0.15.1",
+    "pqcrypto>=1.0.0",
+]
+quantum-queue = [
+    "celery>=5.4.0",
+    "redis>=5.0.0",
+]
+
 [project.scripts]
 shadow313 = "shadow313.cli.main:main"
 s313-cli = "shadow313.cli.main:main"
+shadow313-quantum = "shadow313.quantum_platform.cli:main"
 
 [project.urls]
 Homepage   = "https://shadow313.dev"
