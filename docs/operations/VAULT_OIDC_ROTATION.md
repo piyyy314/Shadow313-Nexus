@@ -7,8 +7,8 @@ provider. No Vault token, AppRole secret ID, cloud access key, or fallback
 GitHub Actions secret is stored in the repository. The workflow receives a
 short-lived Vault token and reads database credentials from a Vault database
 secrets engine. Vault issues leased credentials and revokes them at lease
-expiry. A scheduled workflow can request rotation of a configured database
-root or static role credential.
+expiry. A scheduled workflow can rotate configured database credentials and
+Shadow313-owned API keys stored in Vault KV v2.
 
 OIDC authentication is not itself a secret-rotation mechanism. The issuing
 system must support rotation, and the new credential must be distributed to
@@ -40,7 +40,7 @@ No static Vault token should be configured as a GitHub secret.
 1. Enable the JWT auth method and configure its issuer as `https://token.actions.githubusercontent.com`.
 2. Bind the role to audience `https://github.com/piyyy314` (or the audience configured for your Vault JWT auth method).
 3. Bind the subject narrowly to `repo:piyyy314/Shadow313-Nexus:ref:refs/heads/master` for protected-branch jobs. If release or environment jobs are needed, create separate narrowly scoped roles rather than wildcard subjects.
-4. Grant only read access to `database/creds/<VAULT_DB_ROLE>` and update access to the single configured database rotation endpoint. Do not grant broad `sys/*` or unrestricted secret access.
+4. Grant read access only to `database/creds/<VAULT_DB_ROLE>`, update access to the configured database rotation endpoint, and create/read/update access only to the configured `secret/data/shadow313/<app>` KV v2 API-key path. Do not grant broad `sys/*` or unrestricted secret access.
 5. Configure the Vault database secrets engine, connection, role, TTL, maximum TTL, and rotation policy. Prefer a separate Vault cluster/HA failure domain for production.
 6. Configure Vault audit devices and alert on failed logins, denied paths, rotation failures, and lease-expiry anomalies.
 7. Test credential issuance, consumer connectivity, rotation, and revocation in a non-production database before enabling production use.
