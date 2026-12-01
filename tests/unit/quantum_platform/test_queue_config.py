@@ -48,8 +48,8 @@ def test_worker_registers_soft_and_hard_timeouts(monkeypatch, tmp_path):
 
 def test_worker_rejects_invalid_time_limit_order(monkeypatch, tmp_path):
     pytest.importorskip("celery")
-    from shadow313.quantum_platform.worker import create_worker_app
     from shadow313.quantum_platform.jobs import JobStore
+    from shadow313.quantum_platform.worker import create_worker_app
 
     monkeypatch.setenv("SHADOW313_REDIS_BROKER_URL", "rediss://broker.example/0")
     monkeypatch.setenv(
