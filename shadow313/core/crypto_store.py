@@ -213,17 +213,9 @@ class EncryptedSessionStore:
 
     @staticmethod
     def _safe_filename(filename: str) -> str:
-        name = Path(filename).name
-        windows_name = PureWindowsPath(filename).name
-        if (
-            not name
-            or name in {".", ".."}
-            or name != filename
-            or windows_name != filename
-            or "/" in filename
-            or "\\" in filename
-        ):
-            raise ValueError("Encrypted session filename must be a single safe path component")
+        name = PureWindowsPath(str(filename)).name
+        if not name or name in {".", ".."} or name.startswith("."):
+            raise ValueError("Encrypted session filename must resolve to a safe path component")
         return name
 
     def write_encrypted(self, filename: str, content: str) -> None:
