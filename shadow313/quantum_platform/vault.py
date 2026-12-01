@@ -254,7 +254,9 @@ def create_vault_api_key_provider(
                 ):
                     raise ValueError("API key expiry must be a Unix timestamp or null")
                 if expires_at is None or expires_at > time.time():
-                    active[value] = float(expires_at) if expires_at is not None else None
+                    active[value] = (
+                        float(expires_at) if expires_at is not None else None
+                    )
             if not active:
                 raise ValueError("Vault contains no active API keys")
             return active
