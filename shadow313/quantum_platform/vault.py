@@ -75,7 +75,14 @@ class VaultOIDCSecretProvider:
             # The URL is HTTPS-only and built from the configured Vault origin.
             with urlopen(request, timeout=self.timeout) as response:  # noqa: S310
                 result = json.loads(response.read().decode("utf-8"))
-        except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (
+            HTTPError,
+            URLError,
+            TimeoutError,
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+        ) as exc:
             raise VaultSecretReadError(
                 f"Vault request failed ({type(exc).__name__})."
             ) from exc
