@@ -65,7 +65,7 @@ class DNSEnumerator:
         if rtype == "A":
             try:
                 info = socket.getaddrinfo(self.domain, None, socket.AF_INET)
-                return list({i[4][0] for i in info})
+                return list({str(i[4][0]) for i in info})
             except Exception:
                 return []
         if rtype == "AAAA":
@@ -475,7 +475,7 @@ class ReconModule:
     def _parse_ports(ports_str: str) -> list[int]:
         if not ports_str:
             return PortScanner.COMMON_PORTS
-        result = []
+        result: list[int] = []
         for part in ports_str.split(","):
             part = part.strip()
             if "-" in part:
