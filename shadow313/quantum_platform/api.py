@@ -1,7 +1,5 @@
 """Authenticated FastAPI interface for the local quantum service."""
 
-from __future__ import annotations
-
 import hashlib
 import secrets
 import threading
