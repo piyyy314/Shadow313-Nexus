@@ -204,7 +204,7 @@ Docs:
     )
     p_qte.add_argument("qte_args", nargs=argparse.REMAINDER)
 
-    p_chat = sub.add_parser("chat", help="Interactive local Quantum Chat")
+    sub.add_parser("chat", help="Interactive local Quantum Chat")
     p_run = sub.add_parser("run", help="Run an allowlisted quantum-computing goal")
     p_run.add_argument("goal")
     p_run.add_argument("--backend", default="aer")
