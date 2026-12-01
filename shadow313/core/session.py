@@ -75,11 +75,7 @@ class Session:
     def write(self, filename: str, data: Any, mode: str = "json") -> Path:
         path = self.path(filename)
         safe_filename = path.name
-        content = (
-            json.dumps(data, indent=2, default=str)
-            if mode == "json"
-            else str(data)
-        )
+        content = json.dumps(data, indent=2, default=str) if mode == "json" else str(data)
         if self._store:
             self._store.write_encrypted(safe_filename, content)
             return path
@@ -157,12 +153,12 @@ class Session:
         except OSError:
             files = []
         return {
-            "session_id":  self.id,
-            "created_at":  self.created_at,
-            "target":      self.target,
+            "session_id": self.id,
+            "created_at": self.created_at,
+            "target": self.target,
             "session_dir": str(self.session_dir),
-            "files":       files,
-            "encrypted":   self._encrypt,
+            "files": files,
+            "encrypted": self._encrypt,
         }
 
     # ── Internals ─────────────────────────────────────────────────────────────
@@ -311,6 +307,7 @@ class Session:
     def attach_receipt(self, receipt_id: str, module: str, metadata: dict | None = None) -> dict:
         """Attach a 313-BIND receipt to the session."""
         from datetime import datetime, timezone
+
         receipt = {
             "receipt_id": receipt_id,
             "module": module,
