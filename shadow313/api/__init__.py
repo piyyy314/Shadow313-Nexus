@@ -3,6 +3,7 @@
 The public API's event routes are backed by the canonical persistent platform
 event store rather than a disconnected in-memory placeholder.
 """
+
 from __future__ import annotations
 
 import json
@@ -37,7 +38,8 @@ def create_app(api_key: str | None = None):
         route
         for route in app.router.routes
         if not (
-            getattr(route, "path", None) in {
+            getattr(route, "path", None)
+            in {
                 "/api/events",
                 "/api/attck/coverage",
             }
@@ -85,9 +87,7 @@ def create_app(api_key: str | None = None):
                 status_code=422,
                 detail="Event payload must be an object",
             )
-        if bind_id is not None and (
-            not isinstance(bind_id, str) or len(bind_id) > 128
-        ):
+        if bind_id is not None and (not isinstance(bind_id, str) or len(bind_id) > 128):
             raise HTTPException(status_code=422, detail="Invalid bind_id")
 
         event = PlatformEvent(
