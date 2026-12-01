@@ -200,7 +200,10 @@ def create_app(
         if request.anchor_to_ipfs:
             raise HTTPException(
                 status_code=400,
-                detail="IPFS anchoring is not supported for queued jobs; use explicit synchronous opt-in.",
+                detail=(
+                    "IPFS anchoring is not supported for queued jobs; "
+                    "use explicit synchronous opt-in."
+                ),
             )
         if job_store is None or enqueue is None:
             raise HTTPException(
