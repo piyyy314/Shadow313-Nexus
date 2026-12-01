@@ -78,3 +78,17 @@ def test_api_enforces_per_key_rate_limit():
     headers = {"X-API-Key": "c" * 40}
     assert client.post("/execute", json={"goal": "first"}, headers=headers).status_code == 200
     assert client.post("/execute", json={"goal": "second"}, headers=headers).status_code == 429
+
+
+
+def test_api_rate_limits_invalid_credentials_by_client():
+    client = TestClient(
+        create_app(
+            StubService(),
+            api_key="d" * 40,
+            rate_limit_per_minute=1,
+        )
+    )
+    headers = {"X-API-Key": "incorrect"}
+    assert client.post("/execute", json={"goal": "attempt 1"}, headers=headers).status_code == 401
+    assert client.post("/execute", json={"goal": "attempt 2"}, headers=headers).status_code == 429
