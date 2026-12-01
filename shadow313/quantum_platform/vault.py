@@ -248,7 +248,10 @@ def create_vault_api_key_provider(
                 expires_at = entry.get("expires_at")
                 if not isinstance(value, str) or len(value) < 32:
                     raise ValueError("API keys must contain at least 32 characters")
-                if expires_at is not None and not isinstance(expires_at, (int, float)):
+                if expires_at is not None and (
+                    isinstance(expires_at, bool)
+                    or not isinstance(expires_at, (int, float))
+                ):
                     raise ValueError("API key expiry must be a Unix timestamp or null")
                 if expires_at is None or expires_at > time.time():
                     active[value] = float(expires_at) if expires_at is not None else None
