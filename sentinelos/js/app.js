@@ -90,14 +90,14 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
         currentBlock++;
         metricBlocks.textContent = `#${currentBlock.toLocaleString()}`;
-        miningStatus.textContent = "SEALED";
+        miningStatus.textContent = "LAB EVENT";
         miningStatus.classList.remove('up');
         miningStatus.classList.add('text-glow');
         
-        addTimelineLog(`Block #${currentBlock} mined & sealed. Verified forensic evidence integrity. Hash index written.`);
+        addTimelineLog(`Sample ledger event #${currentBlock} rendered for the lab interface; no block was mined or evidence sealed.`);
 
         setTimeout(() => {
-            miningStatus.textContent = "MINING";
+            miningStatus.textContent = "IDLE";
             miningStatus.classList.add('up');
             miningStatus.classList.remove('text-glow');
         }, 1500);
@@ -193,15 +193,15 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 bioScanner.classList.remove('scanning');
                 bioIndicator.className = "biometric-indicator";
-                bioStatusText.textContent = "ACCESS GRANTED";
+                bioStatusText.textContent = "LAB SCAN COMPLETE";
                 fpOuter.style.stroke = "var(--success)";
                 fpMiddle.style.stroke = "var(--success)";
                 fpInner.style.stroke = "var(--success)";
                 
-                addTimelineLog("Biometric fingerprint verification succeeded. Platform clearance level 5 rotated.");
+                addTimelineLog("Biometric scan animation completed. No biometric sensor or identity verification is connected.");
                 
                 // Show modal overlay success confirmation
-                showStatusOverlay("Biometric Authed", "Full Quantum Access clearance granted. Syncing secure ledger...", 1200);
+                showStatusOverlay("Lab Scan Complete", "Interface animation only. No biometric authentication or clearance was granted.", 1200);
             }, 2000);
         });
     }
