@@ -326,7 +326,7 @@ def geoip_enrich(ips: list[str]) -> list[dict]:
             url = f"http://ip-api.com/json/{ip}?fields=status,country,city,isp,org,as,query"
             validate_http_url(url, allow_private=True)
             req = urlreq.Request(url, headers={"User-Agent":"shadow313/4.0"})
-            with urlreq.urlopen(req, timeout=5)  # nosec B310 - fixed ip-api.com host; URL scheme validated as resp:
+            with urlreq.urlopen(req, timeout=5) as resp:  # nosec B310 - fixed ip-api.com host; URL scheme validated
                 results.append(json.loads(resp.read()))
         except Exception:
             results.append({"query":ip,"error":"lookup failed"})
