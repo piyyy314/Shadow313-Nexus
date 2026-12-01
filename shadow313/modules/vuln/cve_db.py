@@ -134,7 +134,7 @@ class CVEDatabase:
         url = f"{NVD_API}?keywordSearch={keyword}&resultsPerPage=50"
         try:
             req = urlreq.Request(url, headers=headers)
-            with urlreq.urlopen(req, timeout=30) as resp:
+            with urlreq.urlopen(req, timeout=30) as resp:  # nosec B310 - fixed NVD API endpoint
                 data = json.loads(resp.read())
         except Exception as exc:
             return [{"error": str(exc)}]
