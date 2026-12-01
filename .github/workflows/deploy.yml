@@ -14,9 +14,7 @@ on:
   pull_request:
     branches: [master]
 
-# Keep manual deployments separate from CI; never cancel them mid-publication
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+# Keep manual deployments separate from CI; never cancel them mid-publication\npermissions:\n  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
@@ -228,6 +226,9 @@ jobs:
   production:
     name: Deploy Production
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
     needs: quality
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/master'
     environment:
@@ -316,6 +317,8 @@ jobs:
   notify-failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     permissions:
       contents: write
     needs: [quality, production]
