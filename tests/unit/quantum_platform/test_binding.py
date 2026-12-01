@@ -8,7 +8,7 @@ from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
 
 def test_binding_round_trip_and_tamper_rejection():
-    binder = TemporalBinder(max_wait_seconds=10)
+    binder = TemporalBinder(signer=MLDSA65Signer(), max_wait_seconds=10)
     record = binder.create({"algorithm": "bell_state", "counts": {"00": 50, "11": 50}})
     payload = record.to_dict()
 
