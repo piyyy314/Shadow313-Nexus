@@ -89,8 +89,13 @@ class PluginArtifactSigner:
                 raise ValueError(
                     f"Plugin artifact contains a symlink: {item.relative_to(root)}"
                 )
-            if not item.is_file() or item == root / SIGNATURE_NAME:
+            if item == root / SIGNATURE_NAME or item.is_dir():
                 continue
+            if not item.is_file():
+                raise ValueError(
+                    "Plugin artifact contains a non-regular file: "
+                    f"{item.relative_to(root)}"
+                )
 
             size = item.stat().st_size
             if size > MAX_FILE_BYTES:
