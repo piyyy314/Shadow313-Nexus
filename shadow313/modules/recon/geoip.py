@@ -37,7 +37,9 @@ class GeoIPEnricher:
         url = self.API_URL.format(ip=ip)
         try:
             req = urlreq.Request(url, headers={"User-Agent": "shadow313/2.0"})
-            with urlreq.urlopen(req, timeout=8) as resp:  # nosec B310 - fixed ip-api.com GeoIP endpoint
+            with urlreq.urlopen(
+                req, timeout=8
+            ) as resp:  # nosec B310 - fixed ip-api.com GeoIP endpoint
                 return json.loads(resp.read())
         except Exception:
             return {"query": ip, "error": "GeoIP lookup failed"}
