@@ -55,13 +55,20 @@ class AIDocsSystem:
 
     def search(self, query: str) -> List[Dict]:
         q = query.lower()
-        return [{"module":n,"doc":d} for n,d in MODULE_DOCS.items()
-                if q in d["name"].lower() or q in d["desc"].lower()]
+        return [
+            {"module": n, "doc": d}
+            for n, d in MODULE_DOCS.items()
+            if q in d["name"].lower() or q in d["desc"].lower()
+        ]
 
     def generate_man_page(self, module: str) -> str:
         doc = self.get_module_docs(module)
-        if not doc: return f"No docs for: {module}"
-        return f"NAME\n    shadow313 {module} — {doc['name']}\n\nDESCRIPTION\n    {doc['desc']}\n\nCOMMANDS\n    " + "\n    ".join(doc["cmds"])
+        if not doc:
+            return f"No docs for: {module}"
+        return (
+            f"NAME\n    shadow313 {module} — {doc['name']}\n\nDESCRIPTION\n    {doc['desc']}\n\nCOMMANDS\n    "
+            + "\n    ".join(doc["cmds"])
+        )
 
     def ai_help(self, question: str, module: str = None) -> str:
         context = ""
@@ -70,13 +77,22 @@ class AIDocsSystem:
             context = f"Module: {d['name']}\nDescription: {d['desc']}\n"
         try:
             import urllib.request
-            payload = json.dumps({"model":"matarmohamad313/shadow313-nexus",
-                                  "prompt":f"{context}\nQ: {question}\nA:","stream":False})
+
+            payload = json.dumps(
+                {
+                    "model": "matarmohamad313/shadow313-nexus",
+                    "prompt": f"{context}\nQ: {question}\nA:",
+                    "stream": False,
+                }
+            )
             target_url = f"{self.ollama_url}/api/generate"
             validate_http_url(target_url, allow_private=True)
-            req = urllib.request.Request(target_url,
-                                         data=payload.encode(),headers={"Content-Type":"application/json"})
-            with urllib.request.urlopen(req, timeout=10) as r:  # nosec B310 - Ollama URL scheme validated above
-                return json.loads(r.read()).get("response","No response")
+            req = urllib.request.Request(
+                target_url, data=payload.encode(), headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(
+                req, timeout=10
+            ) as r:  # nosec B310 - Ollama URL scheme validated above
+                return json.loads(r.read()).get("response", "No response")
         except Exception as e:
             return f"AI unavailable: {e}"
