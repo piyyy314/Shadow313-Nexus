@@ -224,8 +224,10 @@ class PluginSignerModule:
         from .manager import PluginRegistry
 
         config = kernel.config.get("plugins", default={})
+        self.kernel = kernel
         self.out = kernel.out
         self.session = kernel.session
+        self.signer = PluginArtifactSigner()
         self.registry = PluginRegistry(
             config.get("dir", "~/.shadow313/plugins"),
             require_signed=bool(config.get("require_signed", True)),
