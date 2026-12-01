@@ -17,36 +17,38 @@ function OK   { param($M) Write-Host "  ✅ $M" -ForegroundColor Green }
 function WARN { param($M) Write-Host "  ⚠️  $M" -ForegroundColor Yellow }
 function FAIL { param($M) Write-Host "  ❌ $M" -ForegroundColor Red }
 function STEP { param($N,$M) Write-Host "`n[$N] $M" -ForegroundColor Cyan }
+
+function Assert-YamlText {
+    param([string]$Text, [string]$Path)
+    $null = $Text | & python -c "import sys, yaml; yaml.safe_load(sys.stdin.read())"
+    if ($LASTEXITCODE -ne 0) {
+        throw "YAML validation failed for $Path"
+    }
+}
+
+function Write-TextAtomic {
+    param([string]$Path, [string]$Content)
+    $parent = Split-Path -Parent $Path
+    $temp = Join-Path $parent ".$([IO.Path]::GetRandomFileName())"
+    try {
+        $utf8 = [Text.UTF8Encoding]::new($false)
+        [IO.File]::WriteAllText($temp, $Content, $utf8)
+        Move-Item -LiteralPath $temp -Destination $Path -Force -ErrorAction Stop
+        if ([IO.File]::ReadAllText($Path) -ne $Content) {
+            throw "Atomic write verification failed for $Path"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $temp) {
+            Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Invoke-GitChecked {
     param([string[]]$Arguments)
     & git @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE"
-    }
-
-    function Write-TextAtomic {
-        param([string]$Path, [string]$Content)
-        $parent = Split-Path -Parent $Path
-        $temp = Join-Path $parent ".$([IO.Path]::GetRandomFileName())"
-        try {
-            Set-Content -LiteralPath $temp -Value $Content -Encoding UTF8 -ErrorAction Stop
-            Move-Item -LiteralPath $temp -Destination $Path -Force -ErrorAction Stop
-            if ((Get-Content -LiteralPath $Path -Raw -ErrorAction Stop) -ne $Content) {
-                throw "Atomic write verification failed for $Path"
-            }
-
-            function Assert-YamlText {
-                param([string]$Text, [string]$Path)
-                $null = $Text | & python -c "import sys, yaml; yaml.safe_load(sys.stdin.read())"
-                if ($LASTEXITCODE -ne 0) {
-                    throw "YAML validation failed for $Path"
-                }
-            }
-        } finally {
-            if (Test-Path -LiteralPath $temp) {
-                Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
-            }
-        }
     }
 }
 

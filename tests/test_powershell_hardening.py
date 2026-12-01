@@ -55,3 +55,51 @@ def test_mutation_guards_are_atomic_and_failure_checked() -> None:
     assert "git $($Arguments -join ' ') failed" in fix
     assert "if ($SkipTests)" in fix
     assert "gitleaks/gitleaks-action@v2" in fix
+
+
+def test_atomic_yaml_helpers_are_executable_and_validate_before_write() -> None:
+    probe = r"""
+$tokens=$null; $errors=$null
+$ast=[System.Management.Automation.Language.Parser]::ParseFile(
+  (Resolve-Path 'shadow313-fix-all-now.ps1'),[ref]$tokens,[ref]$errors)
+if ($errors.Count -ne 0) { throw 'PowerShell parse failed' }
+foreach($name in @('Assert-YamlText','Write-TextAtomic')) {
+  $fn=$ast.Find({
+    param($n)
+    $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+      $n.Name -eq $name
+  },$true)
+  if ($null -eq $fn) { throw "Missing top-level helper: $name" }
+  . ([scriptblock]::Create($fn.Extent.Text))
+}
+if ((Get-Command Assert-YamlText -CommandType Function).CommandType -ne 'Function') {
+  throw 'Assert-YamlText is not executable'
+}
+if ((Get-Command Write-TextAtomic -CommandType Function).CommandType -ne 'Function') {
+  throw 'Write-TextAtomic is not executable'
+}
+$dir=Join-Path ([IO.Path]::GetTempPath()) "shadow313-yaml-$([IO.Path]::GetRandomFileName())"
+$path=Join-Path $dir 'config.yml'
+New-Item -ItemType Directory -Path $dir -Force | Out-Null
+try {
+  $valid="name: nexus`nitems:`n  - one`n"
+  Assert-YamlText $valid $path
+  Write-TextAtomic $path $valid
+  if ((Get-Content -LiteralPath $path -Raw) -ne $valid) { throw 'valid atomic write failed' }
+  $before=Get-Content -LiteralPath $path -Raw
+  $invalid="name: [unterminated`n"
+  try {
+    Assert-YamlText $invalid $path
+    throw 'invalid YAML was accepted'
+  } catch {
+    if ($_.Exception.Message -eq 'invalid YAML was accepted') { throw }
+  }
+  if ((Get-Content -LiteralPath $path -Raw) -ne $before) {
+    throw 'invalid YAML changed the destination'
+  }
+} finally {
+  Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+}
+"""
+    result = _pwsh_probe(probe)
+    assert result.returncode == 0, result.stderr or result.stdout
