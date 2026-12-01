@@ -61,7 +61,7 @@ receipt containing identifiers and timestamps only—never secret values.
 
 ## Operational controls
 
-- The scheduled workflow runs daily and can also be dispatched manually. Configure at least one of `VAULT_ROTATION_PATH` or `VAULT_API_KEYS_PATH`; the database role remains required for credential validation.
+- The scheduled workflow runs daily and can also be dispatched manually. Configure `VAULT_ADDR` and `VAULT_ROLE`, plus at least one of `VAULT_ROTATION_PATH` or `VAULT_API_KEYS_PATH`. Set `VAULT_DB_ROLE` when database credential validation or database rotation is enabled. Until OIDC and a rotation target are configured, the validation/rotation jobs are skipped rather than failing every scheduled run.
 - Database rotation requests are restricted to Vault database rotation endpoints; API-key writes are restricted to the configured `secret/data/shadow313/` KV v2 prefix.
 - Values and Vault tokens are not printed or uploaded as artifacts.
 - A failed Vault login, credential read, or rotation request fails the job.
