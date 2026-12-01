@@ -43,7 +43,9 @@ def create_worker_app(
             store.transition(
                 job_id,
                 "failed",
-                error="SoftTimeLimitExceeded: quantum execution exceeded its time budget",
+                error=(
+                    "SoftTimeLimitExceeded: quantum execution exceeded its time budget"
+                ),
             )
             raise
         except Exception as exc:
