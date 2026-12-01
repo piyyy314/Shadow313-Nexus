@@ -60,7 +60,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-COUNTERMEASURE_REPORT = Path("/tmp/shadow313_zero_evasion.json")
+COUNTERMEASURE_REPORT = Path.home() / ".shadow313" / "reports" / "zero_evasion_countermeasure.json"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -954,7 +954,8 @@ def main():
         "new_chains": list(ZeroEvasionDetector.ZERO_EVASION_CHAINS.keys()),
         "new_tokens": ZERO_EVASION_TOKENS,
     }
-    COUNTERMEASURE_REPORT.write_text(json.dumps(report, indent=2))
+    COUNTERMEASURE_REPORT.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    COUNTERMEASURE_REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\n  Report: {COUNTERMEASURE_REPORT}")
 
 
