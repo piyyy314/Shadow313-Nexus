@@ -133,6 +133,29 @@ class JobStore:
             )
         return self.get(job_id)
 
+    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 500:
+            raise ValueError("Job history limit must be between 1 and 500.")
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT * FROM quantum_jobs
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        jobs = []
+        for row in rows:
+            value = dict(row)
+            value["result"] = (
+                json.loads(value.pop("result_json"))
+                if value["result_json"]
+                else None
+            )
+            jobs.append(value)
+        return jobs
+
     def get(self, job_id: str) -> dict[str, Any]:
         with self._connection() as connection:
             row = connection.execute(
