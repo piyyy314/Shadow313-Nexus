@@ -208,7 +208,6 @@ def test_vault_api_key_rotation_keeps_bounded_overlap_and_prunes_expired_keys():
 
 
 def test_vault_api_key_rotation_rejects_invalid_overlap_and_duplicate_new_key():
-    import pytest
     from shadow313.quantum_platform.vault_rotation import rotate_api_key_document
 
     with pytest.raises(ValueError, match="at least 60"):
