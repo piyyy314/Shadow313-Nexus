@@ -13,7 +13,9 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
     if result.execution_mode == "simulator" and result.metadata.get("hardware_execution"):
         raise QuantumVerificationError("Simulator result incorrectly marked as hardware execution.")
     if not result.counts or sum(result.counts.values()) != result.shots:
-        raise QuantumVerificationError("Result counts are empty or do not sum to the requested shots.")
+        raise QuantumVerificationError(
+            "Result counts are empty or do not sum to the requested shots."
+        )
 
     if plan.algorithm == "bell_state":
         invalid = [
