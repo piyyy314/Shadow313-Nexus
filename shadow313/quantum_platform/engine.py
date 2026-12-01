@@ -214,7 +214,9 @@ class QuantumThoughtEngine:
         if qrng and ("random" in normalized.lower() or "qrng" in normalized.lower()):
             count = int(qrng.group(1))
             if not 1 <= count <= 256:
-                raise UnsupportedQuantumGoalError("QRNG requests must contain between 1 and 256 bits.")
+                raise UnsupportedQuantumGoalError(
+                    "QRNG requests must contain between 1 and 256 bits."
+                )
             return AlgorithmPlan(
                 goal=normalized,
                 algorithm="qrng",
