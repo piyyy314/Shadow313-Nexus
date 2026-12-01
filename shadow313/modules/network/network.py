@@ -20,6 +20,7 @@ import platform
 import socket
 import struct
 import time
+import tempfile
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -337,7 +338,8 @@ class LiveCapture:
         self.interface = interface
         self.duration  = duration
         self.filter    = bpf_filter
-        self.out_path  = Path(f"/tmp/shadow313_capture_{int(time.time())}.pcap")
+        with tempfile.NamedTemporaryFile(prefix="shadow313_capture_", suffix=".pcap", delete=False) as capture:
+            self.out_path = Path(capture.name)
 
     def capture(self) -> str:
         import subprocess
