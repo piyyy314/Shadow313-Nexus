@@ -198,7 +198,13 @@ class EPSSKEVScorer:
                     self._kev[cve] = entry
             logger.info("KEV loaded: %d entries", len(self._kev))
             return True
-        except (OSError, json.JSONDecodeError) as e:
+        except (
+            OSError,
+            json.JSONDecodeError,
+            UnicodeDecodeError,
+            AttributeError,
+            TypeError,
+        ) as e:
             logger.error("KEV cache load failed: %s", e)
             return False
 
