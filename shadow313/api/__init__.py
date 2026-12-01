@@ -26,6 +26,11 @@ def create_app(api_key: str | None = None):
     resolved_api_key = api_key or os.environ.get("SHADOW313_API_KEY")
 
     def verify_event_access(request: Request) -> None:
+        if not resolved_api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Event API is disabled: API key is not configured",
+            )
         authorize(request, resolved_api_key)
 
     app.router.routes = [
