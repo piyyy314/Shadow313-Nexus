@@ -21,8 +21,7 @@ jobs:
     env:
       API_PORT: 8313
       API_BASE: "http://127.0.0.1:8313"
-      SHADOW313_API_KEY: "ci-test-key-shadow313"
-      SHADOW313_DEV_MODE: "false"
+      SHADOW313_ENV: "production"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -30,6 +29,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12", cache: pip }
+
+      - name: Generate ephemeral production API key
+        run: echo "SHADOW313_API_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: |
@@ -41,8 +43,9 @@ jobs:
         run: |
           python3 -c "
           from shadow313.api.server import create_app
+          import os
           import uvicorn
-          app = create_app(api_key='ci-test-key-shadow313')
+          app = create_app(api_key=os.environ['SHADOW313_API_KEY'])
           uvicorn.run(app, host='127.0.0.1', port=8313, log_level='warning')
           " &
           echo $! > /tmp/api.pid
@@ -58,10 +61,10 @@ jobs:
       - name: "FAIL-FAST: Validate all API endpoints"
         run: |
           python3 << 'PYEOF'
-          import sys, time, httpx
+          import os, sys, time, httpx
 
           BASE    = "http://127.0.0.1:8313"
-          HEADERS = {"X-API-Key": "ci-test-key-shadow313"}
+          HEADERS = {"X-API-Key": os.environ["SHADOW313_API_KEY"]}
           results = []
 
           def test(name, method, path, expected_status=200, expected_ct="application/json",
