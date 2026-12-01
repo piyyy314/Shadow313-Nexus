@@ -32,6 +32,16 @@ def test_main_api_event_routes_use_persistent_authenticated_store(
     queried = client.get("/api/events", headers=headers)
     stats = client.get("/api/events/stats", headers=headers)
     coverage = client.get("/api/attck/coverage", headers=headers)
+    invalid_query = client.get("/api/events?severity=SEVERE", headers=headers)
+    invalid_event_type = client.get(
+        "/api/events?event_type=" + ("x" * 129),
+        headers=headers,
+    )
+    unknown_field = client.post(
+        "/api/events",
+        headers=headers,
+        json={"event_type": "test", "unexpected": True},
+    )
 
     assert unauthenticated.status_code == 401
     assert published.status_code == 200
@@ -44,6 +54,9 @@ def test_main_api_event_routes_use_persistent_authenticated_store(
     assert coverage.status_code == 200
     assert coverage.json()["status"] == "unavailable"
     assert coverage.json()["overall_pct"] is None
+    assert invalid_query.status_code == 422
+    assert invalid_event_type.status_code == 422
+    assert unknown_field.status_code == 422
 
 
 def test_main_api_event_routes_are_disabled_without_an_api_key(monkeypatch):
@@ -80,3 +93,22 @@ def test_module_entrypoint_uses_integrated_api_factory(monkeypatch):
     assert ("/api/events", "POST") in routes
     assert ("/api/events/stats", "GET") in routes
     assert ("/api/attck/coverage", "GET") in routes
+
+
+def test_main_api_normalizes_environment_api_key_whitespace(tmp_path, monkeypatch):
+    from shadow313_platform import event_bus
+
+    monkeypatch.setenv("SHADOW313_API_KEY", "  whitespace-api-key  ")
+    monkeypatch.setenv(
+        "SHADOW313_EVENT_STORE_PATH",
+        str(tmp_path / "whitespace-api-events.sqlite3"),
+    )
+    monkeypatch.setattr(event_bus, "_default_bus", None)
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/events",
+        headers={"x-api-key": "whitespace-api-key"},
+    )
+
+    assert response.status_code == 200
