@@ -227,7 +227,11 @@ class HTTPWebhookDelivery:
                 "success": success,
                 "status": "completed" if success else "failed",
                 "payload_hash": payload_hash,
-                "error": (\n                    "Redirect responses are not followed"\n                    if 300 <= status_code < 400\n                    else None\n                ),
+                "error": (
+                    "Redirect responses are not followed"
+                    if 300 <= status_code < 400
+                    else None
+                ),
             }
         except (OSError, ValueError, http.client.HTTPException, ssl.SSLError) as exc:
             return {
