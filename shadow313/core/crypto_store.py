@@ -83,7 +83,9 @@ class KeyManager:
             except OSError as exc:
                 raise RuntimeError("Existing session key file cannot be read") from exc
             if len(data) != 32:
-                raise RuntimeError("Existing session key file has an invalid length; refusing key replacement")
+                raise RuntimeError(
+                    "Existing session key file has an invalid length; refusing key replacement"
+                )
             if os.name == "posix":
                 self._key_file.parent.chmod(0o700)
                 self._key_file.chmod(0o600)
@@ -113,7 +115,10 @@ class KeyManager:
             from argon2.low_level import hash_secret_raw, Type
         except ImportError as exc:
             raise RuntimeError(
-                "Passphrase-protected sessions require argon2-cffi; no weaker KDF fallback is allowed"
+                (
+                    "Passphrase-protected sessions require argon2-cffi; "
+                    "no weaker KDF fallback is allowed"
+                )
             ) from exc
         return hash_secret_raw(
             secret=passphrase.encode(),
