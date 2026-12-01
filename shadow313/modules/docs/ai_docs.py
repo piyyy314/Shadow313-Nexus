@@ -7,14 +7,14 @@ Interactive documentation with AI assistance via local Ollama.
 import json
 from typing import Dict, List, Optional, TypedDict
 
+from shadow313.core.safe_http import validate_http_url
+
 
 class ModuleDoc(TypedDict):
     name: str
     desc: str
     cmds: list[str]
     outputs: list[str]
-
-from shadow313.core.safe_http import validate_http_url
 
 MODULE_DOCS: dict[str, ModuleDoc] = {
     "recon": {
