@@ -337,7 +337,9 @@ class SecretsValidator:
                 f"{self.vault_url}/v1/sys/health",
                 headers={"User-Agent": "shadow313-nexus/4.0.0"},
             )
-            with urllib.request.urlopen(req, timeout=2) as resp:  # nosec B310 - configured Vault URL validated above
+            with urllib.request.urlopen(
+                req, timeout=2
+            ) as resp:  # nosec B310 - configured Vault URL validated above
                 self._vault_available = resp.status in (200, 429, 472, 473)
         except Exception:
             self._vault_available = False
@@ -495,7 +497,9 @@ class SecretsValidator:
                     "User-Agent": "shadow313-nexus/4.0.0",
                 },
             )
-            with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - configured Vault URL validated above
+            with urllib.request.urlopen(
+                req, timeout=5
+            ) as resp:  # nosec B310 - configured Vault URL validated above
                 data = json.loads(resp.read())
                 return data.get("data", {}).get("data", {}).get(key)
         except Exception:
