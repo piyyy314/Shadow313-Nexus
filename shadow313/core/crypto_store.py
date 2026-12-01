@@ -76,7 +76,9 @@ class KeyManager:
             except OSError as exc:
                 raise RuntimeError("Existing session key file cannot be read") from exc
             if len(data) != 32:
-                raise RuntimeError("Existing session key file has an invalid length; refusing key replacement")
+                raise RuntimeError(
+                    "Existing session key file has an invalid length; refusing key replacement"
+                )
             if os.name == "posix":
                 self._key_file.parent.chmod(0o700)
                 self._key_file.chmod(0o600)
@@ -104,8 +106,19 @@ class KeyManager:
         try:
             from argon2.low_level import hash_secret_raw, Type
         except ImportError as exc:
-            raise RuntimeError("Passphrase-protected sessions require argon2-cffi; no weaker KDF fallback is allowed") from exc
-        return hash_secret_raw(secret=passphrase.encode(), salt=salt, time_cost=3, memory_cost=65536, parallelism=4, hash_len=32, type=Type.ID)
+            raise RuntimeError(
+                "Passphrase-protected sessions require argon2-cffi; "
+                "no weaker KDF fallback is allowed"
+            ) from exc
+        return hash_secret_raw(
+            secret=passphrase.encode(),
+            salt=salt,
+            time_cost=3,
+            memory_cost=65536,
+            parallelism=4,
+            hash_len=32,
+            type=Type.ID,
+        )
 
     def _store_key(self, key: bytes) -> None:
         try:
@@ -162,7 +175,12 @@ class AESGCMCipher:
 class EncryptedSessionStore:
     """Fail-closed AES-256-GCM session storage; never falls back to plaintext."""
 
-    def __init__(self, session_dir: Path, passphrase: str | None = None, key_file: Path | None = None) -> None:
+    def __init__(
+        self,
+        session_dir: Path,
+        passphrase: str | None = None,
+        key_file: Path | None = None,
+    ) -> None:
         self._dir = Path(session_dir)
         self._dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         if os.name == "posix":
@@ -170,7 +188,10 @@ class EncryptedSessionStore:
         try:
             from cryptography.hazmat.primitives.ciphers.aead import AESGCM as _AESGCM
         except ImportError as exc:
-            raise RuntimeError("Encrypted session storage requires cryptography; plaintext fallback is disabled") from exc
+            raise RuntimeError(
+                "Encrypted session storage requires cryptography; "
+                "plaintext fallback is disabled"
+            ) from exc
         if _AESGCM is None:
             raise RuntimeError("AES-GCM support is unavailable")
         key_manager = KeyManager(key_file or _KEY_FILE)
@@ -184,8 +205,15 @@ class EncryptedSessionStore:
         candidate = Path(raw_name)
         # Accept exactly one plain filename component. Do not silently basename()
         # a traversal or nested path into a different, apparently-safe filename.
-        if candidate.is_absolute() or candidate.name != raw_name or raw_name in {"", ".", ".."} or raw_name.startswith("."):
-            raise ValueError("Encrypted session filename must be a single safe path component")
+        if (
+            candidate.is_absolute()
+            or candidate.name != raw_name
+            or raw_name in {"", ".", ".."}
+            or raw_name.startswith(".")
+        ):
+            raise ValueError(
+                "Encrypted session filename must be a single safe path component"
+            )
         return raw_name
 
     def write_encrypted(self, filename: str, content: str) -> None:
@@ -221,7 +249,9 @@ class EncryptedSessionStore:
         try:
             return self._cipher.decrypt(target.read_bytes())
         except Exception as exc:
-            raise ValueError(f"Encrypted session file {safe_name!r} failed authentication or decryption") from exc
+            raise ValueError(
+                f"Encrypted session file {safe_name!r} failed authentication or decryption"
+            ) from exc
 
     @property
     def is_encrypted(self) -> bool:
@@ -254,10 +284,15 @@ class SLHDSASigner:
             self.ALGORITHM = "HMAC-SHA3-256"
         else:
             if private_key is None:
-                self._public_key, self._private_key = backend.generate_keypair(os.urandom(backend.crypto_sign_SEEDBYTES))
+                self._public_key, self._private_key = backend.generate_keypair(
+                    os.urandom(backend.crypto_sign_SEEDBYTES)
+                )
             else:
                 if len(private_key) != backend.crypto_sign_SECRETKEYBYTES:
-                    raise ValueError(f"SPHINCS+ private key must be {backend.crypto_sign_SECRETKEYBYTES} bytes")
+                    raise ValueError(
+                        f"SPHINCS+ private key must be "
+                        f"{backend.crypto_sign_SECRETKEYBYTES} bytes"
+                    )
                 self._private_key = private_key
                 self._public_key = private_key[-backend.crypto_sign_PUBLICKEYBYTES:]
             self.ALGORITHM = "SPHINCS+-SHAKE-128f"
@@ -292,4 +327,9 @@ class SLHDSASigner:
     def sign_receipt(self, receipt_data: dict) -> dict:
         payload = json.dumps(receipt_data, sort_keys=True).encode()
         sig = self.sign(payload)
-        return {**receipt_data, "signature": sig.hex(), "algorithm": self.ALGORITHM, "public_key": self._public_key.hex() if self._public_key is not None else None}
+        return {
+            **receipt_data,
+            "signature": sig.hex(),
+            "algorithm": self.ALGORITHM,
+            "public_key": self._public_key.hex() if self._public_key is not None else None,
+        }
