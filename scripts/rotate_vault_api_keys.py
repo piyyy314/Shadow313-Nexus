@@ -30,7 +30,13 @@ def _vault_request(base: str, path: str, token: str, *, method: str, payload=Non
             return json.loads(raw.decode("utf-8")) if raw else {}
     except HTTPError:
         raise
-    except (URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (
+        URLError,
+        TimeoutError,
+        OSError,
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+    ) as exc:
         raise RuntimeError(
             f"Vault API-key rotation request failed ({type(exc).__name__})."
         ) from exc
@@ -52,7 +58,9 @@ def main() -> None:
         or ".." in path.split("/")
         or not field.replace("_", "").isalnum()
     ):
-        raise SystemExit("Vault token, API-key path, or field configuration is invalid.")
+        raise SystemExit(
+            "Vault token, API-key path, or field configuration is invalid."
+        )
 
     try:
         current = _vault_request(base, path, token, method="GET")
