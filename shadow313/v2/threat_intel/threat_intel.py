@@ -154,7 +154,7 @@ class ThreatIntelDB:
         tags: list,
         malware: str,
         country: str = "",
-        ports: list = None,
+        ports: list | None = None,
         source: str = "unknown",
     ) -> None:
         self._conn.execute(
