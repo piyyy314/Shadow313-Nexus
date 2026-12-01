@@ -380,3 +380,25 @@ def _hmac_verify_directory(self, directory: str, signature: str = None) -> bool:
 
 HMACSigner.sign_directory   = _hmac_sign_directory
 HMACSigner.verify_directory = _hmac_verify_directory
+class PluginSignerModule:
+    """Kernel adapter for v2 plugin signing and verification."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.signer = PluginSigner()
+
+    def register(self, kernel) -> None:
+        kernel.register("plugin_sign", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "status")
+
+        if action == "status":
+            return {
+                "backend": type(self.signer).__name__,
+                "available": True,
+            }
+
+        raise ValueError(
+            f"Unknown plugin-signing action: {action}"
+        )

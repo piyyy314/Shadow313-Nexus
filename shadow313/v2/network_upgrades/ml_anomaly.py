@@ -398,3 +398,69 @@ class MLAnomalyDetector:
     @property
     def backend(self) -> str:
         return self._backend
+class MLAnomalyModule:
+    """Kernel adapter for the v2 ML anomaly detector."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.detector = MLAnomalyDetector()
+
+    def register(self, kernel) -> None:
+        kernel.register("ml_anomaly", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "status")
+
+        if action == "status":
+            return {
+                "backend": self.detector.backend,
+                "model_dir": str(self.detector.model_dir),
+                "fitted": bool(self.detector._fitted),
+            }
+
+        if action == "predict":
+            flows = kwargs.pop("flows", [])
+            threshold = float(kwargs.pop("threshold", 0.5))
+            self._validate_flows(flows)
+            self._validate_threshold(threshold)
+            return self.detector.predict(
+                flows,
+                threshold=threshold,
+            )
+
+        if action == "detect":
+            flows = kwargs.pop("flows", [])
+            self._validate_flows(flows)
+            return self.detector.detect_anomalies(flows)
+
+        if action == "train":
+            flows = kwargs.pop("flows", [])
+            self._validate_flows(flows)
+
+            if not flows:
+                raise ValueError(
+                    "ML anomaly training requires non-empty flows"
+                )
+
+            return self.detector.train(flows)
+
+        raise ValueError(
+            f"Unknown ML anomaly action: {action}"
+        )
+
+    @staticmethod
+    def _validate_flows(flows) -> None:
+        if not isinstance(flows, list):
+            raise ValueError("flows must be a list")
+
+        if any(not isinstance(flow, dict) for flow in flows):
+            raise ValueError(
+                "every flow must be a dictionary"
+            )
+
+    @staticmethod
+    def _validate_threshold(threshold: float) -> None:
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError(
+                "threshold must be between 0.0 and 1.0"
+            )
