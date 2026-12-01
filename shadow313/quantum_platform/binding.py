@@ -188,5 +188,5 @@ class TemporalBinder:
 
             verify(public_key, digest, signature)
             return True
-        except (KeyError, TypeError, ValueError, BindingError):
+        except (ImportError, KeyError, TypeError, ValueError, BindingError):
             return False
