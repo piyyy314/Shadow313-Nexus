@@ -76,6 +76,7 @@ def _protocol_timestamp() -> int:
     """Return an actually observed timestamp ending in ...313; never synthesize one."""
     return _wait_for_313(max_wait_ms=5000)
 
+
 def _sha3_512(data: bytes) -> str:
     return hashlib.sha3_512(data).hexdigest()
 
@@ -326,10 +327,14 @@ def _anchor_ipfs(content: str) -> str:
 
     boundary = f"shadow313-{uuid.uuid4().hex}"
     body = (
-        f"--{boundary}\r\n"
-        'Content-Disposition: form-data; name="file"; filename="binding.json"\r\n'
-        "Content-Type: application/json\r\n\r\n"
-    ).encode("ascii") + content.encode("utf-8") + f"\r\n--{boundary}--\r\n".encode("ascii")
+        (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="file"; filename="binding.json"\r\n'
+            "Content-Type: application/json\r\n\r\n"
+        ).encode("ascii")
+        + content.encode("utf-8")
+        + f"\r\n--{boundary}--\r\n".encode("ascii")
+    )
     try:
         validate_http_url(_IPFS_API, allow_private=True)
         request = Request(  # noqa: S310 - passed only to safe_urlopen below
@@ -344,11 +349,7 @@ def _anchor_ipfs(content: str) -> str:
             allow_private=True,
             allow_redirects=False,
         ) as response:
-            lines = [
-                line
-                for line in response.read().decode("utf-8").splitlines()
-                if line
-            ]
+            lines = [line for line in response.read().decode("utf-8").splitlines() if line]
         result = json.loads(lines[-1]) if lines else {}
         cid = result.get("Hash")
         if not isinstance(cid, str) or not re.fullmatch(
@@ -359,6 +360,7 @@ def _anchor_ipfs(content: str) -> str:
     except (OSError, ValueError, json.JSONDecodeError):
         logging.getLogger(__name__).warning("IPFS anchoring unavailable")
         return ""
+
 
 # ── 313 Receipt ───────────────────────────────────────────────────────────────
 
