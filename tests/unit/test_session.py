@@ -149,6 +149,25 @@ class TestSession:
         with pytest.raises(ValueError, match="failed authentication or decryption"):
             session.read("evidence.txt")
 
+    def test_unencrypted_resume_refuses_to_overwrite_encrypted_metadata(self, tmp_path):
+        key_file = tmp_path / "session.key"
+        session = Session(
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        metadata_path = session.session_dir / "meta.json"
+        original_ciphertext = metadata_path.read_bytes()
+
+        with pytest.raises(ValueError, match="refusing plaintext overwrite"):
+            Session.resume(
+                session.id,
+                sessions_dir=str(tmp_path / "sessions"),
+                encrypt=False,
+            )
+
+        assert metadata_path.read_bytes() == original_ciphertext
+
     def test_rejects_windows_style_path_traversal(self, tmp_path):
         session = Session(sessions_dir=str(tmp_path))
 
