@@ -62,3 +62,59 @@ def test_get_secret_translates_only_keyring_backend_errors(monkeypatch):
     monkeypatch.delenv("SHADOW313_TEST_KEYRING_SECRET", raising=False)
     with pytest.raises(SecretUnavailableError, match="could not retrieve"):
         get_secret("SHADOW313_TEST_KEYRING_SECRET")
+
+
+def test_vault_oidc_provider_uses_short_lived_jwt_and_caches_token():
+    from shadow313.quantum_platform.vault import VaultOIDCSecretProvider
+
+    class FakeProvider(VaultOIDCSecretProvider):
+        def __init__(self):
+            super().__init__(
+                "https://vault.example",
+                "shadow313-test-role",
+                lambda: "workload-jwt",
+            )
+            self.calls = []
+
+        def _request(self, path, *, method, payload=None, token=None):
+            self.calls.append((path, method, token))
+            if path == "auth/jwt/login":
+                return {
+                    "auth": {
+                        "client_token": "short-lived-vault-token",
+                        "lease_duration": 3600,
+                    }
+                }
+            return {"data": {"data": {"API_KEY": "rotated-secret-value"}}}
+
+    provider = FakeProvider()
+    assert provider.read_secret("secret/data/shadow313/quantum", "API_KEY") == (
+        "rotated-secret-value"
+    )
+    assert provider.read_secret("secret/data/shadow313/quantum", "API_KEY") == (
+        "rotated-secret-value"
+    )
+    assert sum(call[0] == "auth/jwt/login" for call in provider.calls) == 1
+    assert all(call[2] == "short-lived-vault-token" for call in provider.calls[1:])
+
+
+def test_vault_oidc_provider_rejects_non_https_and_path_traversal():
+    from shadow313.quantum_platform.vault import VaultOIDCSecretProvider
+
+    with pytest.raises(ValueError, match="HTTPS"):
+        VaultOIDCSecretProvider("http://vault.example", "role", lambda: "jwt")
+
+    provider = VaultOIDCSecretProvider(
+        "https://vault.example", "role", lambda: "jwt"
+    )
+    with pytest.raises(ValueError, match="valid identifiers"):
+        provider.read_secret("secret/data/../admin", "API_KEY")
+
+
+def test_partial_vault_oidc_configuration_fails_closed(monkeypatch):
+    monkeypatch.delenv("SHADOW313_TEST_PARTIAL_VAULT_SECRET", raising=False)
+    monkeypatch.setenv("SHADOW313_VAULT_ADDR", "https://vault.example")
+    monkeypatch.delenv("SHADOW313_VAULT_ROLE", raising=False)
+    monkeypatch.delenv("SHADOW313_VAULT_JWT_FILE", raising=False)
+    with pytest.raises(SecretUnavailableError, match="configuration is incomplete"):
+        get_secret("SHADOW313_TEST_PARTIAL_VAULT_SECRET")
