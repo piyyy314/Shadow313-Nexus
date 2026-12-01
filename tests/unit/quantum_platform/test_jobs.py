@@ -12,7 +12,11 @@ def test_job_state_machine_persists_results(tmp_path):
     assert job["state"] == "queued"
     store.set_task_id(job["job_id"], "celery-task-1")
     store.transition(job["job_id"], "running")
-    completed = store.transition(job["job_id"], "completed", result={"counts": {"00": 256, "11": 256}})
+    completed = store.transition(
+        job["job_id"],
+        "completed",
+        result={"counts": {"00": 256, "11": 256}},
+    )
 
     assert completed["state"] == "completed"
     assert completed["task_id"] == "celery-task-1"
