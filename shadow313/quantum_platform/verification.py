@@ -23,7 +23,9 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
             "Simulator execution mode conflicts with simulator metadata."
         )
     if result.execution_mode != "simulator" and simulator_flag is True:
-        raise QuantumVerificationError("Non-simulator execution conflicts with simulator metadata.")
+        raise QuantumVerificationError(
+            "Non-simulator execution conflicts with simulator metadata."
+        )
     if result.execution_mode == "simulator" and hardware_flag is True:
         raise QuantumVerificationError(
             "Simulator result incorrectly marked as hardware execution."
@@ -33,7 +35,9 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
     if result.shots < 1 or any(
         not isinstance(count, int) or count < 0 for count in result.counts.values()
     ):
-        raise QuantumVerificationError("Result counts must be non-negative integer samples.")
+        raise QuantumVerificationError(
+            "Result counts must be non-negative integer samples."
+        )
     if sum(result.counts.values()) != result.shots:
         raise QuantumVerificationError(
             "Result counts do not sum to the requested shots."
@@ -62,7 +66,9 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
             if len(outcome) != expected_width or set(outcome) - {"0", "1"}
         ]
         if invalid:
-            raise QuantumVerificationError("QRNG result contains a malformed bitstring.")
+            raise QuantumVerificationError(
+                "QRNG result contains a malformed bitstring."
+            )
 
         # NIST-style monobit sanity check per bit. This detects gross bias only;
         # it is not an entropy estimate, certification, or proof of true randomness.
@@ -78,7 +84,8 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
             z_score = abs(2 * ones - result.shots) / math.sqrt(result.shots)
             if z_score > 5.0:
                 raise QuantumVerificationError(
-                    f"QRNG bit position {bit_index} failed the monobit bias sanity check."
+                    f"QRNG bit position {bit_index} failed the "
+                    "monobit bias sanity check."
                 )
 
         # Pairwise 2-bit chi-square checks detect gross inter-bit correlation.
@@ -90,7 +97,9 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
                     cell = (int(outcome[left]) << 1) | int(outcome[right])
                     observed[cell] += count
                 expected = result.shots / 4
-                chi_square = sum((value - expected) ** 2 / expected for value in observed)
+                chi_square = sum(
+                    (value - expected) ** 2 / expected for value in observed
+                )
                 if chi_square > 25.0:
                     raise QuantumVerificationError(
                         f"QRNG bit positions {left} and {right} failed the pairwise "
