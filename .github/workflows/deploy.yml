@@ -19,6 +19,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
+permissions:
+  contents: read
+
 env:
   DEFAULT_BRANCH: master
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -307,35 +310,14 @@ jobs:
           echo "Smoke tests failed. Review the production deployment before an explicit rollback."
           echo "No automatic promotion or rollback has been performed."
 
-      - name: Create GitHub deployment status
-        if: always()
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const state = '${{ job.status }}' === 'success' ? 'success' : 'failure';
-            const url   = '${{ steps.deploy.outputs.deployment_url }}' || 'https://shadow313.dev';
-
-            await github.rest.repos.createDeploymentStatus({
-              owner:           context.repo.owner,
-              repo:            context.repo.repo,
-              deployment_id:   context.payload.deployment?.id || 0,
-              state,
-              environment_url: 'https://shadow313.dev',
-              log_url:         `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-              description:     state === 'success'
-                ? `Deployed to shadow313.dev (${url})`
-                : 'Deployment failed — check logs',
-            }).catch(() => {
-              // Deployment status API requires a deployment object — skip if not available
-              console.log('Skipping deployment status (no deployment object in context)');
-            });
-
   # ════════════════════════════════════════════════════════════════════════════
   # JOB 4 — Notify on failure
   # ════════════════════════════════════════════════════════════════════════════
   notify-failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     needs: [quality, production]
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && failure() && github.ref == 'refs/heads/master'
     steps:
