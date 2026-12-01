@@ -71,7 +71,7 @@ class DNSEnumerator:
         if rtype == "AAAA":
             try:
                 info = socket.getaddrinfo(self.domain, None, socket.AF_INET6)
-                return list({i[4][0] for i in info})
+                return list({str(i[4][0]) for i in info})
             except Exception:
                 return []
         # For MX/NS/TXT/etc. — attempt via dns.resolver if dnspython installed
