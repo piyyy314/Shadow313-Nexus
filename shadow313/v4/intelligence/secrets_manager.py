@@ -22,8 +22,9 @@ Layer 3 — Environment validation (fail-fast)
   - Enforces minimum entropy requirements
 
 Layer 4 — Secret rotation policy
-  - Automatic rotation schedules per secret class
-  - Rotation receipts anchored to 313-BIND
+  - Per-secret rotation targets and receipts
+  - Automatic rotation only for configured issuer adapters
+  - Rotation receipts stored with Vault KV data; no blanket auto-rotation claim
 
 Secret classes:
   CRITICAL  — rotate every 24h (API keys, JWT secrets)
