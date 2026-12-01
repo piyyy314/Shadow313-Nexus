@@ -724,7 +724,7 @@ def _dispatch(kernel, args, parser) -> int:
                             target       = getattr(args,"target","") or "")
 
     elif cmd == "network":
-        kernel.dispatch("network",
+        network_result = kernel.dispatch("network",
                         capture    = getattr(args,"capture","") or "",
                         duration   = args.duration,
                         analyze    = getattr(args,"analyze","") or "",
@@ -734,7 +734,31 @@ def _dispatch(kernel, args, parser) -> int:
                         bpf_filter = getattr(args,"bpf_filter","") or "")
         # V2 network upgrades
         if args.ml_anomaly:
-            kernel.dispatch("ml_anomaly")
+            flows = network_result.get("flows") if isinstance(network_result, dict) else None
+            required_flow_fields = {"src_ip", "dst_ip", "dport", "proto", "packets", "bytes"}
+            if (
+                isinstance(flows, list)
+                and flows
+                and all(
+                    isinstance(flow, dict) and required_flow_fields <= flow.keys()
+                    for flow in flows
+                )
+            ):
+                normalized = [
+                    {
+                        **flow,
+                        "dst_port": flow["dport"],
+                        "protocol": flow["proto"],
+                        "pkt_count": flow["packets"],
+                        "byte_count": flow["bytes"],
+                    }
+                    for flow in flows
+                ]
+                kernel.dispatch("ml_anomaly", action="detect", flows=normalized)
+            else:
+                kernel.out.warn(
+                    "ML anomaly detection requires normalized flows from network analysis."
+                )
         if args.ja3:
             kernel.dispatch("ja3", analyze=getattr(args,"analyze","") or "")
         if args.dns_covert:
