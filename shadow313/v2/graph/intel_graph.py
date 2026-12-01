@@ -574,9 +574,10 @@ def _ig_has_node(self, node_id: str) -> bool:
     return False
 
 
-IntelligenceGraph.add_node = _ig_add_node
-IntelligenceGraph.add_edge = _ig_add_edge
-IntelligenceGraph.has_node = _ig_has_node
+# Intentional monkey-patching: keep the graph adapter methods out of the core class.
+setattr(IntelligenceGraph, "add_node", _ig_add_node)  # noqa: B010
+setattr(IntelligenceGraph, "add_edge", _ig_add_edge)  # noqa: B010
+setattr(IntelligenceGraph, "has_node", _ig_has_node)  # noqa: B010
 
 
 class GraphModule:
