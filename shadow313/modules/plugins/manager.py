@@ -138,8 +138,10 @@ class PluginRegistry:
                 "remove it explicitly before reinstalling"
             )
 
+        created_by_this_install = False
         try:
             shutil.copytree(source, destination, symlinks=True)
+            created_by_this_install = True
             if any(item.is_symlink() for item in destination.rglob("*")):
                 shutil.rmtree(destination)
                 return False, (
@@ -162,7 +164,7 @@ class PluginRegistry:
                 "remove it explicitly before reinstalling"
             )
         except Exception as exc:
-            if destination.exists() and destination.parent == self.plugins_dir:
+            if created_by_this_install and destination.exists():
                 shutil.rmtree(destination, ignore_errors=True)
             return False, f"Plugin installation failed: {type(exc).__name__}: {exc}"
 
