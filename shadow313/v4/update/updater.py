@@ -308,7 +308,7 @@ class Updater:
                 from_version = CURRENT_VERSION,
                 to_version   = CURRENT_VERSION,
                 method       = "none",
-                message      = "Already at latest version ({CURRENT_VERSION})",
+                message      = f"Already at latest version ({CURRENT_VERSION})",
             )
 
         target_version = version or check_result.get("latest_version", CURRENT_VERSION)
@@ -319,7 +319,7 @@ class Updater:
                 from_version = CURRENT_VERSION,
                 to_version   = target_version,
                 method       = "dry_run",
-                message      = "Dry run: would update {CURRENT_VERSION} → {target_version}",
+                message      = f"Dry run: would update {CURRENT_VERSION} → {target_version}",
             )
 
         # Create backup
