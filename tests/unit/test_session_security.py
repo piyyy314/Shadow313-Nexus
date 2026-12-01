@@ -170,37 +170,40 @@ class TestWrongKeyFailClosed:
     silently returning None without signalling the error.
     """
 
-    def test_wrong_key_does_not_return_plaintext(self, tmp_path):
-        """Write with key A, read with key B — must not return original data."""
-        try:
-            from cryptography.fernet import Fernet
-        except ImportError:
-            pytest.skip("cryptography not installed")
+    def test_wrong_key_does_not_return_plaintext(self, tmp_path, monkeypatch):
+        """A different key must fail authenticated decryption."""
+        from shadow313.core.crypto_store import KeyManager
 
-        # Write with session using one key
-        s1 = Session(str(tmp_path / "sessions"), encrypt=True)
+        monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+        key_file = tmp_path / "session.key"
+        s1 = Session(str(tmp_path / "sessions"), encrypt=True, key_file=key_file)
         s1.write("secret.json", {"classified": "top-secret-313"})
 
-        # Tamper: replace the key file with a different key
-        key_file = s1.session_dir / ".session.key"
-        if key_file.exists():
-            key_file.write_bytes(Fernet.generate_key())
+        key_file.write_bytes(os.urandom(32))
+        s2 = Session(str(tmp_path / "sessions"), encrypt=True, key_file=key_file)
+        with pytest.raises(ValueError, match="failed authentication or decryption"):
+            s2.read("secret.json")
 
-        # Read with corrupted key — must NOT return the original plaintext
-        s2 = Session(str(tmp_path / "sessions"), encrypt=True)
-        result = s2.read("secret.json")
+    def test_tampered_ciphertext_does_not_return_data(self, tmp_path, monkeypatch):
+        """Bit-flip the ciphertext — authenticated decryption must fail."""
+        from shadow313.core.crypto_store import KeyManager
 
-        # Either returns None (graceful failure) or raises — never returns original data
-        if result is not None:
-            assert result.get("classified") != "top-secret-313", \
-                "SECURITY: Wrong key returned original plaintext!"
+        monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+        key_file = tmp_path / "session.key"
+        session = Session(
+            str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        session.write("secret.json", {"classified": "top-secret-313"})
 
-    def test_tampered_ciphertext_does_not_return_data(self, tmp_path):
-        """Bit-flip the ciphertext — must not return original data."""
-        try:
-            from cryptography.fernet import Fernet
-        except ImportError:
-            pytest.skip("cryptography not installed")
+        encrypted_file = session.session_dir / "secret.json"
+        ciphertext = bytearray(encrypted_file.read_bytes())
+        ciphertext[-1] ^= 0x01
+        encrypted_file.write_bytes(ciphertext)
+
+        with pytest.raises(ValueError, match="failed authentication or decryption"):
+            session.read("secret.json")
 
         s = Session(str(tmp_path / "sessions"), encrypt=True)
         s.write("secret.json", {"classified": "top-secret-313"})
