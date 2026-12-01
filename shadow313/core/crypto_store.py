@@ -18,7 +18,7 @@ Key resolution hierarchy:
 """
 import os
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Optional
 
 
@@ -222,7 +222,15 @@ class EncryptedSessionStore:
     @staticmethod
     def _safe_filename(filename: str) -> str:
         name = Path(filename).name
-        if not name or name in {".", ".."} or name != filename:
+        windows_name = PureWindowsPath(filename).name
+        if (
+            not name
+            or name in {".", ".."}
+            or name != filename
+            or windows_name != filename
+            or "/" in filename
+            or "\\" in filename
+        ):
             raise ValueError("Encrypted session filename must be a single safe path component")
         return name
 
