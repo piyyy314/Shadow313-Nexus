@@ -326,6 +326,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
                 event_type: {type: string, maxLength: 128, default: generic}
                 source: {type: string, maxLength: 128, default: api}
@@ -336,7 +337,8 @@ paths:
         "200": {description: Event persisted to the SQLite event store}
         "401": {description: Unauthorized}
         "413": {description: Event payload exceeds 64 KiB}
-        "422": {description: Invalid event metadata}
+        "422": {description: Invalid event metadata or unsupported fields}
+        "503": {description: Event API disabled until an API key is configured}
 
   /api/events/stats:
     get:
