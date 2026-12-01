@@ -147,7 +147,7 @@ class VersionChecker:
         pypi = self.check_pypi()
         github = self.check_github()
 
-        results = {
+        results: dict[str, Any] = {
             "current_version": CURRENT_VERSION,
             "checked_at": _now_iso(),
             "sources": {},
