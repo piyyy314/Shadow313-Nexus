@@ -1,6 +1,7 @@
 """Regression tests for plugin path containment and fail-closed execution."""
 
 from pathlib import Path
+import os
 import sys
 import sys
 
@@ -333,3 +334,13 @@ def test_install_collision_does_not_delete_concurrent_plugin(tmp_path, monkeypat
     assert not ok
     assert "already exists" in message
     assert (destination / "concurrent.txt").read_text(encoding="utf-8") == "other installer"
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO creation requires POSIX")
+def test_plugin_signer_rejects_special_files(tmp_path):
+    plugin_path = _plugin(tmp_path / "plugin")
+    os.mkfifo(plugin_path / "plugin-channel")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        signer.sign(plugin_path)
