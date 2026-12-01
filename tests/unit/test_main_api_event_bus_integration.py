@@ -14,7 +14,7 @@ def test_main_api_event_routes_use_persistent_authenticated_store(
         "SHADOW313_EVENT_STORE_PATH",
         str(tmp_path / "main-api-events.sqlite3"),
     )
-    event_bus._default_bus = None
+    monkeypatch.setattr(event_bus, "_default_bus", None)
     client = TestClient(create_app(api_key="main-api-test-key"))
     headers = {"x-api-key": "main-api-test-key"}
 
