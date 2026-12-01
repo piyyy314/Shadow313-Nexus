@@ -120,7 +120,9 @@ class TemporalBinder:
             timestamp = time.time_ns()
             if timestamp % 1000 == 313:
                 return timestamp
-        raise BindingError("Unable to obtain a ...313 nanosecond timestamp within the configured budget.")
+        raise BindingError(
+            "Unable to obtain a ...313 nanosecond timestamp within the configured budget."
+        )
 
     @staticmethod
     def _canonical_payload(payload: dict[str, Any]) -> bytes:
