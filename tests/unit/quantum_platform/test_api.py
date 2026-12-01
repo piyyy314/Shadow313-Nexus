@@ -92,3 +92,43 @@ def test_api_rate_limits_invalid_credentials_by_client():
     headers = {"X-API-Key": "incorrect"}
     assert client.post("/execute", json={"goal": "attempt 1"}, headers=headers).status_code == 401
     assert client.post("/execute", json={"goal": "attempt 2"}, headers=headers).status_code == 429
+
+
+def test_api_key_expiration_and_overlap_rotation():
+    import time
+
+    old_key = "e" * 40
+    new_key = "f" * 40
+    client = TestClient(
+        create_app(
+            StubService(),
+            api_keys={old_key: time.time() - 1, new_key: None},
+        )
+    )
+    assert client.post(
+        "/execute", json={"goal": "expired"}, headers={"X-API-Key": old_key}
+    ).status_code == 401
+    assert client.post(
+        "/execute", json={"goal": "active"}, headers={"X-API-Key": new_key}
+    ).status_code == 200
+
+
+def test_api_key_provider_supports_live_revocation_without_restart():
+    active = {"g" * 40: None}
+    client = TestClient(
+        create_app(
+            StubService(),
+            api_key_provider=lambda: active,
+        )
+    )
+    headers = {"X-API-Key": "g" * 40}
+    assert client.post("/execute", json={"goal": "before"}, headers=headers).status_code == 200
+    active.clear()
+    assert client.post("/execute", json={"goal": "after"}, headers=headers).status_code == 401
+
+
+def test_production_api_requires_distributed_rate_limiter(monkeypatch):
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.delenv("SHADOW313_RATE_LIMIT_REDIS_URL", raising=False)
+    with pytest.raises(ValueError, match="requires SHADOW313_RATE_LIMIT_REDIS_URL"):
+        create_app(StubService(), api_key="h" * 40)
