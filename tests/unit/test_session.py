@@ -1,10 +1,24 @@
 """Unit tests — shadow313.core.session v4"""
 import json
+import os
 import pytest
 from shadow313.core.session import Session
+from shadow313.core.crypto_store import KeyManager
 
 
 class TestSession:
+    @pytest.fixture(autouse=True)
+    def isolate_key_manager(self, monkeypatch):
+        monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+
+        def store_to_test_file(self, key):
+            self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            self._key_file.write_bytes(key)
+            if os.name == "posix":
+                self._key_file.chmod(0o600)
+
+        monkeypatch.setattr(KeyManager, "_store_key", store_to_test_file)
+
     def test_creates_session_dir(self, tmp_path):
         s = Session(sessions_dir=str(tmp_path))
         assert s.session_dir.exists()
