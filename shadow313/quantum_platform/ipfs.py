@@ -7,9 +7,9 @@ import re
 import uuid
 from urllib.parse import urlsplit
 from urllib.request import (
+    build_opener,
     HTTPRedirectHandler,
     Request,
-    build_opener,
 )
 
 
