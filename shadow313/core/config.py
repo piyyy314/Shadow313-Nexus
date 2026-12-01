@@ -18,7 +18,6 @@ from typing import Any
 
 import yaml
 
-
 DEFAULT_CONFIG: dict[str, Any] = {
     "shadow313": {
         "version": "4.0.0",
