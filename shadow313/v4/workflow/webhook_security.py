@@ -28,7 +28,8 @@ class _PinnedHTTPSConnection(HTTPSConnection):
     ) -> None:
         self._pinned_ip = pinned_ip
         self._source_address: tuple[str, int] | None = kwargs.get("source_address")
-        self._tls_context: ssl.SSLContext = kwargs.get("context") or ssl.create_default_context()
+        context = kwargs.pop("context", None)
+        self._tls_context: ssl.SSLContext = context or ssl.create_default_context()
         super().__init__(host, port=port, context=self._tls_context, **kwargs)
 
     def connect(self) -> None:
