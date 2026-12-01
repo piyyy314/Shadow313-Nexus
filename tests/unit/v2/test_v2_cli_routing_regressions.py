@@ -4,9 +4,32 @@ from unittest.mock import Mock
 
 import pytest
 
+from shadow313.v2.agent.agent import AgentModule, ApprovalPolicy
 from shadow313.v2.network_upgrades.ml_anomaly import MLAnomalyDetector
 from shadow313.v2.plugin_signing.plugin_signer import PluginSignerModule
 from shadow313.v2.vuln_upgrades.epss_kev import EPSSModule, KEVModule
+
+
+def test_agent_cli_plan_runs_without_forwarding_routing_flags():
+    module = AgentModule.__new__(AgentModule)
+    module.executor = Mock()
+    result = module.run(
+        plan="quick_vuln", target="example.org", approval="auto",
+        suggest_plan=False, list_runs=False,
+    )
+    module.executor.create_plan.assert_called_once_with(
+        target="example.org", template="quick_vuln", extra_params=None
+    )
+    module.executor.run.assert_called_once_with(module.executor.create_plan.return_value)
+    assert module.executor.policy == ApprovalPolicy.AUTO
+    assert result is module.executor.run.return_value
+
+
+def test_agent_cli_rejects_invalid_policy():
+    module = AgentModule.__new__(AgentModule)
+    module.executor = Mock()
+    with pytest.raises(ValueError):
+        module.run(plan="quick_vuln", target="example.org", approval="invalid")
 
 
 @pytest.mark.parametrize("operation", ["sign", "verify", "verify_all"])
