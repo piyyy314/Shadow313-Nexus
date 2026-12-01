@@ -7,7 +7,20 @@ import stat
 
 import pytest
 
-from shadow313.core.crypto_store import EncryptedSessionStore
+from shadow313.core.crypto_store import EncryptedSessionStore, KeyManager
+
+
+@pytest.fixture(autouse=True)
+def isolate_key_manager(monkeypatch):
+    monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+
+    def store_to_test_file(self, key):
+        self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self._key_file.write_bytes(key)
+        if os.name == "posix":
+            self._key_file.chmod(0o600)
+
+    monkeypatch.setattr(KeyManager, "_store_key", store_to_test_file)
 
 
 def test_encrypted_store_round_trip_and_private_file_permissions(tmp_path):
