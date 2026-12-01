@@ -106,7 +106,14 @@ jobs:
             --cov=shadow313_platform \
             --cov-report=xml:coverage.xml \
             --cov-report=term-missing \
+            --cov-fail-under=5 \
             -x
+      - name: Enforce quantum platform coverage baseline
+        run: |
+          pytest tests/unit/quantum_platform -q --tb=short \
+            --cov=shadow313.quantum_platform \
+            --cov-report=term \
+            --cov-fail-under=60
       - name: Run SentinelOS API bridge tests
         run: node --test tests/sentinelos-api.test.cjs
       - name: Upload coverage
