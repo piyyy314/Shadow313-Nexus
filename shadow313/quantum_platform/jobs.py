@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import os
 import datetime
 import json
 import os
@@ -11,7 +9,6 @@ import sqlite3
 import uuid
 from pathlib import Path
 from typing import Any
-
 
 _ALLOWED_TRANSITIONS = {
     "queued": {"running", "cancelled", "failed"},
