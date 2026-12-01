@@ -69,6 +69,13 @@ class PluginRegistry:
                         "Ignoring unsigned or modified plugin %s", entry.name
                     )
                     continue
+                if manifest.name != entry.name:
+                    logger.warning(
+                        "Ignoring plugin %s: manifest name %r does not match its directory",
+                        entry.name,
+                        manifest.name,
+                    )
+                    continue
                 errors = manifest.validate()
                 if errors:
                     logger.warning(
