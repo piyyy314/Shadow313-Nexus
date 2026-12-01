@@ -18,9 +18,12 @@ def create_celery_app():
             "SHADOW313_REDIS_BROKER_URL and SHADOW313_REDIS_RESULT_BACKEND_URL "
             "are both required to enable the quantum job queue."
         )
+    production = os.environ.get("SHADOW313_ENV", "").lower() == "production"
     for label, url in (("broker", broker_url), ("result backend", backend_url)):
         if not url.startswith(("redis://", "rediss://")):
             raise ValueError(f"The quantum {label} requires a Redis or TLS Redis URL.")
+        if production and not url.startswith("rediss://"):
+            raise ValueError(f"Production quantum {label} must use TLS (rediss://).")
     if broker_url == backend_url:
         raise ValueError("Quantum broker and result backend URLs must be distinct.")
 
