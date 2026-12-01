@@ -7,6 +7,7 @@ import json
 import os
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -34,8 +35,20 @@ class JobStore:
         connection.row_factory = sqlite3.Row
         return connection
 
+    @contextmanager
+    def _connection(self):
+        connection = self._connect()
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS quantum_jobs (
@@ -66,7 +79,7 @@ class JobStore:
             raise ValueError("shots must be between 1 and 100000.")
         job_id = str(uuid.uuid4())
         now = self._now()
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 """
                 INSERT INTO quantum_jobs
@@ -78,7 +91,7 @@ class JobStore:
         return self.get(job_id)
 
     def set_task_id(self, job_id: str, task_id: str) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "UPDATE quantum_jobs SET task_id = ?, updated_at = ? WHERE job_id = ?",
                 (task_id, self._now(), job_id),
@@ -94,7 +107,7 @@ class JobStore:
         result: dict[str, Any] | None = None,
         error: str | None = None,
     ) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT state FROM quantum_jobs WHERE job_id = ?", (job_id,)
@@ -121,7 +134,7 @@ class JobStore:
         return self.get(job_id)
 
     def get(self, job_id: str) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 "SELECT * FROM quantum_jobs WHERE job_id = ?", (job_id,)
             ).fetchone()
