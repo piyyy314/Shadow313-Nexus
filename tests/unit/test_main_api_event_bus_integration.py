@@ -76,7 +76,11 @@ def test_module_entrypoint_uses_integrated_api_factory(monkeypatch):
     from shadow313.api import server
 
     captured = {}
-    monkeypatch.setattr(sys, "argv", ["shadow313-api", "--api-key", "module-entrypoint-key"])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["shadow313-api", "--api-key", "module-entrypoint-key"],
+    )
     monkeypatch.setattr(
         server.uvicorn,
         "run",
