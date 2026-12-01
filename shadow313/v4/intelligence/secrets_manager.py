@@ -38,6 +38,8 @@ import os
 import re
 import secrets
 import time
+
+from shadow313.core.safe_http import validate_http_url
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -330,11 +332,12 @@ class SecretsValidator:
         try:
             import urllib.request
 
+            validate_http_url(self.vault_url, allow_private=True)
             req = urllib.request.Request(
                 f"{self.vault_url}/v1/sys/health",
                 headers={"User-Agent": "shadow313-nexus/4.0.0"},
             )
-            with urllib.request.urlopen(req, timeout=2) as resp:
+            with urllib.request.urlopen(req, timeout=2)  # nosec B310 - configured Vault URL validated above as resp:
                 self._vault_available = resp.status in (200, 429, 472, 473)
         except Exception:
             self._vault_available = False
@@ -484,6 +487,7 @@ class SecretsValidator:
             vault_token = os.environ.get("VAULT_TOKEN", "")
             if not vault_token:
                 return None
+            validate_http_url(self.vault_url, allow_private=True)
             req = urllib.request.Request(
                 f"{self.vault_url}/v1/{path}",
                 headers={
@@ -491,7 +495,7 @@ class SecretsValidator:
                     "User-Agent": "shadow313-nexus/4.0.0",
                 },
             )
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            with urllib.request.urlopen(req, timeout=5)  # nosec B310 - configured Vault URL validated above as resp:
                 data = json.loads(resp.read())
                 return data.get("data", {}).get("data", {}).get(key)
         except Exception:
