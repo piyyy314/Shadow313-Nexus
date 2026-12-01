@@ -105,7 +105,7 @@ def test_registry_rejects_missing_invalid_and_incomplete_plugins(tmp_path):
     (source / "plugin.yaml").write_text("name: incomplete\n")
     ok, message = registry.install(str(source))
     assert ok is False
-    assert "Entry file not found" in message
+    assert "Plugin entry must be an existing regular file" in message
     assert list(registry.plugins_dir.iterdir()) == []
 
 
