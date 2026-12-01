@@ -156,6 +156,12 @@ def get_secret(name: str) -> str:
     vault_addr = os.environ.get("SHADOW313_VAULT_ADDR")
     vault_role = os.environ.get("SHADOW313_VAULT_ROLE")
     jwt_file = os.environ.get("SHADOW313_VAULT_JWT_FILE")
+    if os.environ.get("SHADOW313_ENV", "").lower() == "production" and not all(
+        (vault_addr, vault_role, jwt_file)
+    ):
+        raise SecretUnavailableError(
+            "Production secret access requires workload OIDC authentication to Vault."
+        )
     if any((vault_addr, vault_role, jwt_file)):
         if not all((vault_addr, vault_role, jwt_file)):
             raise SecretUnavailableError(
