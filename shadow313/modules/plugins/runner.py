@@ -249,8 +249,14 @@ class PluginRunner:
         overflow = threading.Event()
 
         def terminate_group() -> None:
+            if os.name == "nt":
+                try:
+                    process.kill()
+                except ProcessLookupError:
+                    pass
+                return
             try:
-                os.killpg(process.pid, signal.SIGKILL)
+                os.killpg(process.pid, getattr(signal, "SIGKILL", signal.SIGTERM))
             except (ProcessLookupError, PermissionError):
                 try:
                     process.kill()
