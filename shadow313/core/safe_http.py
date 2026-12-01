@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import ipaddress
 import socket
-from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import (
     HTTPRedirectHandler,
