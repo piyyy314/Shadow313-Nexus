@@ -1,4 +1,5 @@
 """shadow313.modules.recon.fingerprint — Web technology fingerprinting."""
+
 from __future__ import annotations
 from urllib import request as urlreq
 
@@ -68,21 +69,20 @@ class WebFingerprinter:
         res = _http_get(self.url)
         if not res.get("body") and not res.get("headers"):
             return {"url": self.url, "error": res.get("error", "unreachable"), "tech": []}
-        combined = res["body"][:50000] + " ".join(
-            f"{k}: {v}" for k, v in res["headers"].items()
-        )
+        combined = res["body"][:50000] + " ".join(f"{k}: {v}" for k, v in res["headers"].items())
         detected = [
-            tech for tech, sigs in self.TECH_SIGS.items()
+            tech
+            for tech, sigs in self.TECH_SIGS.items()
             if any(sig.lower() in combined.lower() for sig in sigs)
         ]
         return {
-            "url":          self.url,
-            "status_code":  res["status"],
-            "server":       res["headers"].get("Server", ""),
-            "x_powered":    res["headers"].get("X-Powered-By", ""),
+            "url": self.url,
+            "status_code": res["status"],
+            "server": res["headers"].get("Server", ""),
+            "x_powered": res["headers"].get("X-Powered-By", ""),
             "content_type": res["headers"].get("Content-Type", ""),
-            "tech":         detected,
-            "headers":      dict(list(res["headers"].items())[:20]),
+            "tech": detected,
+            "headers": dict(list(res["headers"].items())[:20]),
         }
 
     def check_security_headers(self) -> dict[str, str]:
