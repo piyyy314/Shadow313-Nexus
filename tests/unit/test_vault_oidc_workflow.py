@@ -32,5 +32,5 @@ def test_vault_workflow_does_not_claim_to_rotate_arbitrary_api_keys():
     ).read_text(encoding="utf-8")
     normalized = " ".join(documentation.split())
     assert "does not claim to rotate arbitrary third-party API keys" in normalized
-    assert "provider-specific rotation integrations" in documentation
-    assert "consumer reload" in documentation
+    assert "provider-specific rotation integrations" in normalized
+    assert "consumer reload" in normalized
