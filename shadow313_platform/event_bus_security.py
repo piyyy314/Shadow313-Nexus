@@ -184,6 +184,9 @@ class SecureEventPublisher(EventPublisher):
             description="Authenticated SQLite-backed platform event service",
             version="4.0.0",
         )
+        from shadow313.api.access import install_limits
+
+        install_limits(app, max_bytes=64 * 1024)
 
         async def require_api_key(
             x_api_key: str | None = Header(default=None, alias="x-api-key"),
