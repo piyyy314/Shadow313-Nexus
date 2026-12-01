@@ -283,7 +283,7 @@ class HoneypotAnalyzer:
     """
 
     def __init__(self) -> None:
-        self._compiled = []
+        self._compiled: list[re.Pattern[str]] = []
         self._compile_patterns()
 
     def _compile_patterns(self) -> None:
