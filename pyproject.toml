@@ -98,6 +98,7 @@ line-length = 100
 select = ["E","F","W","I","N","UP","S","B","A","C4"]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/unit/quantum_platform/*.py" = ["S101"]
 "C:/Users/shiatoali/shadow313-nexus/ghost-watch-terminal/ghost_watch_terminal/src/core/engine.py" = ["UP017", "UP045"]
 "C:/Users/shiatoali/shadow313-nexus/ghost-watch-terminal/ghost_watch_terminal/src/deception/canary_factory.py" = ["UP045"]
 "C:/Users/shiatoali/shadow313-nexus/nexus_toolkit/core/ml_engine.py" = ["UP045"]
