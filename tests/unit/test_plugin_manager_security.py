@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from shadow313.core.plugin_manager import PluginManager
 from shadow313.modules.plugins.signing import PluginArtifactSigner
 
