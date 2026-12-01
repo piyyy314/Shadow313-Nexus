@@ -5,7 +5,7 @@ import pytest
 from shadow313.core.kernel import Kernel
 from shadow313.v2.graph.intel_graph import IntelligenceGraph
 from shadow313.v2.network_upgrades.ml_anomaly import MLAnomalyDetector
-from shadow313.v2.plugin_signing.plugin_signer import PluginSigner
+from shadow313.modules.plugins.signing import PluginArtifactSigner
 from shadow313.v2.threat_intel.threat_intel import ThreatIntelManager
 from shadow313.v2.vuln_upgrades.epss_kev import EPSSKEVScorer
 
@@ -100,7 +100,7 @@ def test_plugin_sign_adapter_exposes_signer(kernel):
 
     assert module is not None
     assert hasattr(module, "signer")
-    assert isinstance(module.signer, PluginSigner)
+    assert isinstance(module.signer, PluginArtifactSigner)
 
 
 def test_threat_intel_adapter_exposes_manager(kernel):
