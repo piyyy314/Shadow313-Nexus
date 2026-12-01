@@ -34,3 +34,27 @@ def test_vault_workflow_does_not_claim_to_rotate_arbitrary_api_keys():
     assert "does not claim to rotate arbitrary third-party API keys" in normalized
     assert "provider-specific rotation integrations" in normalized
     assert "consumer reload" in normalized
+
+
+def test_shadow313_api_key_rotation_uses_vault_and_bounded_overlap():
+    workflow = (ROOT / ".github/workflows/vault-secrets.yml").read_text(encoding="utf-8")
+    rotation = (ROOT / "scripts/rotate_vault_api_keys.py").read_text(encoding="utf-8")
+    assert "VAULT_API_KEYS_PATH" in workflow
+    assert "VAULT_API_KEY_OVERLAP_SECONDS" in workflow
+    assert "python scripts/rotate_vault_api_keys.py" in workflow
+    assert "token_urlsafe(48)" in (
+        ROOT / "shadow313/quantum_platform/vault_rotation.py"
+    ).read_text(encoding="utf-8")
+    assert "print(generated_key)" not in rotation
+    assert "secret/data/shadow313/" in rotation
+
+
+def test_runtime_api_key_provider_supports_live_vault_reload():
+    source = (
+        ROOT / "shadow313/quantum_platform/vault.py"
+    ).read_text(encoding="utf-8")
+    assert "create_vault_api_key_provider" in source
+    assert "provider.read_secret(path, field)" in source
+    assert "api_key_provider" in (
+        ROOT / "shadow313/quantum_platform/api.py"
+    ).read_text(encoding="utf-8")
