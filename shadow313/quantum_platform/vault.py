@@ -152,17 +152,13 @@ def get_secret(name: str) -> str:
     in this file.
     """
     _validate_name(name)
-    value = os.environ.get(name)
-    if value:
-        return value
-
     vault_addr = os.environ.get("SHADOW313_VAULT_ADDR")
     vault_role = os.environ.get("SHADOW313_VAULT_ROLE")
     jwt_file = os.environ.get("SHADOW313_VAULT_JWT_FILE")
     if any((vault_addr, vault_role, jwt_file)):
         if not all((vault_addr, vault_role, jwt_file)):
             raise SecretUnavailableError(
-                "Vault OIDC configuration is incomplete; refusing keychain fallback."
+                "Vault OIDC configuration is incomplete; refusing local fallback."
             )
         path = os.environ.get(
             "SHADOW313_VAULT_KV_PATH", "secret/data/shadow313/quantum"
@@ -173,6 +169,10 @@ def get_secret(name: str) -> str:
             lambda: Path(jwt_file).read_text(encoding="utf-8").strip(),
         )
         return provider.read_secret(path, name)
+
+    value = os.environ.get(name)
+    if value:
+        return value
 
     try:
         import keyring
