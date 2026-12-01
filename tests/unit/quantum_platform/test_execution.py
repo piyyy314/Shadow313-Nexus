@@ -2,14 +2,13 @@
 
 import pytest
 
-pytest.importorskip("qiskit")
-pytest.importorskip("qiskit_aer")
-
 from shadow313.quantum_platform.engine import QuantumThoughtEngine
 from shadow313.quantum_platform.orchestrator import QuantumOrchestrator
 
 
 def test_bell_state_executes_on_local_aer_and_passes_verifier():
+    pytest.importorskip("qiskit")
+    pytest.importorskip("qiskit_aer")
     plan = QuantumThoughtEngine().plan("prepare an entangled Bell pair")
     result = QuantumOrchestrator().execute(plan, shots=512)
 
@@ -21,6 +20,8 @@ def test_bell_state_executes_on_local_aer_and_passes_verifier():
 
 
 def test_qrng_circuit_returns_requested_width_without_claiming_true_entropy():
+    pytest.importorskip("qiskit")
+    pytest.importorskip("qiskit_aer")
     plan = QuantumThoughtEngine().plan("generate 8 quantum random bits")
     result = QuantumOrchestrator().execute(plan, shots=256)
 
