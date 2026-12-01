@@ -47,7 +47,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-AUDIT_REPORT_PATH = Path("/tmp/shadow313_crypto_audit.json")
+AUDIT_REPORT_PATH = Path.home() / ".shadow313" / "reports" / "crypto_hardening_audit.json"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -616,7 +616,8 @@ def run_full_audit() -> dict:
         ],
     }
 
-    AUDIT_REPORT_PATH.write_text(json.dumps(report, indent=2))
+    AUDIT_REPORT_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    AUDIT_REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\n  Report saved to: {AUDIT_REPORT_PATH}")
     return report
 
