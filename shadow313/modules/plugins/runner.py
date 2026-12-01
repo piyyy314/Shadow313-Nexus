@@ -8,7 +8,9 @@ If bubblewrap is unavailable, execution fails closed.
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -230,6 +232,7 @@ class PluginRunner:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             bufsize=0,
+            start_new_session=True,
             preexec_fn=PluginRunner._set_resource_limits,
             env={
                 "HOME": "/plugin-tmp",
@@ -245,6 +248,15 @@ class PluginRunner:
         stderr_buffer = bytearray()
         overflow = threading.Event()
 
+        def terminate_group() -> None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                try:
+                    process.kill()
+                except ProcessLookupError:
+                    pass
+
         def drain(stream, target: bytearray) -> None:
             try:
                 while True:
@@ -253,7 +265,7 @@ class PluginRunner:
                         return
                     if len(target) + len(chunk) > MAX_OUTPUT_BYTES:
                         overflow.set()
-                        process.kill()
+                        terminate_group()
                         return
                     target.extend(chunk)
             finally:
@@ -283,7 +295,7 @@ class PluginRunner:
             process.wait(timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
             timed_out = True
-            process.kill()
+            terminate_group()
             process.wait()
         writer.join(timeout=1)
         for reader in readers:
