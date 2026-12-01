@@ -22,6 +22,8 @@ def isolate_event_store(tmp_path, monkeypatch):
     import shadow313_platform.event_bus as event_bus_module
 
     event_bus_module._default_bus = None
+    yield
+    event_bus_module._default_bus = None
 
 
 # ── PlatformEvent tests ───────────────────────────────────────────────────────
