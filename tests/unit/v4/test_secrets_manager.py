@@ -575,3 +575,21 @@ def test_only_api_keys_with_an_implemented_adapter_are_marked_auto_rotated():
     assert schedule["SHADOW313_API_KEY"]["auto_rotate"] is True
     assert schedule["VERCEL_TOKEN"]["auto_rotate"] is False
     assert schedule["HETZNER_API_TOKEN"]["auto_rotate"] is False
+
+
+def test_production_secret_validation_rejects_environment_fallback(monkeypatch):
+    from shadow313.v4.intelligence.secrets_manager import (
+        SecretsValidator,
+        SecretSource,
+    )
+
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.setenv("WEBUI_SECRET_KEY", generate_strong_secret(48))
+    monkeypatch.delenv("VAULT_ADDR", raising=False)
+    monkeypatch.delenv("SHADOW313_VAULT_ROLE", raising=False)
+    monkeypatch.delenv("SHADOW313_VAULT_JWT_FILE", raising=False)
+    validator = SecretsValidator()
+    result = validator.validate_secret("WEBUI_SECRET_KEY")
+    assert result.source == SecretSource.MISSING.value
+    assert result.valid is False
+    assert any("requires workload OIDC" in issue for issue in result.issues)
