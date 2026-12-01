@@ -19,7 +19,7 @@ Key resolution hierarchy:
 """
 import json
 import os
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 from typing import Optional
 
 
@@ -218,7 +218,12 @@ class EncryptedSessionStore:
 
     @staticmethod
     def _safe_filename(filename: str) -> str:
-        name = PureWindowsPath(str(filename)).name
+        raw_name = str(filename)
+        if "\\" in raw_name:
+            raise ValueError(
+                "Encrypted session filename must not contain Windows path separators"
+            )
+        name = Path(raw_name).name
         if not name or name in {".", ".."} or name.startswith("."):
             raise ValueError("Encrypted session filename must resolve to a safe path component")
         return name
