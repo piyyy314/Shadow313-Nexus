@@ -23,9 +23,17 @@ class StubOrchestrator:
         )
 
 
+class StubBindingRecord:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def to_dict(self):
+        return {"payload": self.payload, "signature_algorithm": "test-only"}
+
+
 class StubBinder:
     def create(self, payload):
-        return {"payload": payload, "signature_algorithm": "test-only"}
+        return StubBindingRecord(payload)
 
 
 class StubIPFS:
