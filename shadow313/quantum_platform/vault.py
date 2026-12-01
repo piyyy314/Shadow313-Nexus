@@ -22,16 +22,18 @@ def get_secret(name: str) -> str:
     except Exception:
         value = None
     if not value:
-        raise SecretUnavailable(f"Required secret {name!r} is not configured.")
+        raise SecretUnavailableError(f"Required secret {name!r} is not configured.")
     return value
 
 
 def set_secret(name: str, value: str) -> None:
     """Store a provider secret in the OS keychain."""
+    if not name or not name.replace("_", "").isalnum():
+        raise ValueError("Secret names must be non-empty environment-style identifiers.")
     if not value:
         raise ValueError("Secret value cannot be empty.")
     try:
         import keyring
         keyring.set_password("shadow313-quantum", name, value)
     except Exception as exc:
-        raise SecretUnavailable("OS keychain is unavailable; secret was not persisted.") from exc
+        raise SecretUnavailableError("OS keychain is unavailable; secret was not persisted.") from exc
