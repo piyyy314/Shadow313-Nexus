@@ -41,6 +41,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from typing import TypedDict, cast
 
 # ── Secret Classification ─────────────────────────────────────────────────────
 
@@ -58,6 +59,13 @@ class SecretSource(StrEnum):
     ENV_FILE = "ENV_FILE"  # .env file (local dev only)
     ENV_VAR = "ENV_VAR"  # Environment variable
     MISSING = "MISSING"  # Not found
+
+
+class RotationPolicy(TypedDict):
+    interval: str
+    auto_rotate: bool
+    notify: bool
+    description: str
 
 
 # ── Secret Registry ───────────────────────────────────────────────────────────
@@ -568,6 +576,9 @@ VAULT_CONFIG = {
 }
 
 
+ROTATION_POLICIES = cast(dict[str, RotationPolicy], VAULT_CONFIG["rotation_policies"])
+
+
 # ── GitHub Actions OIDC Strategy ──────────────────────────────────────────────
 
 GITHUB_OIDC_STRATEGY = {
@@ -693,9 +704,7 @@ def get_secret_rotation_schedule() -> list[dict]:
                 "class": config["class"].value,
                 "rotation_h": config["rotation_h"],
                 "rotation_d": config["rotation_h"] / 24,
-                "auto_rotate": VAULT_CONFIG["rotation_policies"][config["class"].value][
-                    "auto_rotate"
-                ],
+                "auto_rotate": ROTATION_POLICIES[config["class"].value]["auto_rotate"],
                 "vault_path": config.get("vault_path"),
                 "required": config["required"],
             }
