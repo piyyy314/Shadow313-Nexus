@@ -1431,8 +1431,10 @@ class AdvancedToolsModule:
             result = self.suite.sbom.generate_cyclonedx(target)
             vulns  = self.suite.sbom.check_vulnerabilities(result)
             result["vulnerabilities"] = vulns
-            self.out.result({"components": result["component_count"], "vulnerabilities": len(vulns)},
-                           "SBOM Generated")
+            self.out.result(
+                {"components": result["component_count"], "vulnerabilities": len(vulns)},
+                "SBOM Generated",
+            )
             return result
 
         if tool == "prompt_injection":
@@ -1475,7 +1477,11 @@ class AdvancedToolsModule:
                 self.out.warn(f"{len(suspicious_procs)} suspicious processes detected")
             if suspicious_ports:
                 self.out.warn(f"{len(suspicious_ports)} suspicious ports detected")
-            return {"processes": processes[:20], "ports": ports, "suspicious_processes": suspicious_procs}
+            return {
+                "processes": processes[:20],
+                "ports": ports,
+                "suspicious_processes": suspicious_procs,
+            }
 
         self.out.error(f"Unknown tool: {tool}. Use --list-tools to see available tools.")
         return {"error": f"Unknown tool: {tool}"}
