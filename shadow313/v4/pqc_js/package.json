@@ -1,15 +1,26 @@
 {
   "name": "pqc_js",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Shadow313 NEXUS post-quantum cryptography smoke tests for NIST FIPS 203, 204 and 205",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test_pqc.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "shadow313",
+    "post-quantum-cryptography",
+    "ml-kem",
+    "ml-dsa",
+    "slh-dsa",
+    "fips-203",
+    "fips-204",
+    "fips-205"
+  ],
+  "author": "Shadow313 Core Team",
+  "license": "MIT",
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@noble/post-quantum": "^0.7.1"
   }
