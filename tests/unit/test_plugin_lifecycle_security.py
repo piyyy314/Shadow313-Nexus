@@ -309,7 +309,10 @@ def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
         observed["snapshot_entry"] = snapshot_manifest.entry_path.read_text(
             encoding="utf-8"
         )
-        (plugin_path / "plugin.py").write_text("print('changed after snapshot')\n", encoding="utf-8")
+        (plugin_path / "plugin.py").write_text(
+            "print('changed after snapshot')\n",
+            encoding="utf-8",
+        )
         return [
             sys.executable,
             "-c",
