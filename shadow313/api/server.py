@@ -328,10 +328,13 @@ def create_app(api_key: str | None = None) -> FastAPI:
     @app.post("/api/scan/vuln", dependencies=[Depends(verify_api_key)])
     @app.post("/api/mobile/scan", dependencies=[Depends(verify_api_key)])
     async def scan_unavailable():
-        return {
-            "status": "unavailable",
-            "message": "No remote scan worker is connected. Use the local CLI.",
-        }
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "unavailable",
+                "message": "No remote scan worker is connected. Use the local CLI.",
+            },
+        )
 
     @app.get("/api/mobile/status", dependencies=[Depends(verify_api_key)])
     @app.get("/api/mobile/alerts", dependencies=[Depends(verify_api_key)])
