@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-
 logger = logging.getLogger("shadow313.epss_kev")
 
 EPSS_URL = "https://epss.cyentia.com/epss_scores-current.csv.gz"
@@ -280,7 +279,7 @@ def should_include(cve: dict) -> bool:
     return z >= INCLUSION_THRESHOLD
 
 
-_SHARED_SCORER: "EPSSKEVScorer | None" = None
+_SHARED_SCORER: EPSSKEVScorer | None = None
 
 
 def _get_shared_scorer() -> EPSSKEVScorer:

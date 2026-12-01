@@ -1,17 +1,13 @@
-from __future__ import annotations
 """
 shadow313.v2.network_upgrades.ml_anomaly
 Feature #7 — ML Anomaly Detection
 Isolation Forest + ONNX runtime for network flow anomaly detection.
 Replaces v1 heuristic rules with trained ML model.
 """
-import json
+
+from __future__ import annotations
+
 import math
-import os
-import struct
-import time
-from collections import defaultdict
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -28,9 +24,9 @@ except ImportError:
     _HAS_ORT = False
 
 try:
+    import joblib
     from sklearn.ensemble import IsolationForest
     from sklearn.preprocessing import StandardScaler
-    import joblib
     _HAS_SKLEARN = True
 except ImportError:
     _HAS_SKLEARN = False
@@ -181,25 +177,25 @@ class IsolationForestDetector:
     def fit(self, flows: list[dict]) -> dict:
         if not _HAS_SKLEARN:
             raise ImportError("pip install scikit-learn joblib")
-        X = [_extract_features(f) for f in flows]
-        if len(X) < 10:
-            return {"status": "insufficient_data", "samples": len(X)}
+        x = [_extract_features(f) for f in flows]
+        if len(x) < 10:
+            return {"status": "insufficient_data", "samples": len(x)}
         if _HAS_NUMPY:
-            X_arr = np.array(X, dtype=np.float32)
+            x_arr = np.array(x, dtype=np.float32)
         else:
-            X_arr = X
+            x_arr = x
 
         self._scaler = StandardScaler()
-        X_scaled     = self._scaler.fit_transform(X_arr)
+        x_scaled     = self._scaler.fit_transform(x_arr)
         self._model  = IsolationForest(
             contamination=self.contamination,
             n_estimators=self.n_estimators,
             random_state=self.random_state,
             n_jobs=-1,
         )
-        self._model.fit(X_scaled)
+        self._model.fit(x_scaled)
         self._fitted = True
-        return {"status": "fitted", "samples": len(X),
+        return {"status": "fitted", "samples": len(x),
                 "contamination": self.contamination}
 
     def save(self, model_path: Path | None = None,
@@ -229,14 +225,14 @@ class IsolationForestDetector:
     def predict(self, flows: list[dict]) -> list[dict]:
         if not self._fitted:
             raise RuntimeError("Model not fitted. Call fit() or load() first.")
-        X = [_extract_features(f) for f in flows]
+        x = [_extract_features(f) for f in flows]
         if _HAS_NUMPY:
-            X_arr = np.array(X, dtype=np.float32)
+            x_arr = np.array(x, dtype=np.float32)
         else:
-            X_arr = X
-        X_scaled = self._scaler.transform(X_arr)
-        labels   = self._model.predict(X_scaled)        # 1=normal, -1=anomaly
-        scores   = self._model.score_samples(X_scaled)  # raw scores
+            x_arr = x
+        x_scaled = self._scaler.transform(x_arr)
+        labels   = self._model.predict(x_scaled)        # 1=normal, -1=anomaly
+        scores   = self._model.score_samples(x_scaled)  # raw scores
 
         results = []
         for i, flow in enumerate(flows):
@@ -293,8 +289,8 @@ class ONNXAnomalyDetector:
     def predict(self, flows: list[dict]) -> list[dict]:
         if not self.is_ready() or not _HAS_NUMPY:
             return []
-        X = np.array([_extract_features(f) for f in flows], dtype=np.float32)
-        outputs = self._session.run(None, {self._input_name: X})
+        x = np.array([_extract_features(f) for f in flows], dtype=np.float32)
+        outputs = self._session.run(None, {self._input_name: x})
         labels  = outputs[0]   # -1 or 1
         results = []
         for i, flow in enumerate(flows):
@@ -390,9 +386,12 @@ class MLAnomalyDetector:
         return f"Statistical outlier: {src}→{dst}:{port}"
 
     def _severity(self, score: float) -> str:
-        if score >= 0.9: return "CRITICAL"
-        if score >= 0.7: return "HIGH"
-        if score >= 0.5: return "MEDIUM"
+        if score >= 0.9:
+            return "CRITICAL"
+        if score >= 0.7:
+            return "HIGH"
+        if score >= 0.5:
+            return "MEDIUM"
         return "LOW"
 
     @property
