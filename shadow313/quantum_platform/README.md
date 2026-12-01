@@ -8,7 +8,7 @@ This package is an isolated, local-first quantum-computing subsystem inside NEXU
 - Typed Qiskit circuit construction; no dynamic Python execution.
 - Explicit Qiskit Aer local simulator backend and bounded shot counts.
 - Golden invariant checks for Bell-state correlations and QRNG result shape.
-- SHA3-256 payload commitments with real ML-DSA-65 (FIPS 204) public-key signatures, with persistent private-key storage through the OS keychain by default.
+- SHA3-256 payload commitments with real ML-DSA-65 (FIPS 204) public-key signatures, with a 32-byte OS-keychain wrapping key and an encrypted mode-0600 local private-key file.
 - Optional local IPFS anchoring that returns only a confirmed CID; unavailable IPFS is an explicit error.
 - No telemetry, no automatic cloud routing, and no cloud credentials required for local operation.
 
