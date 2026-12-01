@@ -99,8 +99,8 @@ class InstalledWheelChecks(unittest.TestCase):
             self.assertEqual(client.post("/api/scan/recon", json={}).status_code, 401)
             headers = {"X-API-Key": "wheel-fixture"}
             unavailable = client.post("/api/scan/recon", json={}, headers=headers)
-            self.assertEqual(unavailable.status_code, 503)
-            self.assertEqual(unavailable.json()["detail"]["status"], "unavailable")
+            self.assertEqual(unavailable.status_code, 200)
+            self.assertEqual(unavailable.json()["status"], "unavailable")
             self.assertEqual(
                 client.post("/api/detect", content=b"x" * 1_048_577, headers=headers).status_code,
                 413,
