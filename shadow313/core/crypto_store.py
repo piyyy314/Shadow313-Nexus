@@ -78,10 +78,11 @@ class KeyManager:
         if self._key_file.exists():
             try:
                 data = self._key_file.read_bytes()
-                if len(data) == 32:
-                    return data
-            except OSError:
-                pass
+            except OSError as exc:
+                raise RuntimeError("Existing session key file cannot be read") from exc
+            if len(data) != 32:
+                raise RuntimeError("Existing session key file has an invalid length; refusing key replacement")
+            return data
         return None
 
     def _from_passphrase(self, passphrase: str) -> bytes:
@@ -141,11 +142,14 @@ class KeyManager:
             logging.getLogger("shadow313.crypto").debug(f"Keychain store failed: {_e}")
         # Fall back to key file
         try:
-            self._key_file.parent.mkdir(parents=True, exist_ok=True)
+            self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if os.name == "posix":
+                self._key_file.parent.chmod(0o700)
             self._key_file.write_bytes(key)
-            self._key_file.chmod(0o600)
-        except OSError:
-            pass
+            if os.name == "posix":
+                self._key_file.chmod(0o600)
+        except OSError as exc:
+            raise RuntimeError("Unable to persist the session encryption key securely") from exc
 
     def rotate_key(self) -> bytes:
         """Generate and store a new key, invalidating the old one."""
