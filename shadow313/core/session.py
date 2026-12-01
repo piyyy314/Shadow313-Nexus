@@ -37,6 +37,7 @@ class Session:
         sessions_dir: str = "~/.shadow313/sessions",
         session_id: str | None = None,
         encrypt: bool = False,
+        key_file: str | Path | None = None,
     ) -> None:
         self.sessions_dir = Path(sessions_dir).expanduser()
         self.id: str = session_id or str(uuid.uuid4())
@@ -49,7 +50,10 @@ class Session:
         if encrypt:
             from .crypto_store import EncryptedSessionStore
 
-            self._store = EncryptedSessionStore(self.session_dir)
+            self._store = EncryptedSessionStore(
+                self.session_dir,
+                key_file=Path(key_file).expanduser() if key_file else None,
+            )
         self._meta: dict[str, Any] = self._load_meta()
         self._audit_log: list[dict] = self._load_audit_log()
 
@@ -251,11 +255,17 @@ class Session:
         session_id: str,
         sessions_dir: str = "~/.shadow313/sessions",
         encrypt: bool = False,
+        key_file: str | Path | None = None,
     ) -> "Session":
         # FIX: validate UUID format before attempting resume
         if not _UUID_RE.match(session_id):
             raise ValueError(f"Invalid session ID format: {session_id!r}")
-        return cls(sessions_dir=sessions_dir, session_id=session_id, encrypt=encrypt)
+        return cls(
+            sessions_dir=sessions_dir,
+            session_id=session_id,
+            encrypt=encrypt,
+            key_file=key_file,
+        )
 
     @classmethod
     def delete(cls, session_id: str, sessions_dir: str = "~/.shadow313/sessions") -> bool:
