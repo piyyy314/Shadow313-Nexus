@@ -3,6 +3,7 @@
 Use shadow313.modules.plugins.PluginManager for sandboxed plugin execution.
 This compatibility loader only discovers and verifies signed metadata.
 """
+
 from __future__ import annotations
 
 import json
@@ -88,8 +89,7 @@ class PluginManager:
 
         hooks = manifest.get("hooks", [])
         if not isinstance(hooks, list) or any(
-            not isinstance(hook, str) or hook not in self._hooks
-            for hook in hooks
+            not isinstance(hook, str) or hook not in self._hooks for hook in hooks
         ):
             return False
 
@@ -103,10 +103,7 @@ class PluginManager:
         """Return explicit disabled statuses; never import legacy plugin code."""
         if hook not in self._hooks:
             return []
-        return [
-            self._dispatch(plugin_name, hook, data)
-            for plugin_name in self._hooks[hook]
-        ]
+        return [self._dispatch(plugin_name, hook, data) for plugin_name in self._hooks[hook]]
 
     def _dispatch(
         self,
@@ -135,7 +132,4 @@ class PluginManager:
         return str(self.signer.sign(plugin_path)["signature"])
 
     def list_plugins(self) -> list[dict[str, Any]]:
-        return [
-            {"name": name, "manifest": manifest}
-            for name, manifest in self._plugins.items()
-        ]
+        return [{"name": name, "manifest": manifest} for name, manifest in self._plugins.items()]
