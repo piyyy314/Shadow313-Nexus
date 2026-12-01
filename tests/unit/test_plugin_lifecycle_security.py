@@ -1,10 +1,10 @@
 """Regression tests for plugin path containment and fail-closed execution."""
 
-from pathlib import Path
 import os
 import sys
-import sys
+from pathlib import Path
 
+import pytest
 import yaml
 
 from shadow313.modules.plugins.manifest import PluginManifest
