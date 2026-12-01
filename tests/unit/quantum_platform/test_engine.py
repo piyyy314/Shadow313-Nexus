@@ -2,7 +2,11 @@
 
 import pytest
 
-from shadow313.quantum_platform.engine import ALGORITHMS, QuantumThoughtEngine, UnsupportedQuantumGoal
+from shadow313.quantum_platform.engine import (
+    ALGORITHMS,
+    QuantumThoughtEngine,
+    UnsupportedQuantumGoal,
+)
 
 
 def test_algorithm_catalog_contains_23_entries():
