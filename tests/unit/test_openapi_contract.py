@@ -137,7 +137,7 @@ def test_openapi_auth_and_request_schemas_match_api_behavior():
         assert "No remote scan worker is connected" in operation["description"]
 
     assert contract["paths"]["/api/bind/{bind_id}"]["get"].get("security") is None
-    assert contract["paths"]["/api/attck/coverage"]["get"].get("security") is None
+    assert contract["paths"]["/api/attck/coverage"]["get"]["security"] == [{"ApiKeyAuth": []}]
 
 
 def test_openapi_documents_soc_alert_cursor_parameters():
