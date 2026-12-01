@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.core.session  — v4
 UUID-scoped session management with optional AES-256-GCM encryption.
@@ -125,11 +126,11 @@ class Session:
     # ── Audit log ─────────────────────────────────────────────────────────────
     def audit(self, module: str, action: str, detail: str = "") -> None:
         entry = {
-            "ts":     datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(timezone.utc).isoformat(),
             "module": module,
             "action": action,
             "detail": detail,
-            "pid":    os.getpid(),
+            "pid": os.getpid(),
         }
         self._audit_log.append(entry)
         if self._store:
@@ -295,6 +296,7 @@ class Session:
     @classmethod
     def delete(cls, session_id: str, sessions_dir: str = "~/.shadow313/sessions") -> bool:
         import shutil
+
         base = Path(sessions_dir).expanduser()
         target = base / session_id
         if target.exists() and target.is_dir():
@@ -321,4 +323,3 @@ class Session:
     def get_receipts(self) -> list:
         """Return all 313-BIND receipts attached to this session."""
         return list(getattr(self, "_receipts", []))
-
