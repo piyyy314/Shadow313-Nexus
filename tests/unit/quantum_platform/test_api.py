@@ -64,3 +64,17 @@ def test_async_api_queues_jobs_and_exposes_durable_state(tmp_path):
     job_response = client.get(f"/jobs/{body['job_id']}", headers=headers)
     assert job_response.json()["task_id"] == "queued-task-1"
     assert client.get("/jobs/not-a-job", headers=headers).status_code == 404
+
+
+
+def test_api_enforces_per_key_rate_limit():
+    client = TestClient(
+        create_app(
+            StubService(),
+            api_key="c" * 40,
+            rate_limit_per_minute=1,
+        )
+    )
+    headers = {"X-API-Key": "c" * 40}
+    assert client.post("/execute", json={"goal": "first"}, headers=headers).status_code == 200
+    assert client.post("/execute", json={"goal": "second"}, headers=headers).status_code == 429
