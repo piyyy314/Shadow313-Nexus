@@ -322,8 +322,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    permissions:
-      contents: write
     needs: [quality, production]
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && failure() && github.ref == 'refs/heads/master'
     steps:
