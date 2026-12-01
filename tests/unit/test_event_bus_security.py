@@ -147,3 +147,53 @@ def test_secure_event_publisher_does_not_construct_an_unused_default_store(tmp_p
     monkeypatch.setattr(event_bus, "EventStore", unexpected_default_store)
     publisher = SecureEventPublisher(tmp_path / "configured.sqlite3")
     assert publisher._store.path == (tmp_path / "configured.sqlite3").resolve()
+
+
+def test_event_api_rejects_unknown_fields_and_invalid_query_values(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHADOW313_EVENT_BUS_API_KEY", "event-test-key")
+    publisher = SecureEventPublisher(tmp_path / "event-validation.sqlite3")
+    client = TestClient(publisher.build_app())
+    headers = {"x-api-key": "event-test-key"}
+
+    unknown = client.post(
+        "/api/events/publish",
+        headers=headers,
+        json={"event_type": "test", "unexpected": True},
+    )
+    bad_severity = client.get("/api/events?severity=SEVERE", headers=headers)
+    long_event_type = client.get(
+        "/api/events?event_type=" + ("x" * 129),
+        headers=headers,
+    )
+
+    assert unknown.status_code == 422
+    assert bad_severity.status_code == 422
+    assert long_event_type.status_code == 422
+
+
+def test_sqlite_event_store_uses_private_files_and_bounded_retention(tmp_path):
+    import stat
+
+    database = tmp_path / "events.sqlite3"
+    database.write_text("", encoding="utf-8")
+    database.chmod(0o644)
+    store = SQLiteEventStore(database, max_events=3)
+
+    assert stat.S_IMODE(database.stat().st_mode) == 0o600
+    for index in range(10):
+        store.append(PlatformEvent(event_type=f"event.{index}"))
+
+    events = store.get_all()
+    assert len(events) == 3
+    assert [event.event_type for event in events] == ["event.7", "event.8", "event.9"]
+
+
+def test_default_event_store_path_is_resolved_only_when_store_is_created(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("SHADOW313_EVENT_STORE_PATH", raising=False)
+
+    assert isinstance(DEFAULT_DB_PATH, str)
+    assert DEFAULT_DB_PATH.startswith("~")
+    store = SQLiteEventStore()
+
+    assert store.path == (tmp_path / ".shadow313" / "platform-events.sqlite3").resolve()
