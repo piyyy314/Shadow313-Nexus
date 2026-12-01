@@ -81,8 +81,11 @@ stored in Vault KV v2. Configure these additional repository variables:
 The field value is a JSON document containing a `keys` array. Each item has
 `value` (at least 32 characters) and `expires_at` (Unix timestamp or null).
 The rotation script generates a new 384-bit random token, moves currently active
-keys into a bounded overlap window, removes expired keys, and writes the updated
-document back to Vault. Secret values are never printed. The Vault JWT role needs
+keys into a bounded overlap window, removes expired keys, mirrors the current
+key into the registry's `api_key` field, writes an `API_KEY_LAST_ROTATED`
+UTC receipt, and writes the updated document back to Vault. Secret values are
+never printed. The central SecretsValidator reads the same Vault key and
+rotation receipt through workload OIDC; a missing receipt is treated as due. The Vault JWT role needs
 read and update access to this exact KV v2 path.
 
 For live rotation without restarting the API process, construct one reusable
