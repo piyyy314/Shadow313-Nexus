@@ -97,6 +97,7 @@ SECRET_REGISTRY: dict[str, dict] = {
         "rotation_h": 24,
         "vault_path": "secret/data/shadow313/api",
         "vault_key": "api_key",
+        "vault_rotation_key": "API_KEY_LAST_ROTATED",
         "required": True,
         "env_var": "SHADOW313_API_KEY",
     },
@@ -557,8 +558,19 @@ class SecretsValidator:
                 # Pattern match in wrong context = potential leak
                 # (e.g., GitHub token as WEBUI_SECRET_KEY)
 
-        # Use the registry policy and an explicit last-rotated receipt when present.
+        # Prefer Vault's rotation receipt when OIDC-backed Vault is configured.
         last_rotated_iso = os.environ.get(f"{name}_LAST_ROTATED", "")
+        rotation_key = config.get("vault_rotation_key")
+        if vault_configured and rotation_key and self._vault_available:
+            try:
+                last_rotated_iso = (
+                    self._get_from_vault(config["vault_path"], rotation_key)
+                    or last_rotated_iso
+                )
+            except (OSError, RuntimeError, ValueError) as exc:
+                issues.append(
+                    f"Vault rotation receipt unavailable: {type(exc).__name__}."
+                )
         rotation_due = (
             self.check_rotation_due(name, last_rotated_iso)
             if last_rotated_iso
