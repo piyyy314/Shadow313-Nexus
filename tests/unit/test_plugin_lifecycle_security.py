@@ -344,3 +344,17 @@ def test_plugin_signer_rejects_special_files(tmp_path):
 
     with pytest.raises(ValueError, match="non-regular file"):
         signer.sign(plugin_path)
+
+
+def test_plugin_discovery_rejects_manifest_directory_name_mismatch(tmp_path):
+    root = tmp_path / "plugins"
+    root.mkdir()
+    source = _plugin(tmp_path / "source", name="declared-name")
+    destination = root / "directory-name"
+    import shutil
+
+    shutil.copytree(source, destination)
+    registry = PluginRegistry(str(root), require_signed=False)
+
+    assert registry.discover() == []
+    assert registry.get_enabled() == []
