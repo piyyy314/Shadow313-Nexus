@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 from urllib import request as urlreq
 
+from shadow313.core.safe_http import validate_http_url
+
 # ── Known-good firmware hash database (vendor advisory hashes) ───────────────
 # Format: {vendor: {product: {version: hash_string}}}
 DEFAULT_KNOWN_GOOD: dict[str, dict[str, dict[str, str]]] = {
@@ -103,9 +105,10 @@ def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | Non
             f"https://{host}:{port}/api/v1/system/version",
             headers={"Accept": "application/json"},
         )
+        validate_http_url(req.full_url, allow_private=True)
         with urlreq.urlopen(
             req, timeout=timeout, context=ctx
-        ) as resp:  # noqa: S310  # nosec B310 - vendor advisory URLs are selected from the internal vendor map
+        ) as resp:  # noqa: S310  # nosec B310 - host is validated for permitted HTTP(S) use
             data = json.loads(resp.read())
             return data.get("version") or data.get("firmware_version")
     except Exception:
