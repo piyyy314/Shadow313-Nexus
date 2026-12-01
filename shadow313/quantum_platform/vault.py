@@ -219,3 +219,45 @@ def set_secret(name: str, value: str) -> None:
         raise SecretUnavailableError(
             "OS keychain could not persist the secret."
         ) from exc
+
+
+def create_vault_api_key_provider(
+    provider: VaultOIDCSecretProvider,
+    path: str,
+    *,
+    field: str = "API_KEYS_JSON",
+) -> Callable[[], dict[str, float | None]]:
+    """Build a live API-key loader for create_app(api_key_provider=...).
+
+    Vault stores a JSON object shaped as {"keys": [{"value": "...",
+    "expires_at": null}, ...]}. Each request reloads the active set so a
+    scheduled rotation can overlap old/new keys and later revoke the old key
+    without restarting the API process.
+    """
+
+    def load_active_keys() -> dict[str, float | None]:
+        raw = provider.read_secret(path, field)
+        try:
+            payload = json.loads(raw)
+            entries = payload["keys"]
+            if not isinstance(entries, list):
+                raise TypeError("keys must be a list")
+            active: dict[str, float | None] = {}
+            for entry in entries:
+                value = entry["value"]
+                expires_at = entry.get("expires_at")
+                if not isinstance(value, str) or len(value) < 32:
+                    raise ValueError("API keys must contain at least 32 characters")
+                if expires_at is not None and not isinstance(expires_at, (int, float)):
+                    raise ValueError("API key expiry must be a Unix timestamp or null")
+                if expires_at is None or expires_at > time.time():
+                    active[value] = float(expires_at) if expires_at is not None else None
+            if not active:
+                raise ValueError("Vault contains no active API keys")
+            return active
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise VaultSecretReadError(
+                "Vault API-key rotation document is invalid or has no active keys."
+            ) from exc
+
+    return load_active_keys
