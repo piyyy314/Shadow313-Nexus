@@ -148,3 +148,11 @@ def test_repeated_api_key_rotation_does_not_extend_existing_overlap():
     keys = json.loads(second["API_KEYS_JSON"])["keys"]
     original = next(item for item in keys if item["value"] == initial_key)
     assert original["expires_at"] == 1600.0
+
+
+def test_vault_workflow_does_not_create_a_second_release_publisher():
+    workflow = (ROOT / ".github/workflows/vault-secrets.yml").read_text(encoding="utf-8")
+    assert "publish-pypi-oidc" not in workflow
+    assert "release:" not in workflow
+    central_ci = (ROOT / ".github/workflows/shadow313-ci.yml").read_text(encoding="utf-8")
+    assert "publish-pypi:" in central_ci
