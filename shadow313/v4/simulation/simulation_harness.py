@@ -22,8 +22,8 @@ import logging
 import math
 import random
 import statistics
-import time
 import tempfile
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
