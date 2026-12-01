@@ -49,6 +49,8 @@ def test_encrypted_store_rejects_path_traversal(tmp_path):
 
     with pytest.raises(ValueError, match="safe path component"):
         store.write_encrypted("../outside.txt", "secret")
+    with pytest.raises(ValueError, match="safe path component"):
+        store.write_encrypted("..\\outside.txt", "secret")
 
 
 def test_invalid_existing_key_file_fails_closed(tmp_path):
