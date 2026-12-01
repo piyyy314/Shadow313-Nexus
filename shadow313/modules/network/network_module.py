@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import subprocess
 import time
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -154,7 +155,8 @@ class NetworkModule:
                 "Packet capture requires root or CAP_NET_RAW. "
                 "Run with: sudo shadow313 network --capture"
             )
-        out_path = f"/tmp/shadow313_capture_{int(time.time())}.pcap"
+        with tempfile.NamedTemporaryFile(prefix="shadow313_capture_", suffix=".pcap", delete=False) as capture:
+            out_path = capture.name
         cmd = ["tcpdump", "-i", interface, "-w", out_path,
                "-G", str(duration), "-W", "1", "--immediate-mode"]
         if bpf_filter:
