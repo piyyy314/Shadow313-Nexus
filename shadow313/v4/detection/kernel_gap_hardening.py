@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 # REFACTOR: This file has 1646 lines and should be split into focused modules.
 # See: docs/project-roadmap.html for refactoring plan.
 # Priority: Split into 200-300 line modules by responsibility.
@@ -42,20 +43,20 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Optional
 
-
 # ── Data structures ────────────────────────────────────────────────────────────
+
 
 @dataclass
 class KernelGapAlert:
-    gap_id:        str
-    technique_id:  str
+    gap_id: str
+    technique_id: str
     technique_name: str
-    confidence:    float          # 0.0–1.0
-    sysmon_event:  Optional[str]  # Sysmon event that fires (or None)
-    cs_event:      str            # What CS would catch
-    artifact:      str            # Observable artifact in NEXUS
-    blocked:       bool = False   # NEXUS cannot block without kernel driver
-    details:       dict = field(default_factory=dict)
+    confidence: float  # 0.0–1.0
+    sysmon_event: Optional[str]  # Sysmon event that fires (or None)
+    cs_event: str  # What CS would catch
+    artifact: str  # Observable artifact in NEXUS
+    blocked: bool = False  # NEXUS cannot block without kernel driver
+    details: dict = field(default_factory=dict)
 
     @property
     def severity(self) -> str:
@@ -69,6 +70,7 @@ class KernelGapAlert:
 
 
 # ── GAP-KH-01: Direct Syscall Stub Detector ───────────────────────────────────
+
 
 class DirectSyscallStubDetector:
     """
@@ -91,14 +93,16 @@ class DirectSyscallStubDetector:
 
     # Syscall stub byte pattern: mov r10,rcx / mov eax,SSN / syscall / ret
     STUB_PATTERN = bytes([0x4C, 0x8B, 0xD1, 0xB8])  # first 4 bytes
-    STUB_SUFFIX  = bytes([0x0F, 0x05, 0xC3])          # syscall; ret
+    STUB_SUFFIX = bytes([0x0F, 0x05, 0xC3])  # syscall; ret
 
     def __init__(self):
         self._ntdll_data_opens: dict[int, list[float]] = defaultdict(list)  # pid → timestamps
-        self._nt_export_calls:  dict[int, list[float]] = defaultdict(list)  # pid → timestamps
+        self._nt_export_calls: dict[int, list[float]] = defaultdict(list)  # pid → timestamps
         self._lock = threading.Lock()
 
-    def record_ntdll_data_open(self, pid: int, path: str, timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_ntdll_data_open(
+        self, pid: int, path: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """Fire when ntdll.dll is opened as a data file (not image load)."""
         ts = timestamp or time.time()
         if "ntdll" not in path.lower():
@@ -116,7 +120,9 @@ class DirectSyscallStubDetector:
             details={"pid": pid, "path": path, "method": "hell_gate_disk_read"},
         )
 
-    def record_nt_export_probe(self, pid: int, export_name: str, timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_nt_export_probe(
+        self, pid: int, export_name: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """Fire when multiple Nt* exports are probed rapidly (Halo's Gate)."""
         ts = timestamp or time.time()
         if not export_name.startswith(("Nt", "Zw")):
@@ -142,8 +148,9 @@ class DirectSyscallStubDetector:
             )
         return None
 
-    def detect_stub_in_memory(self, pid: int, region_base: int, region_bytes: bytes,
-                               is_anonymous: bool, is_rx: bool) -> Optional[KernelGapAlert]:
+    def detect_stub_in_memory(
+        self, pid: int, region_base: int, region_bytes: bytes, is_anonymous: bool, is_rx: bool
+    ) -> Optional[KernelGapAlert]:
         """Detect syscall stub pattern in anonymous RX memory."""
         if not (is_anonymous and is_rx):
             return None
@@ -165,6 +172,7 @@ class DirectSyscallStubDetector:
 
 # ── GAP-KH-02: Tartarus' Gate Detector ────────────────────────────────────────
 
+
 class TartarusGateDetector:
     """
     Detects Tartarus' Gate: suspended process created, memory read, terminated.
@@ -185,24 +193,31 @@ class TartarusGateDetector:
         self._suspended: dict[int, dict] = {}
         self._lock = threading.Lock()
 
-    def record_suspended_create(self, pid: int, parent_pid: int, image: str,
-                                 timestamp: float | None = None) -> None:
+    def record_suspended_create(
+        self, pid: int, parent_pid: int, image: str, timestamp: float | None = None
+    ) -> None:
         ts = timestamp or time.time()
         with self._lock:
             self._suspended[pid] = {
-                "created_ts": ts, "parent_pid": parent_pid,
-                "image": image, "read_ts": None, "terminated_ts": None,
+                "created_ts": ts,
+                "parent_pid": parent_pid,
+                "image": image,
+                "read_ts": None,
+                "terminated_ts": None,
             }
 
-    def record_memory_read(self, reader_pid: int, target_pid: int,
-                            timestamp: float | None = None) -> None:
+    def record_memory_read(
+        self, reader_pid: int, target_pid: int, timestamp: float | None = None
+    ) -> None:
         ts = timestamp or time.time()
         with self._lock:
             if target_pid in self._suspended:
                 self._suspended[target_pid]["read_ts"] = ts
                 self._suspended[target_pid]["reader_pid"] = reader_pid
 
-    def record_termination(self, pid: int, timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_termination(
+        self, pid: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         with self._lock:
             entry = self._suspended.pop(pid, None)
@@ -226,6 +241,7 @@ class TartarusGateDetector:
 
 # ── GAP-KH-03: RecycledGate Detector ──────────────────────────────────────────
 
+
 class RecycledGateDetector:
     """
     Detects RecycledGate: ntdll ROP gadget (0F 05 C3) used as syscall trampoline.
@@ -243,8 +259,9 @@ class RecycledGateDetector:
         self._ntdll_scan_events: dict[int, list[dict]] = defaultdict(list)
         self._lock = threading.Lock()
 
-    def record_ntdll_scan(self, pid: int, scan_offset: int, scan_size: int,
-                           timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_ntdll_scan(
+        self, pid: int, scan_offset: int, scan_size: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         with self._lock:
             events = self._ntdll_scan_events[pid]
@@ -269,6 +286,7 @@ class RecycledGateDetector:
 
 
 # ── GAP-KH-04: Heaven's Gate Detector ─────────────────────────────────────────
+
 
 class HeavensGateDetector:
     """
@@ -296,8 +314,9 @@ class HeavensGateDetector:
         with self._lock:
             self._wow64_processes[pid] = {"image": image, "ts": ts, "anomalies": []}
 
-    def record_high_address_rx_region(self, pid: int, region_base: int,
-                                       region_size: int) -> Optional[KernelGapAlert]:
+    def record_high_address_rx_region(
+        self, pid: int, region_base: int, region_size: int
+    ) -> Optional[KernelGapAlert]:
         """64-bit RX region in a 32-bit (WoW64) process — Heaven's Gate indicator."""
         with self._lock:
             if pid not in self._wow64_processes:
@@ -326,7 +345,7 @@ class HeavensGateDetector:
             entry = self._wow64_processes[pid]
 
         # 0xCB = retf (far return without pop), 0xCA = retf imm16
-        if b'\xcb' in code_bytes or b'\xca' in code_bytes:
+        if b"\xcb" in code_bytes or b"\xca" in code_bytes:
             return KernelGapAlert(
                 gap_id="GAP-KH-04",
                 technique_id="T1055.001",
@@ -341,6 +360,7 @@ class HeavensGateDetector:
 
 
 # ── GAP-KH-05: Reflective DLL / PE Injection Detector ─────────────────────────
+
 
 class ReflectiveDLLDetector:
     """
@@ -359,23 +379,28 @@ class ReflectiveDLLDetector:
         ETW-TI ALLOCVM/PROTECTVM fires on memory operations.
     """
 
-    PE_MAGIC = b'MZ'
+    PE_MAGIC = b"MZ"
     MIN_REFLECTIVE_SIZE = 4096  # 4KB minimum for a PE
 
     def __init__(self):
         self._anonymous_rx: dict[int, list[dict]] = defaultdict(list)  # pid → regions
         self._lock = threading.Lock()
 
-    def record_anonymous_rx_region(self, pid: int, base: int, size: int,
-                                    content_sample: bytes | None = None,
-                                    timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_anonymous_rx_region(
+        self,
+        pid: int,
+        base: int,
+        size: int,
+        content_sample: bytes | None = None,
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         has_pe_header = content_sample and content_sample[:2] == self.PE_MAGIC
 
         with self._lock:
-            self._anonymous_rx[pid].append({
-                "base": base, "size": size, "ts": ts, "has_pe": has_pe_header
-            })
+            self._anonymous_rx[pid].append(
+                {"base": base, "size": size, "ts": ts, "has_pe": has_pe_header}
+            )
 
         if has_pe_header and size >= self.MIN_REFLECTIVE_SIZE:
             return KernelGapAlert(
@@ -402,7 +427,9 @@ class ReflectiveDLLDetector:
             )
         return None
 
-    def record_thread_in_anonymous_memory(self, pid: int, thread_start: int) -> Optional[KernelGapAlert]:
+    def record_thread_in_anonymous_memory(
+        self, pid: int, thread_start: int
+    ) -> Optional[KernelGapAlert]:
         """Thread start address in anonymous (non-module) memory."""
         with self._lock:
             regions = self._anonymous_rx.get(pid, [])
@@ -422,6 +449,7 @@ class ReflectiveDLLDetector:
 
 
 # ── GAP-KH-06: VirtualAlloc RWX / RW→RX Stub Allocation Detector ──────────────
+
 
 class StubAllocationDetector:
     """
@@ -443,8 +471,9 @@ class StubAllocationDetector:
         self._small_rw_allocs: dict[int, list[dict]] = defaultdict(list)  # pid → allocs
         self._lock = threading.Lock()
 
-    def record_allocation(self, pid: int, base: int, size: int, protection: str,
-                           timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_allocation(
+        self, pid: int, base: int, size: int, protection: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         with self._lock:
             if protection == "RWX" and size <= self.STUB_MAX_SIZE:
@@ -462,16 +491,23 @@ class StubAllocationDetector:
                 self._small_rw_allocs[pid].append({"base": base, "size": size, "ts": ts})
         return None
 
-    def record_protect_change(self, pid: int, base: int, size: int,
-                               old_prot: str, new_prot: str,
-                               timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_protect_change(
+        self,
+        pid: int,
+        base: int,
+        size: int,
+        old_prot: str,
+        new_prot: str,
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         if new_prot != "RX" or size > self.STUB_MAX_SIZE:
             return None
         with self._lock:
             allocs = self._small_rw_allocs.get(pid, [])
-            matching = [a for a in allocs
-                        if a["base"] == base and ts - a["ts"] < self.PROTECT_WINDOW_S]
+            matching = [
+                a for a in allocs if a["base"] == base and ts - a["ts"] < self.PROTECT_WINDOW_S
+            ]
         if matching:
             return KernelGapAlert(
                 gap_id="GAP-KH-06",
@@ -481,12 +517,19 @@ class StubAllocationDetector:
                 sysmon_event=None,
                 cs_event="ETW-TI PROTECTVM fires on VirtualProtect; ALLOCVM fired on initial allocation",
                 artifact=f"PID {pid}: {size}B region @ 0x{base:X} changed RW→RX within {self.PROTECT_WINDOW_S}s — syscall stub finalized",
-                details={"pid": pid, "base": hex(base), "size": size, "old": old_prot, "new": new_prot},
+                details={
+                    "pid": pid,
+                    "base": hex(base),
+                    "size": size,
+                    "old": old_prot,
+                    "new": new_prot,
+                },
             )
         return None
 
 
 # ── GAP-KH-07: lsass Fork-Dump Detector ───────────────────────────────────────
+
 
 class LsassForkDumpDetector:
     """
@@ -505,17 +548,21 @@ class LsassForkDumpDetector:
         self._lsass_children: list[dict] = []
         self._lock = threading.Lock()
 
-    def record_process_create(self, pid: int, parent_pid: int,
-                               parent_name: str, child_image: str,
-                               timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_process_create(
+        self,
+        pid: int,
+        parent_pid: int,
+        parent_name: str,
+        child_image: str,
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         if parent_name.lower() not in self.LSASS_NAMES:
             return None
         with self._lock:
-            self._lsass_children.append({
-                "child_pid": pid, "parent_pid": parent_pid,
-                "child_image": child_image, "ts": ts
-            })
+            self._lsass_children.append(
+                {"child_pid": pid, "parent_pid": parent_pid, "child_image": child_image, "ts": ts}
+            )
         return KernelGapAlert(
             gap_id="GAP-KH-07",
             technique_id="T1003.001",
@@ -529,6 +576,7 @@ class LsassForkDumpDetector:
 
 
 # ── GAP-KH-08: Network-Exfil Dump Detector ────────────────────────────────────
+
 
 class NetworkExfilDumpDetector:
     """
@@ -554,15 +602,21 @@ class NetworkExfilDumpDetector:
         self._dump_files: set[int] = set()  # pids that wrote .dmp files
         self._lock = threading.Lock()
 
-    def record_lsass_access(self, pid: int, access_mask: int,
-                             timestamp: float | None = None) -> None:
+    def record_lsass_access(
+        self, pid: int, access_mask: int, timestamp: float | None = None
+    ) -> None:
         ts = timestamp or time.time()
         with self._lock:
             self._lsass_accessors[pid] = ts
 
-    def record_network_connection(self, pid: int, dst_ip: str, dst_port: int,
-                                   bytes_sent: int = 0,
-                                   timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_network_connection(
+        self,
+        pid: int,
+        dst_ip: str,
+        dst_port: int,
+        bytes_sent: int = 0,
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         with self._lock:
             lsass_ts = self._lsass_accessors.get(pid)
@@ -572,9 +626,9 @@ class NetworkExfilDumpDetector:
             if delta > self.SHORT_WINDOW_S:
                 return None
             has_dump_file = pid in self._dump_files
-            self._network_events[pid].append({
-                "dst": f"{dst_ip}:{dst_port}", "bytes": bytes_sent, "ts": ts
-            })
+            self._network_events[pid].append(
+                {"dst": f"{dst_ip}:{dst_port}", "bytes": bytes_sent, "ts": ts}
+            )
 
         if not has_dump_file:
             confidence = 0.82 if bytes_sent >= self.MIN_EXFIL_BYTES else 0.61
@@ -586,7 +640,12 @@ class NetworkExfilDumpDetector:
                 sysmon_event="Event 10 (lsass access) + Event 3 (network connection) — ONLY if Win32 API used",
                 cs_event="ETW-TI OPENPROC + READVM fires; ObRegisterCallbacks strips PROCESS_VM_READ",
                 artifact=f"PID {pid}: lsass access → network connection to {dst_ip}:{dst_port} within {delta:.1f}s, no .dmp file — network exfil dump",
-                details={"pid": pid, "dst": f"{dst_ip}:{dst_port}", "bytes_sent": bytes_sent, "delta_s": delta},
+                details={
+                    "pid": pid,
+                    "dst": f"{dst_ip}:{dst_port}",
+                    "bytes_sent": bytes_sent,
+                    "delta_s": delta,
+                },
             )
         return None
 
@@ -596,6 +655,7 @@ class NetworkExfilDumpDetector:
 
 
 # ── GAP-KH-09: BYOVD Driver Staging Detector ──────────────────────────────────
+
 
 class BYOVDStagingDetector:
     """
@@ -612,22 +672,35 @@ class BYOVDStagingDetector:
     """
 
     SUSPICIOUS_PATHS = [
-        "/temp/", "/tmp/", "/downloads/",  # nosec B108 - detection indicator strings, not filesystem writes
-        "/appdata/local/temp/", "/users/public/",
-        "\\temp\\", "\\tmp\\", "\\downloads\\",
+        "/temp/",
+        "/tmp/",
+        "/downloads/",  # nosec B108 - detection indicator strings, not filesystem writes
+        "/appdata/local/temp/",
+        "/users/public/",
+        "\\temp\\",
+        "\\tmp\\",
+        "\\downloads\\",
     ]
     KNOWN_BYOVD = {
-        "rtcore64.sys", "gdrv.sys", "asrdrv101.sys", "mhyprot2.sys",
-        "iqvw64e.sys", "truesight.sys", "dbutil_2_3.sys", "procexp.sys",
-        "kprocesshacker.sys", "winring0x64.sys",
+        "rtcore64.sys",
+        "gdrv.sys",
+        "asrdrv101.sys",
+        "mhyprot2.sys",
+        "iqvw64e.sys",
+        "truesight.sys",
+        "dbutil_2_3.sys",
+        "procexp.sys",
+        "kprocesshacker.sys",
+        "winring0x64.sys",
     }
 
     def __init__(self):
         self._staged_drivers: dict[str, dict] = {}  # path → info
         self._lock = threading.Lock()
 
-    def record_file_create(self, pid: int, path: str,
-                            timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_file_create(
+        self, pid: int, path: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         if not path.lower().endswith(".sys"):
             return None
@@ -648,18 +721,25 @@ class BYOVDStagingDetector:
         return KernelGapAlert(
             gap_id="GAP-KH-09",
             technique_id="T1543.003",
-            technique_name="BYOVD Driver Staging" + (" (Known Vulnerable)" if is_known_byovd else ""),
+            technique_name="BYOVD Driver Staging"
+            + (" (Known Vulnerable)" if is_known_byovd else ""),
             confidence=confidence,
             sysmon_event="Event 11 (FileCreate: *.sys in suspicious path)",
             cs_event="PsSetLoadImageNotifyRoutine fires on driver load; BYOVD hash blocklist match",
-            artifact=f"PID {pid}: driver staged at {path}" + (" — KNOWN BYOVD DRIVER" if is_known_byovd else ""),
-            details={"pid": pid, "path": path, "filename": filename,
-                     "known_byovd": is_known_byovd, "suspicious_path": is_suspicious_path},
+            artifact=f"PID {pid}: driver staged at {path}"
+            + (" — KNOWN BYOVD DRIVER" if is_known_byovd else ""),
+            details={
+                "pid": pid,
+                "path": path,
+                "filename": filename,
+                "known_byovd": is_known_byovd,
+                "suspicious_path": is_suspicious_path,
+            },
         )
 
 
-
 # ── GAP-KH-10b: WoW64 Process Creation Detector ───────────────────────────────
+
 
 class WoW64ProcessCreationDetector:
     """
@@ -678,16 +758,32 @@ class WoW64ProcessCreationDetector:
     """
 
     SUSPICIOUS_PARENTS = {
-        "cmd.exe", "powershell.exe", "wscript.exe", "cscript.exe",
-        "mshta.exe", "regsvr32.exe", "rundll32.exe", "wmic.exe",
-        "excel.exe", "word.exe", "outlook.exe",
+        "cmd.exe",
+        "powershell.exe",
+        "wscript.exe",
+        "cscript.exe",
+        "mshta.exe",
+        "regsvr32.exe",
+        "rundll32.exe",
+        "wmic.exe",
+        "excel.exe",
+        "word.exe",
+        "outlook.exe",
     }
-    SUSPICIOUS_PATHS = ["/temp/", "/tmp/", "/downloads/", "/appdata/local/temp/",  # nosec B108 - detection indicator strings, not filesystem writes
-                         "/users/public/", "/programdata/"]
+    SUSPICIOUS_PATHS = [
+        "/temp/",
+        "/tmp/",
+        "/downloads/",
+        "/appdata/local/temp/",  # nosec B108 - detection indicator strings, not filesystem writes
+        "/users/public/",
+        "/programdata/",
+    ]
     # Hardened: removed setup.exe/install.exe (too broad — easily abused)
     # Only truly OS-level 32-bit processes are always trusted
     KNOWN_LEGIT_32BIT = {
-        "wow64.exe", "ntvdm.exe", "msiexec.exe",
+        "wow64.exe",
+        "ntvdm.exe",
+        "msiexec.exe",
     }
 
     @staticmethod
@@ -705,9 +801,14 @@ class WoW64ProcessCreationDetector:
         self._wow64_procs: list[dict] = []
         self._lock = threading.Lock()
 
-    def record_wow64_process(self, pid: int, image: str, parent_name: str = "",
-                              image_path: str = "",
-                              timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_wow64_process(
+        self,
+        pid: int,
+        image: str,
+        parent_name: str = "",
+        image_path: str = "",
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         image_lower = image.lower()
         parent_lower = parent_name.lower()
@@ -717,7 +818,7 @@ class WoW64ProcessCreationDetector:
             return None
 
         suspicious_parent = parent_lower in self.SUSPICIOUS_PARENTS
-        suspicious_path   = any(p in path_lower for p in self.SUSPICIOUS_PATHS)
+        suspicious_path = any(p in path_lower for p in self.SUSPICIOUS_PATHS)
 
         if not (suspicious_parent or suspicious_path):
             # Still record for subsequent Heaven's Gate detection
@@ -740,14 +841,21 @@ class WoW64ProcessCreationDetector:
             sysmon_event="Event 1 (process creation — 32-bit/WoW64 flag visible)",
             cs_event="PsSetCreateProcessNotifyRoutineEx fires synchronously; WoW64 flag + parent anomaly noted",
             artifact=f"32-bit process {image} (PID {pid}) created by {parent_name or 'unknown'}"
-                     + (f" from suspicious path {image_path}" if suspicious_path else "")
-                     + " — Heaven's Gate precursor",
-            details={"pid": pid, "image": image, "parent": parent_name,
-                     "path": image_path, "suspicious_parent": suspicious_parent,
-                     "suspicious_path": suspicious_path},
+            + (f" from suspicious path {image_path}" if suspicious_path else "")
+            + " — Heaven's Gate precursor",
+            details={
+                "pid": pid,
+                "image": image,
+                "parent": parent_name,
+                "path": image_path,
+                "suspicious_parent": suspicious_parent,
+                "suspicious_path": suspicious_path,
+            },
         )
 
+
 # ── GAP-KH-10: lsass Handle Probe Detector ────────────────────────────────────
+
 
 class LsassHandleProbeDetector:
     """
@@ -761,9 +869,9 @@ class LsassHandleProbeDetector:
     CS: ObRegisterCallbacks fires synchronously on every lsass handle open.
     """
 
-    PROBE_MASK      = 0x0400  # PROCESS_QUERY_INFORMATION
-    PROBE_WINDOW_S  = 300.0   # Extended from 60s — catches slow probers
-    PROBE_THRESHOLD = 2       # Lowered from 3 — catches 2-sample timing probes
+    PROBE_MASK = 0x0400  # PROCESS_QUERY_INFORMATION
+    PROBE_WINDOW_S = 300.0  # Extended from 60s — catches slow probers
+    PROBE_THRESHOLD = 2  # Lowered from 3 — catches 2-sample timing probes
 
     def __init__(self):
         # Hardened: track per-destination (lsass) not per-source PID
@@ -773,8 +881,9 @@ class LsassHandleProbeDetector:
         self._probes: dict[int, list[float]] = defaultdict(list)  # pid → timestamps (legacy)
         self._lock = threading.Lock()
 
-    def record_lsass_open(self, pid: int, access_mask: int,
-                           timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_lsass_open(
+        self, pid: int, access_mask: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         if access_mask != self.PROBE_MASK:
             return None  # Only track pure QUERY_INFORMATION probes
@@ -823,6 +932,7 @@ class LsassHandleProbeDetector:
 
 # ── GAP-KH-11: ETW Session Enumeration Detector ────────────────────────────────
 
+
 class ETWEnumerationDetector:
     """
     Detects QueryAllTraces() / EnumerateTraceGuids() calls used to enumerate
@@ -841,11 +951,16 @@ class ETWEnumerationDetector:
         self._enum_events: dict[int, list[float]] = defaultdict(list)
         self._lock = threading.Lock()
 
-    def record_etw_enumeration(self, pid: int, api_name: str,
-                                timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_etw_enumeration(
+        self, pid: int, api_name: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
-        etw_apis = {"QueryAllTraces", "EnumerateTraceGuids",
-                    "NtQuerySystemInformation_TraceInfo", "ControlTrace"}
+        etw_apis = {
+            "QueryAllTraces",
+            "EnumerateTraceGuids",
+            "NtQuerySystemInformation_TraceInfo",
+            "ControlTrace",
+        }
         if api_name not in etw_apis:
             return None
 
@@ -871,6 +986,7 @@ class ETWEnumerationDetector:
 
 # ── GAP-KH-12: Timing Side-Channel Detector ────────────────────────────────────
 
+
 class TimingSideChannelDetector:
     """
     Detects the ObRegisterCallbacks timing side-channel:
@@ -891,7 +1007,9 @@ class TimingSideChannelDetector:
         self._rapid_opens: dict[int, list[float]] = defaultdict(list)
         self._lock = threading.Lock()
 
-    def record_lsass_open(self, pid: int, timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_lsass_open(
+        self, pid: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
         with self._lock:
             opens = self._rapid_opens[pid]
@@ -913,8 +1031,8 @@ class TimingSideChannelDetector:
         return None
 
 
-
 # ── GAP-KH-15: Full-Access lsass Open Detector ────────────────────────────────
+
 
 class FullAccessLsassDetector:
     """
@@ -932,12 +1050,12 @@ class FullAccessLsassDetector:
     signal (Sysmon Event 10 if Win32 API, or correlated with stub allocation).
     """
 
-    VM_READ_MASK         = 0x0010   # PROCESS_VM_READ
-    VM_OPERATION_MASK    = 0x0008   # PROCESS_VM_OPERATION (can map memory into lsass)
-    ALL_ACCESS_MASK      = 0x1FFFFF # PROCESS_ALL_ACCESS
-    QUERY_LIMITED_MASK   = 0x1000   # PROCESS_QUERY_LIMITED_INFORMATION (also risky)
-    QUERY_INFO_MASK      = 0x0400   # PROCESS_QUERY_INFORMATION (probe only)
-    DEDUP_WINDOW_S       = 10.0     # Reduced from 60s — closes dedup exploitation
+    VM_READ_MASK = 0x0010  # PROCESS_VM_READ
+    VM_OPERATION_MASK = 0x0008  # PROCESS_VM_OPERATION (can map memory into lsass)
+    ALL_ACCESS_MASK = 0x1FFFFF  # PROCESS_ALL_ACCESS
+    QUERY_LIMITED_MASK = 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION (also risky)
+    QUERY_INFO_MASK = 0x0400  # PROCESS_QUERY_INFORMATION (probe only)
+    DEDUP_WINDOW_S = 10.0  # Reduced from 60s — closes dedup exploitation
 
     # Hardened: name-based list replaced with hash verification stub.
     # In production: compare PE hash against signed-binary allowlist.
@@ -950,8 +1068,12 @@ class FullAccessLsassDetector:
     }
     # Names that MUST also have a trusted path to be whitelisted
     TRUSTED_NAMES_REQUIRE_PATH = {
-        "taskmgr.exe", "procexp.exe", "procexp64.exe",
-        "procdump.exe", "procdump64.exe", "mssense.exe",
+        "taskmgr.exe",
+        "procexp.exe",
+        "procexp64.exe",
+        "procdump.exe",
+        "procdump64.exe",
+        "mssense.exe",
     }
     # Names always trusted regardless of path (OS components)
     ALWAYS_TRUSTED = {"csrss.exe", "winlogon.exe", "services.exe"}
@@ -962,7 +1084,7 @@ class FullAccessLsassDetector:
 
     def _is_trusted(self, process_name: str, process_path: str = "") -> bool:
         """Hardened trust check: name + path verification."""
-        name  = process_name.lower()
+        name = process_name.lower()
         ppath = process_path.lower()
         if name in self.ALWAYS_TRUSTED:
             return True
@@ -971,16 +1093,20 @@ class FullAccessLsassDetector:
             return any(ppath.startswith(p) for p in self.TRUSTED_PROCESS_PATHS)
         return False
 
-    def record_lsass_open(self, pid: int, access_mask: int,
-                           process_name: str = "",
-                           process_path: str = "",
-                           timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_lsass_open(
+        self,
+        pid: int,
+        access_mask: int,
+        process_name: str = "",
+        process_path: str = "",
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         ts = timestamp or time.time()
 
         # Flag VM_READ, VM_OPERATION, ALL_ACCESS, and QUERY_LIMITED
-        has_vm_read       = bool(access_mask & self.VM_READ_MASK)
-        has_vm_operation  = bool(access_mask & self.VM_OPERATION_MASK)
-        has_all_access    = access_mask == self.ALL_ACCESS_MASK
+        has_vm_read = bool(access_mask & self.VM_READ_MASK)
+        has_vm_operation = bool(access_mask & self.VM_OPERATION_MASK)
+        has_all_access = access_mask == self.ALL_ACCESS_MASK
         has_query_limited = bool(access_mask & self.QUERY_LIMITED_MASK)
 
         if not (has_vm_read or has_vm_operation or has_all_access or has_query_limited):
@@ -1014,13 +1140,19 @@ class FullAccessLsassDetector:
             sysmon_event="Event 10 (ProcessAccess: lsass) — ONLY if Win32 API used; direct syscall bypasses this",
             cs_event="ETW-TI OPENPROC fires regardless of call path; ObRegisterCallbacks strips VM_READ from handle",
             artifact=f"PID {pid}{' (' + process_name + ')' if process_name else ''}: "
-                     f"lsass opened with {mask_name} (0x{access_mask:X}) — credential access attempt",
+            f"lsass opened with {mask_name} (0x{access_mask:X}) — credential access attempt",
             blocked=False,
-            details={"pid": pid, "access_mask": hex(access_mask),
-                     "mask_name": mask_name, "process_name": process_name},
+            details={
+                "pid": pid,
+                "access_mask": hex(access_mask),
+                "mask_name": mask_name,
+                "process_name": process_name,
+            },
         )
 
+
 # ── Unified KernelGapHardeningEngine ──────────────────────────────────────────
+
 
 class KernelGapHardeningEngine:
     """
@@ -1029,24 +1161,24 @@ class KernelGapHardeningEngine:
     """
 
     def __init__(self):
-        self.direct_syscall    = DirectSyscallStubDetector()
-        self.tartarus_gate     = TartarusGateDetector()
-        self.recycled_gate     = RecycledGateDetector()
-        self.heavens_gate      = HeavensGateDetector()
-        self.reflective_dll    = ReflectiveDLLDetector()
-        self.stub_allocation   = StubAllocationDetector()
-        self.lsass_fork        = LsassForkDumpDetector()
-        self.network_exfil     = NetworkExfilDumpDetector()
-        self.byovd_staging     = BYOVDStagingDetector()
-        self.handle_probe      = LsassHandleProbeDetector()
-        self.etw_enum          = ETWEnumerationDetector()
-        self.timing_probe      = TimingSideChannelDetector()
+        self.direct_syscall = DirectSyscallStubDetector()
+        self.tartarus_gate = TartarusGateDetector()
+        self.recycled_gate = RecycledGateDetector()
+        self.heavens_gate = HeavensGateDetector()
+        self.reflective_dll = ReflectiveDLLDetector()
+        self.stub_allocation = StubAllocationDetector()
+        self.lsass_fork = LsassForkDumpDetector()
+        self.network_exfil = NetworkExfilDumpDetector()
+        self.byovd_staging = BYOVDStagingDetector()
+        self.handle_probe = LsassHandleProbeDetector()
+        self.etw_enum = ETWEnumerationDetector()
+        self.timing_probe = TimingSideChannelDetector()
         self.full_access_lsass = FullAccessLsassDetector()
-        self.wow64_creation    = WoW64ProcessCreationDetector()
-        self.etw_patching      = ETWPatchingDetector()
-        self.token_theft       = TokenTheftDetector()
-        self.proc_hollowing    = ProcessHollowingDetector()
-        self.apc_injection     = APCInjectionDetector()
+        self.wow64_creation = WoW64ProcessCreationDetector()
+        self.etw_patching = ETWPatchingDetector()
+        self.token_theft = TokenTheftDetector()
+        self.proc_hollowing = ProcessHollowingDetector()
+        self.apc_injection = APCInjectionDetector()
         self._alerts: list[KernelGapAlert] = []
         self._lock = threading.Lock()
 
@@ -1072,9 +1204,12 @@ class KernelGapHardeningEngine:
     def on_nt_export_probe(self, pid: int, export: str) -> Optional[KernelGapAlert]:
         return self._record(self.direct_syscall.record_nt_export_probe(pid, export))
 
-    def on_stub_in_memory(self, pid: int, base: int, data: bytes,
-                           anonymous: bool, rx: bool) -> Optional[KernelGapAlert]:
-        return self._record(self.direct_syscall.detect_stub_in_memory(pid, base, data, anonymous, rx))
+    def on_stub_in_memory(
+        self, pid: int, base: int, data: bytes, anonymous: bool, rx: bool
+    ) -> Optional[KernelGapAlert]:
+        return self._record(
+            self.direct_syscall.detect_stub_in_memory(pid, base, data, anonymous, rx)
+        )
 
     def on_suspended_create(self, pid: int, parent: int, image: str) -> None:
         self.tartarus_gate.record_suspended_create(pid, parent, image)
@@ -1088,58 +1223,71 @@ class KernelGapHardeningEngine:
     def on_ntdll_scan(self, pid: int, offset: int, size: int) -> Optional[KernelGapAlert]:
         return self._record(self.recycled_gate.record_ntdll_scan(pid, offset, size))
 
-    def on_wow64_process(self, pid: int, image: str, parent_name: str = "",
-                         image_path: str = "") -> Optional[KernelGapAlert]:
+    def on_wow64_process(
+        self, pid: int, image: str, parent_name: str = "", image_path: str = ""
+    ) -> Optional[KernelGapAlert]:
         self.heavens_gate.record_wow64_process(pid, image)
-        alert = self.wow64_creation.record_wow64_process(
-            pid, image, parent_name, image_path)
+        alert = self.wow64_creation.record_wow64_process(pid, image, parent_name, image_path)
         return self._record(alert)
 
     def on_high_address_rx(self, pid: int, base: int, size: int) -> Optional[KernelGapAlert]:
         return self._record(self.heavens_gate.record_high_address_rx_region(pid, base, size))
 
-    def on_retf_pattern(self, pid: int, code: bytes = b"",
-                        code_bytes: bytes = b"") -> Optional[KernelGapAlert]:
+    def on_retf_pattern(
+        self, pid: int, code: bytes = b"", code_bytes: bytes = b""
+    ) -> Optional[KernelGapAlert]:
         return self._record(self.heavens_gate.record_retf_pattern(pid, code_bytes or code))
 
-    def on_anonymous_rx(self, pid: int, base: int, size: int,
-                         sample: bytes | None = None) -> Optional[KernelGapAlert]:
+    def on_anonymous_rx(
+        self, pid: int, base: int, size: int, sample: bytes | None = None
+    ) -> Optional[KernelGapAlert]:
         return self._record(self.reflective_dll.record_anonymous_rx_region(pid, base, size, sample))
 
     def on_thread_in_anon(self, pid: int, start: int) -> Optional[KernelGapAlert]:
         return self._record(self.reflective_dll.record_thread_in_anonymous_memory(pid, start))
 
-    def on_allocation(self, pid: int, base: int, size: int, prot: str,
-                      timestamp: float | None = None) -> Optional[KernelGapAlert]:
-        return self._record(self.stub_allocation.record_allocation(pid, base, size, prot, timestamp))
+    def on_allocation(
+        self, pid: int, base: int, size: int, prot: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
+        return self._record(
+            self.stub_allocation.record_allocation(pid, base, size, prot, timestamp)
+        )
 
-    def on_protect_change(self, pid: int, base: int, size: int,
-                           old: str, new: str,
-                           timestamp: float | None = None) -> Optional[KernelGapAlert]:
-        return self._record(self.stub_allocation.record_protect_change(pid, base, size, old, new, timestamp))
+    def on_protect_change(
+        self, pid: int, base: int, size: int, old: str, new: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
+        return self._record(
+            self.stub_allocation.record_protect_change(pid, base, size, old, new, timestamp)
+        )
 
-    def on_process_create(self, pid: int, parent_pid: int,
-                           parent_name: str, image: str = "",
-                           child_image: str = "") -> Optional[KernelGapAlert]:
+    def on_process_create(
+        self, pid: int, parent_pid: int, parent_name: str, image: str = "", child_image: str = ""
+    ) -> Optional[KernelGapAlert]:
         effective_image = child_image or image
-        return self._record(self.lsass_fork.record_process_create(pid, parent_pid, parent_name, effective_image))
+        return self._record(
+            self.lsass_fork.record_process_create(pid, parent_pid, parent_name, effective_image)
+        )
 
-    def on_lsass_access(self, pid: int, mask: int,
-                        timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def on_lsass_access(
+        self, pid: int, mask: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         self.network_exfil.record_lsass_access(pid, mask, timestamp)
         # Full-access lsass open (VM_READ or ALL_ACCESS) — single-event HIGH alert
         full_access_alert = self.full_access_lsass.record_lsass_open(pid, mask, timestamp=timestamp)
-        probe_alert   = self.handle_probe.record_lsass_open(pid, mask, timestamp)
-        timing_alert  = self.timing_probe.record_lsass_open(pid, timestamp)
+        probe_alert = self.handle_probe.record_lsass_open(pid, mask, timestamp)
+        timing_alert = self.timing_probe.record_lsass_open(pid, timestamp)
         # Return first non-None alert (priority: full_access > probe > timing)
         for a in (full_access_alert, probe_alert, timing_alert):
             if a is not None:
                 return self._record(a)
         return None
 
-    def on_network_connect(self, pid: int, dst_ip: str, dst_port: int,
-                            bytes_sent: int = 0) -> Optional[KernelGapAlert]:
-        return self._record(self.network_exfil.record_network_connection(pid, dst_ip, dst_port, bytes_sent))
+    def on_network_connect(
+        self, pid: int, dst_ip: str, dst_port: int, bytes_sent: int = 0
+    ) -> Optional[KernelGapAlert]:
+        return self._record(
+            self.network_exfil.record_network_connection(pid, dst_ip, dst_port, bytes_sent)
+        )
 
     def on_file_create(self, pid: int, path: str) -> Optional[KernelGapAlert]:
         if path.lower().endswith(".dmp"):
@@ -1151,6 +1299,7 @@ class KernelGapHardeningEngine:
 
 
 # ── GAP-KH-16: ETW Patching Detector (T1562.001) ──────────────────────────────
+
 
 class ETWPatchingDetector:
     """
@@ -1172,18 +1321,24 @@ class ETWPatchingDetector:
 
     # Expected first bytes of EtwEventWrite (Windows 10/11)
     ETW_WRITE_EXPECTED = bytes([0x48, 0x8B, 0xC4])  # mov rax, rsp
-    ETW_WRITE_NOPED    = bytes([0x90, 0x90, 0x90])  # NOP NOP NOP
-    ETW_WRITE_RETTED   = bytes([0xC3, 0x90, 0x90])  # RET NOP NOP
-    ETW_WRITE_XORED    = bytes([0x33, 0xC0, 0xC3])  # xor eax,eax; ret
+    ETW_WRITE_NOPED = bytes([0x90, 0x90, 0x90])  # NOP NOP NOP
+    ETW_WRITE_RETTED = bytes([0xC3, 0x90, 0x90])  # RET NOP NOP
+    ETW_WRITE_XORED = bytes([0x33, 0xC0, 0xC3])  # xor eax,eax; ret
 
     def __init__(self):
         self._ntdll_protect_events: dict[int, list[dict]] = defaultdict(list)
         self._lock = threading.Lock()
 
-    def record_ntdll_protect_change(self, pid: int, base: int, size: int,
-                                     old_prot: str, new_prot: str,
-                                     is_ntdll_range: bool,
-                                     timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_ntdll_protect_change(
+        self,
+        pid: int,
+        base: int,
+        size: int,
+        old_prot: str,
+        new_prot: str,
+        is_ntdll_range: bool,
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         """Detect VirtualProtect on ntdll.dll text section."""
         ts = timestamp or time.time()
         if not is_ntdll_range:
@@ -1193,11 +1348,8 @@ class ETWPatchingDetector:
 
         with self._lock:
             events = self._ntdll_protect_events[pid]
-            events.append({"base": base, "size": size, "ts": ts,
-                           "old": old_prot, "new": new_prot})
-            self._ntdll_protect_events[pid] = [
-                e for e in events if e["ts"] > ts - 10.0
-            ]
+            events.append({"base": base, "size": size, "ts": ts, "old": old_prot, "new": new_prot})
+            self._ntdll_protect_events[pid] = [e for e in events if e["ts"] > ts - 10.0]
 
         return KernelGapAlert(
             gap_id="GAP-KH-16",
@@ -1207,15 +1359,21 @@ class ETWPatchingDetector:
             sysmon_event=None,
             cs_event="ETW-TI PROTECTVM fires on VirtualProtect; CS detects ntdll text section modification",
             artifact=f"PID {pid}: ntdll.dll region @ 0x{base:X} changed {old_prot}→{new_prot} — ETW patch preparation",
-            details={"pid": pid, "base": hex(base), "size": size,
-                     "old_prot": old_prot, "new_prot": new_prot},
+            details={
+                "pid": pid,
+                "base": hex(base),
+                "size": size,
+                "old_prot": old_prot,
+                "new_prot": new_prot,
+            },
         )
 
-    def record_etw_write_patch(self, pid: int, patch_bytes: bytes,
-                                target_addr: int) -> Optional[KernelGapAlert]:
+    def record_etw_write_patch(
+        self, pid: int, patch_bytes: bytes, target_addr: int
+    ) -> Optional[KernelGapAlert]:
         """Detect actual EtwEventWrite patch bytes written."""
-        is_nop   = patch_bytes[:3] == self.ETW_WRITE_NOPED
-        is_ret   = patch_bytes[:3] == self.ETW_WRITE_RETTED
+        is_nop = patch_bytes[:3] == self.ETW_WRITE_NOPED
+        is_ret = patch_bytes[:3] == self.ETW_WRITE_RETTED
         is_xored = patch_bytes[:3] == self.ETW_WRITE_XORED
         is_patch = is_nop or is_ret or is_xored
 
@@ -1231,12 +1389,17 @@ class ETWPatchingDetector:
             sysmon_event=None,
             cs_event="ETW-TI WRITEVM fires on WriteProcessMemory; CS detects EtwEventWrite modification",
             artifact=f"PID {pid}: EtwEventWrite patched with {patch_type} at 0x{target_addr:X} — ETW telemetry disabled",
-            details={"pid": pid, "patch_bytes": patch_bytes[:8].hex(),
-                     "target": hex(target_addr), "patch_type": patch_type},
+            details={
+                "pid": pid,
+                "patch_bytes": patch_bytes[:8].hex(),
+                "target": hex(target_addr),
+                "patch_type": patch_type,
+            },
         )
 
-    def record_etw_provider_drop(self, pid: int, provider_count_before: int,
-                                  provider_count_after: int) -> Optional[KernelGapAlert]:
+    def record_etw_provider_drop(
+        self, pid: int, provider_count_before: int, provider_count_after: int
+    ) -> Optional[KernelGapAlert]:
         """Detect ETW provider count drop mid-session."""
         if provider_count_after >= provider_count_before:
             return None
@@ -1251,12 +1414,17 @@ class ETWPatchingDetector:
             sysmon_event=None,
             cs_event="CS monitors ETW provider registration state; drop triggers behavioral alert",
             artifact=f"PID {pid}: ETW provider count dropped {provider_count_before}→{provider_count_after} ({dropped} providers disabled)",
-            details={"pid": pid, "before": provider_count_before,
-                     "after": provider_count_after, "dropped": dropped},
+            details={
+                "pid": pid,
+                "before": provider_count_before,
+                "after": provider_count_after,
+                "dropped": dropped,
+            },
         )
 
 
 # ── GAP-KH-17: Token Theft Detector (T1134.001) ───────────────────────────────
+
 
 class TokenTheftDetector:
     """
@@ -1281,19 +1449,24 @@ class TokenTheftDetector:
     # Hardened: expanded to include domain admin and high-value user processes
     HIGH_PRIV_PROCESSES = {
         # OS system processes
-        "lsass.exe", "winlogon.exe", "services.exe", "csrss.exe",
-        "wininit.exe", "smss.exe", "system",
+        "lsass.exe",
+        "winlogon.exe",
+        "services.exe",
+        "csrss.exe",
+        "wininit.exe",
+        "smss.exe",
+        "system",
         # High-value user processes (domain admin sessions)
-        "explorer.exe",   # Domain admin desktop session
-        "mmc.exe",        # Management console (admin tools)
-        "taskmgr.exe",    # Task manager (admin context)
-        "powershell.exe", # Admin PowerShell sessions
-        "cmd.exe",        # Admin command prompt
+        "explorer.exe",  # Domain admin desktop session
+        "mmc.exe",  # Management console (admin tools)
+        "taskmgr.exe",  # Task manager (admin context)
+        "powershell.exe",  # Admin PowerShell sessions
+        "cmd.exe",  # Admin command prompt
     }
-    TOKEN_DUPLICATE_MASK  = 0x0002  # TOKEN_DUPLICATE
-    TOKEN_IMPERSONATE     = 0x0004  # TOKEN_IMPERSONATE
-    TOKEN_QUERY_MASK      = 0x0008  # TOKEN_QUERY (can precede duplication)
-    TOKEN_ALL_ACCESS      = 0x000F  # TOKEN_ALL_ACCESS (subset)
+    TOKEN_DUPLICATE_MASK = 0x0002  # TOKEN_DUPLICATE
+    TOKEN_IMPERSONATE = 0x0004  # TOKEN_IMPERSONATE
+    TOKEN_QUERY_MASK = 0x0008  # TOKEN_QUERY (can precede duplication)
+    TOKEN_ALL_ACCESS = 0x000F  # TOKEN_ALL_ACCESS (subset)
 
     # Impersonation levels that indicate real privilege escalation
     HIGH_IMPERSONATION_LEVELS = {"SecurityImpersonation", "SecurityDelegation"}
@@ -1305,24 +1478,24 @@ class TokenTheftDetector:
         self._query_opens: dict[int, list[dict]] = defaultdict(list)  # pid → query-only opens
         self._lock = threading.Lock()
 
-    def record_token_open(self, pid: int, target_process: str,
-                           access_mask: int,
-                           timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_token_open(
+        self, pid: int, target_process: str, access_mask: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """Detect NtOpenProcessToken — hardened to catch query-only + subsequent dup."""
         ts = timestamp or time.time()
         target_lower = target_process.lower()
 
-        has_dup   = bool(access_mask & self.TOKEN_DUPLICATE_MASK)
-        has_imp   = bool(access_mask & self.TOKEN_IMPERSONATE)
+        has_dup = bool(access_mask & self.TOKEN_DUPLICATE_MASK)
+        has_imp = bool(access_mask & self.TOKEN_IMPERSONATE)
         has_query = bool(access_mask & self.TOKEN_QUERY_MASK)
         is_high_priv = target_lower in self.HIGH_PRIV_PROCESSES
 
         # Track query-only opens for correlation with subsequent duplication
         if has_query and not (has_dup or has_imp) and is_high_priv:
             with self._lock:
-                self._query_opens[pid].append({
-                    "target": target_process, "mask": access_mask, "ts": ts
-                })
+                self._query_opens[pid].append(
+                    {"target": target_process, "mask": access_mask, "ts": ts}
+                )
             # Don't alert yet — wait for duplication
             return None
 
@@ -1332,9 +1505,7 @@ class TokenTheftDetector:
             return None
 
         with self._lock:
-            self._token_opens[pid].append({
-                "target": target_process, "mask": access_mask, "ts": ts
-            })
+            self._token_opens[pid].append({"target": target_process, "mask": access_mask, "ts": ts})
 
         confidence = 0.87 if (has_dup and has_imp) else 0.76
         return KernelGapAlert(
@@ -1345,22 +1516,25 @@ class TokenTheftDetector:
             sysmon_event=None,
             cs_event="ETW-TI fires on NtOpenProcessToken; ObRegisterCallbacks (Token object) strips TOKEN_DUPLICATE",
             artifact=f"PID {pid}: opened token of {target_process} with mask 0x{access_mask:X} (TOKEN_DUPLICATE/IMPERSONATE) — token theft",
-            details={"pid": pid, "target": target_process,
-                     "access_mask": hex(access_mask), "has_dup": has_dup},
+            details={
+                "pid": pid,
+                "target": target_process,
+                "access_mask": hex(access_mask),
+                "has_dup": has_dup,
+            },
         )
 
-    def record_token_duplicate(self, pid: int, impersonation_level: str,
-                                timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_token_duplicate(
+        self, pid: int, impersonation_level: str, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """Detect NtDuplicateToken — hardened to catch SecurityIdentification + query chain."""
         ts = timestamp or time.time()
 
         with self._lock:
-            recent_opens  = [e for e in self._token_opens.get(pid, [])
-                             if ts - e["ts"] < 10.0]
-            recent_queries = [e for e in self._query_opens.get(pid, [])
-                              if ts - e["ts"] < 10.0]
+            recent_opens = [e for e in self._token_opens.get(pid, []) if ts - e["ts"] < 10.0]
+            recent_queries = [e for e in self._query_opens.get(pid, []) if ts - e["ts"] < 10.0]
 
-        is_high_level   = impersonation_level in self.HIGH_IMPERSONATION_LEVELS
+        is_high_level = impersonation_level in self.HIGH_IMPERSONATION_LEVELS
         is_medium_level = impersonation_level in self.MEDIUM_IMPERSONATION_LEVELS
 
         if not (is_high_level or is_medium_level):
@@ -1377,8 +1551,12 @@ class TokenTheftDetector:
                 sysmon_event=None,
                 cs_event="ETW-TI fires on NtDuplicateToken; CS correlates with prior token open",
                 artifact=f"PID {pid}: duplicated {target} token with {impersonation_level} — token theft chain complete",
-                details={"pid": pid, "level": impersonation_level, "source": target,
-                         "chain": "open+dup"},
+                details={
+                    "pid": pid,
+                    "level": impersonation_level,
+                    "source": target,
+                    "chain": "open+dup",
+                },
             )
 
         if recent_queries and is_high_level:
@@ -1392,8 +1570,12 @@ class TokenTheftDetector:
                 sysmon_event=None,
                 cs_event="ETW-TI fires on both NtOpenProcessToken and NtDuplicateToken",
                 artifact=f"PID {pid}: TOKEN_QUERY open of {target} followed by {impersonation_level} duplication — token theft via query path",
-                details={"pid": pid, "level": impersonation_level, "source": target,
-                         "chain": "query+dup"},
+                details={
+                    "pid": pid,
+                    "level": impersonation_level,
+                    "source": target,
+                    "chain": "query+dup",
+                },
             )
 
         if is_high_level:
@@ -1409,8 +1591,9 @@ class TokenTheftDetector:
             )
         return None
 
-    def record_create_token(self, pid: int, token_type: str = "Primary",
-                             timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_create_token(
+        self, pid: int, token_type: str = "Primary", timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """Detect NtCreateToken — synthetic token creation (T1134.001 advanced variant)."""
         ts = timestamp or time.time()
         # NtCreateToken requires SeCreateTokenPrivilege — extremely rare in legitimate use
@@ -1427,6 +1610,7 @@ class TokenTheftDetector:
 
 
 # ── GAP-KH-18: Process Hollowing Detector (T1055.012) ─────────────────────────
+
 
 class ProcessHollowingDetector:
     """
@@ -1454,18 +1638,23 @@ class ProcessHollowingDetector:
         self._hollow_candidates: dict[int, dict] = {}  # target_pid → state
         self._lock = threading.Lock()
 
-    def record_suspended_create(self, target_pid: int, creator_pid: int,
-                                 image: str,
-                                 timestamp: float | None = None) -> None:
+    def record_suspended_create(
+        self, target_pid: int, creator_pid: int, image: str, timestamp: float | None = None
+    ) -> None:
         ts = timestamp or time.time()
         with self._lock:
             self._hollow_candidates[target_pid] = {
-                "creator": creator_pid, "image": image, "ts": ts,
-                "unmapped": False, "written": False, "context_set": False,
+                "creator": creator_pid,
+                "image": image,
+                "ts": ts,
+                "unmapped": False,
+                "written": False,
+                "context_set": False,
             }
 
-    def record_unmap_section(self, target_pid: int,
-                              timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_unmap_section(
+        self, target_pid: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """NtUnmapViewOfSection on suspended process — hollowing step 2."""
         ts = timestamp or time.time()
         with self._lock:
@@ -1482,13 +1671,16 @@ class ProcessHollowingDetector:
             sysmon_event="Event 1 (CREATE_SUSPENDED) precedes this — partial chain visible",
             cs_event="ETW-TI MAPVIEW fires on unmap; PsSetLoadImageNotify detects PE removal",
             artifact=f"PID {target_pid} ({entry['image']}): NtUnmapViewOfSection called — process hollowing step 2",
-            details={"target_pid": target_pid, "image": entry["image"],
-                     "creator": entry["creator"]},
+            details={
+                "target_pid": target_pid,
+                "image": entry["image"],
+                "creator": entry["creator"],
+            },
         )
 
-    def record_cross_process_write(self, writer_pid: int, target_pid: int,
-                                    write_size: int,
-                                    timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_cross_process_write(
+        self, writer_pid: int, target_pid: int, write_size: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """Large WriteProcessMemory to hollowed process — step 4."""
         ts = timestamp or time.time()
         with self._lock:
@@ -1507,12 +1699,17 @@ class ProcessHollowingDetector:
             sysmon_event=None,
             cs_event="ETW-TI WRITEVM fires; CS correlates with prior NtUnmapViewOfSection",
             artifact=f"PID {writer_pid}: wrote {write_size//1024}KB to hollowed PID {target_pid} ({entry['image']}) — process hollowing step 4",
-            details={"writer": writer_pid, "target": target_pid,
-                     "size": write_size, "image": entry["image"]},
+            details={
+                "writer": writer_pid,
+                "target": target_pid,
+                "size": write_size,
+                "image": entry["image"],
+            },
         )
 
-    def record_set_thread_context(self, target_pid: int,
-                                   timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_set_thread_context(
+        self, target_pid: int, timestamp: float | None = None
+    ) -> Optional[KernelGapAlert]:
         """NtSetContextThread on hollowed process — step 5."""
         ts = timestamp or time.time()
         with self._lock:
@@ -1531,12 +1728,12 @@ class ProcessHollowingDetector:
             sysmon_event="Event 8 (SetThreadContext) — ONLY if Win32 API used, not direct syscall",
             cs_event="ETW-TI SETTHREAD fires; CS correlates full hollowing chain",
             artifact=f"PID {target_pid} ({entry['image']}): thread context set — process hollowing complete (confidence: {confidence:.0%})",
-            details={"target_pid": target_pid, "image": entry["image"],
-                     "full_chain": all_steps},
+            details={"target_pid": target_pid, "image": entry["image"], "full_chain": all_steps},
         )
 
 
 # ── GAP-KH-19: APC Injection Detector (T1055.004) ─────────────────────────────
+
 
 class APCInjectionDetector:
     """
@@ -1561,37 +1758,55 @@ class APCInjectionDetector:
         self._apc_staging: dict[int, list[dict]] = defaultdict(list)  # target_pid → events
         self._lock = threading.Lock()
 
-    def record_cross_process_alloc(self, writer_pid: int, target_pid: int,
-                                    alloc_size: int, protection: str,
-                                    timestamp: float | None = None) -> None:
+    def record_cross_process_alloc(
+        self,
+        writer_pid: int,
+        target_pid: int,
+        alloc_size: int,
+        protection: str,
+        timestamp: float | None = None,
+    ) -> None:
         """Record memory allocation in target process (APC shellcode staging)."""
         ts = timestamp or time.time()
         if protection not in ("RWX", "RX", "RW"):
             return
         with self._lock:
-            self._apc_staging[target_pid].append({
-                "writer": writer_pid, "size": alloc_size,
-                "prot": protection, "ts": ts, "written": False,
-            })
+            self._apc_staging[target_pid].append(
+                {
+                    "writer": writer_pid,
+                    "size": alloc_size,
+                    "prot": protection,
+                    "ts": ts,
+                    "written": False,
+                }
+            )
 
-    def record_cross_process_write(self, writer_pid: int, target_pid: int,
-                                    write_size: int,
-                                    timestamp: float | None = None) -> None:
+    def record_cross_process_write(
+        self, writer_pid: int, target_pid: int, write_size: int, timestamp: float | None = None
+    ) -> None:
         ts = timestamp or time.time()
         with self._lock:
             for e in self._apc_staging.get(target_pid, []):
                 if e["writer"] == writer_pid and ts - e["ts"] < 10.0:
                     e["written"] = True
 
-    def record_apc_queue(self, writer_pid: int, target_pid: int,
-                          target_thread_id: int, apc_routine_addr: int,
-                          is_special_user_apc: bool = False,
-                          timestamp: float | None = None) -> Optional[KernelGapAlert]:
+    def record_apc_queue(
+        self,
+        writer_pid: int,
+        target_pid: int,
+        target_thread_id: int,
+        apc_routine_addr: int,
+        is_special_user_apc: bool = False,
+        timestamp: float | None = None,
+    ) -> Optional[KernelGapAlert]:
         """Detect NtQueueApcThread call."""
         ts = timestamp or time.time()
         with self._lock:
-            staged = [e for e in self._apc_staging.get(target_pid, [])
-                      if e.get("written") and ts - e["ts"] < 30.0]
+            staged = [
+                e
+                for e in self._apc_staging.get(target_pid, [])
+                if e.get("written") and ts - e["ts"] < 30.0
+            ]
 
         has_staged_shellcode = len(staged) > 0
         confidence = 0.92 if has_staged_shellcode else 0.68
@@ -1605,14 +1820,20 @@ class APCInjectionDetector:
             sysmon_event=None,
             cs_event="ETW-TI QUEUEAPC fires; ObRegisterCallbacks (Thread) strips THREAD_SET_CONTEXT",
             artifact=f"PID {writer_pid}: queued APC to thread {target_thread_id} in PID {target_pid} @ 0x{apc_routine_addr:X}"
-                     + (" with staged shellcode" if has_staged_shellcode else ""),
-            details={"writer": writer_pid, "target": target_pid,
-                     "thread": target_thread_id, "routine": hex(apc_routine_addr),
-                     "variant": variant, "has_staged": has_staged_shellcode},
+            + (" with staged shellcode" if has_staged_shellcode else ""),
+            details={
+                "writer": writer_pid,
+                "target": target_pid,
+                "thread": target_thread_id,
+                "routine": hex(apc_routine_addr),
+                "variant": variant,
+                "has_staged": has_staged_shellcode,
+            },
         )
 
-    def record_early_bird_apc(self, writer_pid: int, target_pid: int,
-                               target_image: str) -> Optional[KernelGapAlert]:
+    def record_early_bird_apc(
+        self, writer_pid: int, target_pid: int, target_image: str
+    ) -> Optional[KernelGapAlert]:
         """Detect Early Bird APC: APC queued before process init completes."""
         return KernelGapAlert(
             gap_id="GAP-KH-19",
@@ -1625,25 +1846,61 @@ class APCInjectionDetector:
             details={"writer": writer_pid, "target": target_pid, "image": target_image},
         )
 
+
 # ── Unified KernelGapHardeningEngine — new convenience methods ────────────────
 # These are added as a mixin-style extension to avoid class structure issues
 
 _ENGINE_NEW_METHODS = {
-    'on_ntdll_protect_change': lambda self, pid, base, size, old_prot, new_prot, is_ntdll_range=False: self._record(self.etw_patching.record_ntdll_protect_change(pid, base, size, old_prot, new_prot, is_ntdll_range)),
-    'on_etw_write_patch': lambda self, pid, patch_bytes, target_addr: self._record(self.etw_patching.record_etw_write_patch(pid, patch_bytes, target_addr)),
-    'on_etw_provider_drop': lambda self, pid, before, after: self._record(self.etw_patching.record_etw_provider_drop(pid, before, after)),
-    'on_token_open': lambda self, pid, target_process, access_mask: self._record(self.token_theft.record_token_open(pid, target_process, access_mask)),
-    'on_token_duplicate': lambda self, pid, impersonation_level: self._record(self.token_theft.record_token_duplicate(pid, impersonation_level)),
-    'on_create_token': lambda self, pid, token_type="Primary": self._record(self.token_theft.record_create_token(pid, token_type)),
-    'on_hollow_create': lambda self, target_pid, creator_pid, image: (self.proc_hollowing.record_suspended_create(target_pid, creator_pid, image), self.tartarus_gate.record_suspended_create(target_pid, creator_pid, image)),
-    'on_unmap_section': lambda self, target_pid: self._record(self.proc_hollowing.record_unmap_section(target_pid)),
-    'on_cross_process_write': lambda self, writer_pid, target_pid, write_size: (self.apc_injection.record_cross_process_write(writer_pid, target_pid, write_size), self._record(self.proc_hollowing.record_cross_process_write(writer_pid, target_pid, write_size)))[1],
-    'on_set_thread_context': lambda self, target_pid: self._record(self.proc_hollowing.record_set_thread_context(target_pid)),
-    'on_cross_process_alloc': lambda self, writer_pid, target_pid, size, prot: self.apc_injection.record_cross_process_alloc(writer_pid, target_pid, size, prot),
-    'on_apc_queue': lambda self, writer_pid, target_pid, thread_id, routine_addr, is_special=False: self._record(self.apc_injection.record_apc_queue(writer_pid, target_pid, thread_id, routine_addr, is_special)),
-    'on_early_bird_apc': lambda self, writer_pid, target_pid, image: self._record(self.apc_injection.record_early_bird_apc(writer_pid, target_pid, image)),
+    "on_ntdll_protect_change": lambda self, pid, base, size, old_prot, new_prot, is_ntdll_range=False: self._record(
+        self.etw_patching.record_ntdll_protect_change(
+            pid, base, size, old_prot, new_prot, is_ntdll_range
+        )
+    ),
+    "on_etw_write_patch": lambda self, pid, patch_bytes, target_addr: self._record(
+        self.etw_patching.record_etw_write_patch(pid, patch_bytes, target_addr)
+    ),
+    "on_etw_provider_drop": lambda self, pid, before, after: self._record(
+        self.etw_patching.record_etw_provider_drop(pid, before, after)
+    ),
+    "on_token_open": lambda self, pid, target_process, access_mask: self._record(
+        self.token_theft.record_token_open(pid, target_process, access_mask)
+    ),
+    "on_token_duplicate": lambda self, pid, impersonation_level: self._record(
+        self.token_theft.record_token_duplicate(pid, impersonation_level)
+    ),
+    "on_create_token": lambda self, pid, token_type="Primary": self._record(
+        self.token_theft.record_create_token(pid, token_type)
+    ),
+    "on_hollow_create": lambda self, target_pid, creator_pid, image: (
+        self.proc_hollowing.record_suspended_create(target_pid, creator_pid, image),
+        self.tartarus_gate.record_suspended_create(target_pid, creator_pid, image),
+    ),
+    "on_unmap_section": lambda self, target_pid: self._record(
+        self.proc_hollowing.record_unmap_section(target_pid)
+    ),
+    "on_cross_process_write": lambda self, writer_pid, target_pid, write_size: (
+        self.apc_injection.record_cross_process_write(writer_pid, target_pid, write_size),
+        self._record(
+            self.proc_hollowing.record_cross_process_write(writer_pid, target_pid, write_size)
+        ),
+    )[1],
+    "on_set_thread_context": lambda self, target_pid: self._record(
+        self.proc_hollowing.record_set_thread_context(target_pid)
+    ),
+    "on_cross_process_alloc": lambda self, writer_pid, target_pid, size, prot: self.apc_injection.record_cross_process_alloc(
+        writer_pid, target_pid, size, prot
+    ),
+    "on_apc_queue": lambda self, writer_pid, target_pid, thread_id, routine_addr, is_special=False: self._record(
+        self.apc_injection.record_apc_queue(
+            writer_pid, target_pid, thread_id, routine_addr, is_special
+        )
+    ),
+    "on_early_bird_apc": lambda self, writer_pid, target_pid, image: self._record(
+        self.apc_injection.record_early_bird_apc(writer_pid, target_pid, image)
+    ),
 }
 
 import types as _types
+
 for _name, _fn in _ENGINE_NEW_METHODS.items():
     setattr(KernelGapHardeningEngine, _name, _types.MethodType.__func__ if False else _fn)
