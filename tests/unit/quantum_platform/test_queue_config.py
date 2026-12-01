@@ -56,3 +56,13 @@ def test_worker_rejects_invalid_time_limit_order(monkeypatch, tmp_path):
     monkeypatch.setenv("SHADOW313_QUANTUM_HARD_TIME_LIMIT", "30")
     with pytest.raises(ValueError, match="soft < hard"):
         create_worker_app(job_store=JobStore(tmp_path / "jobs.sqlite3"))
+
+
+def test_production_queue_requires_tls_for_both_redis_endpoints(monkeypatch):
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.setenv("SHADOW313_REDIS_BROKER_URL", "redis://broker.example/0")
+    monkeypatch.setenv(
+        "SHADOW313_REDIS_RESULT_BACKEND_URL", "rediss://results.example/1"
+    )
+    with pytest.raises(ValueError, match="must use TLS"):
+        create_celery_app()
