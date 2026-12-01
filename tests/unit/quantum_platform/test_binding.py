@@ -2,12 +2,11 @@
 
 import pytest
 
-pytest.importorskip("pqcrypto")
-
 from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
 
 def test_binding_round_trip_and_tamper_rejection():
+    pytest.importorskip("pqcrypto")
     binder = TemporalBinder(signer=MLDSA65Signer(), max_wait_seconds=10)
     record = binder.create({"algorithm": "bell_state", "counts": {"00": 50, "11": 50}})
     payload = record.to_dict()
@@ -21,6 +20,7 @@ def test_binding_round_trip_and_tamper_rejection():
 
 
 def test_mldsa_signature_is_not_hmac():
+    pytest.importorskip("pqcrypto")
     signer = MLDSA65Signer()
     message = b"shadow313 quantum binding test"
     signature = signer.sign(message)
@@ -32,6 +32,7 @@ def test_mldsa_signature_is_not_hmac():
 
 
 def test_binding_can_require_a_trusted_public_key():
+    pytest.importorskip("pqcrypto")
     binder = TemporalBinder(signer=MLDSA65Signer(), max_wait_seconds=10)
     payload = binder.create({"purpose": "trusted-key-check"}).to_dict()
     assert TemporalBinder.verify(payload, trusted_public_key=binder.signer.public_key)
