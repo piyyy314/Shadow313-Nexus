@@ -1,4 +1,5 @@
 """shadow313.modules.recon.subdomain — Subdomain discovery via CT logs + wordlist."""
+
 from __future__ import annotations
 import json
 import socket
@@ -9,23 +10,51 @@ from urllib import request as urlreq
 class SubdomainDiscoverer:
     CT_LOG_URL = "https://crt.sh/?q={domain}&output=json"
     DEFAULT_WORDLIST = [
-        "www", "mail", "ftp", "api", "dev", "staging", "test", "admin",
-        "vpn", "remote", "portal", "static", "cdn", "app", "beta",
-        "secure", "login", "dashboard", "internal", "ns1", "ns2",
-        "smtp", "pop", "imap", "webmail", "mx", "autodiscover",
+        "www",
+        "mail",
+        "ftp",
+        "api",
+        "dev",
+        "staging",
+        "test",
+        "admin",
+        "vpn",
+        "remote",
+        "portal",
+        "static",
+        "cdn",
+        "app",
+        "beta",
+        "secure",
+        "login",
+        "dashboard",
+        "internal",
+        "ns1",
+        "ns2",
+        "smtp",
+        "pop",
+        "imap",
+        "webmail",
+        "mx",
+        "autodiscover",
     ]
 
-    def __init__(self, domain: str, wordlist: list[str] | None = None,
-                 stealth: bool = False, rate_rps: int = 10) -> None:
+    def __init__(
+        self,
+        domain: str,
+        wordlist: list[str] | None = None,
+        stealth: bool = False,
+        rate_rps: int = 10,
+    ) -> None:
         """Configure discovery using a supplied or default wordlist.
 
         A falsy wordlist uses DEFAULT_WORDLIST. In stealth mode, pause after
         each DNS candidate by 1/max(rate_rps, 1) seconds.
         """
-        self.domain   = domain
+        self.domain = domain
         self.wordlist = wordlist or self.DEFAULT_WORDLIST
-        self.stealth  = stealth
-        self.delay    = 1.0 / max(rate_rps, 1)
+        self.stealth = stealth
+        self.delay = 1.0 / max(rate_rps, 1)
         self.found: list[str] = []
 
     def from_ct_logs(self) -> list[str]:
@@ -36,7 +65,9 @@ class SubdomainDiscoverer:
         url = self.CT_LOG_URL.format(domain=f"%.{self.domain}")
         try:
             req = urlreq.Request(url, headers={"User-Agent": "shadow313/2.0"})
-            with urlreq.urlopen(req, timeout=15) as resp:  # nosec B310 - fixed crt.sh certificate-transparency endpoint
+            with urlreq.urlopen(
+                req, timeout=15
+            ) as resp:  # nosec B310 - fixed crt.sh certificate-transparency endpoint
                 entries = json.loads(resp.read())
             subs: set[str] = set()
             for entry in entries:
