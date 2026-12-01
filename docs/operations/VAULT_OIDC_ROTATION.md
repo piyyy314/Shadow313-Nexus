@@ -12,11 +12,12 @@ root or static role credential.
 
 OIDC authentication is not itself a secret-rotation mechanism. The issuing
 system must support rotation, and the new credential must be distributed to
-its consumers before the old credential is revoked. The included rotation
-workflow implements HashiCorp Vault database engine rotation only; it does not
-claim to rotate arbitrary third-party API keys (Vercel, threat-intelligence
-providers, JWT signing keys, etc.). Those require provider-specific rotation
-integrations, consumer reload/overlap, health verification, and revocation.
+its consumers before the old credential is revoked. The included workflow
+implements Vault database-engine rotation and Shadow313-owned API-key rotation.
+It does not claim to rotate arbitrary third-party API keys (Vercel, Cloudflare,
+threat-intelligence providers, external JWT issuers, etc.). Those require
+provider-specific rotation integrations, consumer reload/overlap, health
+verification, and revocation.
 
 ## Required GitHub repository variables
 
@@ -27,7 +28,10 @@ Configure these under **Settings → Secrets and variables → Actions → Varia
 | `VAULT_ADDR` | HTTPS address of the Vault cluster |
 | `VAULT_ROLE` | Vault JWT auth role bound to this repository and permitted GitHub ref/environment |
 | `VAULT_DB_ROLE` | Vault database secrets-engine role used for short-lived CI credentials |
-| `VAULT_ROTATION_PATH` | Approved `database/rotate-root/<connection>` or `database/rotate-role/<role>` endpoint |
+| `VAULT_ROTATION_PATH` | Optional `database/rotate-root/<connection>` or `database/rotate-role/<role>` endpoint |
+| `VAULT_API_KEYS_PATH` | Optional KV v2 path under `secret/data/shadow313/`; required to enable app API-key rotation |
+| `VAULT_API_KEYS_FIELD` | API-key ring field; defaults to `API_KEYS_JSON` |
+| `VAULT_API_KEY_OVERLAP_SECONDS` | Old/new key overlap; defaults to 86400 seconds |
 
 No static Vault token should be configured as a GitHub secret.
 
@@ -57,8 +61,8 @@ receipt containing identifiers and timestamps only—never secret values.
 
 ## Operational controls
 
-- The scheduled workflow runs daily and can also be dispatched manually.
-- Rotation requests are restricted to Vault database rotation endpoints.
+- The scheduled workflow runs daily and can also be dispatched manually. Configure at least one of `VAULT_ROTATION_PATH` or `VAULT_API_KEYS_PATH`; the database role remains required for credential validation.
+- Database rotation requests are restricted to Vault database rotation endpoints; API-key writes are restricted to the configured `secret/data/shadow313/` KV v2 prefix.
 - Values and Vault tokens are not printed or uploaded as artifacts.
 - A failed Vault login, credential read, or rotation request fails the job.
 - Keep branch protection requiring the Vault and security workflows where
