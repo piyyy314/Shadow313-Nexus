@@ -33,6 +33,8 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib import request as urlreq
 
+from shadow313.core.safe_http import validate_http_url
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -40,8 +42,9 @@ def _now_iso() -> str:
 
 def _http_get(url: str, timeout: int = 10) -> dict:
     try:
+        validate_http_url(url, allow_private=True)
         req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-        with urlreq.urlopen(req, timeout=timeout) as resp:
+        with urlreq.urlopen(req, timeout=timeout)  # nosec B310 - scoped target URL validated above as resp:
             return {"status": resp.status, "body": resp.read().decode("utf-8", errors="replace")}
     except Exception as exc:
         return {"status": 0, "body": "", "error": str(exc)}
