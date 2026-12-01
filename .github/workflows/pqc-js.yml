@@ -1,0 +1,44 @@
+name: Shadow313 PQC JavaScript Tests
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "shadow313/v4/pqc_js/**"
+      - ".github/workflows/pqc-js.yml"
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "shadow313/v4/pqc_js/**"
+      - ".github/workflows/pqc-js.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pqc-js-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pqc-js:
+    name: PQC JavaScript smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: shadow313/v4/pqc_js/package-lock.json
+      - name: Install locked dependencies
+        working-directory: shadow313/v4/pqc_js
+        run: npm ci
+      - name: Run PQC operation and tamper tests
+        working-directory: shadow313/v4/pqc_js
+        run: npm test
+      - name: Audit production dependencies
+        working-directory: shadow313/v4/pqc_js
+        run: npm audit --omit=dev
