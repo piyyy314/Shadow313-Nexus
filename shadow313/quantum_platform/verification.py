@@ -41,10 +41,10 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
 
     if plan.algorithm == "qrng":
         expected_width = int(plan.parameters["bits"])
-        normalized = {
-            outcome.replace(" ", ""): count
-            for outcome, count in result.counts.items()
-        }
+        normalized: dict[str, int] = {}
+        for outcome, count in result.counts.items():
+            key = outcome.replace(" ", "")
+            normalized[key] = normalized.get(key, 0) + count
         invalid = [
             outcome
             for outcome in normalized
@@ -69,3 +69,19 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
                 raise QuantumVerificationError(
                     f"QRNG bit position {bit_index} failed the monobit bias sanity check."
                 )
+
+        # Pairwise 2-bit chi-square checks detect gross inter-bit correlation.
+        # The expected cell count is >= 5 because the sample floor is 128.
+        for left in range(expected_width):
+            for right in range(left + 1, expected_width):
+                observed = [0, 0, 0, 0]
+                for outcome, count in normalized.items():
+                    cell = (int(outcome[left]) << 1) | int(outcome[right])
+                    observed[cell] += count
+                expected = result.shots / 4
+                chi_square = sum((value - expected) ** 2 / expected for value in observed)
+                if chi_square > 25.0:
+                    raise QuantumVerificationError(
+                        f"QRNG bit positions {left} and {right} failed the pairwise "
+                        "correlation sanity check."
+                    )
