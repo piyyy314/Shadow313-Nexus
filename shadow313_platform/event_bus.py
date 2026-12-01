@@ -102,8 +102,8 @@ class EventPublisher:
         bus.publish(PlatformEvent(event_type="detection.alert", ...))
     """
 
-    def __init__(self):
-        self._store = EventStore()
+    def __init__(self, store: EventStore | None = None):
+        self._store = store if store is not None else EventStore()
         self._subscribers: Dict[str, List[Callable]] = {}
         self._lock = threading.RLock()
         self._app: Optional[Any] = None  # FastAPI app
