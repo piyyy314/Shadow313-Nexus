@@ -111,7 +111,7 @@ jobs:
             [[ "$path" =~ ^shadow313/.*\.py$ ]] || continue
             files+=("$path")
           done < "$changed_files"
-          if ((${#files[@]})); then
+          if (("${#files[@]}")); then
             black --check --diff "${files[@]}"
           else
             echo "No changed Shadow313 Python files to format-check."
@@ -139,7 +139,7 @@ jobs:
             [[ "$path" =~ ^\.github/workflows/.*\.ya?ml$ || "$path" == "docker-compose.yml" ]] || continue
             files+=("$path")
           done < "$changed_files"
-          if ((${#files[@]})); then
+          if (("${#files[@]}")); then
             yamllint -c .yamllint.yml "${files[@]}"
           else
             echo "No changed YAML files to lint."
@@ -173,7 +173,7 @@ jobs:
 
   # ── SAST ──────────────────────────────────────────────────────────
   sast:
-    name: SAST (Bandit + Semgrep)
+    name: SAST (Bandit)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -267,6 +267,45 @@ jobs:
           name: bandit-report-${{ matrix.python-version || 'default' }}
           path: bandit-report.json
           retention-days: 7
+
+  # ── Independent Semgrep SAST ─────────────────────────────────────
+  semgrep:
+    name: Semgrep OSS SAST
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Semgrep OSS
+        run: |
+          python -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install --disable-pip-version-check semgrep==1.186.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Run Semgrep OSS SAST scan
+        run: |
+          semgrep scan \
+            --config p/python \
+            --config p/javascript \
+            --config p/security-audit \
+            --metrics=off \
+            --timeout 60 \
+            --json --output semgrep-report.json \
+            --exclude tests --exclude docs --exclude local_bundle --exclude dist \
+            .
+          python scripts/security/semgrep_gate.py semgrep-report.json
+
+      - name: Upload Semgrep report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: semgrep-report
+          path: semgrep-report.json
+          retention-days: 7
+          if-no-files-found: warn
 
   # ── Secret Scan ───────────────────────────────────────────────────
   secret-scan:

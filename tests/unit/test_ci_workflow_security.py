@@ -1,8 +1,8 @@
 """Regression tests for CI security configuration and local artifact paths."""
 
 import ast
-import json
 import asyncio
+import json
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -85,7 +85,12 @@ def test_pr_checks_lint_and_security_gates_fail_closed():
     assert "Run Ruff on changed Python files" in workflow
     assert "Run Black on changed Shadow313 files" in workflow
     assert "Run yamllint on changed workflow files" in workflow
-    assert "name: SAST (Bandit + Semgrep)" in workflow
+    assert "name: SAST (Bandit)" in workflow
+    assert "name: Semgrep OSS SAST" in workflow
+    bandit_job = workflow.split("  sast:", 1)[1].split("  semgrep:", 1)[0]
+    semgrep_job = workflow.split("  semgrep:", 1)[1].split("  secret-scan:", 1)[0]
+    assert "Install Semgrep OSS" not in bandit_job
+    assert "Install Semgrep OSS" in semgrep_job
     assert "name: Secret Detection (Gitleaks)" in workflow
     assert "uses: gitleaks/gitleaks-action@v3" in workflow
     assert "name: Dependency Scan (pip-audit + Safety)" in workflow

@@ -799,3 +799,31 @@ class TFIDFVectorStore:
         idf = {t: _math.log((n + 1) / (df[t] + 1)) + 1 for t in df}
         self._idf_cache[namespace] = idf
         return idf
+class RAGModule:
+    """Kernel adapter for the V2 RAG engine."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.engine = RAGEngine(kernel.ai)
+
+    def register(self, kernel) -> None:
+        kernel.register("rag", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "stats")
+
+        if action == "stats":
+            return self.engine.stats()
+
+        if action == "query":
+            query = kwargs.pop("query", "")
+            namespace = kwargs.pop("namespace", "cve")
+            top_k = kwargs.pop("top_k", 5)
+
+            return self.engine.kb.query(
+                query,
+                namespace=namespace,
+                top_k=top_k,
+            )
+
+        raise ValueError(f"Unknown RAG action: {action}")

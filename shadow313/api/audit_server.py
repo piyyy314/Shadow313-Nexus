@@ -1,4 +1,3 @@
-from __future__ import annotations
 """
 shadow313.api.audit_server
 ───────────────────────────
@@ -13,23 +12,26 @@ Routes:
   GET  /api/health               — Health check
 """
 
+from __future__ import annotations
+
 import hashlib
-from importlib.util import find_spec
 import json
 import logging
 import math
 import os
 import time
 from datetime import UTC, datetime
+from importlib.util import find_spec
 from typing import Any
 
 logger = logging.getLogger("shadow313.api.audit_server")
 
 # ── Optional FastAPI ──────────────────────────────────────────────────────────
 try:
-    from fastapi import FastAPI, Depends, Request, HTTPException
+    from fastapi import Depends, FastAPI, Request
     from fastapi.middleware.cors import CORSMiddleware
-    from pydantic import BaseModel, Field, ConfigDict
+    from pydantic import BaseModel, ConfigDict, Field
+
     HAS_FASTAPI = True
 except ImportError:
     HAS_FASTAPI = False
@@ -107,6 +109,7 @@ def _calculate_link_budget(params: dict) -> dict:
 
 # ── Pydantic models (module-level to avoid Pydantic forward-ref issues) ───────
 if HAS_FASTAPI:
+
     class AuditCodeRequest(BaseModel):
         code: str
         language: str = "python"
@@ -125,7 +128,7 @@ if HAS_FASTAPI:
 
 
 # ── FastAPI app factory ───────────────────────────────────────────────────────
-def create_app() -> Any:
+def create_app(api_key: str | None = None) -> Any:
     """Create and return the Shadow313 audit FastAPI app."""
     if not HAS_FASTAPI:
         raise RuntimeError("FastAPI not installed. pip install fastapi uvicorn")
@@ -133,7 +136,7 @@ def create_app() -> Any:
     from shadow313.api.access import authorize, install_limits
 
     def verify_access(request: Request):
-        authorize(request, os.environ.get("SHADOW313_API_KEY"))
+        authorize(request, api_key if api_key is not None else os.environ.get("SHADOW313_API_KEY"))
 
     app = FastAPI(
         dependencies=[Depends(verify_access)],
@@ -187,29 +190,37 @@ def create_app() -> Any:
         ]
         for pattern, cwe, severity, description in _pats:
             if pattern.lower() in code.lower():
-                findings.append({
-                    "pattern": pattern,
-                    "cwe": cwe,
-                    "severity": severity,
-                    "description": description,
-                })
+                findings.append(
+                    {
+                        "pattern": pattern,
+                        "cwe": cwe,
+                        "severity": severity,
+                        "description": description,
+                    }
+                )
 
-        receipt = _add_to_chain({
-            "type": "code_audit",
-            "language": req.language,
-            "depth": req.depth,
-            "findings_count": len(findings),
-            "code_hash": hashlib.sha3_256(code.encode()).hexdigest()[:16],
-        })
+        receipt = _add_to_chain(
+            {
+                "type": "code_audit",
+                "language": req.language,
+                "depth": req.depth,
+                "findings_count": len(findings),
+                "code_hash": hashlib.sha3_256(code.encode()).hexdigest()[:16],
+            }
+        )
 
         return {
             "status": "complete",
             "findings": findings,
             "findings_count": len(findings),
             "risk_level": (
-                "CRITICAL" if any(f["severity"] == "CRITICAL" for f in findings) else
-                "HIGH"     if any(f["severity"] == "HIGH"     for f in findings) else
-                "MEDIUM"   if findings else "LOW"
+                "CRITICAL"
+                if any(f["severity"] == "CRITICAL" for f in findings)
+                else (
+                    "HIGH"
+                    if any(f["severity"] == "HIGH" for f in findings)
+                    else "MEDIUM" if findings else "LOW"
+                )
             ),
             "receipt": receipt,
             "language": req.language,
@@ -220,10 +231,7 @@ def create_app() -> Any:
     async def get_audit_chain(limit: int = 50):
         """Return the 313-BIND audit receipt chain."""
         chain = _audit_chain[-limit:]
-        valid = all(
-            receipt["bind_index"] == i
-            for i, receipt in enumerate(_audit_chain)
-        )
+        valid = all(receipt["bind_index"] == i for i, receipt in enumerate(_audit_chain))
         return {
             "chain": chain,
             "total_receipts": len(_audit_chain),
@@ -238,12 +246,14 @@ def create_app() -> Any:
         """Calculate VSAT link budget."""
         params = req.model_dump()
         result = _calculate_link_budget(params)
-        receipt = _add_to_chain({
-            "type": "link_budget",
-            "satellite": req.satellite,
-            "frequency_ghz": req.frequency_ghz,
-            "snr_db": result["snr_db"],
-        })
+        receipt = _add_to_chain(
+            {
+                "type": "link_budget",
+                "satellite": req.satellite,
+                "frequency_ghz": req.frequency_ghz,
+                "snr_db": result["snr_db"],
+            }
+        )
         result["receipt"] = receipt
         return result
 
@@ -283,7 +293,8 @@ def create_app() -> Any:
     async def get_public_key():
         """Return the SLH-DSA public key for receipt verification."""
         return {
-            "available": False, "public_key": None,
+            "available": False,
+            "public_key": None,
             "algorithm": "UNSIGNED-SHA3-512-DEMO",
             "note": "This demo audit service does not have a signing key or HSM connection.",
         }
@@ -307,6 +318,7 @@ def create_app() -> Any:
 if __name__ == "__main__":
     try:
         import uvicorn
+
         app = create_app()
         uvicorn.run(app, host="127.0.0.1", port=8000)
     except ImportError:

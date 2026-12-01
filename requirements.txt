@@ -1,12 +1,13 @@
 # Shadow313 NEXUS — Python Dependencies
 # Core
+defusedxml>=0.7.1
 setuptools>=84.1.0
 requests>=2.32.5
 dnspython>=2.4.0
 python-whois>=0.8.0
 scapy>=2.5.0
 cryptography>=46.0.5
-pycryptodome>=4.5.0
+pycryptodome>=4.6.0
 
 # Post-Quantum Cryptography
 pyspx>=0.5.0
@@ -25,7 +26,7 @@ sqlalchemy>=2.1.8
 
 # Reporting
 jinja2>=3.1.0
-markdown>=3.11.3
+markdown>=3.11.4
 
 
 # Utilities
