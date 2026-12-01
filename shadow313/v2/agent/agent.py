@@ -555,3 +555,42 @@ class AgentExecutor:
             except (OSError, json.JSONDecodeError) as exc:
                 logger.warning("Could not load agent plan %s: %s", f, exc)
         return sorted(plans, key=lambda x: x.get("created_at", ""), reverse=True)
+class AgentModule:
+    """Kernel adapter for the V2 agent execution engine."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.executor = AgentExecutor(kernel)
+
+    def register(self, kernel) -> None:
+        kernel.register("agent", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "list")
+        target = kwargs.pop("target", "")
+        template = kwargs.pop("template", "quick_vuln")
+
+        if action == "list":
+            return self.executor.list_plans()
+
+        if action == "plan":
+            if not target:
+                raise ValueError("Agent target is required")
+            plan = self.executor.create_plan(
+                target=target,
+                template=template,
+                extra_params=kwargs or None,
+            )
+            return plan.to_dict()
+
+        if action == "run":
+            if not target:
+                raise ValueError("Agent target is required")
+            plan = self.executor.create_plan(
+                target=target,
+                template=template,
+                extra_params=kwargs or None,
+            )
+            return self.executor.run(plan)
+
+        raise ValueError(f"Unknown Agent action: {action}")
