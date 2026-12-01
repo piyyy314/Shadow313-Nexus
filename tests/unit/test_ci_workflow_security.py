@@ -21,7 +21,7 @@ def test_gitleaks_workflows_use_the_official_scanners():
     nightly_workflow = (ROOT / ".github" / "workflows" / "security-scan.yml").read_text(
         encoding="utf-8"
     )
-    assert "uses: gitleaks/gitleaks-action@v3" in pr_workflow
+    assert "uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e" in pr_workflow
     assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in pr_workflow
     assert "go install github.com/zricethezav/gitleaks/v8@v8.30.1" in nightly_workflow
     assert "gitleaks git --redact --exit-code 1 --log-opts=\"--all\" ." in nightly_workflow
@@ -92,7 +92,7 @@ def test_pr_checks_lint_and_security_gates_fail_closed():
     assert "Install Semgrep OSS" not in bandit_job
     assert "Install Semgrep OSS" in semgrep_job
     assert "name: Secret Detection (Gitleaks)" in workflow
-    assert "uses: gitleaks/gitleaks-action@v3" in workflow
+    assert "uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e" in workflow
     assert "name: Dependency Scan (pip-audit + Safety)" in workflow
     assert "pip-audit==2.7.3" in workflow
     assert "safety==3.8.1" in workflow
