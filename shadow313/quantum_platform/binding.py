@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import secrets
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -120,7 +121,13 @@ class TemporalBinder:
         )
 
     @classmethod
-    def verify(cls, record: dict[str, Any]) -> bool:
+    def verify(
+        cls,
+        record: dict[str, Any],
+        *,
+        trusted_public_key: bytes | None = None,
+    ) -> bool:
+        """Verify integrity; optionally require a separately trusted signer key."""
         try:
             if record.get("signature_algorithm") != MLDSA65Signer.algorithm:
                 return False
@@ -137,6 +144,10 @@ class TemporalBinder:
             if record.get("bind_id") != f"313-BIND-{digest.hex()[:16]}":
                 return False
             public_key = base64.b64decode(record["public_key"], validate=True)
+            if trusted_public_key is not None and not secrets.compare_digest(
+                public_key, trusted_public_key
+            ):
+                return False
             signature = base64.b64decode(record["signature"], validate=True)
             verifier = MLDSA65Signer(public_key=public_key, secret_key=bytes(0))
             return verifier.verify(digest, signature, public_key)
