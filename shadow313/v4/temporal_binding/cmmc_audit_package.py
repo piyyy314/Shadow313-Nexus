@@ -374,7 +374,7 @@ class CMMCAuditPackageBuilder:
                 headers={"Content-Type": "application/octet-stream"},
                 method="POST",
             )
-            with urlreq.urlopen(req, timeout=3) as resp:
+            with urlreq.urlopen(req, timeout=3) as resp:  # nosec B310 - fixed public compliance reference endpoint
                 result = json.loads(resp.read())
                 cid = result.get("Hash", "")
                 if cid:
