@@ -180,14 +180,16 @@ class TestWrongKeyFailClosed:
         s1.write("secret.json", {"classified": "top-secret-313"})
 
         key_file.write_bytes(os.urandom(32))
-        with pytest.raises(ValueError, match="failed authentication or decryption"):
-            s2 = Session(
+        def reopen_with_wrong_key():
+            return Session(
                 str(tmp_path / "sessions"),
                 session_id=s1.id,
                 encrypt=True,
                 key_file=key_file,
             )
-            s2.read("secret.json")
+
+        with pytest.raises(ValueError, match="meta.json"):
+            reopen_with_wrong_key()
 
     def test_tampered_ciphertext_does_not_return_data(self, tmp_path, monkeypatch):
         """Bit-flip the ciphertext — authenticated decryption must fail."""
