@@ -44,7 +44,7 @@ def _http_get(url: str, timeout: int = 10) -> dict:
     try:
         validate_http_url(url, allow_private=True)
         req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-        with urlreq.urlopen(req, timeout=timeout)  # nosec B310 - scoped target URL validated above as resp:
+        with urlreq.urlopen(req, timeout=timeout) as resp:  # nosec B310 - scoped target URL validated above
             return {"status": resp.status, "body": resp.read().decode("utf-8", errors="replace")}
     except Exception as exc:
         return {"status": 0, "body": "", "error": str(exc)}
