@@ -311,3 +311,25 @@ def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
 
     assert observed["snapshot_entry"] == "print('{}')\n"
     assert result["status"] == "completed"
+
+
+def test_install_collision_does_not_delete_concurrent_plugin(tmp_path, monkeypatch):
+    import shutil
+
+    root = tmp_path / "installed"
+    registry = PluginRegistry(str(root), require_signed=False)
+    source = _plugin(tmp_path / "source")
+    destination = root / "safe-plugin"
+
+    def concurrent_install(*args, **kwargs):
+        destination.mkdir(parents=True)
+        sentinel = destination / "concurrent.txt"
+        sentinel.write_text("other installer", encoding="utf-8")
+        raise FileExistsError(destination)
+
+    monkeypatch.setattr(shutil, "copytree", concurrent_install)
+    ok, message = registry.install(str(source))
+
+    assert not ok
+    assert "already exists" in message
+    assert (destination / "concurrent.txt").read_text(encoding="utf-8") == "other installer"
