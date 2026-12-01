@@ -6,6 +6,7 @@ DAG-based workflow orchestrator with YAML bindings, DLQ, idempotency.
 import hashlib
 import hmac
 import json
+import logging
 import threading
 import time
 import uuid
@@ -685,8 +686,7 @@ class WorkflowModule:
             self.engine.register_from_yaml(SAMPLE_WORKFLOW_YAML)
             self.engine.register_from_yaml(SHADOW313_SECURITY_WORKFLOW_YAML)
         except Exception as _exc:  # S01-fixed
-            import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
-            pass
+            logging.getLogger(__name__).exception("Unable to load built-in workflows: %s", _exc)
 
     def register(self, kernel) -> None:
         kernel.register("workflow", self.run)
@@ -721,7 +721,11 @@ class WorkflowModule:
             workflows = list(self.engine._workflows.values())
             rows = [[w.workflow_id, w.name, w.namespace, len(w.steps), w.timeout_seconds]
                     for w in workflows]
-            self.out.table(["ID","Name","Namespace","Steps","Timeout(s)"], rows, "Registered Workflows")
+            self.out.table(
+                ["ID", "Name", "Namespace", "Steps", "Timeout(s)"],
+                rows,
+                "Registered Workflows",
+            )
             return {"workflows": [w.workflow_id for w in workflows]}
 
         if register_yaml:
