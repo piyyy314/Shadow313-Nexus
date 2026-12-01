@@ -135,6 +135,16 @@ class TestSession:
         with pytest.raises(ValueError, match="failed authentication or decryption"):
             session.read("evidence.txt")
 
+    def test_rejects_windows_style_path_traversal(self, tmp_path):
+        session = Session(sessions_dir=str(tmp_path))
+
+        with pytest.raises(ValueError, match="Invalid filename"):
+            session.write("..\\outside.txt", "sensitive")
+        with pytest.raises(ValueError, match="Invalid filename"):
+            session.read("..\\outside.txt")
+        with pytest.raises(ValueError, match="Path traversal"):
+            session.path("..\\outside.txt")
+
     def test_delete_session(self, tmp_path):
         s = Session(sessions_dir=str(tmp_path))
         sid = s.id
