@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from .models import AlgorithmPlan, ExecutionResult
 
 
@@ -10,12 +12,21 @@ class QuantumVerificationError(ValueError):
 
 
 def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
-    if result.execution_mode == "simulator" and result.metadata.get("hardware_execution"):
-        raise QuantumVerificationError("Simulator result incorrectly marked as hardware execution.")
+    hardware_flag = result.metadata.get("hardware_execution")
+    if hardware_flag is not None and not isinstance(hardware_flag, bool):
+        raise QuantumVerificationError("hardware_execution metadata must be a boolean.")
+    if result.execution_mode == "simulator" and hardware_flag is True:
+        raise QuantumVerificationError(
+            "Simulator result incorrectly marked as hardware execution."
+        )
     if not result.counts or sum(result.counts.values()) != result.shots:
         raise QuantumVerificationError(
             "Result counts are empty or do not sum to the requested shots."
         )
+    if result.shots < 1 or any(
+        not isinstance(count, int) or count < 0 for count in result.counts.values()
+    ):
+        raise QuantumVerificationError("Result counts must be non-negative integer samples.")
 
     if plan.algorithm == "bell_state":
         invalid = [
@@ -30,11 +41,31 @@ def verify_result(plan: AlgorithmPlan, result: ExecutionResult) -> None:
 
     if plan.algorithm == "qrng":
         expected_width = int(plan.parameters["bits"])
+        normalized = {
+            outcome.replace(" ", ""): count
+            for outcome, count in result.counts.items()
+        }
         invalid = [
             outcome
-            for outcome in result.counts
-            if len(outcome.replace(" ", "")) != expected_width
+            for outcome in normalized
+            if len(outcome) != expected_width or set(outcome) - {"0", "1"}
         ]
         if invalid:
             raise QuantumVerificationError("QRNG result contains a malformed bitstring.")
-        # A simulator's pseudo-random output is not a certified entropy source.
+
+        # NIST-style monobit sanity check per bit. This detects gross bias only;
+        # it is not an entropy estimate, certification, or proof of true randomness.
+        if result.shots < 128:
+            raise QuantumVerificationError(
+                "QRNG statistical sanity checks require at least 128 samples."
+            )
+        for bit_index in range(expected_width):
+            ones = sum(
+                count for outcome, count in normalized.items()
+                if outcome[bit_index] == "1"
+            )
+            z_score = abs(2 * ones - result.shots) / math.sqrt(result.shots)
+            if z_score > 5.0:
+                raise QuantumVerificationError(
+                    f"QRNG bit position {bit_index} failed the monobit bias sanity check."
+                )
