@@ -156,7 +156,7 @@ def test_webhook_uses_pinned_public_ip_and_does_not_follow_redirects(monkeypatch
     assert captured["method"] == "POST"
     signed_message = (
         captured["headers"]["X-Nexus-Timestamp"].encode("utf-8")
-        + b"\\n"
+        + b"\n"
         + b"execution-6"
         + b"\\n"
         + captured["body"]
