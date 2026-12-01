@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -79,6 +79,6 @@ def rotate_api_key_document(
     )
     updated[current_key_field] = generated_key
     updated["API_KEY_LAST_ROTATED"] = datetime.fromtimestamp(
-        timestamp, timezone.utc
+        timestamp, UTC
     ).isoformat()
     return updated, len(retained)
