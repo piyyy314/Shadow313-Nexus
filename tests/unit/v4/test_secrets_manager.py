@@ -555,7 +555,7 @@ def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
 
     def fake_read(path, key):
         if key == "api_key":
-            return "K" * 48
+            return generate_strong_secret(48)
         if key == "API_KEY_LAST_ROTATED":
             return recent
         return None
