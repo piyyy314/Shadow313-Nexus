@@ -330,10 +330,10 @@ def _anchor_ipfs(content: str) -> str:
 
     boundary = f"shadow313-{uuid.uuid4().hex}"
     body = (
-        f"--{boundary}\\r\\n"
-        'Content-Disposition: form-data; name="file"; filename="binding.json"\\r\\n'
-        "Content-Type: application/json\\r\\n\\r\\n"
-    ).encode("ascii") + content.encode("utf-8") + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="file"; filename="binding.json"\r\n'
+        "Content-Type: application/json\r\n\r\n"
+    ).encode("ascii") + content.encode("utf-8") + f"\r\n--{boundary}--\r\n".encode("ascii")
     try:
         validate_http_url(_IPFS_API, allow_private=True)
         request = Request(  # noqa: S310 - passed only to safe_urlopen below
