@@ -6,6 +6,8 @@ Interactive documentation with AI assistance via local Ollama.
 import json
 from typing import Dict, List, Optional
 
+from shadow313.core.safe_http import validate_http_url
+
 MODULE_DOCS = {
     "recon":   {"name":"Recon Module","desc":"DNS enum, subdomain discovery, port scan, OSINT, AI profiling",
                 "cmds":["shadow313 recon --target example.com --mode full"],"outputs":["recon.json","target.json"]},
@@ -48,9 +50,11 @@ class AIDocsSystem:
             import urllib.request
             payload = json.dumps({"model":"matarmohamad313/shadow313-nexus",
                                   "prompt":f"{context}\nQ: {question}\nA:","stream":False})
-            req = urllib.request.Request(f"{self.ollama_url}/api/generate",
+            target_url = f"{self.ollama_url}/api/generate"
+            validate_http_url(target_url, allow_private=True)
+            req = urllib.request.Request(target_url,
                                          data=payload.encode(),headers={"Content-Type":"application/json"})
-            with urllib.request.urlopen(req, timeout=10) as r:
+            with urllib.request.urlopen(req, timeout=10)  # nosec B310 - Ollama URL scheme validated above as r:
                 return json.loads(r.read()).get("response","No response")
         except Exception as e:
             return f"AI unavailable: {e}"
