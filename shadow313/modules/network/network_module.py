@@ -25,21 +25,28 @@ class NetworkModule:
 
     def __init__(self, kernel) -> None:
         """Bind traffic analysis to kernel configuration and session services."""
-        self.kernel  = kernel
-        self.config  = kernel.config.get("network", default={})
-        self.out     = kernel.out
-        self.ai      = kernel.ai
+        self.kernel = kernel
+        self.config = kernel.config.get("network", default={})
+        self.out = kernel.out
+        self.ai = kernel.ai
         self.session = kernel.session
 
     def register(self, kernel) -> None:
         """Register the network command with the supplied kernel."""
         kernel.register("network", self.run)
 
-    def run(self, capture: str = "", duration: int = 30,
-            analyze: str = "", ai_score: bool = False,
-            topo: bool = False, topo_range: str = "",
-            bpf_filter: str = "", interface: str = "",
-            capture_filter: str = "") -> dict:
+    def run(
+        self,
+        capture: str = "",
+        duration: int = 30,
+        analyze: str = "",
+        ai_score: bool = False,
+        topo: bool = False,
+        topo_range: str = "",
+        bpf_filter: str = "",
+        interface: str = "",
+        capture_filter: str = "",
+    ) -> dict:
         """Capture or analyze traffic, optionally map topology, and save session results.
 
         capture overrides interface and a live capture overrides analyze.
@@ -96,21 +103,21 @@ class NetworkModule:
 
             # GeoIP enrichment
             from shadow313.modules.recon.geoip import GeoIPEnricher
+
             geoip = GeoIPEnricher()
-            external_ips = list({
-                f["dst_ip"] for f in flows
-                if not AnomalyDetector._is_private(f["dst_ip"])
-            })[:10]
+            external_ips = list(
+                {f["dst_ip"] for f in flows if not AnomalyDetector._is_private(f["dst_ip"])}
+            )[:10]
             if external_ips:
                 self.out.info(f"GeoIP enrichment for {len(external_ips)} IPs …")
                 result["geoip"] = geoip.lookup_bulk(external_ips)
 
-            rows = [[f["src_ip"], f["dst_ip"], f["dport"],
-                     f["proto"], f["packets"], f["bytes"]]
-                    for f in flows[:15]]
+            rows = [
+                [f["src_ip"], f["dst_ip"], f["dport"], f["proto"], f["packets"], f["bytes"]]
+                for f in flows[:15]
+            ]
             self.out.table(
-                ["Src IP", "Dst IP", "Dst Port", "Proto", "Pkts", "Bytes"],
-                rows, "Top Flows"
+                ["Src IP", "Dst IP", "Dst Port", "Proto", "Pkts", "Bytes"], rows, "Top Flows"
             )
 
             if ai_score:
@@ -161,8 +168,18 @@ class NetworkModule:
             prefix="shadow313_capture_", suffix=".pcap", delete=False
         ) as capture:
             out_path = capture.name
-        cmd = ["tcpdump", "-i", interface, "-w", out_path,
-               "-G", str(duration), "-W", "1", "--immediate-mode"]
+        cmd = [
+            "tcpdump",
+            "-i",
+            interface,
+            "-w",
+            out_path,
+            "-G",
+            str(duration),
+            "-W",
+            "1",
+            "--immediate-mode",
+        ]
         if bpf_filter:
             cmd.append(bpf_filter)
         try:
