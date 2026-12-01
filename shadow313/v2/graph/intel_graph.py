@@ -574,9 +574,9 @@ def _ig_has_node(self, node_id: str) -> bool:
     return False
 
 
-setattr(IntelligenceGraph, "add_node", _ig_add_node)
-setattr(IntelligenceGraph, "add_edge", _ig_add_edge)
-setattr(IntelligenceGraph, "has_node", _ig_has_node)
+IntelligenceGraph.add_node = _ig_add_node
+IntelligenceGraph.add_edge = _ig_add_edge
+IntelligenceGraph.has_node = _ig_has_node
 
 
 class GraphModule:
