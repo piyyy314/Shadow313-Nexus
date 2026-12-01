@@ -30,6 +30,7 @@ def test_vault_workflow_does_not_claim_to_rotate_arbitrary_api_keys():
     documentation = (
         ROOT / "docs/operations/VAULT_OIDC_ROTATION.md"
     ).read_text(encoding="utf-8")
-    assert "does not claim to rotate arbitrary third-party API keys" in documentation
+    normalized = " ".join(documentation.split())
+    assert "does not claim to rotate arbitrary third-party API keys" in normalized
     assert "provider-specific rotation integrations" in documentation
     assert "consumer reload" in documentation
