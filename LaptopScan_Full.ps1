@@ -15,7 +15,7 @@ param(
     [string]$OutputFile = "LaptopScan_$(Get-Date -Format 'yyyy-MM-dd_HH-mm').html"
 )
 
-$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Stop"
 $ProgressPreference    = "SilentlyContinue"
 $StartTime = Get-Date
 $Findings  = [System.Collections.Generic.List[hashtable]]::new()
@@ -50,10 +50,22 @@ function ConvertTo-HtmlSafe {
 
 function Redact-GitRemote {
     param([string]$Remote)
-    if ($Remote -match '^(?<name>\S+)\s+(?<url>\S+)$') {
-        $safe = $Matches.url -replace '(https?://)[^/@\s]+@', '$1[REDACTED]@'
-        $safe = $safe -replace '\?.*$', ''
-        return "$($Matches.name) $safe"
+    if ($Remote -match '^(?<name>\S+)\s+(?<url>\S+)(?:\s+\((?<kind>fetch|push)\))?\s*$') {
+        $url = $Matches.url
+        try {
+            $parsed = [Uri]$url
+            if ($parsed.UserInfo) {
+                $builder = [UriBuilder]$parsed
+                $builder.UserName = "[REDACTED]"
+                $builder.Password = ""
+                $url = $builder.Uri.AbsoluteUri
+            }
+        } catch {
+            $url = $url -replace '(?i)^((?:https?|ssh)://)[^/@\s]+@', '$1[REDACTED]@'
+        }
+        $url = $url -replace '\?.*$', ''
+        $suffix = if ($Matches.kind) { " ($($Matches.kind))" } else { "" }
+        return "$($Matches.name) $url$suffix"
     }
     return ($Remote -replace '\?.*$', '')
 }
@@ -73,12 +85,21 @@ function Safe-Run {
 }
 
 function Get-FileContentSafe {
-    param([string]$Path,[int]$MaxBytes=50000)
+    param([string]$Path)
     try {
-        $bytes = [System.IO.File]::ReadAllBytes($Path)
-        if ($bytes.Length -gt $MaxBytes) { $bytes = $bytes[0..($MaxBytes-1)] }
-        [System.Text.Encoding]::UTF8.GetString($bytes)
-    } catch { "" }
+        [System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8)
+    } catch {
+        throw "Unable to read '$Path': $($_.Exception.Message)"
+    }
+}
+
+function Invoke-GitChecked {
+    param([string[]]$Arguments)
+    $output = & git @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE"
+    }
+    return $output
 }
 
 Write-Host "`n╔══════════════════════════════════════════════════════╗" -ForegroundColor Green
@@ -118,10 +139,11 @@ $allGitDirs = Get-ChildItem -Path $ScanRoot -Recurse -Depth 5 -Filter ".git" -Di
 
 foreach ($gd in $allGitDirs) {
     $rp = $gd.Parent.FullName
-    $branch  = git -C $rp branch --show-current 2>$null
-    $remotes = git -C $rp remote -v 2>$null | Select-Object -First 2
-    $status  = git -C $rp status --porcelain 2>$null | Measure-Object | Select-Object -ExpandProperty Count
-    $lastLog = git -C $rp log --oneline -1 2>$null
+    $branch  = Invoke-GitChecked @("-C", $rp, "branch", "--show-current")
+    $remotes = Invoke-GitChecked @("-C", $rp, "remote", "-v") | Select-Object -First 2
+    $status  = (Invoke-GitChecked @("-C", $rp, "status", "--porcelain") |
+        Measure-Object).Count
+    $lastLog = Invoke-GitChecked @("-C", $rp, "log", "--oneline", "-1")
     $gitRepos += "REPO: $rp | branch=$branch | dirty=$status files | $lastLog"
     foreach ($r in $remotes) { $gitRepos += "  remote: $(Redact-GitRemote $r)" }
 
@@ -135,7 +157,7 @@ foreach ($gd in $allGitDirs) {
     }
 
     # Check for sensitive untracked files
-    $untracked = git -C $rp status --porcelain 2>$null |
+    $untracked = Invoke-GitChecked @("-C", $rp, "status", "--porcelain") |
         Where-Object { $_ -match "\.env$|\.key$|\.pem$|secret|credential|password|token" }
     foreach ($u in $untracked) {
         Add-Finding "HIGH" "Credentials" "Sensitive untracked file in $($rp | Split-Path -Leaf)" `

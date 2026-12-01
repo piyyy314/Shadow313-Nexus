@@ -23,6 +23,31 @@ function Invoke-GitChecked {
     if ($LASTEXITCODE -ne 0) {
         throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE"
     }
+
+    function Write-TextAtomic {
+        param([string]$Path, [string]$Content)
+        $parent = Split-Path -Parent $Path
+        $temp = Join-Path $parent ".$([IO.Path]::GetRandomFileName())"
+        try {
+            Set-Content -LiteralPath $temp -Value $Content -Encoding UTF8 -ErrorAction Stop
+            Move-Item -LiteralPath $temp -Destination $Path -Force -ErrorAction Stop
+            if ((Get-Content -LiteralPath $Path -Raw -ErrorAction Stop) -ne $Content) {
+                throw "Atomic write verification failed for $Path"
+            }
+
+            function Assert-YamlText {
+                param([string]$Text, [string]$Path)
+                $null = $Text | & python -c "import sys, yaml; yaml.safe_load(sys.stdin.read())"
+                if ($LASTEXITCODE -ne 0) {
+                    throw "YAML validation failed for $Path"
+                }
+            }
+        } finally {
+            if (Test-Path -LiteralPath $temp) {
+                Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
 }
 
 $repo = "$env:USERPROFILE\shadow313-nexus"
@@ -45,7 +70,8 @@ if (-not (Test-Path "$repo\.git")) {
 }
 Set-Location $repo
 OK "Repo: $repo"
-OK "Branch: $(git branch --show-current)"
+$branchAtStart = (Invoke-GitChecked @("branch", "--show-current")).Trim()
+OK "Branch: $branchAtStart"
 
 # ════════════════════════════════════════════════════════════════════════════
 STEP "2/10" "GitHub Secrets Audit"
@@ -57,15 +83,15 @@ $requiredSecrets = @{
     "SHADOW313_API_KEY"          = "API authentication key"
     "SHADOW313_PLUGIN_SIGNING_KEY" = "Plugin HMAC signing key"
     "WEBUI_SECRET_KEY"           = "Open WebUI session secret"
-    
+
     # Docker Hub
     "DOCKERHUB_TOKEN"            = "Docker Hub access token"
-    
+
     # Vercel
     "VERCEL_TOKEN"               = "Vercel deployment token"
     "VERCEL_ORG_ID"              = "Vercel organization ID"
     "VERCEL_PROJECT_ID"          = "Vercel project ID"
-    
+
     # Telegram
     "TELEGRAM_BOT_TOKEN"         = "Telegram bot token from @BotFather"
     "TELEGRAM_CHAT_ID"           = "Your Telegram chat/user ID"
@@ -98,9 +124,9 @@ STEP "3/10" "Fix .env file — add missing Ollama config"
 $envFile = "$repo\.env"
 if (Test-Path $envFile) {
     $envContent = Get-Content $envFile -Raw
-    
+
     $additions = @()
-    
+
     # Check and add OLLAMA settings
     if ($envContent -notmatch "OLLAMA_HOST") {
         $additions += "OLLAMA_HOST=http://host.docker.internal:11434"
@@ -115,10 +141,10 @@ if (Test-Path $envFile) {
     if ($envContent -notmatch "OLLAMA_NUM_CTX") {
         $additions += "OLLAMA_NUM_CTX=8192"
     }
-    
+
     if ($additions.Count -gt 0) {
         $addBlock = "`n# Ollama Configuration (local service — not a secret)`n" + ($additions -join "`n")
-        Add-Content $envFile $addBlock
+        Write-TextAtomic $envFile ((Get-Content $envFile -Raw -ErrorAction Stop) + $addBlock)
         OK "Added Ollama config to .env ($($additions.Count) entries)"
     } else {
         OK ".env already has Ollama config"
@@ -126,7 +152,7 @@ if (Test-Path $envFile) {
 } else {
     WARN ".env not found — creating from .env.example"
     if (Test-Path "$repo\.env.example") {
-        Copy-Item "$repo\.env.example" $envFile
+        Copy-Item "$repo\.env.example" $envFile -Force -ErrorAction Stop
         OK "Created .env from .env.example"
     }
 }
@@ -138,21 +164,21 @@ STEP "4/10" "Fix PowerShell profile — broken regex"
 $profilePath = "$env:USERPROFILE\Documents\PowerShell\Microsoft.PowerShell_profile.ps1"
 if (Test-Path $profilePath) {
     $profileContent = Get-Content $profilePath -Raw
-    
+
     # Fix the broken regex: $env:USERPROFILE contains backslashes which break -match
     $brokenPattern = 'if \(\$PWD\.Path -match "\$env:USERPROFILE\|\$env:USERPROFILE"\)'
     $fixedPattern  = 'if ($PWD.Path -notmatch [regex]::Escape($env:USERPROFILE))'
-    
+
     if ($profileContent -match 'PWD\.Path -match.*USERPROFILE.*USERPROFILE') {
         # Replace the broken line
         $fixed = $profileContent -replace 'if \(\$PWD\.Path -match "\$env:USERPROFILE\|\$env:USERPROFILE"\) \{ Set-Location \$env:USERPROFILE \}',
                                           'if ($PWD.Path -notmatch [regex]::Escape($env:USERPROFILE)) { Set-Location $env:USERPROFILE }'
-        Set-Content $profilePath $fixed -Encoding UTF8
+        Write-TextAtomic $profilePath $fixed
         OK "Fixed broken regex in PowerShell profile"
     } else {
         OK "Profile regex is already clean"
     }
-    
+
     # Also ensure OLLAMA_HOST is set in profile
     if ($profileContent -notmatch "OLLAMA_HOST") {
         $ollamaBlock = @"
@@ -163,7 +189,7 @@ if (Test-Path $profilePath) {
 `$env:OLLAMA_NUM_CTX = "8192"
 `$env:OLLAMA_KEEP_ALIVE = "10m"
 "@
-        Add-Content $profilePath $ollamaBlock -Encoding UTF8
+        Write-TextAtomic $profilePath ((Get-Content $profilePath -Raw -ErrorAction Stop) + $ollamaBlock)
         OK "Added OLLAMA_HOST to PowerShell profile"
     } else {
         OK "OLLAMA_HOST already in profile"
@@ -178,21 +204,21 @@ STEP "5/10" "Fix duplicate OneDrive folder"
 
 $dupOneDrive = "$env:USERPROFILE\OneDrive (1)"
 if (Test-Path $dupOneDrive) {
-    $size = (Get-ChildItem $dupOneDrive -Recurse -ErrorAction SilentlyContinue | 
-             Measure-Object -Property Length -Sum).Sum / 1MB
-    if ($size -lt 1) {
-        try {
+    try {
+        $children = @(Get-ChildItem -LiteralPath $dupOneDrive -Force -Recurse -ErrorAction Stop)
+        if ($children.Count -eq 0) {
             Remove-Item $dupOneDrive -Recurse -Force -ErrorAction Stop
             if (Test-Path -LiteralPath $dupOneDrive) {
                 throw "Path still exists after deletion"
             }
             OK "Removed empty duplicate OneDrive folder"
-        } catch {
-            FAIL "Could not remove duplicate OneDrive folder: $($_.Exception.Message)"
+        } else {
+            WARN "OneDrive (1) is not empty ($($children.Count) items) — review before deleting"
+            Write-Host "     To remove: Remove-Item '$dupOneDrive' -Recurse -Force" -ForegroundColor White
         }
-    } else {
-        WARN "OneDrive (1) has $([math]::Round($size,1))MB — review before deleting"
-        Write-Host "     To remove: Remove-Item '$dupOneDrive' -Recurse -Force" -ForegroundColor White
+    } catch {
+        FAIL "Could not prove duplicate OneDrive folder is empty: $($_.Exception.Message)"
+        exit 1
     }
 } else {
     OK "No duplicate OneDrive folder"
@@ -250,7 +276,7 @@ STEP "8/10" "Fix CI workflow — Snyk non-blocking + Trivy ignore-unfixed"
 $secScanFile = "$repo\.github\workflows\security-scan.yml"
 if (Test-Path $secScanFile) {
     $content = Get-Content $secScanFile -Raw
-    
+
     # Update the action's multiline with block and verify the resulting YAML text.
     $trivyBlock = '(?ms)(uses:\s*aquasecurity/trivy-action@[^\r\n]+\r?\n\s*with:\s*\r?\n)(?<with>.*?)(?=\r?\n\s*-\s*name:|\r?\n\s*[A-Za-z0-9_-]+:\s*$|\z)'
     $match = [regex]::Match($content, $trivyBlock)
@@ -263,12 +289,12 @@ if (Test-Path $secScanFile) {
         }
         $content = $content.Substring(0, $match.Groups["with"].Index) + $with +
             $content.Substring($match.Groups["with"].Index + $match.Groups["with"].Length)
-        Set-Content $secScanFile $content -Encoding UTF8
-        $updated = Get-Content $secScanFile -Raw
-        if ($updated -notmatch "(?m)^\s*ignore-unfixed\s*:\s*true\s*$" -or
-            $updated -notmatch "(?m)^\s*exit-code\s*:\s*['""]?1['""]?\s*$") {
+        if ($content -notmatch "(?m)^\s*ignore-unfixed\s*:\s*true\s*$" -or
+            $content -notmatch "(?m)^\s*exit-code\s*:\s*['""]?1['""]?\s*$") {
             throw "Trivy workflow update could not be verified"
         }
+        Assert-YamlText $content $secScanFile
+        Write-TextAtomic $secScanFile $content
         OK "Configured Trivy to ignore unfixed vulnerabilities"
     } else {
         WARN "Trivy action block not found; no workflow change made"
@@ -279,12 +305,16 @@ if (Test-Path $secScanFile) {
 $prChecksFile = "$repo\.github\workflows\pr-checks.yml"
 if (Test-Path $prChecksFile) {
     $content = Get-Content $prChecksFile -Raw
-    
+
     # Fix gitleaks action version
     if ($content -match "gitleaks-action@44c470") {
-        $content = $content -replace "gitleaks/gitleaks-action@44c470ffa3e3e9f1cf3e1dc0c3d9843f68e56cc0.*", 
+        $content = $content -replace "gitleaks/gitleaks-action@44c470ffa3e3e9f1cf3e1dc0c3d9843f68e56cc0.*",
                                      "gitleaks/gitleaks-action@v2"
-        Set-Content $prChecksFile $content -Encoding UTF8
+        if ($content -notmatch "gitleaks/gitleaks-action@v2") {
+            throw "gitleaks workflow update could not be verified"
+        }
+        Assert-YamlText $content $prChecksFile
+        Write-TextAtomic $prChecksFile $content
         OK "Fixed gitleaks action version"
     } else {
         OK "gitleaks action version already correct"
@@ -295,18 +325,21 @@ if (Test-Path $prChecksFile) {
 STEP "9/10" "Fix failing tests locally"
 # ════════════════════════════════════════════════════════════════════════════
 
+if ($SkipTests) {
+    WARN "Skipping test-file repairs and test execution (-SkipTests)"
+} else {
 # Fix test_config.py — monkeypatch OLLAMA_MODEL env var
 $testConfigFile = "$repo\tests\unit\test_config.py"
 if (Test-Path $testConfigFile) {
     $content = Get-Content $testConfigFile -Raw
-    
+
     # Fix test_deep_merge — it fails because OLLAMA_MODEL env var overrides config
     if ($content -match 'def test_deep_merge' -and $content -notmatch 'monkeypatch.delenv.*OLLAMA_MODEL') {
-        $content = $content -replace '(def test_deep_merge\(self, tmp_path)(, monkeypatch)?(\):)', 
+        $content = $content -replace '(def test_deep_merge\(self, tmp_path)(, monkeypatch)?(\):)',
                                      'def test_deep_merge(self, tmp_path, monkeypatch):'
-        $content = $content -replace '(def test_deep_merge.*?:)\s*\n(\s*config_file)', 
+        $content = $content -replace '(def test_deep_merge.*?:)\s*\n(\s*config_file)',
                                      "`$1`n        monkeypatch.delenv('OLLAMA_MODEL', raising=False)`n        monkeypatch.delenv('SHADOW313_AI_MODEL', raising=False)`n`$2"
-        Set-Content $testConfigFile $content -Encoding UTF8
+        Write-TextAtomic $testConfigFile $content
         OK "Fixed test_config.py deep_merge monkeypatch"
     } else {
         OK "test_config.py already patched"
@@ -317,7 +350,7 @@ if (Test-Path $testConfigFile) {
 $testAuditFile = "$repo\tests\unit\v4\test_audit_server.py"
 if (Test-Path $testAuditFile) {
     $content = Get-Content $testAuditFile -Raw
-    
+
     if ($content -notmatch "override_get_api_key\|monkeypatch.*API_KEY\|SHADOW313_API_KEY.*test") {
         # Add fixture to bypass auth
         $authFixture = @'
@@ -336,18 +369,22 @@ def _set_test_api_key(monkeypatch):
 '@
         # Insert after imports
         $content = $content -replace '(^import.*?\n\n)', "`$1$authFixture"
-        
+
         # Update TestClient calls to include auth header
-        $content = $content -replace 'client\.get\("(/api/[^"]+)"\)', 
+        $content = $content -replace 'client\.get\("(/api/[^"]+)"\)',
                                      'client.get("$1", headers={"x-api-key": "test-api-key-for-unit-tests"})'
-        $content = $content -replace 'client\.post\("(/api/[^"]+)"', 
+        $content = $content -replace 'client\.post\("(/api/[^"]+)"',
                                      'client.post("$1", headers={"x-api-key": "test-api-key-for-unit-tests"}'
-        
-        Set-Content $testAuditFile $content -Encoding UTF8
+
+        Write-TextAtomic $testAuditFile $content
         OK "Fixed test_audit_server.py auth bypass"
     } else {
         OK "test_audit_server.py already has auth bypass"
     }
+}
+
+    & python -m pytest tests/ -q --tb=short
+    if ($LASTEXITCODE -ne 0) { throw "Python test suite failed with exit code $LASTEXITCODE" }
 }
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -356,13 +393,13 @@ STEP "10/10" "Commit and push all fixes"
 
 Set-Location $repo
 
-$branch = (git branch --show-current).Trim()
+$branch = (Invoke-GitChecked @("branch", "--show-current")).Trim()
 if (-not $branch) { throw "Unable to determine the current branch" }
 if ($branch -in @("master", "main")) {
     WARN "Current branch is $branch. Create or select a feature branch before committing."
     if ($Push) { throw "Refusing to push directly to protected branch $branch" }
 }
-$origin = (git remote get-url origin 2>$null).Trim()
+$origin = (Invoke-GitChecked @("remote", "get-url", "origin")).Trim()
 if ($origin -match "://[^/@]+@") {
     throw "Origin URL contains embedded credentials; remove them before continuing."
 }
@@ -372,7 +409,7 @@ $ownedPaths = @(
     ".env", ".github/workflows/security-scan.yml", ".github/workflows/pr-checks.yml",
     "tests/unit/test_config.py", "tests/unit/v4/test_audit_server.py"
 )
-$status = git status --short -- @ownedPaths
+$status = Invoke-GitChecked (@("status", "--short", "--") + $ownedPaths)
 if ($status) {
     Invoke-GitChecked (@("commit", "--only", "-m", "fix: secrets audit, CI workflows, test auth bypass, profile regex, PATH dedup", "--") + $ownedPaths)
     OK "Committed only the explicitly owned fixes"

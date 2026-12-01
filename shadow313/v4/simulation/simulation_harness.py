@@ -262,7 +262,7 @@ class RoutingABTestSimulation:
 
     def run(self, n_requests: int = 10000, traffic_split: float = 0.5) -> dict:
         """Run A/B test simulation."""
-        results = {}
+        results: dict[str, Any] = {}
 
         for variant, config in [("baseline", self.BASELINE), ("hybrid", self.HYBRID)]:
             n = int(n_requests * (traffic_split if variant == "baseline" else 1 - traffic_split))
@@ -343,7 +343,7 @@ class CircuitBreakerSimulation:
         n_requests: int = 500,
         failure_rate: float = 0.3,
         failure_threshold: int = 5,
-        recovery_sec: float = 2.0,
+        recovery_sec: int = 2,
     ) -> dict:
         """Simulate circuit breaker state transitions."""
         from shadow313.v4.agent.orchestrator import CircuitBreaker
@@ -383,7 +383,7 @@ class CircuitBreakerSimulation:
             time.sleep(0.001)
 
         # Count state transitions
-        state_counts = defaultdict(int)
+        state_counts: defaultdict[str, int] = defaultdict(int)
         for s in states:
             state_counts[s] += 1
 
@@ -903,7 +903,7 @@ class SimulationRunner:
     """
 
     def __init__(self) -> None:
-        self.simulations = {
+        self.simulations: dict[str, Any] = {
             "agent_workflow": AgentWorkflowSimulation(),
             "routing_ab_test": RoutingABTestSimulation(),
             "circuit_breaker": CircuitBreakerSimulation(),
@@ -918,7 +918,7 @@ class SimulationRunner:
     def run_all(self, quick: bool = False) -> dict:
         """Run all simulations and produce a comprehensive report."""
         n = 100 if quick else 1000
-        results = {}
+        results: dict[str, Any] = {}
         start = time.time()
 
         print(f"\n{'='*60}")
