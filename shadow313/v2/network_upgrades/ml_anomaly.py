@@ -353,6 +353,8 @@ class MLAnomalyDetector:
 
     def predict(self, flows: list[dict], threshold: float = 0.5) -> list[dict]:
         """Detect anomalies in a list of flows."""
+        if not flows:
+            return []
         if not self._fitted:
             # Train on the data itself as baseline (unsupervised)
             self._stat.fit(flows)

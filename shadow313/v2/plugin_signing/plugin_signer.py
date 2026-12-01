@@ -391,13 +391,27 @@ class PluginSignerModule:
         kernel.register("plugin_sign", self.run)
 
     def run(self, **kwargs):
-        action = kwargs.pop("action", "status")
+        action = kwargs.pop("action", None)
+        if action is None:
+            action = next(
+                (name for name in ("sign", "verify", "verify_all") if kwargs.get(name)),
+                "status",
+            )
 
         if action == "status":
             return {
                 "backend": type(self.signer).__name__,
                 "available": True,
             }
+
+        if action in {"sign", "verify"}:
+            plugin_dir = kwargs.get(action) or kwargs.get("plugin_dir")
+            if not plugin_dir:
+                raise ValueError(f"Plugin {action} requires a plugin directory")
+            return getattr(self.signer, action)(plugin_dir)
+
+        if action == "verify_all":
+            return self.signer.verify_all()
 
         raise ValueError(
             f"Unknown plugin-signing action: {action}"

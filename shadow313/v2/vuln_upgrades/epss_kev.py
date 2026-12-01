@@ -302,7 +302,12 @@ class EPSSModule:
         kernel.register("epss", self.run)
 
     def run(self, **kwargs):
-        action = kwargs.pop("action", "stats")
+        action = kwargs.pop("action", None) or (
+            "update" if kwargs.pop("update", False) else "stats"
+        )
+
+        if action in {"update", "sync"}:
+            raise NotImplementedError("EPSS feed update is not supported by this scorer")
 
         if action == "stats":
             return self.scorer.get_stats()
@@ -353,7 +358,10 @@ class KEVModule:
         kernel.register("kev", self.run)
 
     def run(self, **kwargs):
-        action = kwargs.pop("action", "stats")
+        action = kwargs.pop("action", None) or ("sync" if kwargs.pop("sync", False) else "stats")
+
+        if action in {"sync", "update"}:
+            raise NotImplementedError("KEV feed sync is not supported by this scorer")
 
         if action == "stats":
             return self.scorer.get_stats()
