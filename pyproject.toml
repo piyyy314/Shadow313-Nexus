@@ -69,6 +69,7 @@ quantum = [
     "qiskit>=1.2.0",
     "qiskit-aer>=0.15.1",
     "pqcrypto>=1.0.0",
+    "keyring>=24.0",
 ]
 quantum-queue = [
     "celery>=5.4.0",
