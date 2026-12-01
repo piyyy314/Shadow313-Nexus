@@ -69,6 +69,10 @@ def test_event_api_requires_key_and_persists_events(tmp_path, monkeypatch):
         "/api/events",
         headers={"x-api-key": "unit-test-api-key"},
     )
+    stats = client.get(
+        "/api/events/stats",
+        headers={"x-api-key": "unit-test-api-key"},
+    )
 
     assert health.status_code == 200
     assert unauthenticated.status_code == 401
@@ -76,6 +80,8 @@ def test_event_api_requires_key_and_persists_events(tmp_path, monkeypatch):
     assert published.json()["persisted"] is True
     assert queried.status_code == 200
     assert queried.json()["count"] == 1
+    assert stats.status_code == 200
+    assert stats.json()["total_events"] == 1
 
 
 def test_event_api_disables_data_routes_without_key(tmp_path, monkeypatch):
@@ -108,9 +114,14 @@ def test_event_api_rejects_invalid_severity_and_oversized_payload(
         headers=headers,
         json={"payload": {"sample": "x" * (65 * 1024)}},
     )
+    oversized_unauthenticated = client.post(
+        "/api/events/publish",
+        content=b"x" * (65 * 1024),
+    )
 
     assert invalid_severity.status_code == 422
     assert oversized.status_code == 413
+    assert oversized_unauthenticated.status_code == 413
 
 
 def test_secure_event_publisher_uses_sql_queries_and_aggregate_stats(tmp_path, monkeypatch):
