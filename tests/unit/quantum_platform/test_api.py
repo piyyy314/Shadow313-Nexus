@@ -2,7 +2,6 @@
 
 import pytest
 
-fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from shadow313.quantum_platform.api import create_app
