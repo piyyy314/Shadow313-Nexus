@@ -363,7 +363,7 @@ class SystemHealthChecker:
         try:
             req = urlreq.Request("https://api.first.org/data/v1/epss?cve=CVE-2021-44228",
                                  headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(req, timeout=5) as resp:
+            with urlreq.urlopen(req, timeout=5) as resp:  # nosec B310 - fixed public health-check API endpoints
                 return HealthCheck("Network Connectivity", "OK",
                                    f"Internet reachable (HTTP {resp.status})")
         except Exception as exc:
@@ -377,7 +377,7 @@ class SystemHealthChecker:
                 "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1",
                 headers={"User-Agent": "shadow313/4.0"}
             )
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed public health-check API endpoints
                 return HealthCheck("NVD API", "OK", f"NVD API reachable (HTTP {resp.status})")
         except Exception as exc:
             return HealthCheck("NVD API", "WARN", f"NVD API unreachable: {exc}")
@@ -389,7 +389,7 @@ class SystemHealthChecker:
                 "https://api.first.org/data/v1/epss?cve=CVE-2021-44228",
                 headers={"User-Agent": "shadow313/4.0"}
             )
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed public health-check API endpoints
                 return HealthCheck("EPSS API", "OK", f"EPSS API reachable (HTTP {resp.status})")
         except Exception as exc:
             return HealthCheck("EPSS API", "WARN", f"EPSS API unreachable: {exc}")
