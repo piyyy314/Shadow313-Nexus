@@ -20,9 +20,11 @@ public IP while TLS certificate validation and SNI use the allowlisted hostname.
 Redirects are never followed. Reserved transport and signature headers cannot
 be overridden by workflow definitions.
 
-The webhook HMAC is calculated over the exact JSON request body. Receivers
-must validate the signature using the same secret and should enforce a timestamp
-window and execution-ID idempotency.
+The webhook HMAC uses this canonical byte sequence: UTF-8 timestamp, a single
+newline byte, UTF-8 execution ID, a single newline byte, then the exact JSON
+request body bytes. Receivers must recompute the HMAC over that exact sequence,
+reject timestamps outside a short acceptance window, and enforce execution-ID
+idempotency. The sender does not follow redirects.
 
 This control does not replace an outbound firewall or egress proxy policy.
 Production deployments should additionally restrict outbound traffic to the
