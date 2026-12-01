@@ -76,7 +76,10 @@ def create_app(
             else "unknown-client"
         )
         if not rate_limiter.allow(client_identity):
-            raise HTTPException(status_code=429, detail="Quantum API rate limit exceeded")
+            raise HTTPException(
+                status_code=429,
+                detail="Quantum API rate limit exceeded",
+            )
         if not x_api_key or not secrets.compare_digest(x_api_key, api_key):
             raise HTTPException(status_code=401, detail="Invalid API key")
 
@@ -84,11 +87,11 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "shadow313-quantum-local"}
 
-    @app.post("/execute", dependencies=[])
+    @app.post("/execute")
     def execute(
         request: ExecuteRequest,
+        http_request: Request,
         x_api_key: str | None = Header(default=None),
-        http_request: Request = None,
     ) -> dict[str, Any]:
         require_key(x_api_key, http_request)
         try:
@@ -103,8 +106,8 @@ def create_app(
     @app.post("/jobs", status_code=202)
     def submit_job(
         request: ExecuteRequest,
+        http_request: Request,
         x_api_key: str | None = Header(default=None),
-        http_request: Request = None,
     ) -> dict[str, Any]:
         require_key(x_api_key, http_request)
         if job_store is None or enqueue is None:
@@ -128,7 +131,10 @@ def create_app(
                 "failed",
                 error="Queue submission failed",
             )
-            raise HTTPException(status_code=503, detail="Quantum job could not be queued") from exc
+            raise HTTPException(
+                status_code=503,
+                detail="Quantum job could not be queued",
+            ) from exc
         return {
             "job_id": job["job_id"],
             "task_id": task_id,
@@ -138,12 +144,17 @@ def create_app(
     @app.get("/jobs/{job_id}")
     def get_job(
         job_id: str,
+        http_request: Request,
         x_api_key: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        require_key(x_api_key)
+        require_key(x_api_key, http_request)
         if job_store is None:
-            raise HTTPException(status_code=503, detail="Quantum job store is not configured")
+            raise HTTPException(
+                status_code=503,
+                detail="Quantum job store is not configured",
+            )
         from .jobs import JobStateError
+
         try:
             return job_store.get(job_id)
         except JobStateError as exc:
@@ -152,8 +163,8 @@ def create_app(
     @app.post("/verify-binding")
     def verify_binding(
         record: dict[str, Any],
+        http_request: Request,
         x_api_key: str | None = Header(default=None),
-        http_request: Request = None,
     ) -> dict[str, bool]:
         require_key(x_api_key, http_request)
         from .binding import TemporalBinder
