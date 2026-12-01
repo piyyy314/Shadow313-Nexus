@@ -7,6 +7,7 @@ import socket
 from urllib.parse import urlsplit
 from urllib.request import (
     BaseHandler,
+    BaseHandler,
     HTTPRedirectHandler,
     HTTPSHandler,
     Request,
