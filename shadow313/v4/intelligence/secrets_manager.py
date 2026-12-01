@@ -584,7 +584,7 @@ GITHUB_OIDC_STRATEGY = {
             "description": "GitHub Container Registry — built-in, no config needed",
             "workflow_step": """
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -596,7 +596,7 @@ GITHUB_OIDC_STRATEGY = {
             "description": "PyPI — configure Trusted Publisher, no API token needed",
             "workflow_step": """
       - name: Publish to PyPI (OIDC)
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         with:
           # No password needed — OIDC Trusted Publisher
           attestations: true
@@ -608,7 +608,7 @@ GITHUB_OIDC_STRATEGY = {
             "description": "HashiCorp Vault — exchange OIDC token for Vault token",
             "workflow_step": """
       - name: Get Vault secrets via OIDC
-        uses: hashicorp/vault-action@v3
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc
         with:
           url: ${{ secrets.VAULT_ADDR }}
           method: jwt
