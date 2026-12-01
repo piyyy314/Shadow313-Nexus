@@ -36,7 +36,7 @@ class SubdomainDiscoverer:
         url = self.CT_LOG_URL.format(domain=f"%.{self.domain}")
         try:
             req = urlreq.Request(url, headers={"User-Agent": "shadow313/2.0"})
-            with urlreq.urlopen(req, timeout=15) as resp:
+            with urlreq.urlopen(req, timeout=15) as resp:  # nosec B310 - fixed crt.sh certificate-transparency endpoint
                 entries = json.loads(resp.read())
             subs: set[str] = set()
             for entry in entries:
