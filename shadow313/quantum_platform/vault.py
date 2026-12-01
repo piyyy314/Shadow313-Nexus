@@ -36,4 +36,6 @@ def set_secret(name: str, value: str) -> None:
         import keyring
         keyring.set_password("shadow313-quantum", name, value)
     except Exception as exc:
-        raise SecretUnavailableError("OS keychain is unavailable; secret was not persisted.") from exc
+        raise SecretUnavailableError(
+            "OS keychain is unavailable; secret was not persisted."
+        ) from exc
