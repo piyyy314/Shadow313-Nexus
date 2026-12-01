@@ -180,7 +180,12 @@ class TestWrongKeyFailClosed:
         s1.write("secret.json", {"classified": "top-secret-313"})
 
         key_file.write_bytes(os.urandom(32))
-        s2 = Session(str(tmp_path / "sessions"), encrypt=True, key_file=key_file)
+        s2 = Session(
+            str(tmp_path / "sessions"),
+            session_id=s1.id,
+            encrypt=True,
+            key_file=key_file,
+        )
         with pytest.raises(ValueError, match="failed authentication or decryption"):
             s2.read("secret.json")
 
@@ -205,27 +210,6 @@ class TestWrongKeyFailClosed:
         with pytest.raises(ValueError, match="failed authentication or decryption"):
             session.read("secret.json")
 
-        s = Session(str(tmp_path / "sessions"), encrypt=True)
-        s.write("secret.json", {"classified": "top-secret-313"})
-
-        # Find and corrupt the encrypted file
-        enc_files = list(s.session_dir.glob("secret.json*"))
-        if not enc_files:
-            pytest.skip("No encrypted file found to tamper with")
-
-        enc_file = enc_files[0]
-        raw = bytearray(enc_file.read_bytes())
-        # Flip bytes in the middle of the ciphertext
-        mid = len(raw) // 2
-        for i in range(mid, min(mid + 8, len(raw))):
-            raw[i] ^= 0xFF
-        enc_file.write_bytes(bytes(raw))
-
-        # Read must not return original data
-        result = s.read("secret.json")
-        if result is not None:
-            assert result.get("classified") != "top-secret-313", \
-                "SECURITY: Tampered ciphertext returned original plaintext!"
 
     def test_read_nonexistent_returns_none(self, tmp_enc_session):
         """Reading a file that doesn't exist must return None, not raise."""
