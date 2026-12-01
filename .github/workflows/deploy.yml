@@ -37,10 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Node.js for API tests
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
 
@@ -51,7 +51,7 @@ jobs:
         run: node --test tests/public-site-build.test.cjs
 
       - name: Setup Python for deployment safety tests
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
 
@@ -190,10 +190,10 @@ jobs:
       preview_url: ${{ steps.deploy.outputs.preview_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '20'
       - name: Build allowlisted deployment root
@@ -241,10 +241,10 @@ jobs:
       deployment_id: ${{ steps.deploy.outputs.deployment_id }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '20'
       - name: Build allowlisted deployment root
@@ -325,7 +325,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && failure() && github.ref == 'refs/heads/master'
     steps:
       - name: Post failure summary
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
             const sha     = context.sha.slice(0, 7);
