@@ -38,7 +38,9 @@ class PluginRunner:
         self.require_signed = require_signed
         self.signer = signer or PluginArtifactSigner()
 
-    def _sandbox_command(self, manifest: PluginManifest | None = None) -> list[str] | None:
+    def _sandbox_command(
+        self, manifest: PluginManifest | None = None
+    ) -> list[str] | None:
         if not sys.platform.startswith("linux"):
             return None
         bwrap = shutil.which("bwrap")
@@ -288,8 +290,16 @@ class PluginRunner:
                     pass
 
         readers = [
-            threading.Thread(target=drain, args=(process.stdout, stdout_buffer), daemon=True),
-            threading.Thread(target=drain, args=(process.stderr, stderr_buffer), daemon=True),
+            threading.Thread(
+                target=drain,
+                args=(process.stdout, stdout_buffer),
+                daemon=True,
+            ),
+            threading.Thread(
+                target=drain,
+                args=(process.stderr, stderr_buffer),
+                daemon=True,
+            ),
         ]
         for reader in readers:
             reader.start()
