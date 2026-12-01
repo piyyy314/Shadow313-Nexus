@@ -7,7 +7,9 @@ import re
 import sys
 from pathlib import Path
 
-ACTION_LINE = re.compile(r"""^\s*(?:-\s*)?(?:uses|"uses"|'uses')\s*:\s*(.*?)\s*$""")
+ACTION_LINE = re.compile(
+    r"""^\s*(?:-\s*)?(?:uses|"uses"|'uses')\s*:\s*(.*?)\s*$"""
+)
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
 DOCKER_DIGEST = re.compile(r"docker://[^@\s]+@sha256:[0-9a-f]{64}")
 
