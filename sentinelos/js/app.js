@@ -75,29 +75,29 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
         // AI score fluctuations
         const aiScore = (98.0 + Math.random() * 0.8).toFixed(2);
-        metricAi.textContent = `${aiScore}%`;
+        metricAi.textContent = `SAMPLE ${aiScore}%`;
         
         // Quantum frequency shifts
         const entropyFreq = (4.75 + Math.random() * 0.25).toFixed(2);
-        metricEntropy.textContent = `${entropyFreq} GHz`;
+        metricEntropy.textContent = `SAMPLE ${entropyFreq} GHz`;
         
         // Network speed throughput
         netThroughput = (1.1 + Math.random() * 0.3).toFixed(2);
-        metricNetwork.textContent = `${netThroughput} Gbps`;
+        metricNetwork.textContent = `SAMPLE ${netThroughput} Gbps`;
     }, 3000);
 
-    // Simulate mining ledger blocks
+    // Render sample ledger activity
     setInterval(() => {
         currentBlock++;
-        metricBlocks.textContent = `#${currentBlock.toLocaleString()}`;
-        miningStatus.textContent = "SEALED";
+        metricBlocks.textContent = `SAMPLE #${currentBlock.toLocaleString()}`;
+        miningStatus.textContent = "LAB EVENT";
         miningStatus.classList.remove('up');
         miningStatus.classList.add('text-glow');
         
-        addTimelineLog(`Block #${currentBlock} mined & sealed. Verified forensic evidence integrity. Hash index written.`);
+        addTimelineLog(`Sample ledger event #${currentBlock} rendered for the lab interface; no block was mined or evidence sealed.`);
 
         setTimeout(() => {
-            miningStatus.textContent = "MINING";
+            miningStatus.textContent = "IDLE";
             miningStatus.classList.add('up');
             miningStatus.classList.remove('text-glow');
         }, 1500);
@@ -106,17 +106,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Global Alarm Banner Ticker Alerts Rotation
     const tickerText = document.getElementById('global-ticker');
     const alertSystemPhrases = [
-        "Lattice-cryptography key rotation committed to ledger block.",
-        "Warning: Simulated DDoS probe on Subnet B-7 trapped in honeypot.",
-        "AI Engine predicted ransomware footprint vectors; playbook isolation armed.",
-        "Malware AI disassembly reports completed for host logs extraction payload.",
-        "Zero-Knowledge node authorization completed for external gateway sync.",
-        "SentinelOS core systems healthy. Lattice encryption nodes immune to Shor calculations."
+        "LAB SAMPLE: PQC key-rotation workflow preview; no production key was changed.",
+        "LAB SAMPLE: DDoS detection scenario available in the isolated sandbox; no live probe was sent.",
+        "LAB SAMPLE: Ransomware behavior test results are shown after controlled sandbox execution.",
+        "LAB SAMPLE: Malware-analysis artifacts are retained from controlled lab samples.",
+        "LAB SAMPLE: ZK proof workflow is a protocol exercise; no identity was authorized.",
+        "LAB SAMPLE: Platform posture requires live backend telemetry; no immunity claim is made."
     ];
 
     setInterval(() => {
         const randAlert = alertSystemPhrases[Math.floor(Math.random() * alertSystemPhrases.length)];
-        tickerText.textContent = `SYSTEM LOG: ${randAlert}`;
+        tickerText.textContent = `LAB ACTIVITY: ${randAlert}`;
     }, 8000);
 
     // 5. Dynamic Background Canvas: Particle Matrix
@@ -193,15 +193,15 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 bioScanner.classList.remove('scanning');
                 bioIndicator.className = "biometric-indicator";
-                bioStatusText.textContent = "ACCESS GRANTED";
+                bioStatusText.textContent = "LAB SCAN COMPLETE";
                 fpOuter.style.stroke = "var(--success)";
                 fpMiddle.style.stroke = "var(--success)";
                 fpInner.style.stroke = "var(--success)";
                 
-                addTimelineLog("Biometric fingerprint verification succeeded. Platform clearance level 5 rotated.");
+                addTimelineLog("Biometric scan animation completed. No biometric sensor or identity verification is connected.");
                 
                 // Show modal overlay success confirmation
-                showStatusOverlay("Biometric Authed", "Full Quantum Access clearance granted. Syncing secure ledger...", 1200);
+                showStatusOverlay("Lab Scan Complete", "Interface animation only. No biometric authentication or clearance was granted.", 1200);
             }, 2000);
         });
     }

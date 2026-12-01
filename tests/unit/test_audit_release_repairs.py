@@ -76,9 +76,15 @@ def test_signing_failure_never_downgrades_or_advances_chain():
     assert b._sequence == 0 and b._prev_chain_hash == ""
 
 
-def test_main_api_auth_unavailable_routes_and_lolbin():
+def test_main_api_auth_unavailable_routes_and_lolbin(tmp_path, monkeypatch):
     from shadow313.api.server import create_app
+    from shadow313_platform import event_bus
 
+    monkeypatch.setenv(
+        "SHADOW313_EVENT_STORE_PATH",
+        str(tmp_path / "audit-api-events.sqlite3"),
+    )
+    monkeypatch.setattr(event_bus, "_default_bus", None)
     c = TestClient(create_app(api_key="test-fixture"))
     for path in ("/api/mobile/scan", "/api/scan/recon", "/api/scan/vuln"):
         assert c.post(path, json={}).status_code == 401
@@ -90,7 +96,6 @@ def test_main_api_auth_unavailable_routes_and_lolbin():
         "/api/mobile/alerts",
         "/api/mobile/findings",
         "/api/mobile/sessions",
-        "/api/events",
         "/api/audit",
         "/api/audit/chain",
         "/api/stream",
@@ -99,6 +104,12 @@ def test_main_api_auth_unavailable_routes_and_lolbin():
         r = c.get(path, headers={"X-API-Key": "test-fixture"})
         assert r.status_code == 200
         assert r.json()["status"] == "unavailable"
+
+    assert c.get("/api/events").status_code == 401
+    events = c.get("/api/events", headers={"X-API-Key": "test-fixture"})
+    assert events.status_code == 200
+    assert events.json()["status"] == "ok"
+    assert events.json()["storage"] == "sqlite"
     r = c.post(
         "/api/detect",
         json={

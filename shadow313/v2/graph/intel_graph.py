@@ -1,17 +1,19 @@
-from __future__ import annotations
 """
 shadow313.v2.graph.intel_graph
 Feature #11 — Intelligence Graph
 NetworkX-based graph of hosts/services/CVEs/certs/actors.
 Supports query engine, path analysis, export to JSON/GraphML/GexF.
 """
+
+from __future__ import annotations
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 try:
     import networkx as nx
+
     _HAS_NX = True
 except ImportError:
     _HAS_NX = False
@@ -21,39 +23,42 @@ except ImportError:
 # Node / Edge type constants
 # ---------------------------------------------------------------------------
 
+
 class NodeType:
-    HOST    = "host"
+    HOST = "host"
     SERVICE = "service"
-    CVE     = "cve"
-    CERT    = "cert"
-    DOMAIN  = "domain"
-    ORG     = "org"
-    IP      = "ip"
-    ACTOR   = "actor"
+    CVE = "cve"
+    CERT = "cert"
+    DOMAIN = "domain"
+    ORG = "org"
+    IP = "ip"
+    ACTOR = "actor"
     FINDING = "finding"
 
 
 class EdgeType:
-    RUNS      = "runs"         # host → service
-    AFFECTED  = "affected_by"  # service/host → cve
-    RESOLVES  = "resolves_to"  # domain → ip
-    ISSUES    = "issues"       # org → cert
-    COVERS    = "covers"       # cert → domain
-    LINKED_TO = "linked_to"    # generic
-    EXPLOITS  = "exploits"     # actor → cve
-    TARGETS   = "targets"      # actor → host
+    RUNS = "runs"  # host → service
+    AFFECTED = "affected_by"  # service/host → cve
+    RESOLVES = "resolves_to"  # domain → ip
+    ISSUES = "issues"  # org → cert
+    COVERS = "covers"  # cert → domain
+    LINKED_TO = "linked_to"  # generic
+    EXPLOITS = "exploits"  # actor → cve
+    TARGETS = "targets"  # actor → host
 
 
 # ---------------------------------------------------------------------------
 # Pure-Python fallback graph (adjacency list) when NetworkX not available
 # ---------------------------------------------------------------------------
 
+
 class _SimpleGraph:
     """Minimal graph when NetworkX is missing."""
+
     def __init__(self) -> None:
         self._nodes: dict[str, dict] = {}
-        self._edges: list[dict]      = []
-        self._adj:   dict[str, list[str]] = {}
+        self._edges: list[dict] = []
+        self._adj: dict[str, list[str]] = {}
 
     def add_node(self, node_id: str, **attrs) -> None:
         self._nodes[node_id] = attrs
@@ -97,6 +102,7 @@ class _SimpleGraph:
 # IntelligenceGraph — Feature #11
 # ---------------------------------------------------------------------------
 
+
 class IntelligenceGraph:
     """
     Persistent intelligence graph for Shadow313 v2.
@@ -124,63 +130,114 @@ class IntelligenceGraph:
         self._load()
 
     # ── Node operations ───────────────────────────────────────────────
-    def add_host(self, ip: str, hostname: str = "",
-                 os: str = "", tags: list | None = None) -> str:
+    def add_host(self, ip: str, hostname: str = "", os: str = "", tags: list | None = None) -> str:
         node_id = f"host:{ip}"
-        self._add_node(node_id, type=NodeType.HOST, ip=ip,
-                       hostname=hostname, os=os, tags=tags or [],
-                       added_at=_now())
+        self._add_node(
+            node_id,
+            type=NodeType.HOST,
+            ip=ip,
+            hostname=hostname,
+            os=os,
+            tags=tags or [],
+            added_at=_now(),
+        )
         if hostname:
             dom_id = f"domain:{hostname}"
             self.add_domain(hostname)
             self._add_edge(dom_id, node_id, type=EdgeType.RESOLVES)
         return node_id
 
-    def add_service(self, host_ip: str, port: int, protocol: str,
-                    banner: str = "", product: str = "", version: str = "") -> str:
-        host_id  = f"host:{host_ip}"
-        svc_id   = f"service:{host_ip}:{port}/{protocol}"
-        self._add_node(svc_id, type=NodeType.SERVICE, port=port,
-                       protocol=protocol, banner=banner[:200],
-                       product=product, version=version,
-                       added_at=_now())
+    def add_service(
+        self,
+        host_ip: str,
+        port: int,
+        protocol: str,
+        banner: str = "",
+        product: str = "",
+        version: str = "",
+    ) -> str:
+        host_id = f"host:{host_ip}"
+        svc_id = f"service:{host_ip}:{port}/{protocol}"
+        self._add_node(
+            svc_id,
+            type=NodeType.SERVICE,
+            port=port,
+            protocol=protocol,
+            banner=banner[:200],
+            product=product,
+            version=version,
+            added_at=_now(),
+        )
         self._add_edge(host_id, svc_id, type=EdgeType.RUNS)
         return svc_id
 
-    def add_cve(self, cve_id: str, cvss: float = 0.0, severity: str = "",
-                description: str = "", epss: float = 0.0,
-                is_kev: bool = False) -> str:
+    def add_cve(
+        self,
+        cve_id: str,
+        cvss: float = 0.0,
+        severity: str = "",
+        description: str = "",
+        epss: float = 0.0,
+        is_kev: bool = False,
+    ) -> str:
         node_id = f"cve:{cve_id}"
-        self._add_node(node_id, type=NodeType.CVE, cve_id=cve_id,
-                       cvss=cvss, severity=severity,
-                       description=description[:300],
-                       epss=epss, is_kev=is_kev, added_at=_now())
+        self._add_node(
+            node_id,
+            type=NodeType.CVE,
+            cve_id=cve_id,
+            cvss=cvss,
+            severity=severity,
+            description=description[:300],
+            epss=epss,
+            is_kev=is_kev,
+            added_at=_now(),
+        )
         return node_id
 
     def add_domain(self, domain: str, registrar: str = "") -> str:
         node_id = f"domain:{domain}"
         if not self._g.has_node(node_id):
-            self._add_node(node_id, type=NodeType.DOMAIN, domain=domain,
-                           registrar=registrar, added_at=_now())
+            self._add_node(
+                node_id, type=NodeType.DOMAIN, domain=domain, registrar=registrar, added_at=_now()
+            )
         return node_id
 
-    def add_cert(self, subject: str, issuer: str, not_after: str,
-                 fingerprint: str = "", domains: list | None = None) -> str:
+    def add_cert(
+        self,
+        subject: str,
+        issuer: str,
+        not_after: str,
+        fingerprint: str = "",
+        domains: list | None = None,
+    ) -> str:
         node_id = f"cert:{fingerprint or subject[:20]}"
-        self._add_node(node_id, type=NodeType.CERT, subject=subject,
-                       issuer=issuer, not_after=not_after,
-                       fingerprint=fingerprint, added_at=_now())
-        for dom in (domains or []):
+        self._add_node(
+            node_id,
+            type=NodeType.CERT,
+            subject=subject,
+            issuer=issuer,
+            not_after=not_after,
+            fingerprint=fingerprint,
+            added_at=_now(),
+        )
+        for dom in domains or []:
             dom_id = f"domain:{dom}"
             self.add_domain(dom)
             self._add_edge(node_id, dom_id, type=EdgeType.COVERS)
         return node_id
 
-    def add_finding(self, title: str, severity: str, module: str,
-                    host_ip: str = "", cve_id: str = "") -> str:
+    def add_finding(
+        self, title: str, severity: str, module: str, host_ip: str = "", cve_id: str = ""
+    ) -> str:
         node_id = f"finding:{title[:30].replace(' ','_')}:{_now()[:10]}"
-        self._add_node(node_id, type=NodeType.FINDING, title=title,
-                       severity=severity, module=module, added_at=_now())
+        self._add_node(
+            node_id,
+            type=NodeType.FINDING,
+            title=title,
+            severity=severity,
+            module=module,
+            added_at=_now(),
+        )
         if host_ip:
             self._add_edge(f"host:{host_ip}", node_id, type=EdgeType.LINKED_TO)
         if cve_id:
@@ -189,10 +246,11 @@ class IntelligenceGraph:
                 self._add_edge(node_id, cve_node, type=EdgeType.AFFECTED)
         return node_id
 
-    def link_cve_to_service(self, cve_id: str, host_ip: str, port: int,
-                             protocol: str = "tcp") -> None:
+    def link_cve_to_service(
+        self, cve_id: str, host_ip: str, port: int, protocol: str = "tcp"
+    ) -> None:
         cve_id_node = f"cve:{cve_id}"
-        svc_id      = f"service:{host_ip}:{port}/{protocol}"
+        svc_id = f"service:{host_ip}:{port}/{protocol}"
         if not self._g.has_node(cve_id_node):
             self.add_cve(cve_id)
         if not self._g.has_node(svc_id):
@@ -200,7 +258,7 @@ class IntelligenceGraph:
         self._add_edge(svc_id, cve_id_node, type=EdgeType.AFFECTED)
 
     def link_cve_to_host(self, cve_id: str, host_ip: str) -> None:
-        cve_node  = f"cve:{cve_id}"
+        cve_node = f"cve:{cve_id}"
         host_node = f"host:{host_ip}"
         if not self._g.has_node(cve_node):
             self.add_cve(cve_id)
@@ -212,13 +270,13 @@ class IntelligenceGraph:
     def ingest_recon_output(self, recon_data: dict) -> int:
         count = 0
         target = recon_data.get("target", "")
-        ip     = recon_data.get("ip", target)
+        ip = recon_data.get("ip", target)
         if ip:
             self.add_host(ip, hostname=target)
             count += 1
         for port_info in recon_data.get("ports", []):
-            port   = port_info.get("port", 0)
-            proto  = port_info.get("protocol", "tcp")
+            port = port_info.get("port", 0)
+            proto = port_info.get("protocol", "tcp")
             banner = port_info.get("banner", "")
             if port:
                 self.add_service(ip or target, port, proto, banner=banner)
@@ -235,8 +293,16 @@ class IntelligenceGraph:
                     cvss=f.get("cvss_v3", 0.0),
                     severity=f.get("severity", ""),
                     description=f.get("description", ""),
-                    epss=f.get("epss", {}).get("epss", 0.0) if isinstance(f.get("epss"), dict) else 0.0,
-                    is_kev=f.get("kev", {}).get("is_kev", False) if isinstance(f.get("kev"), dict) else False,
+                    epss=(
+                        f.get("epss", {}).get("epss", 0.0)
+                        if isinstance(f.get("epss"), dict)
+                        else 0.0
+                    ),
+                    is_kev=(
+                        f.get("kev", {}).get("is_kev", False)
+                        if isinstance(f.get("kev"), dict)
+                        else False
+                    ),
                 )
                 if host_ip:
                     self.link_cve_to_host(cve_id, host_ip)
@@ -254,8 +320,7 @@ class IntelligenceGraph:
             return list(self._g.successors(node_id)) + list(self._g.predecessors(node_id))
         return self._g.neighbors(node_id)
 
-    def find_nodes(self, node_type: str | None = None,
-                   **attrs) -> list[dict]:
+    def find_nodes(self, node_type: str | None = None, **attrs) -> list[dict]:
         """Find nodes by type and attribute filters."""
         results = []
         nodes_data = self._g.nodes(data=True) if _HAS_NX else self._g.nodes(data=True)
@@ -303,9 +368,9 @@ class IntelligenceGraph:
                 if data.get("type") in (NodeType.HOST, NodeType.SERVICE):
                     hosts.append({"id": pred, **data})
         else:
-            for eid, src, dst in [(e, e["src"], e["dst"])
-                                   for e in self._g._edges
-                                   if e["dst"] == cve_node]:
+            for eid, src, dst in [
+                (e, e["src"], e["dst"]) for e in self._g._edges if e["dst"] == cve_node
+            ]:
                 data = self.get_node(src)
                 hosts.append({"id": src, **data})
         return hosts
@@ -326,18 +391,24 @@ class IntelligenceGraph:
         for h in hosts:
             cves = self.cves_for_host(h.get("ip", h["id"].split(":")[1]))
             critical_cves = [c for c in cves if c.get("severity", "").upper() == "CRITICAL"]
-            kev_cves      = [c for c in cves if c.get("is_kev")]
-            score = (len(critical_cves) * 10 + len(kev_cves) * 20 +
-                     len(cves) + sum(c.get("epss", 0) * 100 for c in cves))
-            ranked.append({
-                "host":          h.get("id",""),
-                "ip":            h.get("ip",""),
-                "hostname":      h.get("hostname",""),
-                "total_cves":    len(cves),
-                "critical_cves": len(critical_cves),
-                "kev_cves":      len(kev_cves),
-                "risk_score":    round(score, 2),
-            })
+            kev_cves = [c for c in cves if c.get("is_kev")]
+            score = (
+                len(critical_cves) * 10
+                + len(kev_cves) * 20
+                + len(cves)
+                + sum(c.get("epss", 0) * 100 for c in cves)
+            )
+            ranked.append(
+                {
+                    "host": h.get("id", ""),
+                    "ip": h.get("ip", ""),
+                    "hostname": h.get("hostname", ""),
+                    "total_cves": len(cves),
+                    "critical_cves": len(critical_cves),
+                    "kev_cves": len(kev_cves),
+                    "risk_score": round(score, 2),
+                }
+            )
         ranked.sort(key=lambda x: x["risk_score"], reverse=True)
         return ranked[:top_k]
 
@@ -358,17 +429,18 @@ class IntelligenceGraph:
         return {
             "total_nodes": self._g.number_of_nodes(),
             "total_edges": self._g.number_of_edges(),
-            "node_types":  node_types,
-            "backend":     "networkx" if _HAS_NX else "simple",
+            "node_types": node_types,
+            "backend": "networkx" if _HAS_NX else "simple",
         }
 
     # ── Export ────────────────────────────────────────────────────────
     def to_dict(self) -> dict:
         if _HAS_NX:
-            nodes = [{"id": nid, **data}
-                     for nid, data in self._g.nodes(data=True)]
-            edges = [{"src": u, "dst": v, "type": data.get("type","linked_to")}
-                     for u, v, data in self._g.edges(data=True)]
+            nodes = [{"id": nid, **data} for nid, data in self._g.nodes(data=True)]
+            edges = [
+                {"src": u, "dst": v, "type": data.get("type", "linked_to")}
+                for u, v, data in self._g.edges(data=True)
+            ]
             return {"nodes": nodes, "edges": edges}
         return self._g.to_dict()
 
@@ -433,12 +505,13 @@ class IntelligenceGraph:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 # ── Backward-compatibility aliases ────────────────────────────────────────────
 # Track added nodes by their original ID (before prefix is added)
 _IG_NODE_REGISTRY: dict = {}  # instance_id -> set of node_ids
+
 
 def _ig_add_node(self, node_id: str, node_type: str = "host", **kwargs):
     """Compatibility alias — routes to add_host, add_domain, or add_cve."""
@@ -450,13 +523,18 @@ def _ig_add_node(self, node_id: str, node_type: str = "host", **kwargs):
 
     nt = node_type.lower()
     if nt in ("host", "ip", "server", "workstation"):
-        return self.add_host(node_id, **{k: v for k, v in kwargs.items() if k in ("hostname", "os", "tags")})
+        return self.add_host(
+            node_id, **{k: v for k, v in kwargs.items() if k in ("hostname", "os", "tags")}
+        )
     elif nt in ("domain", "fqdn"):
         return self.add_domain(node_id)
     elif nt in ("cve", "vulnerability"):
-        return self.add_cve(node_id, **{k: v for k, v in kwargs.items() if k in ("cvss", "description")})
+        return self.add_cve(
+            node_id, **{k: v for k, v in kwargs.items() if k in ("cvss", "description")}
+        )
     else:
         return self.add_host(node_id)
+
 
 def _ig_add_edge(self, src: str, dst: str, relation: str = "connects", **kwargs):
     """Compatibility alias for add_edge."""
@@ -468,12 +546,17 @@ def _ig_add_edge(self, src: str, dst: str, relation: str = "connects", **kwargs)
     _IG_NODE_REGISTRY[inst_id].add(dst)
     # Try to add edge via internal method
     try:
-        src_id = f"host:{src}" if not src.startswith(("host:", "domain:", "cve:", "service:")) else src
-        dst_id = f"host:{dst}" if not dst.startswith(("host:", "domain:", "cve:", "service:")) else dst
+        src_id = (
+            f"host:{src}" if not src.startswith(("host:", "domain:", "cve:", "service:")) else src
+        )
+        dst_id = (
+            f"host:{dst}" if not dst.startswith(("host:", "domain:", "cve:", "service:")) else dst
+        )
         self._add_edge(src_id, dst_id, type=relation)
         return True
     except Exception:
         return False
+
 
 def _ig_has_node(self, node_id: str) -> bool:
     """Check if node exists — checks registry and internal nodes dict."""
@@ -482,7 +565,7 @@ def _ig_has_node(self, node_id: str) -> bool:
     if inst_id in _IG_NODE_REGISTRY and node_id in _IG_NODE_REGISTRY[inst_id]:
         return True
     # Check internal nodes dict with common prefixes
-    if hasattr(self, '_nodes'):
+    if hasattr(self, "_nodes"):
         if node_id in self._nodes:
             return True
         for prefix in ("host:", "domain:", "cve:", "service:"):
@@ -490,9 +573,13 @@ def _ig_has_node(self, node_id: str) -> bool:
                 return True
     return False
 
-IntelligenceGraph.add_node = _ig_add_node
-IntelligenceGraph.add_edge = _ig_add_edge
-IntelligenceGraph.has_node = _ig_has_node
+
+# Intentional monkey-patching: keep the graph adapter methods out of the core class.
+setattr(IntelligenceGraph, "add_node", _ig_add_node)  # noqa: B010
+setattr(IntelligenceGraph, "add_edge", _ig_add_edge)  # noqa: B010
+setattr(IntelligenceGraph, "has_node", _ig_has_node)  # noqa: B010
+
+
 class GraphModule:
     """Kernel adapter for the v2 intelligence graph."""
 
@@ -512,6 +599,4 @@ class GraphModule:
                 "available": True,
             }
 
-        raise ValueError(
-            f"Unknown graph action: {action}"
-        )
+        raise ValueError(f"Unknown graph action: {action}")

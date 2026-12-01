@@ -365,7 +365,11 @@ def main():
         return 1
 
     api_key = args.api_key or os.environ.get("SHADOW313_API_KEY")
-    app = create_app(api_key=api_key)
+    # Import through the package facade so the persistent event routes and
+    # their authentication dependencies are registered for `python -m` too.
+    from shadow313.api import create_app as create_integrated_app
+
+    app = create_integrated_app(api_key=api_key)
 
     print(f"Shadow313 NEXUS API v{__version__}")
     logger.debug(f"  Listening: http://{args.host}:{args.port}")

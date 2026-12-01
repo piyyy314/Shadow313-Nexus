@@ -39,7 +39,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 env:
   PYTHON_VERSION: "3.12"
@@ -182,6 +181,9 @@ jobs:
   container-scan:
     name: Container Security Scan (Trivy)
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v7
 
