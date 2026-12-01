@@ -38,7 +38,7 @@ No static Vault token should be configured as a GitHub secret.
 ## Vault-side configuration
 
 1. Enable the JWT auth method and configure its issuer as `https://token.actions.githubusercontent.com`.
-2. Bind the role to audience `https://github.com/piyyy314` (or the audience configured for your Vault JWT auth method).
+2. Set the Vault role's `bound_audiences` to exactly `https://github.com/piyyy313`. The workflow pins this value with `jwtGithubAudience` on all three Vault action invocations. If a custom audience is required, change `jwtGithubAudience` in all three invocations and set `bound_audiences` to the exact same value.
 3. Bind the subject narrowly to `repo:piyyy314/Shadow313-Nexus:ref:refs/heads/master` for protected-branch jobs. If release or environment jobs are needed, create separate narrowly scoped roles rather than wildcard subjects.
 4. Grant read access only to `database/creds/<VAULT_DB_ROLE>`, update access to the configured database rotation endpoint, and create/read/update access only to the configured `secret/data/shadow313/<app>` KV v2 API-key path. Do not grant broad `sys/*` or unrestricted secret access.
 5. Configure the Vault database secrets engine, connection, role, TTL, maximum TTL, and rotation policy. Prefer a separate Vault cluster/HA failure domain for production.
