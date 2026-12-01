@@ -27,9 +27,7 @@ def create_celery_app():
     try:
         from celery import Celery
     except ImportError as exc:
-        raise RuntimeError(
-            "Install the 'quantum-queue' extra to enable Celery."
-        ) from exc
+        raise RuntimeError("Install the 'quantum-queue' extra to enable Celery.") from exc
 
     app = Celery(
         "shadow313_quantum",
