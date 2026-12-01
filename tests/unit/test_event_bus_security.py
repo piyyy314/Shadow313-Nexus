@@ -125,32 +125,45 @@ def test_event_api_rejects_invalid_severity_and_oversized_payload(
     assert oversized_unauthenticated.status_code == 413
 
 
-def test_secure_event_publisher_uses_sql_queries_and_aggregate_stats(tmp_path, monkeypatch):
+def test_secure_event_publisher_uses_sql_queries_and_aggregate_stats(
+    tmp_path, monkeypatch
+):
     publisher = SecureEventPublisher(tmp_path / "events.sqlite3")
     publisher.publish(PlatformEvent(event_type="alpha", severity="HIGH"))
     publisher.publish(PlatformEvent(event_type="beta", severity="INFO"))
 
     def unexpected_full_read():
-        raise AssertionError("queries and statistics must not decode the full event store")
+        raise AssertionError(
+            "queries and statistics must not decode the full event store"
+        )
 
     monkeypatch.setattr(publisher._store, "get_all", unexpected_full_read)
-    assert [event.event_type for event in publisher.get_events(event_type="alpha", limit=1)] == ["alpha"]
+    assert [
+        event.event_type
+        for event in publisher.get_events(event_type="alpha", limit=1)
+    ] == ["alpha"]
     stats = publisher.stats()
     assert stats["total_events"] == 2
     assert stats["by_severity"] == {"HIGH": 1, "INFO": 1}
     assert stats["by_type"] == {"alpha": 1, "beta": 1}
 
 
-def test_secure_event_publisher_does_not_construct_an_unused_default_store(tmp_path, monkeypatch):
+def test_secure_event_publisher_does_not_construct_an_unused_default_store(
+    tmp_path, monkeypatch
+):
     def unexpected_default_store(*args, **kwargs):
-        raise AssertionError("explicit event-store injection must avoid the default path")
+        raise AssertionError(
+            "explicit event-store injection must avoid the default path"
+        )
 
     monkeypatch.setattr(event_bus, "EventStore", unexpected_default_store)
     publisher = SecureEventPublisher(tmp_path / "configured.sqlite3")
     assert publisher._store.path == (tmp_path / "configured.sqlite3").resolve()
 
 
-def test_event_api_rejects_unknown_fields_and_invalid_query_values(tmp_path, monkeypatch):
+def test_event_api_rejects_unknown_fields_and_invalid_query_values(
+    tmp_path, monkeypatch
+):
     monkeypatch.setenv("SHADOW313_EVENT_BUS_API_KEY", "event-test-key")
     publisher = SecureEventPublisher(tmp_path / "event-validation.sqlite3")
     client = TestClient(publisher.build_app())
@@ -189,7 +202,9 @@ def test_sqlite_event_store_uses_private_files_and_bounded_retention(tmp_path):
     assert [event.event_type for event in events] == ["event.7", "event.8", "event.9"]
 
 
-def test_default_event_store_path_is_resolved_only_when_store_is_created(tmp_path, monkeypatch):
+def test_default_event_store_path_is_resolved_only_when_store_is_created(
+    tmp_path, monkeypatch
+):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("SHADOW313_EVENT_STORE_PATH", raising=False)
 
