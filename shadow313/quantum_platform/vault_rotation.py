@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import secrets
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -15,6 +16,7 @@ def rotate_api_key_document(
     now: float | None = None,
     overlap_seconds: int = 86_400,
     new_key: str | None = None,
+    current_key_field: str = "api_key",
 ) -> tuple[dict[str, Any], int]:
     """Return updated KV2 data with old/new API keys overlapping temporarily.
 
@@ -75,4 +77,8 @@ def rotate_api_key_document(
         sort_keys=True,
         separators=(",", ":"),
     )
+    updated[current_key_field] = generated_key
+    updated["API_KEY_LAST_ROTATED"] = datetime.fromtimestamp(
+        timestamp, timezone.utc
+    ).isoformat()
     return updated, len(retained)
