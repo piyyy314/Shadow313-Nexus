@@ -356,9 +356,7 @@ class VaultOIDCClient:
             OSError,
             json.JSONDecodeError,
         ) as exc:
-            raise RuntimeError(
-                f"Vault OIDC request failed ({type(exc).__name__})."
-            ) from exc
+            raise RuntimeError(f"Vault OIDC request failed ({type(exc).__name__}).") from exc
         if not isinstance(result, dict):
             raise RuntimeError("Vault returned a malformed response.")
         return result
@@ -388,9 +386,7 @@ class VaultOIDCClient:
         return token
 
     def read_secret(self, path: str, key: str) -> str | None:
-        if not path or ".." in path.split("/") or not re.fullmatch(
-            r"[A-Za-z0-9._/-]+", path
-        ):
+        if not path or ".." in path.split("/") or not re.fullmatch(r"[A-Za-z0-9._/-]+", path):
             raise ValueError("Vault secret path is invalid.")
         result = self._request(path, token=self._get_token())
         data = result.get("data")
@@ -518,9 +514,7 @@ class SecretsValidator:
             try:
                 if not self._vault_available or not config.get("vault_path"):
                     raise RuntimeError("Vault OIDC is unavailable or the secret path is missing.")
-                vault_value = self._get_from_vault(
-                    config["vault_path"], config["vault_key"]
-                )
+                vault_value = self._get_from_vault(config["vault_path"], config["vault_key"])
                 if vault_value:
                     value = vault_value
                     source = SecretSource.VAULT.value
@@ -629,9 +623,7 @@ class SecretsValidator:
         role = os.environ.get("SHADOW313_VAULT_ROLE", "")
         jwt_file = os.environ.get("SHADOW313_VAULT_JWT_FILE", "")
         if not role or not jwt_file:
-            raise RuntimeError(
-                "SHADOW313_VAULT_ROLE and SHADOW313_VAULT_JWT_FILE are required."
-            )
+            raise RuntimeError("SHADOW313_VAULT_ROLE and SHADOW313_VAULT_JWT_FILE are required.")
         if self._vault_client is None:
             self._vault_client = VaultOIDCClient(self.vault_url, role, jwt_file)
         return self._vault_client.read_secret(path, key)
