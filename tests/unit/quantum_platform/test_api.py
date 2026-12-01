@@ -156,3 +156,37 @@ def test_api_fails_closed_when_live_vault_key_provider_is_unavailable():
     )
     assert response.status_code == 503
     assert response.json()["detail"] == "Quantum API key service unavailable"
+
+
+def test_redis_rate_limiter_registers_atomic_shared_script(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from shadow313.quantum_platform.api import RedisRateLimiter
+
+    calls = {}
+
+    class FakeRedisClient:
+        def register_script(self, script):
+            calls["script"] = script
+
+            def run(*, keys, args):
+                calls["keys"] = keys
+                calls["args"] = args
+                return 1
+
+            return run
+
+    class FakeRedis:
+        @staticmethod
+        def from_url(url, **kwargs):
+            calls["url"] = url
+            return FakeRedisClient()
+
+    monkeypatch.setitem(sys.modules, "redis", SimpleNamespace(Redis=FakeRedis))
+    limiter = RedisRateLimiter("rediss://redis.example/0", limit=10)
+    assert limiter.allow("client-a") is True
+    assert "ZREMRANGEBYSCORE" in calls["script"]
+    assert "ZADD" in calls["script"]
+    assert calls["url"] == "rediss://redis.example/0"
+    assert calls["keys"][0].startswith("shadow313:quantum:ratelimit:")
