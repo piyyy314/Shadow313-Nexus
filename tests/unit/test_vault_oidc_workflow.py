@@ -117,6 +117,19 @@ def test_vault_rotation_jobs_skip_until_oidc_and_target_are_configured():
     assert "needs.validate.result == 'success'" in workflow
 
 
+def test_vault_workflow_fails_when_rotation_target_is_missing_or_malformed():
+    workflow = (ROOT / ".github/workflows/vault-secrets.yml").read_text(encoding="utf-8")
+    validate_job = workflow.split("  validate:", 1)[1].split("  rotate:", 1)[0]
+    validation_step = validate_job.split(
+        "- name: Require Vault federation configuration", 1
+    )[1].split("- name: Authenticate to HashiCorp Vault", 1)[0]
+    assert "vars.VAULT_ADDR != '' && vars.VAULT_ROLE != ''" in validate_job
+    assert "(vars.VAULT_ROTATION_PATH == '' || vars.VAULT_DB_ROLE != '')" not in validate_job
+    assert "Configure VAULT_ROTATION_PATH or VAULT_API_KEYS_PATH" in validation_step
+    assert "VAULT_DB_ROLE is required when database rotation is enabled" in validation_step
+    assert 're.fullmatch(r"database/rotate-(?:root|role)/[A-Za-z0-9._-]+", rotation_path)' in validation_step
+
+
 def test_vault_clients_reject_redirects_before_sending_vault_tokens():
     provider = (
         ROOT / "shadow313/quantum_platform/vault.py"
