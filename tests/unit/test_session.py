@@ -142,7 +142,7 @@ class TestSession:
             session.write("..\\outside.txt", "sensitive")
         with pytest.raises(ValueError, match="Invalid filename"):
             session.read("..\\outside.txt")
-        with pytest.raises(ValueError, match="Path traversal"):
+        with pytest.raises(ValueError, match="Invalid filename"):
             session.path("..\\outside.txt")
 
     def test_delete_session(self, tmp_path):
