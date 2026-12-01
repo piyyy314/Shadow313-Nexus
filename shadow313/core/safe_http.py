@@ -71,9 +71,7 @@ def safe_urlopen(
     target = request.full_url if isinstance(request, Request) else str(request)
     validate_http_url(target, allow_private=allow_private)
     handlers = [
-        _ValidatedRedirectHandler(allow_private)
-        if allow_redirects
-        else _NoRedirectHandler()
+        _ValidatedRedirectHandler(allow_private) if allow_redirects else _NoRedirectHandler()
     ]
     if context is not None:
         handlers.append(HTTPSHandler(context=context))
