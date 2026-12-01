@@ -45,14 +45,14 @@ def test_manifest_alias_defaults_and_missing_entry(tmp_path):
     assert manifest.hooks == []
     assert manifest.requires == []
     assert len(manifest.validate()) == 1
-    assert "Entry file not found" in manifest.validate()[0]
+    assert "Plugin entry must be an existing regular file" in manifest.validate()[0]
 
 
 def test_manifest_reports_empty_name_and_invalid_hook(tmp_path):
     (tmp_path / "plugin.yaml").write_text('name: ""\nhooks: [invalid.post]\n')
     (tmp_path / "plugin.py").touch()
     assert PluginManifest(tmp_path).validate() == [
-        "Missing 'name' field",
+        "Plugin name must be a simple 1-64 character identifier",
         "Invalid hook 'invalid.post'",
     ]
 
