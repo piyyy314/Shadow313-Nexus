@@ -24,11 +24,11 @@ Security constraints (applied to every container):
 import json
 import subprocess
 import time
-
-from shadow313.core.safe_http import validate_http_url
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+
+from shadow313.core.safe_http import validate_http_url
 
 
 LAB_MODE_MSG = """
