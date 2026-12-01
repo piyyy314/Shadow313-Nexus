@@ -51,7 +51,9 @@ class MLDSA65Signer:
 
     algorithm = "ML-DSA-65"
 
-    def __init__(self, public_key: bytes | None = None, secret_key: bytes | None = None) -> None:
+    def __init__(
+        self, public_key: bytes | None = None, secret_key: bytes | None = None
+    ) -> None:
         try:
             from pqcrypto.sign import ml_dsa_65
         except ImportError as exc:
@@ -102,7 +104,8 @@ class MLDSA65Signer:
             else:
                 if path.exists():
                     raise RuntimeError(
-                        "OS keychain wrapping key is missing; refusing to replace the signing key."
+                        "OS keychain wrapping key is missing; refusing to "
+                        "replace the signing key."
                     )
                 wrapping_key = secrets.token_bytes(32)
                 keyring.set_password(
@@ -116,7 +119,9 @@ class MLDSA65Signer:
 
             if path.exists():
                 if os.name == "posix" and path.stat().st_mode & 0o077:
-                    raise RuntimeError("ML-DSA key file permissions are broader than mode 0600.")
+                    raise RuntimeError(
+                        "ML-DSA key file permissions are broader than mode 0600."
+                    )
                 stored = json.loads(path.read_text(encoding="utf-8"))
                 if stored.get("algorithm") != cls.algorithm:
                     raise RuntimeError("ML-DSA key file algorithm metadata is invalid.")
@@ -131,7 +136,9 @@ class MLDSA65Signer:
                 signer = cls(public_key=public_key, secret_key=secret_key)
                 challenge = b"shadow313-ml-dsa-65-key-pair-integrity-v1"
                 if not signer.verify(challenge, signer.sign(challenge)):
-                    raise RuntimeError("Stored ML-DSA public/private key pair does not match.")
+                    raise RuntimeError(
+                        "Stored ML-DSA public/private key pair does not match."
+                    )
                 return signer
 
             signer = cls()
@@ -171,9 +178,13 @@ class MLDSA65Signer:
     def sign(self, message: bytes) -> bytes:
         return bytes(self._module.sign(self.secret_key, message))
 
-    def verify(self, message: bytes, signature: bytes, public_key: bytes | None = None) -> bool:
+    def verify(
+        self, message: bytes, signature: bytes, public_key: bytes | None = None
+    ) -> bool:
         try:
-            self._module.verify(bytes(public_key or self.public_key), message, signature)
+            self._module.verify(
+                bytes(public_key or self.public_key), message, signature
+            )
             return True
         except (ValueError, TypeError):
             return False
@@ -182,7 +193,9 @@ class MLDSA65Signer:
 class TemporalBinder:
     """Create SHA3-256/ML-DSA-65 signed records with a ...313 timestamp."""
 
-    def __init__(self, signer: MLDSA65Signer | None = None, *, max_wait_seconds: float = 5.0):
+    def __init__(
+        self, signer: MLDSA65Signer | None = None, *, max_wait_seconds: float = 5.0
+    ):
         self.signer = signer or MLDSA65Signer.load_or_create()
         self.max_wait_seconds = max_wait_seconds
 
@@ -193,7 +206,8 @@ class TemporalBinder:
             if timestamp % 1000 == 313:
                 return timestamp
         raise BindingError(
-            "Unable to obtain a ...313 nanosecond timestamp within the configured budget."
+            "Unable to obtain a ...313 nanosecond timestamp within the "
+            "configured budget."
         )
 
     @staticmethod
@@ -207,7 +221,9 @@ class TemporalBinder:
                 allow_nan=False,
             ).encode("utf-8")
         except (TypeError, ValueError) as exc:
-            raise BindingError("Binding payload must be finite, JSON-serializable data.") from exc
+            raise BindingError(
+                "Binding payload must be finite, JSON-serializable data."
+            ) from exc
 
     def create(self, payload: dict[str, Any]) -> BindingRecord:
         timestamp = self._timestamp()
