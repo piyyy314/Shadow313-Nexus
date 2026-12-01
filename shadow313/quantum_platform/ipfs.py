@@ -8,7 +8,10 @@ import uuid
 from urllib import parse, request
 
 
-_CID_PATTERN = re.compile(r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})")
+# CIDv1 base32 encodings are substantially longer than the legacy 20-char
+# placeholder-like strings previously accepted here. Keep CIDv0 validation
+# separate from lowercase base32 CIDv1 validation.
+_CID_PATTERN = re.compile(r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{35,})")
 
 
 class IPFSUnavailableError(RuntimeError):
@@ -38,9 +41,7 @@ class LocalIPFSClient:
 
     def add_json(self, value: dict) -> str:
         boundary = f"shadow313-{uuid.uuid4().hex}"
-        serialized = json.dumps(
-            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-        ).encode("utf-8")
+        serialized = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         body = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="file"; filename="binding.json"\r\n'
@@ -53,29 +54,25 @@ class LocalIPFSClient:
             method="POST",
         )
         try:
-            with self._open_local(request_obj) as response:  # noqa: S310
+            with self._open_local(request_obj) as response:
                 lines = [line for line in response.read().decode("utf-8").splitlines() if line]
             payload = json.loads(lines[-1]) if lines else {}
         except Exception as exc:
-            raise IPFSUnavailableError(
-                "Local IPFS node did not confirm the add operation."
-            ) from exc
+            raise IPFSUnavailableError("Local IPFS node did not confirm the add operation.") from exc
         cid = payload.get("Hash")
         if not isinstance(cid, str) or not _CID_PATTERN.fullmatch(cid):
             raise IPFSUnavailableError("Local IPFS node returned an invalid content identifier.")
         return cid
 
     def cat_json(self, cid: str) -> dict:
-        if not _CID_PATTERN.fullmatch(cid):
+        if not isinstance(cid, str) or not _CID_PATTERN.fullmatch(cid):
             raise ValueError("Invalid IPFS CID.")
-        request = Request(f"{self.api_url}/api/v0/cat?arg={cid}", method="POST")
+        request_obj = request.Request(f"{self.api_url}/api/v0/cat?arg={parse.quote(cid, safe='')}", method="POST")
         try:
-            with self._open_local(request) as response:
+            with self._open_local(request_obj) as response:
                 value = json.loads(response.read())
         except Exception as exc:
-            raise IPFSUnavailableError(
-                "Local IPFS node could not retrieve the requested record."
-            ) from exc
+            raise IPFSUnavailableError("Local IPFS node could not retrieve the requested record.") from exc
         if not isinstance(value, dict):
             raise IPFSUnavailableError("IPFS record is not a JSON object.")
         return value
