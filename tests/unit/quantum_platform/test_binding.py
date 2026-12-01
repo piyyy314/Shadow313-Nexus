@@ -37,3 +37,35 @@ def test_binding_can_require_a_trusted_public_key():
     payload = binder.create({"purpose": "trusted-key-check"}).to_dict()
     assert TemporalBinder.verify(payload, trusted_public_key=binder.signer.public_key)
     assert not TemporalBinder.verify(payload, trusted_public_key=b"untrusted-key")
+
+
+
+def test_load_or_create_uses_keychain_wrapped_encrypted_file(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    pytest.importorskip("pqcrypto")
+    secrets_store = {}
+
+    def get_password(service, username):
+        return secrets_store.get((service, username))
+
+    def set_password(service, username, value):
+        secrets_store[(service, username)] = value
+
+    fake_keyring = SimpleNamespace(
+        get_password=get_password,
+        set_password=set_password,
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+
+    key_path = tmp_path / "ml-dsa-65.json"
+    first = MLDSA65Signer.load_or_create(key_path=key_path)
+    stored_file = key_path.read_text(encoding="utf-8")
+
+    assert first.secret_key.hex() not in stored_file
+    assert "ciphertext" in stored_file
+    second = MLDSA65Signer.load_or_create(key_path=key_path)
+
+    assert second.public_key == first.public_key
+    assert second.secret_key == first.secret_key
