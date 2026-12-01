@@ -225,3 +225,15 @@ def test_vault_api_key_rotation_rejects_invalid_overlap_and_duplicate_new_key():
             },
             new_key="a" * 40,
         )
+
+
+def test_production_secret_resolution_requires_vault_oidc(monkeypatch):
+    from shadow313.quantum_platform.vault import SecretUnavailableError
+
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.setenv("SHADOW313_TEST_STATIC_SECRET", "static-test-secret")
+    monkeypatch.delenv("SHADOW313_VAULT_ADDR", raising=False)
+    monkeypatch.delenv("SHADOW313_VAULT_ROLE", raising=False)
+    monkeypatch.delenv("SHADOW313_VAULT_JWT_FILE", raising=False)
+    with pytest.raises(SecretUnavailableError, match="requires workload OIDC"):
+        get_secret("SHADOW313_TEST_STATIC_SECRET")
