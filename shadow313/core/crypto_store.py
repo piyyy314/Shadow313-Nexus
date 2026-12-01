@@ -68,7 +68,10 @@ class KeyManager:
             import keyring
             val = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
             if val:
-                return bytes.fromhex(val)
+                key = bytes.fromhex(val)
+                if len(key) != 32:
+                    raise ValueError("Keychain session key has an invalid length")
+                return key
         except Exception as _e:
             import logging
             logging.getLogger("shadow313.crypto").debug(f"Keychain unavailable: {_e}")
@@ -98,7 +101,9 @@ class KeyManager:
             salt = salt_file.read_bytes()
         else:
             salt = os.urandom(32)
-            salt_file.parent.mkdir(parents=True, exist_ok=True)
+            salt_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if os.name == "posix":
+                salt_file.parent.chmod(0o700)
             salt_file.write_bytes(salt)
             salt_file.chmod(0o600)
 
