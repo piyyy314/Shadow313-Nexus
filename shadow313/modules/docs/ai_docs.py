@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 Shadow313 NEXUS — AI Documentation System
 Interactive documentation with AI assistance via local Ollama.
@@ -9,17 +10,38 @@ from typing import Dict, List, Optional
 from shadow313.core.safe_http import validate_http_url
 
 MODULE_DOCS = {
-    "recon":   {"name":"Recon Module","desc":"DNS enum, subdomain discovery, port scan, OSINT, AI profiling",
-                "cmds":["shadow313 recon --target example.com --mode full"],"outputs":["recon.json","target.json"]},
-    "vuln":    {"name":"Vuln Module","desc":"CVE/NVD, CVSS v3.1, EPSS, KEV, AI triage",
-                "cmds":["shadow313 vuln --target example.com"],"outputs":["vuln.json"]},
-    "network": {"name":"Network Module","desc":"PCAP, JA3/JARM, flow tracking, anomaly detection",
-                "cmds":["shadow313 network --pcap capture.pcap"],"outputs":["flows.json"]},
-    "defense": {"name":"Defense Module","desc":"24 CIS checks, SSH hardening, AI remediation",
-                "cmds":["shadow313 defense --target localhost --cis-level 2"],"outputs":["defense_report.json"]},
-    "quantum": {"name":"Quantum Module","desc":"FIPS 203/204/205, SLH-DSA, 313-BIND receipts",
-                "cmds":["shadow313 quantum --target example.com --audit"],"outputs":["quantum_audit.json"]},
+    "recon": {
+        "name": "Recon Module",
+        "desc": "DNS enum, subdomain discovery, port scan, OSINT, AI profiling",
+        "cmds": ["shadow313 recon --target example.com --mode full"],
+        "outputs": ["recon.json", "target.json"],
+    },
+    "vuln": {
+        "name": "Vuln Module",
+        "desc": "CVE/NVD, CVSS v3.1, EPSS, KEV, AI triage",
+        "cmds": ["shadow313 vuln --target example.com"],
+        "outputs": ["vuln.json"],
+    },
+    "network": {
+        "name": "Network Module",
+        "desc": "PCAP, JA3/JARM, flow tracking, anomaly detection",
+        "cmds": ["shadow313 network --pcap capture.pcap"],
+        "outputs": ["flows.json"],
+    },
+    "defense": {
+        "name": "Defense Module",
+        "desc": "24 CIS checks, SSH hardening, AI remediation",
+        "cmds": ["shadow313 defense --target localhost --cis-level 2"],
+        "outputs": ["defense_report.json"],
+    },
+    "quantum": {
+        "name": "Quantum Module",
+        "desc": "FIPS 203/204/205, SLH-DSA, 313-BIND receipts",
+        "cmds": ["shadow313 quantum --target example.com --audit"],
+        "outputs": ["quantum_audit.json"],
+    },
 }
+
 
 class AIDocsSystem:
     def __init__(self, ollama_url: str = "http://localhost:11434"):
