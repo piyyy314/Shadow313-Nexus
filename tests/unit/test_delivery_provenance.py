@@ -140,7 +140,7 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
     assert workflow.count("from scripts.delivery.pipeline import") == 1
     assert "if: github.ref == 'refs/heads/master'" in workflow
     assert "concurrency:" in workflow
-    assert "actions/deploy-pages@v5" in workflow
+    assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in workflow
     assert "git push origin HEAD:master" not in workflow
     assert "contents: write" not in workflow
     assert "commit-manifest:" not in workflow
