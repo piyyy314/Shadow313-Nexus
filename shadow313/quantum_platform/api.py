@@ -6,7 +6,7 @@ import secrets
 from typing import Any
 
 
-def create_app(service, *, api_key: str):
+def create_app(service, *, api_key: str, job_store=None, enqueue=None):
     """Create an authenticated API app. No telemetry or public execution routes."""
     if not api_key or len(api_key) < 32:
         raise ValueError("Quantum API keys must contain at least 32 characters.")
@@ -52,6 +52,51 @@ def create_app(service, *, api_key: str):
             )
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/jobs", status_code=202)
+    def submit_job(
+        request: ExecuteRequest,
+        x_api_key: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_key(x_api_key)
+        if job_store is None or enqueue is None:
+            raise HTTPException(status_code=503, detail="Asynchronous quantum queue is not configured")
+        job = job_store.create(request.goal, request.backend, request.shots)
+        try:
+            task = enqueue(
+                job["job_id"],
+                request.goal,
+                request.backend,
+                request.shots,
+            )
+            task_id = getattr(task, "id", str(task))
+            job_store.set_task_id(job["job_id"], task_id)
+        except Exception as exc:
+            job_store.transition(
+                job["job_id"],
+                "failed",
+                error="Queue submission failed",
+            )
+            raise HTTPException(status_code=503, detail="Quantum job could not be queued") from exc
+        return {
+            "job_id": job["job_id"],
+            "task_id": task_id,
+            "state": "queued",
+        }
+
+    @app.get("/jobs/{job_id}")
+    def get_job(
+        job_id: str,
+        x_api_key: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_key(x_api_key)
+        if job_store is None:
+            raise HTTPException(status_code=503, detail="Quantum job store is not configured")
+        from .jobs import JobStateError
+        try:
+            return job_store.get(job_id)
+        except JobStateError as exc:
+            raise HTTPException(status_code=404, detail="Quantum job not found") from exc
 
     @app.post("/verify-binding")
     def verify_binding(
