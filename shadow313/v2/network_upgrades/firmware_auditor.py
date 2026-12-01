@@ -106,7 +106,7 @@ def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | Non
             headers={"Accept": "application/json"},
         )
         validate_http_url(req.full_url, allow_private=True)
-        with urlreq.urlopen(
+        with urlreq.urlopen(  # noqa: S310
             req, timeout=timeout, context=ctx
         ) as resp:  # noqa: S310  # nosec B310 - host is validated for permitted HTTP(S) use
             data = json.loads(resp.read())
