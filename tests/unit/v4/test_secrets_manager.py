@@ -600,3 +600,23 @@ def test_production_secret_validation_rejects_environment_fallback(monkeypatch):
     assert result.source == SecretSource.MISSING.value
     assert result.valid is False
     assert any("requires workload OIDC" in issue for issue in result.issues)
+
+
+def test_vault_oidc_transport_rejects_redirects():
+    from urllib.request import Request
+
+    from shadow313.v4.intelligence.secrets_manager import _VaultNoRedirectHandler
+
+    handler = _VaultNoRedirectHandler()
+    request = Request("https://vault.example/v1/secret/data/shadow313/api")
+    assert (
+        handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "https://attacker.example/steal",
+        )
+        is None
+    )
