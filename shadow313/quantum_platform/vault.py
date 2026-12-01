@@ -83,9 +83,7 @@ class VaultOIDCSecretProvider:
             UnicodeDecodeError,
             json.JSONDecodeError,
         ) as exc:
-            raise VaultSecretReadError(
-                f"Vault request failed ({type(exc).__name__})."
-            ) from exc
+            raise VaultSecretReadError(f"Vault request failed ({type(exc).__name__}).") from exc
         if not isinstance(result, dict):
             raise VaultSecretReadError("Vault returned a malformed response.")
         return result
@@ -108,9 +106,7 @@ class VaultOIDCSecretProvider:
             if not isinstance(token, str) or not token:
                 raise ValueError("empty Vault token")
         except (KeyError, TypeError, ValueError, VaultSecretReadError) as exc:
-            raise VaultAuthenticationError(
-                "Vault rejected workload JWT authentication."
-            ) from exc
+            raise VaultAuthenticationError("Vault rejected workload JWT authentication.") from exc
         self._token = token
         self._token_expires_at = time.monotonic() + max(0, lease_duration - 15)
         return token
@@ -145,9 +141,7 @@ class VaultOIDCSecretProvider:
 
 def _validate_name(name: str) -> None:
     if not name or not name.replace("_", "").isalnum():
-        raise ValueError(
-            "Secret names must be non-empty environment-style identifiers."
-        )
+        raise ValueError("Secret names must be non-empty environment-style identifiers.")
 
 
 def get_secret(name: str) -> str:
@@ -167,9 +161,7 @@ def get_secret(name: str) -> str:
             raise SecretUnavailableError(
                 "Vault OIDC configuration is incomplete; refusing local fallback."
             )
-        path = os.environ.get(
-            "SHADOW313_VAULT_KV_PATH", "secret/data/shadow313/quantum"
-        )
+        path = os.environ.get("SHADOW313_VAULT_KV_PATH", "secret/data/shadow313/quantum")
         provider = VaultOIDCSecretProvider(
             vault_addr,
             vault_role,
@@ -191,9 +183,7 @@ def get_secret(name: str) -> str:
     try:
         value = keyring.get_password("shadow313-quantum", name)
     except keyring.errors.KeyringError as exc:
-        raise SecretUnavailableError(
-            f"OS keychain could not retrieve secret {name!r}."
-        ) from exc
+        raise SecretUnavailableError(f"OS keychain could not retrieve secret {name!r}.") from exc
 
     if not value:
         raise SecretUnavailableError(f"Required secret {name!r} is not configured.")
@@ -216,9 +206,7 @@ def set_secret(name: str, value: str) -> None:
     try:
         keyring.set_password("shadow313-quantum", name, value)
     except keyring.errors.KeyringError as exc:
-        raise SecretUnavailableError(
-            "OS keychain could not persist the secret."
-        ) from exc
+        raise SecretUnavailableError("OS keychain could not persist the secret.") from exc
 
 
 def create_vault_api_key_provider(
@@ -249,14 +237,11 @@ def create_vault_api_key_provider(
                 if not isinstance(value, str) or len(value) < 32:
                     raise ValueError("API keys must contain at least 32 characters")
                 if expires_at is not None and (
-                    isinstance(expires_at, bool)
-                    or not isinstance(expires_at, (int, float))
+                    isinstance(expires_at, bool) or not isinstance(expires_at, (int, float))
                 ):
                     raise ValueError("API key expiry must be a Unix timestamp or null")
                 if expires_at is None or expires_at > time.time():
-                    active[value] = (
-                        float(expires_at) if expires_at is not None else None
-                    )
+                    active[value] = float(expires_at) if expires_at is not None else None
             if not active:
                 raise ValueError("Vault contains no active API keys")
             return active
