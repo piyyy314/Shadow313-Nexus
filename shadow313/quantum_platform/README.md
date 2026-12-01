@@ -8,7 +8,7 @@ This package is an isolated, local-first quantum-computing subsystem inside NEXU
 - Typed Qiskit circuit construction; no dynamic Python execution.
 - Explicit Qiskit Aer local simulator backend and bounded shot counts.
 - Golden invariant checks for Bell-state correlations and QRNG result shape.
-- SHA3-256 payload commitments with real ML-DSA-65 (FIPS 204) public-key signatures.
+- SHA3-256 payload commitments with real ML-DSA-65 (FIPS 204) public-key signatures, with persistent private-key storage through the OS keychain by default.
 - Optional local IPFS anchoring that returns only a confirmed CID; unavailable IPFS is an explicit error.
 - No telemetry, no automatic cloud routing, and no cloud credentials required for local operation.
 
@@ -24,7 +24,12 @@ This package is an isolated, local-first quantum-computing subsystem inside NEXU
 Install local quantum dependencies with:
 
 ```bash
-pip install -e ".[quantum]"
+pip install -e ".[quantum]"  # includes Qiskit, Aer, pqcrypto and keyring
 ```
 
 The CLI entry point is `shadow313-quantum`. Use `shadow313-quantum plan "generate 256 quantum random bits"` to inspect an approved plan before execution.
+
+
+## Optional asynchronous execution
+
+Install `pip install -e ".[quantum-queue,quantum,dashboard]"`, configure `SHADOW313_REDIS_URL` with a Redis URL, construct a `JobStore`, and provide an enqueue callback to `create_app`. A worker can be created with `create_worker_app()`. The SQLite job store enforces queued/running/completed/failed/cancelled transitions. Do not expose Redis publicly; use TLS and network ACLs in deployments.
