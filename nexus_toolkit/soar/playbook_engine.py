@@ -5,6 +5,8 @@ claims that a containment action occurred merely because a playbook ran.
 """
 from __future__ import annotations
 
+import copy
+
 import time
 import uuid
 from collections.abc import Callable
@@ -244,10 +246,7 @@ class SOAREngine:
 
     def get_log(self) -> list[dict[str, Any]]:
         """Return a copy of the execution log."""
-        return [
-            dict(entry, actions=[dict(action) for action in entry["actions"]])
-            for entry in self._log
-        ]
+        return copy.deepcopy(self._log)
 
     def get_stats(self) -> dict[str, Any]:
         if not self._log:
