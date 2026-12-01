@@ -25,3 +25,22 @@ def test_result_counts_must_match_shot_count():
     result = ExecutionResult("qiskit-aer", "simulator", 100, {"00": 50}, "job-3")
     with pytest.raises(QuantumVerificationError, match="do not sum"):
         verify_result(plan, result)
+
+
+def test_simulator_rejects_boolean_hardware_execution_flag():
+    plan = QuantumThoughtEngine().plan("prepare a Bell pair")
+    result = ExecutionResult(
+        "qiskit-aer", "simulator", 100, {"00": 50, "11": 50}, "job-4",
+        metadata={"hardware_execution": True},
+    )
+    with pytest.raises(QuantumVerificationError, match="marked as hardware"):
+        verify_result(plan, result)
+
+
+def test_simulator_accepts_false_hardware_execution_flag():
+    plan = QuantumThoughtEngine().plan("prepare a Bell pair")
+    result = ExecutionResult(
+        "qiskit-aer", "simulator", 100, {"00": 50, "11": 50}, "job-5",
+        metadata={"hardware_execution": False},
+    )
+    verify_result(plan, result)
