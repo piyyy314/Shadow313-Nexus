@@ -8,6 +8,7 @@ import stat
 import pytest
 
 from shadow313.core.crypto_store import EncryptedSessionStore, KeyManager
+from shadow313.core.session import Session
 
 
 @pytest.fixture(autouse=True)
@@ -94,3 +95,25 @@ def test_passphrase_key_derivation_rejects_invalid_salt(tmp_path):
 
     with pytest.raises(RuntimeError, match="salt is invalid"):
         manager._from_passphrase("test-only-passphrase")
+
+
+
+def test_list_sessions_includes_encrypted_metadata_without_decrypting(tmp_path):
+    sessions_dir = tmp_path / "sessions"
+    key_file = tmp_path / "session.key"
+    encrypted = Session(
+        sessions_dir=str(sessions_dir),
+        encrypt=True,
+        key_file=key_file,
+    )
+    encrypted.set_target("private-target")
+    Session(sessions_dir=str(sessions_dir))
+
+    listed = Session.list_sessions(str(sessions_dir))
+    by_id = {item["session_id"]: item for item in listed}
+
+    assert encrypted.id in by_id
+    assert by_id[encrypted.id]["encrypted"] is True
+    assert by_id[encrypted.id]["metadata_status"] == "encrypted_or_unreadable"
+    assert by_id[encrypted.id]["target"] == ""
+    assert len(listed) == 2
