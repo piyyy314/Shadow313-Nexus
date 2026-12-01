@@ -47,7 +47,10 @@ ALGORITHMS = {
             "Quantum random bit sampling",
             "cryptography",
             "implemented",
-            "Hadamard preparation and measurement; simulator output is not certified physical randomness.",
+            (
+                "Hadamard preparation and measurement; simulator output is not "
+                "certified physical randomness."
+            ),
         ),
         AlgorithmDefinition(
             "vqe",
@@ -196,7 +199,10 @@ ALGORITHMS = {
 class QuantumThoughtEngine:
     """Translate a bounded set of natural-language goals into typed plans."""
 
-    _QRNG = re.compile(r"(?:generate|make|produce)?\s*(\d{1,4})\s*(?:quantum\s*)?(?:random\s*)?(?:bits?|qubits?)", re.I)
+    _QRNG = re.compile(
+        r"(?:generate|make|produce)?\s*(\d{1,4})\s*(?:quantum\s*)?(?:random\s*)?(?:bits?|qubits?)",
+        re.I,
+    )
     _FACTOR = re.compile(r"factor\s+(\d+)", re.I)
 
     def plan(self, goal: str) -> AlgorithmPlan:
