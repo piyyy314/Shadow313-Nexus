@@ -14,6 +14,7 @@ Features:
 from __future__ import annotations
 
 import hashlib
+import logging
 import json
 import subprocess
 import sys
@@ -97,7 +98,7 @@ class VersionChecker:
                 source       = "pypi",
             )
         except Exception as _exc:  # S01-fixed
-            import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
+            logging.getLogger(__name__).debug("Update metadata lookup failed: %s", _exc)
             return None
 
     def check_github(self) -> VersionInfo | None:
