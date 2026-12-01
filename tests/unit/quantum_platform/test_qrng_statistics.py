@@ -4,7 +4,10 @@ import pytest
 
 from shadow313.quantum_platform.engine import QuantumThoughtEngine
 from shadow313.quantum_platform.models import ExecutionResult
-from shadow313.quantum_platform.verification import QuantumVerificationError, verify_result
+from shadow313.quantum_platform.verification import (
+    QuantumVerificationError,
+    verify_result,
+)
 
 
 def _plan():
@@ -45,5 +48,11 @@ def test_qrng_requires_minimum_sample_size():
     with pytest.raises(QuantumVerificationError, match="at least 128"):
         verify_result(
             _plan(),
-            ExecutionResult("test", "simulator", 64, {"00000000": 32, "11111111": 32}, "small"),
+            ExecutionResult(
+                "test",
+                "simulator",
+                64,
+                {"00000000": 32, "11111111": 32},
+                "small",
+            ),
         )
