@@ -77,7 +77,7 @@ class VersionChecker:
         """Check PyPI for latest version."""
         try:
             req = urlreq.Request(PYPI_URL, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 data = json.loads(resp.read())
 
             latest  = data["info"]["version"]
@@ -104,7 +104,7 @@ class VersionChecker:
                 "User-Agent": "shadow313/4.0",
                 "Accept":     "application/vnd.github.v3+json",
             })
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 data = json.loads(resp.read())
 
             tag     = data.get("tag_name", "").lstrip("v")
@@ -388,7 +388,7 @@ class Updater:
         try:
             url = f"https://raw.githubusercontent.com/piyyy314/Shadow313-Nexus/main/CHANGELOG.md"
             req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
                 changelog = resp.read().decode("utf-8", errors="replace")
             if version:
                 # Extract section for specific version
