@@ -202,8 +202,13 @@ class Session:
         elif meta_path.exists():
             try:
                 return json.loads(meta_path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, UnicodeDecodeError, OSError):
-                pass
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise ValueError(
+                    "Session metadata is encrypted or corrupted; refusing plaintext overwrite. "
+                    "Resume encrypted sessions with encrypt=True."
+                ) from exc
+            except OSError as exc:
+                raise RuntimeError("Unable to read session metadata") from exc
         meta = {
             "session_id": self.id,
             "created_at": datetime.now(timezone.utc).isoformat(),
