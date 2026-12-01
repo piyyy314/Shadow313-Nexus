@@ -1,0 +1,30 @@
+# Shadow313 Quantum Platform subsystem
+
+This package is an isolated, local-first quantum-computing subsystem inside NEXUS. It does not replace the existing security engineering toolkit.
+
+## Implemented in this first tranche
+
+- Deterministic QTE intent planning for Bell-state preparation and simulator-based random-bit circuits.
+- Typed Qiskit circuit construction; no dynamic Python execution.
+- Explicit Qiskit Aer local simulator backend and bounded shot counts.
+- Golden invariant checks for Bell-state correlations and QRNG result shape.
+- SHA3-256 payload commitments with real ML-DSA-65 (FIPS 204) public-key signatures.
+- Optional local IPFS anchoring that returns only a confirmed CID; unavailable IPFS is an explicit error.
+- No telemetry, no automatic cloud routing, and no cloud credentials required for local operation.
+
+## Important capability boundaries
+
+- The ...313 timestamp is a provenance convention, not a source of cryptographic entropy or proof of physical execution.
+- Aer is a simulator. Simulated bitstrings are not certified quantum randomness.
+- Shor, Grover, VQE, QAOA, BB84, QPE, HHL, QML and the remaining catalog entries are registered as planned, not implemented.
+- IBM Quantum, AWS Braket, Google Quantum and custom hardware adapters are not enabled in this tranche. They must be explicitly configured, tested, and budget-limited before use.
+- ML-DSA-65 is the standardized FIPS 204 algorithm derived from the Dilithium family; this code does not claim FIPS 140 module validation.
+- IPFS is optional and local by default. Public pinning or external gateways require a separate, explicit privacy decision.
+
+Install local quantum dependencies with:
+
+```bash
+pip install -e ".[quantum]"
+```
+
+The CLI entry point is `shadow313-quantum`. Use `shadow313-quantum plan "generate 256 quantum random bits"` to inspect an approved plan before execution.
