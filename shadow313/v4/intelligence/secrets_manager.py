@@ -98,6 +98,7 @@ SECRET_REGISTRY: dict[str, dict] = {
         "vault_path": "secret/data/shadow313/api",
         "vault_key": "api_key",
         "vault_rotation_key": "API_KEY_LAST_ROTATED",
+        "auto_rotate": True,
         "required": True,
         "env_var": "SHADOW313_API_KEY",
     },
@@ -576,7 +577,12 @@ class SecretsValidator:
         rotation_due = (
             self.check_rotation_due(name, last_rotated_iso)
             if last_rotated_iso
-            else bool(ROTATION_POLICIES[config["class"].value]["auto_rotate"])
+            else bool(
+                config.get(
+                    "auto_rotate",
+                    ROTATION_POLICIES[config["class"].value]["auto_rotate"],
+                )
+            )
         )
 
         return SecretValidationResult(
@@ -682,15 +688,15 @@ VAULT_CONFIG = {
     "rotation_policies": {
         SecretClass.CRITICAL.value: {
             "interval": "24h",
-            "auto_rotate": True,
+            "auto_rotate": False,
             "notify": True,
-            "description": "JWT secrets, API keys — rotate every 24 hours",
+            "description": "24-hour target; issuer-specific rotation adapters are required",
         },
         SecretClass.HIGH.value: {
             "interval": "7d",
-            "auto_rotate": True,
+            "auto_rotate": False,
             "notify": True,
-            "description": "Service tokens — rotate every 7 days",
+            "description": "7-day target; issuer-specific rotation adapters are required",
         },
         SecretClass.MEDIUM.value: {
             "interval": "30d",
@@ -836,7 +842,10 @@ def get_secret_rotation_schedule() -> list[dict]:
                 "class": config["class"].value,
                 "rotation_h": config["rotation_h"],
                 "rotation_d": config["rotation_h"] / 24,
-                "auto_rotate": ROTATION_POLICIES[config["class"].value]["auto_rotate"],
+                "auto_rotate": config.get(
+                    "auto_rotate",
+                    ROTATION_POLICIES[config["class"].value]["auto_rotate"],
+                ),
                 "vault_path": config.get("vault_path"),
                 "required": config["required"],
             }
