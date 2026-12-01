@@ -57,7 +57,9 @@ class LocalIPFSClient:
                 lines = [line for line in response.read().decode("utf-8").splitlines() if line]
             payload = json.loads(lines[-1]) if lines else {}
         except Exception as exc:
-            raise IPFSUnavailableError("Local IPFS node did not confirm the add operation.") from exc
+            raise IPFSUnavailableError(
+                "Local IPFS node did not confirm the add operation."
+            ) from exc
         cid = payload.get("Hash")
         if not isinstance(cid, str) or not _CID_PATTERN.fullmatch(cid):
             raise IPFSUnavailableError("Local IPFS node returned an invalid content identifier.")
