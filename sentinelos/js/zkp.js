@@ -121,19 +121,19 @@
                 appendZkpLog("verifier", `[Verifier Node] Proof packet received. Calculating validation check check formula: g^z == C * (h^c * y).`);
                 
                 // Emulate cryptographic evaluation checking curves pairings
-                appendZkpLog("success", `[Verifier Math] Equation matches! Pairings verified mathematically without receiving cleartext passcode s.`);
-                appendZkpLog("success", `[ZKP Engine] Validation succeeded. Prover node authorized.`);
+                appendZkpLog("success", `[Lab Simulation] Protocol sequence rendered. No cryptographic proof was generated or verified.`);
+                appendZkpLog("success", `[Lab Simulation] No identity assertion or authorization was performed.`);
                 
-                actorProver.querySelector('.actor-status').textContent = "Authed";
-                actorVerifier.querySelector('.actor-status').textContent = "Verified";
+                actorProver.querySelector('.actor-status').textContent = "Simulated";
+                actorVerifier.querySelector('.actor-status').textContent = "Not Verified";
                 
                 // Show badge
-                verifBadgeText.textContent = "ZK-PROOF VERIFIED";
-                verifBadgeText.className = "badge-body verified";
+                verifBadgeText.textContent = "LAB SIMULATION — NO PROOF VERIFIED";
+                verifBadgeText.className = "badge-body pending";
                 verifBadge.style.display = 'block';
 
-                window.addTimelineLog(`ZK Handshake succeeded. Identity verified mathematically using ${selectedCurve.toUpperCase()} curve curves.`);
-                window.showStatusOverlay("ZK-Proof Authed", "User passcode verified using zero-knowledge snarks", 1500);
+                window.addTimelineLog(`ZK protocol lab sequence completed using ${selectedCurve.toUpperCase()} curve parameters; no identity verification occurred.`);
+                window.showStatusOverlay("Lab Simulation Complete", "No cryptographic proof was generated or verified.", 1500);
             }, 3600);
         });
     }
