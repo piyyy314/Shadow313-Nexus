@@ -203,6 +203,8 @@ def test_vault_api_key_rotation_keeps_bounded_overlap_and_prunes_expired_keys():
     document = json.loads(updated["API_KEYS_JSON"])
     assert count == 2
     assert updated["other_setting"] == "preserved"
+    assert updated["api_key"] == new_key
+    assert updated["API_KEY_LAST_ROTATED"]
     assert document["keys"] == [
         {"value": old_key, "expires_at": 3700.0},
         {"value": new_key, "expires_at": None},
