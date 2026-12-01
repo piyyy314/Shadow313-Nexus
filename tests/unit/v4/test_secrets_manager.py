@@ -531,3 +531,37 @@ def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
     result = validator.validate_secret("WEBUI_SECRET_KEY")
     assert result.source == SecretSource.VAULT.value
     assert result.valid is True
+
+
+def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
+    from datetime import datetime, timezone
+
+    from shadow313.v4.intelligence.secrets_manager import (
+        SecretsValidator,
+        SecretSource,
+    )
+
+    monkeypatch.setenv("VAULT_ADDR", "https://vault.example")
+    monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-test-role")
+    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", "/tmp/workload.jwt")
+    monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
+    monkeypatch.setattr(
+        SecretsValidator,
+        "_check_vault",
+        lambda self: setattr(self, "_vault_available", True),
+    )
+    validator = SecretsValidator(vault_url="https://vault.example")
+    recent = datetime.now(timezone.utc).isoformat()
+
+    def fake_read(path, key):
+        if key == "api_key":
+            return "K" * 48
+        if key == "API_KEY_LAST_ROTATED":
+            return recent
+        return None
+
+    monkeypatch.setattr(validator, "_get_from_vault", fake_read)
+    result = validator.validate_secret("SHADOW313_API_KEY")
+    assert result.source == SecretSource.VAULT.value
+    assert result.rotation_due is False
+    assert result.valid is True
