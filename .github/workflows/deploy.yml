@@ -200,17 +200,21 @@ jobs:
         run: node scripts/build-public-site.cjs
 
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@68.0.0
 
       - name: Pull Vercel environment
         working-directory: public-site
-        run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=preview
 
       - name: Deploy Preview
         id: deploy
         working-directory: public-site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          output=$(vercel deploy --yes --token=${{ secrets.VERCEL_TOKEN }} 2>&1)
+          output=$(vercel deploy --yes 2>&1)
           echo "$output"
           url=$(printf '%s\n' "$output" | grep -Eo 'https?://[a-zA-Z0-9.-]+\.vercel\.(app|dev)' | tail -1 || true)
           if [ -z "$url" ]; then
@@ -251,17 +255,21 @@ jobs:
         run: node scripts/build-public-site.cjs
 
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@68.0.0
 
       - name: Pull Vercel environment
         working-directory: public-site
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production
 
       - name: Deploy to Production
         id: deploy
         working-directory: public-site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          output=$(vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }} 2>&1)
+          output=$(vercel deploy --prod --yes 2>&1)
           echo "$output"
           url=$(echo "$output" | grep -E "^https://" | tail -1)
           # Extract deployment ID from URL
