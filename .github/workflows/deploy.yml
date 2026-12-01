@@ -14,11 +14,14 @@ on:
   pull_request:
     branches: [master]
 
-# Keep manual deployments separate from CI; never cancel them mid-publication\npermissions:\n  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+# Keep manual deployments separate from CI; never cancel them mid-publication
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   DEFAULT_BRANCH: master
