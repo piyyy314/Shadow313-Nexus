@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v4.intelligence.secrets_manager
 Hardened Secrets Management — Shadow313 NEXUS v4
@@ -41,22 +42,22 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-
 # ── Secret Classification ─────────────────────────────────────────────────────
 
+
 class SecretClass(StrEnum):
-    CRITICAL = "CRITICAL"   # Rotate every 24h — JWT, API keys
-    HIGH     = "HIGH"       # Rotate every 7d  — service tokens
-    MEDIUM   = "MEDIUM"     # Rotate every 30d — integration keys
-    LOW      = "LOW"        # Rotate every 90d — non-sensitive config
+    CRITICAL = "CRITICAL"  # Rotate every 24h — JWT, API keys
+    HIGH = "HIGH"  # Rotate every 7d  — service tokens
+    MEDIUM = "MEDIUM"  # Rotate every 30d — integration keys
+    LOW = "LOW"  # Rotate every 90d — non-sensitive config
 
 
 class SecretSource(StrEnum):
-    VAULT       = "VAULT"        # HashiCorp Vault
+    VAULT = "VAULT"  # HashiCorp Vault
     GITHUB_OIDC = "GITHUB_OIDC"  # GitHub Actions OIDC
-    ENV_FILE    = "ENV_FILE"     # .env file (local dev only)
-    ENV_VAR     = "ENV_VAR"      # Environment variable
-    MISSING     = "MISSING"      # Not found
+    ENV_FILE = "ENV_FILE"  # .env file (local dev only)
+    ENV_VAR = "ENV_VAR"  # Environment variable
+    MISSING = "MISSING"  # Not found
 
 
 # ── Secret Registry ───────────────────────────────────────────────────────────
@@ -64,116 +65,115 @@ class SecretSource(StrEnum):
 SECRET_REGISTRY: dict[str, dict] = {
     # ── Critical secrets (rotate every 24h) ──────────────────────────
     "WEBUI_SECRET_KEY": {
-        "class":       SecretClass.CRITICAL,
+        "class": SecretClass.CRITICAL,
         "description": "Open WebUI JWT signing key",
-        "min_length":  32,
+        "min_length": 32,
         "min_entropy": 4.0,
-        "rotation_h":  24,
-        "vault_path":  "secret/data/shadow313/webui",
-        "vault_key":   "secret_key",
-        "required":    True,
-        "env_var":     "WEBUI_SECRET_KEY",
+        "rotation_h": 24,
+        "vault_path": "secret/data/shadow313/webui",
+        "vault_key": "secret_key",
+        "required": True,
+        "env_var": "WEBUI_SECRET_KEY",
     },
     "SHADOW313_API_KEY": {
-        "class":       SecretClass.CRITICAL,
+        "class": SecretClass.CRITICAL,
         "description": "Shadow313 REST API authentication key",
-        "min_length":  32,
+        "min_length": 32,
         "min_entropy": 4.0,
-        "rotation_h":  24,
-        "vault_path":  "secret/data/shadow313/api",
-        "vault_key":   "api_key",
-        "required":    True,
-        "env_var":     "SHADOW313_API_KEY",
+        "rotation_h": 24,
+        "vault_path": "secret/data/shadow313/api",
+        "vault_key": "api_key",
+        "required": True,
+        "env_var": "SHADOW313_API_KEY",
     },
     "LEDGER_API_TOKEN": {
-        "class":       SecretClass.CRITICAL,
+        "class": SecretClass.CRITICAL,
         "description": "Ledger service API token (313-BIND anchoring)",
-        "min_length":  40,
+        "min_length": 40,
         "min_entropy": 4.5,
-        "rotation_h":  24,
-        "vault_path":  "secret/data/shadow313/ledger",
-        "vault_key":   "api_token",
-        "required":    False,
-        "env_var":     "LEDGER_API_TOKEN",
+        "rotation_h": 24,
+        "vault_path": "secret/data/shadow313/ledger",
+        "vault_key": "api_token",
+        "required": False,
+        "env_var": "LEDGER_API_TOKEN",
     },
-
     # ── High secrets (rotate every 7d) ───────────────────────────────
     "HETZNER_API_TOKEN": {
-        "class":       SecretClass.HIGH,
+        "class": SecretClass.HIGH,
         "description": "Hetzner Cloud API token for VPS management",
-        "min_length":  64,
+        "min_length": 64,
         "min_entropy": 4.5,
-        "rotation_h":  168,
-        "vault_path":  "secret/data/shadow313/hetzner",
-        "vault_key":   "api_token",
-        "required":    False,
-        "env_var":     "HETZNER_API_TOKEN",
+        "rotation_h": 168,
+        "vault_path": "secret/data/shadow313/hetzner",
+        "vault_key": "api_token",
+        "required": False,
+        "env_var": "HETZNER_API_TOKEN",
     },
     "VERCEL_TOKEN": {
-        "class":       SecretClass.HIGH,
+        "class": SecretClass.HIGH,
         "description": "Vercel deployment token",
-        "min_length":  24,
+        "min_length": 24,
         "min_entropy": 4.0,
-        "rotation_h":  168,
-        "vault_path":  "secret/data/shadow313/vercel",
-        "vault_key":   "token",
-        "required":    False,
-        "env_var":     "VERCEL_TOKEN",
+        "rotation_h": 168,
+        "vault_path": "secret/data/shadow313/vercel",
+        "vault_key": "token",
+        "required": False,
+        "env_var": "VERCEL_TOKEN",
     },
-
     # ── Medium secrets (rotate every 30d) ────────────────────────────
     "SHADOW313_SHODAN_KEY": {
-        "class":       SecretClass.MEDIUM,
+        "class": SecretClass.MEDIUM,
         "description": "Shodan API key for OSINT recon",
-        "min_length":  32,
+        "min_length": 32,
         "min_entropy": 3.5,
-        "rotation_h":  720,
-        "vault_path":  "secret/data/shadow313/threat-intel",
-        "vault_key":   "shodan_key",
-        "required":    False,
-        "env_var":     "SHADOW313_SHODAN_KEY",
+        "rotation_h": 720,
+        "vault_path": "secret/data/shadow313/threat-intel",
+        "vault_key": "shodan_key",
+        "required": False,
+        "env_var": "SHADOW313_SHODAN_KEY",
     },
     "SHADOW313_GREYNOISE_KEY": {
-        "class":       SecretClass.MEDIUM,
+        "class": SecretClass.MEDIUM,
         "description": "GreyNoise API key for threat intel",
-        "min_length":  32,
+        "min_length": 32,
         "min_entropy": 3.5,
-        "rotation_h":  720,
-        "vault_path":  "secret/data/shadow313/threat-intel",
-        "vault_key":   "greynoise_key",
-        "required":    False,
-        "env_var":     "SHADOW313_GREYNOISE_KEY",
+        "rotation_h": 720,
+        "vault_path": "secret/data/shadow313/threat-intel",
+        "vault_key": "greynoise_key",
+        "required": False,
+        "env_var": "SHADOW313_GREYNOISE_KEY",
     },
-
     # ── Low secrets (rotate every 90d) ───────────────────────────────
     "OLLAMA_DEFAULT_MODEL": {
-        "class":       SecretClass.LOW,
+        "class": SecretClass.LOW,
         "description": "Default Ollama model name",
-        "min_length":  5,
+        "min_length": 5,
         "min_entropy": 0.0,  # Not a secret — just config
-        "rotation_h":  2160,
-        "vault_path":  None,
-        "vault_key":   None,
-        "required":    False,
-        "env_var":     "OLLAMA_DEFAULT_MODEL",
+        "rotation_h": 2160,
+        "vault_path": None,
+        "vault_key": None,
+        "required": False,
+        "env_var": "OLLAMA_DEFAULT_MODEL",
     },
 }
 
 
 # ── Data classes ──────────────────────────────────────────────────────────────
 
+
 @dataclass
 class SecretValidationResult:
     """Result of validating a single secret."""
-    name:          str
-    present:       bool
-    source:        str
-    length_ok:     bool
-    entropy_ok:    bool
-    not_default:   bool
-    rotation_due:  bool
-    issues:        list[str] = field(default_factory=list)
-    secret_class:  str = SecretClass.LOW.value
+
+    name: str
+    present: bool
+    source: str
+    length_ok: bool
+    entropy_ok: bool
+    not_default: bool
+    rotation_due: bool
+    issues: list[str] = field(default_factory=list)
+    secret_class: str = SecretClass.LOW.value
 
     @property
     def valid(self) -> bool:
@@ -181,41 +181,42 @@ class SecretValidationResult:
 
     def to_dict(self) -> dict:
         return {
-            "name":         self.name,
-            "present":      self.present,
-            "source":       self.source,
-            "valid":        self.valid,
-            "length_ok":    self.length_ok,
-            "entropy_ok":   self.entropy_ok,
-            "not_default":  self.not_default,
+            "name": self.name,
+            "present": self.present,
+            "source": self.source,
+            "valid": self.valid,
+            "length_ok": self.length_ok,
+            "entropy_ok": self.entropy_ok,
+            "not_default": self.not_default,
             "rotation_due": self.rotation_due,
             "secret_class": self.secret_class,
-            "issues":       self.issues,
+            "issues": self.issues,
         }
 
 
 @dataclass
 class SecretsAuditReport:
     """Complete secrets audit report."""
-    results:          list[SecretValidationResult] = field(default_factory=list)
+
+    results: list[SecretValidationResult] = field(default_factory=list)
     critical_missing: list[str] = field(default_factory=list)
-    weak_secrets:     list[str] = field(default_factory=list)
-    rotation_due:     list[str] = field(default_factory=list)
-    default_values:   list[str] = field(default_factory=list)
-    overall_pass:     bool = False
-    timestamp:        str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    weak_secrets: list[str] = field(default_factory=list)
+    rotation_due: list[str] = field(default_factory=list)
+    default_values: list[str] = field(default_factory=list)
+    overall_pass: bool = False
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def to_dict(self) -> dict:
         return {
-            "overall_pass":     self.overall_pass,
+            "overall_pass": self.overall_pass,
             "critical_missing": self.critical_missing,
-            "weak_secrets":     self.weak_secrets,
-            "rotation_due":     self.rotation_due,
-            "default_values":   self.default_values,
-            "total_checked":    len(self.results),
-            "total_valid":      sum(1 for r in self.results if r.valid),
-            "results":          [r.to_dict() for r in self.results],
-            "timestamp":        self.timestamp,
+            "weak_secrets": self.weak_secrets,
+            "rotation_due": self.rotation_due,
+            "default_values": self.default_values,
+            "total_checked": len(self.results),
+            "total_valid": sum(1 for r in self.results if r.valid),
+            "results": [r.to_dict() for r in self.results],
+            "timestamp": self.timestamp,
         }
 
 
@@ -244,29 +245,28 @@ SECRET_PATTERNS: list[tuple[str, str]] = [
     # Shadow313 specific
     (r"sk-shadow313-[a-zA-Z0-9\-]{20,}", "Shadow313 production key (sk-shadow313- prefix)"),
     (r"313-[A-Z]+-[A-F0-9]{8}", "Shadow313 BIND receipt ID in secret position"),
-
     # GitHub tokens
     (r"ghp_[A-Za-z0-9]{36}", "GitHub Personal Access Token (ghp_)"),
     (r"ghs_[A-Za-z0-9]{36}", "GitHub App token (ghs_)"),
     (r"github_pat_[A-Za-z0-9_]{82}", "GitHub fine-grained PAT"),
-
     # AWS
     (r"AKIA[A-Z0-9]{16}", "AWS Access Key ID"),
     (r"(?i)aws.{0,20}secret.{0,20}[A-Za-z0-9/+=]{40}", "AWS Secret Access Key"),
-
     # OpenAI
     (r"sk-[A-Za-z0-9]{48}", "OpenAI API key (sk- prefix)"),
     (r"sk-proj-[A-Za-z0-9\-_]{50,}", "OpenAI project key"),
-
     # Hetzner
     (r"[A-Za-z0-9]{64}", "Possible Hetzner API token (64 char hex)"),
-
     # Generic high-confidence patterns
-    (r"(?i)(api.key|secret.key|access.token)\s*[=:]\s*[A-Za-z0-9\-_+/]{32,}", "Hardcoded API/secret key assignment"),
+    (
+        r"(?i)(api.key|secret.key|access.token)\s*[=:]\s*[A-Za-z0-9\-_+/]{32,}",
+        "Hardcoded API/secret key assignment",
+    ),
     (r"(?i)bearer\s+[A-Za-z0-9\-_+/=]{32,}", "Bearer token in code"),
     (r"-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----", "Private key in code"),
     (r"-----BEGIN CERTIFICATE-----", "Certificate in code"),
 ]
+
 
 def detect_secret_patterns(value: str, context: str = "") -> list[str]:
     """
@@ -281,6 +281,7 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
         List of pattern match descriptions (empty = no patterns matched)
     """
     import re
+
     matches = []
     text = f"{context}={value}" if context else value
     for pattern, description in SECRET_PATTERNS:
@@ -290,6 +291,7 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
 
 
 # ── Secrets Validator ─────────────────────────────────────────────────────────
+
 
 class SecretsValidator:
     """
@@ -319,6 +321,7 @@ class SecretsValidator:
             return
         try:
             import urllib.request
+
             req = urllib.request.Request(
                 f"{self.vault_url}/v1/sys/health",
                 headers={"User-Agent": "shadow313-nexus/4.0.0"},
@@ -354,15 +357,8 @@ class SecretsValidator:
                 report.default_values.append(name)
 
         # Overall pass: no critical missing, no weak required secrets
-        required_valid = all(
-            r.valid
-            for r in report.results
-            if SECRET_REGISTRY[r.name]["required"]
-        )
-        report.overall_pass = (
-            len(report.critical_missing) == 0 and
-            required_valid
-        )
+        required_valid = all(r.valid for r in report.results if SECRET_REGISTRY[r.name]["required"])
+        report.overall_pass = len(report.critical_missing) == 0 and required_valid
 
         if fail_fast and not report.overall_pass:
             issues = []
@@ -372,9 +368,7 @@ class SecretsValidator:
                 issues.append(f"Default values detected: {report.default_values}")
             if report.weak_secrets:
                 issues.append(f"Weak secrets: {report.weak_secrets}")
-            raise RuntimeError(
-                f"FAIL-FAST: Secrets validation failed — {'; '.join(issues)}"
-            )
+            raise RuntimeError(f"FAIL-FAST: Secrets validation failed — {'; '.join(issues)}")
 
         return report
 
@@ -383,9 +377,14 @@ class SecretsValidator:
         config = SECRET_REGISTRY.get(name, {})
         if not config:
             return SecretValidationResult(
-                name=name, present=False, source=SecretSource.MISSING.value,
-                length_ok=False, entropy_ok=False, not_default=False,
-                rotation_due=False, issues=[f"Unknown secret: {name}"],
+                name=name,
+                present=False,
+                source=SecretSource.MISSING.value,
+                length_ok=False,
+                entropy_ok=False,
+                not_default=False,
+                rotation_due=False,
+                issues=[f"Unknown secret: {name}"],
             )
 
         # Get value from environment
@@ -473,6 +472,7 @@ class SecretsValidator:
         """Retrieve secret from HashiCorp Vault (stub — real impl uses hvac)."""
         try:
             import urllib.request, json
+
             vault_token = os.environ.get("VAULT_TOKEN", "")
             if not vault_token:
                 return None
@@ -509,59 +509,59 @@ class SecretsValidator:
 VAULT_CONFIG = {
     "auth_methods": {
         "github_actions": {
-            "method":      "jwt",
-            "role":        "github-actions-shadow313",
-            "jwt_path":    "auth/jwt/login",
+            "method": "jwt",
+            "role": "github-actions-shadow313",
+            "jwt_path": "auth/jwt/login",
             "description": "GitHub Actions OIDC — keyless, no long-lived tokens",
-            "ttl":         "1h",
-            "max_ttl":     "4h",
+            "ttl": "1h",
+            "max_ttl": "4h",
         },
         "docker_container": {
-            "method":      "approle",
-            "role":        "shadow313-nexus-container",
+            "method": "approle",
+            "role": "shadow313-nexus-container",
             "description": "Docker container AppRole — short-lived tokens",
-            "ttl":         "6h",
-            "max_ttl":     "24h",
+            "ttl": "6h",
+            "max_ttl": "24h",
         },
         "local_dev": {
-            "method":      "token",
+            "method": "token",
             "description": "Local development — developer token (never in CI)",
-            "ttl":         "24h",
-            "max_ttl":     "72h",
+            "ttl": "24h",
+            "max_ttl": "72h",
         },
     },
     "secret_paths": {
-        "shadow313/webui":       "Open WebUI secrets (JWT key, admin password)",
-        "shadow313/api":         "Shadow313 API keys",
-        "shadow313/ledger":      "Ledger service tokens",
-        "shadow313/hetzner":     "Hetzner Cloud API tokens",
-        "shadow313/vercel":      "Vercel deployment tokens",
+        "shadow313/webui": "Open WebUI secrets (JWT key, admin password)",
+        "shadow313/api": "Shadow313 API keys",
+        "shadow313/ledger": "Ledger service tokens",
+        "shadow313/hetzner": "Hetzner Cloud API tokens",
+        "shadow313/vercel": "Vercel deployment tokens",
         "shadow313/threat-intel": "Threat intel API keys (Shodan, GreyNoise)",
-        "shadow313/pqc":         "Post-quantum crypto keys (SLH-DSA private keys)",
+        "shadow313/pqc": "Post-quantum crypto keys (SLH-DSA private keys)",
     },
     "rotation_policies": {
         SecretClass.CRITICAL.value: {
-            "interval":    "24h",
+            "interval": "24h",
             "auto_rotate": True,
-            "notify":      True,
+            "notify": True,
             "description": "JWT secrets, API keys — rotate every 24 hours",
         },
         SecretClass.HIGH.value: {
-            "interval":    "7d",
+            "interval": "7d",
             "auto_rotate": True,
-            "notify":      True,
+            "notify": True,
             "description": "Service tokens — rotate every 7 days",
         },
         SecretClass.MEDIUM.value: {
-            "interval":    "30d",
+            "interval": "30d",
             "auto_rotate": False,
-            "notify":      True,
+            "notify": True,
             "description": "Integration keys — rotate every 30 days",
         },
         SecretClass.LOW.value: {
-            "interval":    "90d",
+            "interval": "90d",
             "auto_rotate": False,
-            "notify":      False,
+            "notify": False,
             "description": "Non-sensitive config — rotate every 90 days",
         },
     },
@@ -579,7 +579,7 @@ GITHUB_OIDC_STRATEGY = {
     """,
     "supported_providers": {
         "ghcr": {
-            "method":      "GITHUB_TOKEN",
+            "method": "GITHUB_TOKEN",
             "description": "GitHub Container Registry — built-in, no config needed",
             "workflow_step": """
       - name: Log in to GHCR
@@ -591,7 +591,7 @@ GITHUB_OIDC_STRATEGY = {
             """,
         },
         "pypi": {
-            "method":      "OIDC Trusted Publisher",
+            "method": "OIDC Trusted Publisher",
             "description": "PyPI — configure Trusted Publisher, no API token needed",
             "workflow_step": """
       - name: Publish to PyPI (OIDC)
@@ -603,7 +603,7 @@ GITHUB_OIDC_STRATEGY = {
             "setup": "Configure at pypi.org/manage/project/shadow313/settings/publishing/",
         },
         "vault": {
-            "method":      "JWT auth",
+            "method": "JWT auth",
             "description": "HashiCorp Vault — exchange OIDC token for Vault token",
             "workflow_step": """
       - name: Get Vault secrets via OIDC
@@ -668,6 +668,7 @@ repos:
 
 # ── Convenience functions ─────────────────────────────────────────────────────
 
+
 def validate_secrets_at_startup(fail_fast: bool = True) -> SecretsAuditReport:
     """
     Call this at application startup to validate all secrets.
@@ -686,13 +687,17 @@ def get_secret_rotation_schedule() -> list[dict]:
     """Return the rotation schedule for all registered secrets."""
     schedule = []
     for name, config in SECRET_REGISTRY.items():
-        schedule.append({
-            "name":        name,
-            "class":       config["class"].value,
-            "rotation_h":  config["rotation_h"],
-            "rotation_d":  config["rotation_h"] / 24,
-            "auto_rotate": VAULT_CONFIG["rotation_policies"][config["class"].value]["auto_rotate"],
-            "vault_path":  config.get("vault_path"),
-            "required":    config["required"],
-        })
+        schedule.append(
+            {
+                "name": name,
+                "class": config["class"].value,
+                "rotation_h": config["rotation_h"],
+                "rotation_d": config["rotation_h"] / 24,
+                "auto_rotate": VAULT_CONFIG["rotation_policies"][config["class"].value][
+                    "auto_rotate"
+                ],
+                "vault_path": config.get("vault_path"),
+                "required": config["required"],
+            }
+        )
     return sorted(schedule, key=lambda x: x["rotation_h"])
