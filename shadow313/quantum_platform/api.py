@@ -2,11 +2,47 @@
 
 from __future__ import annotations
 
+import hashlib
 import secrets
+import threading
+import time
+from collections import deque
 from typing import Any
 
 
-def create_app(service, *, api_key: str, job_store=None, enqueue=None):
+class _RateLimiter:
+    def __init__(self, limit: int, window_seconds: float = 60.0) -> None:
+        if limit < 1:
+            raise ValueError("Rate limit must be positive.")
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self._requests: dict[bytes, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, api_key: str) -> bool:
+        key_digest = hashlib.sha256(api_key.encode("utf-8")).digest()
+        now = time.monotonic()
+        with self._lock:
+            if len(self._requests) > 10_000 and key_digest not in self._requests:
+                self._requests.clear()
+            timestamps = self._requests.setdefault(key_digest, deque())
+            while timestamps and now - timestamps[0] >= self.window_seconds:
+                timestamps.popleft()
+            if len(timestamps) >= self.limit:
+                return False
+            timestamps.append(now)
+            return True
+
+
+def create_app(
+    service,
+    *,
+    api_key: str,
+    job_store=None,
+    enqueue=None,
+    rate_limit_per_minute: int = 60,
+    trusted_signing_public_key: bytes | None = None,
+):
     """Create an authenticated API app. No telemetry or public execution routes."""
     if not api_key or len(api_key) < 32:
         raise ValueError("Quantum API keys must contain at least 32 characters.")
@@ -22,6 +58,8 @@ def create_app(service, *, api_key: str, job_store=None, enqueue=None):
         backend: str = Field(default="aer", max_length=64)
         shots: int = Field(default=1024, ge=1, le=100_000)
 
+    rate_limiter = _RateLimiter(rate_limit_per_minute)
+
     app = FastAPI(
         title="Shadow313 Quantum API",
         version="0.1.0",
@@ -33,6 +71,8 @@ def create_app(service, *, api_key: str, job_store=None, enqueue=None):
     def require_key(x_api_key: str | None = Header(default=None)) -> None:
         if not x_api_key or not secrets.compare_digest(x_api_key, api_key):
             raise HTTPException(status_code=401, detail="Invalid API key")
+        if not rate_limiter.allow(x_api_key):
+            raise HTTPException(status_code=429, detail="Quantum API rate limit exceeded")
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -108,6 +148,19 @@ def create_app(service, *, api_key: str, job_store=None, enqueue=None):
     ) -> dict[str, bool]:
         require_key(x_api_key)
         from .binding import TemporalBinder
-        return {"valid": TemporalBinder.verify(record)}
+
+        signature_valid = TemporalBinder.verify(record)
+        trusted = (
+            TemporalBinder.verify(
+                record,
+                trusted_public_key=trusted_signing_public_key,
+            )
+            if trusted_signing_public_key is not None
+            else False
+        )
+        return {
+            "signature_valid": signature_valid,
+            "trusted_identity_verified": trusted,
+        }
 
     return app
