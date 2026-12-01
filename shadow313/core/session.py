@@ -17,7 +17,7 @@ import time
 import os
 import re
 from datetime import datetime, timezone
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 from typing import Any
 
 _VERSION = "4.0.0"
@@ -114,7 +114,10 @@ class Session:
 
     def path(self, filename: str) -> Path:
         """Return a sanitized path that is always a direct child of the session directory."""
-        safe = PureWindowsPath(str(filename)).name
+        raw_name = str(filename)
+        if "\\" in raw_name:
+            raise ValueError(f"Invalid filename: {filename!r}")
+        safe = Path(raw_name).name
         if not safe or safe in {".", ".."} or safe.startswith("."):
             raise ValueError(f"Invalid filename: {filename!r}")
         base = self.session_dir.resolve()
