@@ -1,4 +1,5 @@
 """SSRF-resistant HTTP webhook delivery for NEXUS workflows."""
+
 from __future__ import annotations
 
 import hashlib
@@ -62,9 +63,7 @@ class HTTPWebhookDelivery:
         hmac_secret: bytes | str | None = None,
         allowed_hosts: set[str] | None = None,
     ) -> None:
-        configured_secret = hmac_secret or os.environ.get(
-            "SHADOW313_WEBHOOK_HMAC_SECRET"
-        )
+        configured_secret = hmac_secret or os.environ.get("SHADOW313_WEBHOOK_HMAC_SECRET")
         if isinstance(configured_secret, str):
             configured_secret = configured_secret.encode("utf-8")
         if configured_secret is not None and len(configured_secret) < 32:
@@ -80,8 +79,7 @@ class HTTPWebhookDelivery:
                 if item.strip()
             }
         self._allowed_hosts = {
-            host.rstrip(".").encode("idna").decode("ascii").lower()
-            for host in configured_hosts
+            host.rstrip(".").encode("idna").decode("ascii").lower() for host in configured_hosts
         }
 
     def _validate_target(self, target: str) -> tuple[str, int, str, str]:
@@ -89,17 +87,13 @@ class HTTPWebhookDelivery:
         if parts.scheme.lower() != "https" or not parts.hostname:
             raise ValueError("Webhook targets must use HTTPS and include a hostname")
         if parts.username or parts.password or parts.fragment:
-            raise ValueError(
-                "Webhook target credentials and fragments are not permitted"
-            )
+            raise ValueError("Webhook target credentials and fragments are not permitted")
         if parts.port not in (None, 443):
             raise ValueError("Webhook targets are restricted to TCP port 443")
 
         host = parts.hostname.rstrip(".").encode("idna").decode("ascii").lower()
         if host not in self._allowed_hosts:
-            raise ValueError(
-                "Webhook hostname is not in SHADOW313_WEBHOOK_ALLOWED_HOSTS"
-            )
+            raise ValueError("Webhook hostname is not in SHADOW313_WEBHOOK_ALLOWED_HOSTS")
 
         try:
             literal_ip = ipaddress.ip_address(host)
@@ -114,10 +108,7 @@ class HTTPWebhookDelivery:
             except OSError as exc:
                 raise ValueError(f"Webhook hostname resolution failed: {exc}") from exc
             addresses = sorted(
-                {
-                    ipaddress.ip_address(record[4][0])
-                    for record in records
-                },
+                {ipaddress.ip_address(record[4][0]) for record in records},
                 key=lambda address: (address.version, int(address)),
             )
 
@@ -213,9 +204,7 @@ class HTTPWebhookDelivery:
                 "status": "completed" if success else "failed",
                 "payload_hash": payload_hash,
                 "error": (
-                    "Redirect responses are not followed"
-                    if 300 <= status_code < 400
-                    else None
+                    "Redirect responses are not followed" if 300 <= status_code < 400 else None
                 ),
             }
         except (OSError, ValueError, http.client.HTTPException, ssl.SSLError) as exc:
