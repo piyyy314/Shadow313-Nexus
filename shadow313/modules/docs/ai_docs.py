@@ -54,7 +54,7 @@ class AIDocsSystem:
             validate_http_url(target_url, allow_private=True)
             req = urllib.request.Request(target_url,
                                          data=payload.encode(),headers={"Content-Type":"application/json"})
-            with urllib.request.urlopen(req, timeout=10)  # nosec B310 - Ollama URL scheme validated above as r:
+            with urllib.request.urlopen(req, timeout=10) as r:  # nosec B310 - Ollama URL scheme validated above
                 return json.loads(r.read()).get("response","No response")
         except Exception as e:
             return f"AI unavailable: {e}"
