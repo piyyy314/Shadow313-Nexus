@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, HTTPException, Query, Request
 
@@ -24,7 +24,8 @@ VALID_EVENT_SEVERITIES = {"INFO", "MEDIUM", "HIGH", "CRITICAL"}
 def create_app(api_key: str | None = None):
     """Create the main API and bind its event routes to the durable event bus."""
     app = _original_create_app(api_key)
-    resolved_api_key = api_key or os.environ.get("SHADOW313_API_KEY")
+    resolved_api_key = api_key if api_key is not None else os.environ.get("SHADOW313_API_KEY")
+    resolved_api_key = resolved_api_key.strip() if resolved_api_key else None
 
     def verify_event_access(request: Request) -> None:
         if not resolved_api_key:
@@ -47,9 +48,9 @@ def create_app(api_key: str | None = None):
         )
     ]
 
-    async def list_events(
-        event_type: str | None = None,
-        severity: str | None = None,
+    def list_events(
+        event_type: str | None = Query(default=None, max_length=128),
+        severity: Literal["INFO", "MEDIUM", "HIGH", "CRITICAL"] | None = Query(default=None),
         limit: int = Query(default=100, ge=1, le=1000),
     ) -> dict[str, Any]:
         events = get_event_bus().get_events(event_type, severity, limit)
@@ -60,9 +61,16 @@ def create_app(api_key: str | None = None):
             "events": [event.to_dict() for event in events],
         }
 
-    async def publish_event(body: dict) -> dict[str, Any]:
+    def publish_event(body: dict) -> dict[str, Any]:
         if len(json.dumps(body, default=str).encode("utf-8")) > 64 * 1024:
             raise HTTPException(status_code=413, detail="Event payload exceeds 64 KiB")
+        allowed_fields = {"event_type", "source", "severity", "payload", "bind_id"}
+        unknown_fields = set(body) - allowed_fields
+        if unknown_fields:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unsupported event fields: {', '.join(sorted(unknown_fields))}",
+            )
         event_type = body.get("event_type", "generic")
         source = body.get("source", "api")
         severity = str(body.get("severity", "INFO")).upper()
@@ -105,10 +113,10 @@ def create_app(api_key: str | None = None):
             "storage": "sqlite",
         }
 
-    async def event_stats() -> dict[str, Any]:
+    def event_stats() -> dict[str, Any]:
         return get_event_bus().stats()
 
-    async def attck_coverage() -> dict[str, Any]:
+    def attck_coverage() -> dict[str, Any]:
         return {
             "status": "unavailable",
             "overall_pct": None,
