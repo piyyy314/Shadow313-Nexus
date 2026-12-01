@@ -55,9 +55,7 @@ class MLDSA65Signer:
         try:
             from pqcrypto.sign import ml_dsa_65
         except ImportError as exc:
-            raise RuntimeError(
-                "ML-DSA-65 requires the 'quantum' extra (pqcrypto)."
-            ) from exc
+            raise RuntimeError("ML-DSA-65 requires the 'quantum' extra (pqcrypto).") from exc
         self._module = ml_dsa_65
         if public_key is None and secret_key is None:
             public_key, secret_key = self._module.keygen()
@@ -72,10 +70,10 @@ class MLDSA65Signer:
         key_name: str = "ml-dsa-65-wrapping-key",
         key_path: str | Path | None = None,
     ) -> MLDSA65Signer:
-        """Load a signing key encrypted at rest with an OS-keychain wrapping key.
+        """Load a key only after AEAD, file-mode, metadata and key-pair checks.
 
-        Only the 32-byte AES wrapping key is stored in the OS keychain. The larger
-        ML-DSA private key remains encrypted in a mode-0600 local file.
+        The 32-byte AES wrapping key is held in the OS keychain. The ML-DSA
+        private key remains AES-GCM encrypted in a mode-0600 local file.
         """
         try:
             import keyring
@@ -86,12 +84,12 @@ class MLDSA65Signer:
             ) from exc
 
         service_name = "shadow313-quantum"
-        path = Path(
-            key_path or "~/.shadow313/quantum/ml-dsa-65.json"
-        ).expanduser()
+        path = Path(key_path or "~/.shadow313/quantum/ml-dsa-65.json").expanduser()
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if path.is_symlink():
             raise RuntimeError("ML-DSA key file must not be a symlink.")
+        if os.name == "posix" and path.parent.stat().st_mode & 0o077:
+            raise RuntimeError("ML-DSA key directory must be owner-only (mode 0700).")
 
         try:
             stored_wrap_key = keyring.get_password(service_name, key_name)
@@ -100,7 +98,8 @@ class MLDSA65Signer:
             else:
                 if path.exists():
                     raise RuntimeError(
-                        "OS keychain wrapping key is missing; refusing to replace the signing key."
+                        "OS keychain wrapping key is missing; refusing to "
+                        "replace the signing key."
                     )
                 wrapping_key = secrets.token_bytes(32)
                 keyring.set_password(
@@ -113,7 +112,11 @@ class MLDSA65Signer:
                 raise RuntimeError("OS keychain returned an invalid wrapping key.")
 
             if path.exists():
+                if os.name == "posix" and path.stat().st_mode & 0o077:
+                    raise RuntimeError("ML-DSA key file permissions are broader than mode 0600.")
                 stored = json.loads(path.read_text(encoding="utf-8"))
+                if stored.get("algorithm") != cls.algorithm:
+                    raise RuntimeError("ML-DSA key file algorithm metadata is invalid.")
                 public_key = base64.b64decode(stored["public_key"], validate=True)
                 nonce = base64.b64decode(stored["nonce"], validate=True)
                 ciphertext = base64.b64decode(stored["ciphertext"], validate=True)
@@ -122,7 +125,11 @@ class MLDSA65Signer:
                     ciphertext,
                     b"shadow313-ml-dsa-65-v1",
                 )
-                return cls(public_key=public_key, secret_key=secret_key)
+                signer = cls(public_key=public_key, secret_key=secret_key)
+                challenge = b"shadow313-ml-dsa-65-key-pair-integrity-v1"
+                if not signer.verify(challenge, signer.sign(challenge)):
+                    raise RuntimeError("Stored ML-DSA public/private key pair does not match.")
+                return signer
 
             signer = cls()
             nonce = secrets.token_bytes(12)
@@ -138,15 +145,19 @@ class MLDSA65Signer:
                 "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
             }
             temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-            temporary.write_text(
-                json.dumps(stored, sort_keys=True, separators=(",", ":")),
-                encoding="utf-8",
-            )
-            if os.name == "posix":
-                temporary.chmod(0o600)
-            os.replace(temporary, path)
-            if os.name == "posix":
-                path.chmod(0o600)
+            try:
+                temporary.write_text(
+                    json.dumps(stored, sort_keys=True, separators=(",", ":")),
+                    encoding="utf-8",
+                )
+                if os.name == "posix":
+                    temporary.chmod(0o600)
+                os.replace(temporary, path)
+                if os.name == "posix":
+                    path.chmod(0o600)
+            finally:
+                if temporary.exists():
+                    temporary.unlink()
             return signer
         except Exception as exc:
             raise RuntimeError(
@@ -161,7 +172,7 @@ class MLDSA65Signer:
         try:
             self._module.verify(bytes(public_key or self.public_key), message, signature)
             return True
-        except Exception:
+        except (ValueError, TypeError):
             return False
 
 
@@ -179,7 +190,7 @@ class TemporalBinder:
             if timestamp % 1000 == 313:
                 return timestamp
         raise BindingError(
-            "Unable to obtain a ...313 nanosecond timestamp within the configured budget."
+            "Unable to obtain a ...313 nanosecond timestamp within the " "configured budget."
         )
 
     @staticmethod
@@ -198,9 +209,7 @@ class TemporalBinder:
     def create(self, payload: dict[str, Any]) -> BindingRecord:
         timestamp = self._timestamp()
         canonical = self._canonical_payload(payload)
-        digest = hashlib.sha3_256(
-            canonical + b"|" + str(timestamp).encode("ascii")
-        ).digest()
+        digest = hashlib.sha3_256(canonical + b"|" + str(timestamp).encode("ascii")).digest()
         signature = self.signer.sign(digest)
         digest_hex = digest.hex()
         return BindingRecord(
@@ -229,9 +238,7 @@ class TemporalBinder:
                 return False
             payload = record["payload"]
             canonical = cls._canonical_payload(payload)
-            digest = hashlib.sha3_256(
-                canonical + b"|" + str(timestamp).encode("ascii")
-            ).digest()
+            digest = hashlib.sha3_256(canonical + b"|" + str(timestamp).encode("ascii")).digest()
             if digest.hex() != record["payload_hash"]:
                 return False
             if record.get("bind_id") != f"313-BIND-{digest.hex()[:16]}":
