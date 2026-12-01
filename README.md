@@ -63,7 +63,7 @@ not a cross-domain redirect from `.com` to `.dev`.
 Delivery artifacts are retained as GitHub Actions artifacts; the repository
 does not publish a GitHub Pages site. The `.github/workflows/deliver.yml`
 workflow builds versioned files in `dist/` and stores them as CI artifacts.
-Vercel remains the canonical public website host. Delivery artifacts are accessible from their workflow runs and expire according to the configured artifact retention period; no public Pages endpoint is created, and delivery artifacts remain private to authorized workflow access. The delivery workflow is not a website publisher. All repository changes are validated through pull-request checks before integration.
+Vercel remains the canonical public website host. Delivery artifacts are accessible from their workflow runs and expire according to the configured artifact retention period; no public Pages endpoint is created, and delivery artifacts remain private to authorized workflow access. The delivery workflow is not a website publisher. All repository changes are validated through pull-request checks before integration. Feature-branch validation is PR-driven; push-triggered full scans are reserved for the default branch and scheduled runs.
 
 **Render, Netlify, and Railway are not part of the intended hosting
 architecture.** Do not add a second frontend host or temporary backend provider
