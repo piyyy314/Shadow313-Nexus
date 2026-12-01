@@ -223,6 +223,8 @@ class EncryptedSessionStore:
         safe_name = self._safe_filename(filename)
         encrypted = self._cipher.encrypt(content)
         target = self._dir / safe_name
+        if target.is_symlink():
+            raise ValueError("Encrypted session files must not be symlinks")
         temporary = target.with_name(f".{safe_name}.{os.urandom(8).hex()}.tmp")
         try:
             with open(temporary, "xb") as stream:
@@ -242,6 +244,8 @@ class EncryptedSessionStore:
         """Decrypt a session file; authentication failures never fall back to plaintext."""
         safe_name = self._safe_filename(filename)
         target = self._dir / safe_name
+        if target.is_symlink():
+            raise ValueError("Encrypted session files must not be symlinks")
         if not target.exists():
             return None
         try:
