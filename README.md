@@ -60,10 +60,10 @@ The `www` hostnames are configured to redirect to their respective apex
 hostnames. Both domains are connected to the Vercel website project; this is
 not a cross-domain redirect from `.com` to `.dev`.
 
-GitHub Pages is a secondary delivery-artifact portal, not a second copy of the
-public website. The sole publisher is `.github/workflows/deliver.yml`, which
-publishes generated files from `dist/` only. It must never publish the repository
-root; Vercel remains the canonical public website host.
+Delivery artifacts are retained as GitHub Actions artifacts; the repository
+does not publish a GitHub Pages site. The `.github/workflows/deliver.yml`
+workflow builds versioned files in `dist/` and stores them as CI artifacts.
+Vercel remains the canonical public website host.
 
 **Render, Netlify, and Railway are not part of the intended hosting
 architecture.** Do not add a second frontend host or temporary backend provider
