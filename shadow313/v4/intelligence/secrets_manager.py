@@ -487,7 +487,7 @@ class SecretsValidator:
             import urllib.request, json
 
             vault_token = os.environ.get("VAULT_TOKEN", "")
-            if not vault_token:
+            if not vault_token or not self.vault_url:
                 return None
             validate_http_url(self.vault_url, allow_private=True)
             req = urllib.request.Request(
