@@ -17,8 +17,8 @@ class _RateLimiter:
         self._requests: dict[bytes, deque[float]] = {}
         self._lock = threading.Lock()
 
-    def allow(self, api_key: str) -> bool:
-        key_digest = hashlib.sha256(api_key.encode("utf-8")).digest()
+    def allow(self, identity: str) -> bool:
+        key_digest = hashlib.sha256(identity.encode("utf-8")).digest()
         now = time.monotonic()
         with self._lock:
             if len(self._requests) > 10_000 and key_digest not in self._requests:
@@ -46,7 +46,7 @@ def create_app(
         raise ValueError("Quantum API keys must contain at least 32 characters.")
 
     try:
-        from fastapi import FastAPI, Header, HTTPException
+        from fastapi import FastAPI, Header, HTTPException, Request
         from pydantic import BaseModel, Field
     except ImportError as exc:
         raise RuntimeError("Install the 'dashboard' extra to expose the quantum API.") from exc
@@ -66,11 +66,19 @@ def create_app(
         openapi_url=None,
     )
 
-    def require_key(x_api_key: str | None = Header(default=None)) -> None:
+    def require_key(
+        x_api_key: str | None,
+        http_request: Request,
+    ) -> None:
+        client_identity = (
+            http_request.client.host
+            if http_request.client is not None
+            else "unknown-client"
+        )
+        if not rate_limiter.allow(client_identity):
+            raise HTTPException(status_code=429, detail="Quantum API rate limit exceeded")
         if not x_api_key or not secrets.compare_digest(x_api_key, api_key):
             raise HTTPException(status_code=401, detail="Invalid API key")
-        if not rate_limiter.allow(x_api_key):
-            raise HTTPException(status_code=429, detail="Quantum API rate limit exceeded")
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -80,8 +88,9 @@ def create_app(
     def execute(
         request: ExecuteRequest,
         x_api_key: str | None = Header(default=None),
+        http_request: Request = None,
     ) -> dict[str, Any]:
-        require_key(x_api_key)
+        require_key(x_api_key, http_request)
         try:
             return service.execute(
                 request.goal,
@@ -95,8 +104,9 @@ def create_app(
     def submit_job(
         request: ExecuteRequest,
         x_api_key: str | None = Header(default=None),
+        http_request: Request = None,
     ) -> dict[str, Any]:
-        require_key(x_api_key)
+        require_key(x_api_key, http_request)
         if job_store is None or enqueue is None:
             raise HTTPException(
                 status_code=503,
@@ -143,8 +153,9 @@ def create_app(
     def verify_binding(
         record: dict[str, Any],
         x_api_key: str | None = Header(default=None),
+        http_request: Request = None,
     ) -> dict[str, bool]:
-        require_key(x_api_key)
+        require_key(x_api_key, http_request)
         from .binding import TemporalBinder
 
         signature_valid = TemporalBinder.verify(record)
