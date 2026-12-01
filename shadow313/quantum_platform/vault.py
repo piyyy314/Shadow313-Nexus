@@ -72,7 +72,8 @@ class VaultOIDCSecretProvider:
             method=method,
         )
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            # The URL is HTTPS-only and built from the configured Vault origin.
+            with urlopen(request, timeout=self.timeout) as response:  # noqa: S310
                 result = json.loads(response.read().decode("utf-8"))
         except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise VaultSecretReadError(
@@ -137,7 +138,9 @@ class VaultOIDCSecretProvider:
 
 def _validate_name(name: str) -> None:
     if not name or not name.replace("_", "").isalnum():
-        raise ValueError("Secret names must be non-empty environment-style identifiers.")
+        raise ValueError(
+            "Secret names must be non-empty environment-style identifiers."
+        )
 
 
 def get_secret(name: str) -> str:
