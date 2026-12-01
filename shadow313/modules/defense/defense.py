@@ -314,7 +314,7 @@ class CISBenchmark:
 
     def check_sticky_bit(self) -> dict:
         out, _, _ = _run(
-            ["find", "/tmp", "/var/tmp", "/dev/shm", "-type", "d",
+            ["find", "/tmp", "/var/tmp", "/dev/shm", "-type", "d",  # nosec B108 - intentional CIS scan of temp roots
              "-not", "-perm", "-1000"],
             timeout=10,
         )
