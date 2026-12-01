@@ -24,6 +24,8 @@ Security constraints (applied to every container):
 import json
 import subprocess
 import time
+
+from shadow313.core.safe_http import validate_http_url
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -303,8 +305,9 @@ class CVEReproducer:
                 verify_url = info["verify_url"].format(port=info["port"])
                 try:
                     from urllib import request as urlreq
+                    validate_http_url(verify_url, allow_private=True)
                     req = urlreq.Request(verify_url, headers={"User-Agent": "shadow313/4.0"})
-                    with urlreq.urlopen(req, timeout=self.HTTP_CHECK_TIMEOUT) as resp:
+                    with urlreq.urlopen(req, timeout=self.HTTP_CHECK_TIMEOUT)  # nosec B310 - scoped sandbox endpoint validated above as resp:
                         result["service_reachable"] = True
                         result["http_status"]       = resp.status
                 except Exception as exc:
