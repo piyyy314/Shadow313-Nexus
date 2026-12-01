@@ -1,4 +1,5 @@
 """Compatibility import for the canonical Shadow313 plugin manager."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -14,7 +15,5 @@ class PluginManager(CanonicalPluginManager):
         return {
             "module": "plugins",
             "installed_count": len(plugins),
-            "enabled_count": sum(
-                1 for plugin in plugins if plugin.get("enabled")
-            ),
+            "enabled_count": sum(1 for plugin in plugins if plugin.get("enabled")),
         }
