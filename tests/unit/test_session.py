@@ -94,6 +94,47 @@ class TestSession:
         meta = json.loads(meta_path.read_text())
         assert meta["version"] == "4.0.0"
 
+    def test_encrypted_session_protects_metadata_audit_and_text_artifacts(self, tmp_path):
+        key_file = tmp_path / "session.key"
+        session = Session(
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        session.set_target("internal-lab.example")
+        session.write("evidence.txt", "sensitive evidence", mode="text")
+        session.audit("recon", "completed", "internal-lab.example")
+
+        assert b"internal-lab.example" not in (session.session_dir / "meta.json").read_bytes()
+        assert b"sensitive evidence" not in (session.session_dir / "evidence.txt").read_bytes()
+        assert b"recon" not in (session.session_dir / "audit.json").read_bytes()
+        assert not (session.session_dir / "audit.log").exists()
+
+        resumed = Session.resume(
+            session.id,
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        assert resumed.target == "internal-lab.example"
+        assert resumed.read("evidence.txt") == "sensitive evidence"
+        assert resumed.get_audit_log()[0]["module"] == "recon"
+
+    def test_encrypted_session_refuses_tampered_file(self, tmp_path):
+        session = Session(
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=tmp_path / "session.key",
+        )
+        session.write("evidence.txt", "sensitive evidence", mode="text")
+        path = session.session_dir / "evidence.txt"
+        corrupted = bytearray(path.read_bytes())
+        corrupted[-1] ^= 0x01
+        path.write_bytes(corrupted)
+
+        with pytest.raises(ValueError, match="failed authentication or decryption"):
+            session.read("evidence.txt")
+
     def test_delete_session(self, tmp_path):
         s = Session(sessions_dir=str(tmp_path))
         sid = s.id
