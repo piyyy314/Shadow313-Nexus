@@ -189,8 +189,8 @@ class CISBenchmark:
             }
         text = sshd_path.read_text(errors="replace")
 
-        findings = []
-        issues = []
+        findings: list[dict[str, Any]] = []
+        issues: list[str] = []
 
         def _get_val(key: str) -> str:
             m = re.search(rf"^\s*{key}\s+(\S+)", text, re.MULTILINE | re.IGNORECASE)
