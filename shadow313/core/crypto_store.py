@@ -115,10 +115,8 @@ class KeyManager:
             from argon2.low_level import hash_secret_raw, Type
         except ImportError as exc:
             raise RuntimeError(
-                (
-                    "Passphrase-protected sessions require argon2-cffi; "
-                    "no weaker KDF fallback is allowed"
-                )
+                "Passphrase-protected sessions require argon2-cffi; "
+                "no weaker KDF fallback is allowed"
             ) from exc
         return hash_secret_raw(
             secret=passphrase.encode(),
