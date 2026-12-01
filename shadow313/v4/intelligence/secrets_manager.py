@@ -310,7 +310,6 @@ def detect_secret_patterns(value: str, context: str = "") -> list[str]:
 
 # ── Secrets Validator ─────────────────────────────────────────────────────────
 
-
 class _VaultNoRedirectHandler(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -558,7 +557,8 @@ class SecretsValidator:
         # Pattern-based detection (Layer 3 gap fix)
         # Real leaked secrets pass entropy/length but match known patterns
         if present:
-            pattern_matches = detect_secret_patterns(value, context=name)
+            pattern_context = name if source != SecretSource.VAULT.value else ""
+            pattern_matches = detect_secret_patterns(value, context=pattern_context)
             if pattern_matches:
                 for match in pattern_matches:
                     issues.append(f"Secret pattern detected: {match}")
