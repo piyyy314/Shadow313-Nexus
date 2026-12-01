@@ -141,8 +141,8 @@ def test_configured_vault_is_authoritative_over_environment_fallback(
 
 
 def test_vault_api_key_provider_loads_overlap_and_expiry_without_restart():
-    import json
     from shadow313.quantum_platform.vault import create_vault_api_key_provider
+    import json
 
     old_key = "o" * 40
     new_key = "n" * 40
@@ -176,8 +176,8 @@ def test_vault_api_key_provider_loads_overlap_and_expiry_without_restart():
 
 
 def test_vault_api_key_rotation_keeps_bounded_overlap_and_prunes_expired_keys():
-    import json
     from shadow313.quantum_platform.vault_rotation import rotate_api_key_document
+    import json
 
     old_key = "o" * 40
     expired_key = "e" * 40
