@@ -67,8 +67,8 @@ def test_rotation_request_rejects_redirects_and_non_https():
         ("class _NoRedirectHandler", "no_redirect"),
         ("response.status not in (200, 204)", "accepted_statuses"),
     ):
-        mutated = workflow.replace(marker, "", 1)
-        assert not _rotation_request_controls(_rotation_request_block(mutated))[control]
+        mutated_block = block.replace(marker, "", 1)
+        assert not _rotation_request_controls(mutated_block)[control]
 
 
 def test_vault_workflow_does_not_claim_to_rotate_arbitrary_api_keys():
