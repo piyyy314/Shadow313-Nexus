@@ -156,6 +156,11 @@ class PluginRegistry:
                     "Installed plugin failed validation: "
                     f"{'; '.join(installed_errors)}"
                 )
+        except FileExistsError:
+            return False, (
+                f"Plugin '{manifest.name}' already exists; "
+                "remove it explicitly before reinstalling"
+            )
         except Exception as exc:
             if destination.exists() and destination.parent == self.plugins_dir:
                 shutil.rmtree(destination, ignore_errors=True)
