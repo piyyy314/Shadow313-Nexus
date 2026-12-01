@@ -20,10 +20,11 @@ def test_qrng_accepts_uniform_synthetic_distribution():
 
 
 def test_qrng_rejects_gross_single_bit_bias():
-    verify_result(
-        _plan(),
-        ExecutionResult("test", "simulator", 128, {"00000000": 128}, "biased"),
-    )
+    with pytest.raises(QuantumVerificationError, match="monobit bias"):
+        verify_result(
+            _plan(),
+            ExecutionResult("test", "simulator", 128, {"00000000": 128}, "biased"),
+        )
 
 
 def test_qrng_rejects_pairwise_correlated_bits_even_when_each_bit_is_balanced():
