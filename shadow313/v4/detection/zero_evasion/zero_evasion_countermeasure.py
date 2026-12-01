@@ -728,11 +728,11 @@ class ZeroEvasionDetector:
             layers = list(set(e.source for e in window))
             det = ZeroEvasionDetection(
                 chain_id=f"ZE-{best_chain.upper()[:8]}-{int(time.time())%10000:04d}",
-                chain_name=chain["description"],
+                chain_name=str(chain["description"]),
                 score=round(best_score, 4),
                 events=window,
-                mitre=chain["mitre"],
-                severity=chain["severity"],
+                mitre=list(chain["mitre"]),
+                severity=str(chain["severity"]),
                 layers_fired=layers,
             )
             self._detections.append(det)
