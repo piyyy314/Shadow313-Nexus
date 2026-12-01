@@ -80,7 +80,7 @@ HONEYPOT_ATTCK_MAP: list[dict] = [
         "tactic":      "command_and_control",
         "risk":        0.94,
         "indicators":  ["wget.*http", "curl.*http.*payload", "mirai", "dropper",
-                        "chmod.*777.*tmp", "/tmp/drop", "bins/mirai"],
+                        "chmod.*777.*tmp", "/tmp/drop", "bins/mirai"],  # nosec B108 - malware indicator signatures, not file writes
         "services":    ["TELNET", "SSH", "EBPF"],
         "description": "Downloading malware/tools from C2 server (Mirai botnet staging)",
     },
