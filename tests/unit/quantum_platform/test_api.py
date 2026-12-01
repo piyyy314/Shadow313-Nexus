@@ -190,3 +190,11 @@ def test_redis_rate_limiter_registers_atomic_shared_script(monkeypatch):
     assert "ZADD" in calls["script"]
     assert calls["url"] == "rediss://redis.example/0"
     assert calls["keys"][0].startswith("shadow313:quantum:ratelimit:")
+
+
+def test_production_redis_rate_limiter_requires_tls(monkeypatch):
+    from shadow313.quantum_platform.api import RedisRateLimiter
+
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    with pytest.raises(ValueError, match="requires TLS Redis"):
+        RedisRateLimiter("redis://redis.example/0", limit=10)
