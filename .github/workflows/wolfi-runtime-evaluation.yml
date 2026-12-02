@@ -391,6 +391,49 @@ jobs:
           print("\n".join(lines))
           PYEOF
 
+      - name: Enforce canonical Wolfi security policy
+        if: success()
+        run: |
+          python3 <<'PYEOF'
+          import json
+          from pathlib import Path
+
+          reports = (
+              ("Wolfi production", Path("trivy-wolfi.json")),
+              ("Wolfi full NEXUS", Path("trivy-wolfi-nexus.json")),
+          )
+          findings = []
+          for label, path in reports:
+              if not path.is_file():
+                  raise SystemExit(f"Required Trivy report missing: {path}")
+              report = json.loads(path.read_text(encoding="utf-8"))
+              for result in report.get("Results", []) or []:
+                  for vulnerability in result.get("Vulnerabilities", []) or []:
+                      severity = str(vulnerability.get("Severity", "UNKNOWN")).upper()
+                      if severity in {"CRITICAL", "HIGH"}:
+                          findings.append(
+                              f"{label}: {severity} "
+                              f"{vulnerability.get('VulnerabilityID', 'unknown')} "
+                              f"in {vulnerability.get('PkgName', 'unknown')}"
+                          )
+                  for secret in result.get("Secrets", []) or []:
+                      findings.append(
+                          f"{label}: secret {secret.get('RuleID', 'unknown')} "
+                          f"in {result.get('Target', 'unknown')}"
+                      )
+
+          if findings:
+              print("\\n".join(f"- {finding}" for finding in findings))
+              raise SystemExit(
+                  f"Canonical Wolfi security policy failed: {len(findings)} "
+                  "CRITICAL/HIGH vulnerability or secret finding(s)"
+              )
+          print(
+              "Canonical Wolfi security policy passed: no CRITICAL/HIGH "
+              "vulnerabilities or secret findings."
+          )
+          PYEOF
+
       - name: Upload comparative Trivy reports and SBOMs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
