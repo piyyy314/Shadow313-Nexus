@@ -2,10 +2,9 @@
 # The production target is minimal; the nexus target includes the full NEXUS toolchain.
 # The final default target aliases nexus so plain `docker build` uses the full runtime.
 
-ARG WOLFI_BASE_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7
+FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS builder
 
-FROM ${WOLFI_BASE_IMAGE} AS builder
-
+# hadolint ignore=DL3018
 RUN apk add --no-cache python-3.12 uv ca-certificates-bundle
 
 WORKDIR /build
@@ -24,7 +23,7 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
     && test -x /install/bin/shadow313 \
     && /usr/bin/python3.12 -c "import sys; print(sys.version)"
 
-FROM ${WOLFI_BASE_IMAGE} AS production
+FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS production
 
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi production runtime"
 LABEL org.opencontainers.image.description="Minimal Python 3.12 runtime built from a digest-pinned Wolfi base"
@@ -32,6 +31,7 @@ LABEL org.opencontainers.image.version="4.0.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.url="https://shadow313.dev"
 
+# hadolint ignore=DL3018
 RUN apk add --no-cache python-3.12 bash ca-certificates-bundle
 
 COPY --from=builder /install /usr/local
@@ -84,8 +84,9 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install \
 # Nmap is not currently packaged in the official Wolfi repository.
 # Build the upstream release from its source tarball and verify the
 # publisher's SHA-256 digest before compiling.
-FROM ${WOLFI_BASE_IMAGE} AS nmap-builder
+FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS nmap-builder
 
+# hadolint ignore=DL3018
 RUN apk add --no-cache \
         build-base \
         bison \
@@ -98,7 +99,7 @@ RUN apk add --no-cache \
         wget \
         zlib-dev \
     && wget -q -O /tmp/nmap-7.993.tar.bz2 https://nmap.org/dist/nmap-7.993.tar.bz2 \
-    && echo "270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59  /tmp/nmap-7.993.tar.bz2" | sha256sum -c - \
+    && printf '%s\\n' '270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59  /tmp/nmap-7.993.tar.bz2' > /tmp/nmap-7.993.sha256 \\\n    && sha256sum -c /tmp/nmap-7.993.sha256 \\
     && tar -xjf /tmp/nmap-7.993.tar.bz2 -C /tmp
 
 WORKDIR /tmp/nmap-7.993
@@ -111,7 +112,7 @@ RUN ./configure \
     && make install DESTDIR=/install
 
 # ── Full NEXUS Wolfi runtime (Compose-compatible runtime) ────────────────────
-FROM ${WOLFI_BASE_IMAGE} AS nexus
+FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS nexus
 
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi full NEXUS runtime"
 LABEL org.opencontainers.image.description="Wolfi full NEXUS runtime for the Docker Compose stack"
@@ -119,6 +120,7 @@ LABEL org.opencontainers.image.version="4.0.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.url="https://shadow313.dev"
 
+# hadolint ignore=DL3018
 RUN apk add --no-cache \
         python-3.12 \
         bash \
@@ -172,6 +174,7 @@ CMD ["--help"]
 # ── Full NEXUS unit-test image (Compose-compatible runtime; never shipped) ──
 FROM nexus-builder AS nexus-test-builder
 
+# hadolint ignore=DL3018
 RUN apk add --no-cache build-base linux-headers python-3.12-dev
 
 ENV CC=gcc
@@ -193,6 +196,7 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
 FROM nexus AS nexus-test
 
 USER root
+# hadolint ignore=DL3018
 RUN apk add --no-cache nodejs-26
 COPY --from=nexus-test-builder /test-install /usr/local
 
