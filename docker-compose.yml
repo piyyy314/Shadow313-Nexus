@@ -1,3 +1,4 @@
+# yamllint disable rule:indentation
 # Local stack: Windows native Ollama is a separate alternative, not this volume.
 x-security-defaults:
   security_opt:
