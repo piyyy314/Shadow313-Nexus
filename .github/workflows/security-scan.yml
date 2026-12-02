@@ -265,7 +265,45 @@ jobs:
           print(f"Trivy HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
           print(f"Trivy HIGH/CRITICAL findings without a published fixed version: {len(unpatched)}")
           if unpatched:
-              print("::warning::Debian/vendor has not published a fixed package version for these HIGH findings; see retained SARIF/JSON artifacts.")
+              print("::warning::Trivy reports HIGH/CRITICAL findings without a FixedVersion; these remain unresolved and are retained in the SARIF/JSON artifacts.")
+
+          # Publish an auditable summary without treating vendor-unfixed findings as remediated.
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              unique_cves = sorted({item["id"] for item in unpatched})
+              unique_packages = sorted({item["package"] for item in unpatched})
+              lines = [
+                  "## Trivy container vulnerability summary",
+                  "",
+                  f"- Actionable CRITICAL/HIGH findings (published fix available): **{len(actionable)}**",
+                  f"- HIGH/CRITICAL findings without a Trivy FixedVersion: **{len(unpatched)}**",
+                  f"- Unique CVEs without a FixedVersion: **{len(unique_cves)}**",
+                  f"- Affected packages without a FixedVersion: **{len(unique_packages)}**",
+                  f"- HIGH/CRITICAL secret findings: **{len(actionable_secrets)}**",
+                  "",
+                  "Findings without a FixedVersion are **not considered fixed or clean**. They remain visible below and in the retained SARIF/JSON artifacts. Rebuilds continue to use the latest packages available from the configured distribution repositories.",
+                  "",
+              ]
+              if unpatched:
+                  lines.extend([
+                      "### Findings awaiting a vendor-published fixed version",
+                      "",
+                      "| CVE | Package | Installed version |",
+                      "|---|---|---|",
+                  ])
+                  unique_entries = {
+                      (item["id"], item["package"], item["installed"])
+                      for item in unpatched
+                  }
+                  for cve, package, installed in sorted(unique_entries):
+                      lines.append(
+                          f"| [{cve}](https://security-tracker.debian.org/tracker/{cve}) | {package} | {installed} |"
+                      )
+              else:
+                  lines.append("No HIGH/CRITICAL findings without a FixedVersion were reported.")
+              with open(summary_file, "a", encoding="utf-8") as summary:
+                  summary.write("\\n".join(lines) + "\\n")
+
           if actionable or actionable_secrets:
               for item in actionable:
                   print(f"::error::{item['severity']} {item['id']} {item['package']} {item['installed']} -> {item['fixed'] or 'no fixed version'}")
