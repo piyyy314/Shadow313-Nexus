@@ -43,13 +43,18 @@ ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
 ENV SHADOW313_AI_MODEL=mistral:7b
 
-RUN for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
+RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
+    && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
+    && printf 'shadow313:x:1000:\\n' >> /etc/group \
+    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\\n' >> /etc/passwd \
+    && ln -sf /usr/bin/python3.12 /usr/bin/python \
+    && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
         mkdir -p "/home/shadow313/.shadow313/$directory"; \
     done \
-    && chown -R 65532:65532 /home/shadow313 \
+    && chown -R 1000:1000 /home/shadow313 \
     && python3.12 -c "import shadow313, yaml, rich, defusedxml; print('Wolfi runtime imports OK')"
 
-USER 65532:65532
+USER 1000:1000
 WORKDIR /home/shadow313
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
@@ -137,18 +142,24 @@ ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
 ENV SHADOW313_AI_MODEL=mistral:7b
 
-RUN for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
+RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
+    && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
+    && printf 'shadow313:x:1000:\\n' >> /etc/group \
+    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\\n' >> /etc/passwd \
+    && ln -sf /usr/bin/python3.12 /usr/bin/python \
+    && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
         mkdir -p "/home/shadow313/.shadow313/$directory"; \
     done \
-    && chown -R 65532:65532 /home/shadow313 \
+    && chown -R 1000:1000 /home/shadow313 \
     && for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do \
         command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; \
     done \
     && python3.12 -c "import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; print('Wolfi full NEXUS imports OK')" \
+    && python -c "import sys; assert sys.version_info[:2] == (3, 12)" \
     && nmap --version \
     && tcpdump --version
 
-USER 65532:65532
+USER 1000:1000
 WORKDIR /home/shadow313
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
