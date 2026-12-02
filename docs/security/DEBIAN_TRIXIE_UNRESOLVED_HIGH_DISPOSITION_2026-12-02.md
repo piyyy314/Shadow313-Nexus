@@ -8,11 +8,11 @@
 
 ## Executive disposition
 
-The latest full-NEXUS scan contains **55 HIGH package/CVE occurrences**, representing **15 unique CVEs across 22 packages**. It reports **zero CRITICAL**, **zero HIGH/CRITICAL secret findings**, and **zero Trivy FixedVersion values** for these 55 occurrences.
+The retained Debian reference full-NEXUS scan contains **55 HIGH package/CVE occurrences**, representing **15 unique CVEs across 22 packages**. It reports **zero CRITICAL**, **zero HIGH/CRITICAL secret findings**, and **zero Trivy FixedVersion values** for these 55 occurrences.
 
 The 55 occurrences consist of the 53 HIGH occurrences in the slim Debian production image plus two additional libpcap occurrences introduced by the Nmap/TCPdump toolchain in the full NEXUS image.
 
-The Debian Security Tracker currently marks all 15 CVEs as vulnerable in Debian 13/Trixie. Some have fixes in unstable/Forky/Sid or upstream releases; two OpenSSL CVEs remain postponed/unfixed in the tracker. Therefore, the existing `apt-get update && apt-get upgrade` step is operating correctly but cannot install a Trixie fix that has not been published. Moving the production image to Debian testing/unstable or installing arbitrary cross-release packages is not an acceptable remediation.
+The Debian Security Tracker marks all 15 CVEs as vulnerable in Debian 13/Trixie. The Debian image is now retained as a reference/rollback baseline; the canonical production Dockerfile and Compose runtime are being moved to Wolfi. Some have fixes in unstable/Forky/Sid or upstream releases; two OpenSSL CVEs remain postponed/unfixed in the tracker. Therefore, the existing `apt-get update && apt-get upgrade` step is operating correctly but cannot install a Trixie fix that has not been published. Moving the production image to Debian testing/unstable or installing arbitrary cross-release packages is not an acceptable remediation.
 
 ## CVE-level inventory
 
@@ -48,16 +48,16 @@ The Debian Security Tracker currently marks all 15 CVEs as vulnerable in Debian 
 
 1. Preserve the existing Debian package refresh and the full Trivy JSON/SARIF/SBOM evidence.
 2. Do not pin Debian Forky/Sid packages into a Trixie image, suppress the findings, or change scanner exit behavior to make the job appear clean.
-3. The separate full Wolfi NEXUS evaluation is complete and merged in [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208). It built the full toolchain, ran the unit and PostgreSQL integration suites, verified source-built Nmap provenance, and completed the same-run all-severity Trivy/SBOM comparison.
-4. [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) is validating the remaining Compose migration contracts: Debian-to-Wolfi named-volume ownership, UID/GID 1000 parity, the `python` command used by Compose, Compose build selection, and live API health. Do not switch services until those checks pass.
+3. The full Wolfi NEXUS evaluation is complete and merged in [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208). PR #209 extends that work to the canonical Dockerfile and all Compose services, including the PostgreSQL migration overlay.
+4. [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) validates Debian-to-Wolfi named-volume ownership, UID/GID 1000 parity, the `python` command used by Compose, the PostgreSQL overlay, actual Alembic migration, and live API health. It also promotes Wolfi to the canonical Dockerfile; the updated CI run must pass before merge.
 5. If Wolfi parity or package coverage fails, keep Debian as the production runtime and track vendor backports/updates. Re-scan after every base-image or package change.
 
-**Status:** the original 53 production-image HIGH occurrences and the two full-NEXUS-only libpcap occurrences remain unresolved in the Debian image at the scanned revision. The security workflow passes because the gate distinguishes vendor-unfixed HIGH findings from CRITICAL or HIGH findings with a published fix; the findings remain in artifacts and the step summary. This is an explicit vendor-fix wait state, not a clean vulnerability result. The full Wolfi NEXUS alternative returned zero findings in the completed comparison; that result does not retroactively mark the Debian findings as fixed.
+**Status:** the 53 HIGH production and 55 HIGH full-NEXUS occurrences remain unresolved in the retained Debian reference image; they are not claimed as fixed in Debian. The canonical Wolfi production and full NEXUS images both returned zero findings at every severity in the same-run comparison. The active default Docker build and Compose runtime are being switched to Wolfi in PR #209; Debian remains available only for reference and rollback.
 
 ## Cross-image Wolfi evaluation — 2026-12-02
 
-**Latest evaluation run:** [Wolfi Python 3.12 Runtime Evaluation #46812967694](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46812967694)  
-**Revision:** `c48323b457fd2951848b446ecf2930f30265c36e`  
+**Latest full comparison run:** [Wolfi Python 3.12 Runtime Evaluation #46879276057](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46879276057)  
+**Revision:** `a31cd0753ea7bc523f099a1d276e4c23445963a2`  
 **Merged evaluation:** [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208), merged 2026-12-02  
 **Scanner:** Trivy v0.76.2; vulnerability and secret scanners; all severities; same-run comparison.
 
