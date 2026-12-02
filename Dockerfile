@@ -1,39 +1,14 @@
-# ═══════════════════════════════════════════════════════════════
-# Shadow313 NEXUS v4.0.0 — Dockerfile
-# Multi-stage build: slim production + full NEXUS image
-# ═══════════════════════════════════════════════════════════════
-#
-# FIX NOTES (Dockerfile:42 / network failure):
-#   - Removed `COPY data/ ...` — data/ dir doesn't exist in repo
-#   - Consolidated redundant RUN chown calls into one
-#   - Added --no-install-recommends everywhere for smaller layers
-#   - Added ARG HTTP_PROXY / HTTPS_PROXY for corporate/WSL2 builds
-#   - Added apt-get retry logic for flaky network environments
-#   - Debian Trixie packages are resolved from current repositories at build time
-#   - Full NEXUS runtime excludes mismatched development headers and verifies required tools
-#
+# Shadow313 NEXUS — canonical Wolfi Python 3.12 production runtime
+# The production target is minimal; the nexus target includes the full NEXUS toolchain.
+# The final default target aliases nexus so plain `docker build` uses the full runtime.
 
-# ── Build-time proxy args (pass with --build-arg if behind proxy) ──
-ARG HTTP_PROXY=""
-ARG HTTPS_PROXY=""
-ARG NO_PROXY="localhost,127.0.0.1"
+ARG WOLFI_BASE_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7
 
-# ── Stage 1: Builder ──────────────────────────────────────────────
-FROM python:3.12-slim-trixie AS builder
+FROM ${WOLFI_BASE_IMAGE} AS builder
 
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ENV http_proxy=${HTTP_PROXY} https_proxy=${HTTPS_PROXY}
+RUN apk add --no-cache python-3.12 uv ca-certificates-bundle
 
 WORKDIR /build
-
-# Install build deps with retry on network failure
-# hadolint ignore=DL3008
-RUN apt-get update -o Acquire::Retries=3 \
-    && apt-get install -y --no-install-recommends \
-        gcc g++ \
-        libssl-dev libffi-dev git \
-    && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml README.md ./
 COPY shadow313/ ./shadow313/
@@ -42,95 +17,57 @@ COPY shadow313_platform/ ./shadow313_platform/
 COPY nexus_toolkit/ ./nexus_toolkit/
 COPY MANIFEST.in LICENSE CHANGELOG.md SECURITY.md requirements.txt ./
 
-RUN pip install --no-cache-dir --upgrade pip==26.2.2 wheel==0.48.0 \
-    && pip install --no-cache-dir --prefix=/install . \
-    && pip install --no-cache-dir --prefix=/install --upgrade \
+RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
+    && uv pip install --python /usr/bin/python3.12 --prefix=/install --upgrade \
         "urllib3==2.8.0" \
-        "msgpack==1.2.3"
+        "msgpack==1.2.3" \
+    && test -x /install/bin/shadow313 \
+    && /usr/bin/python3.12 -c "import sys; print(sys.version)"
 
+FROM ${WOLFI_BASE_IMAGE} AS production
 
-# ── Stage 2: Production (slim) ────────────────────────────────────
-FROM python:3.12-slim-trixie AS production-base
-
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ENV http_proxy=${HTTP_PROXY} https_proxy=${HTTPS_PROXY}
-
-LABEL org.opencontainers.image.title="Shadow313 NEXUS"
-LABEL org.opencontainers.image.description="Local-First AI-Powered Security Intelligence CLI"
+LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi production runtime"
+LABEL org.opencontainers.image.description="Minimal Python 3.12 runtime built from a digest-pinned Wolfi base"
 LABEL org.opencontainers.image.version="4.0.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.url="https://shadow313.dev"
 
-# Install runtime deps with retry
-# hadolint ignore=DL3008
-RUN apt-get update -o Acquire::Retries=3 \
-    && apt-get install -y --no-install-recommends \
-        libssl3t64 \
-    && rm -rf /var/lib/apt/lists/*
-
-# Apply the latest Debian security fixes to base-image packages
-RUN apt-get update -o Acquire::Retries=3 && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
-
-# Clear proxy env after apt (don't leak into runtime)
-ENV http_proxy="" https_proxy=""
+RUN apk add --no-cache python-3.12 bash ca-certificates-bundle
 
 COPY --from=builder /install /usr/local
 
-# Keep pip in this shared base because the derived NEXUS stage installs optional dependencies.
-# Final image targets remove pip, setuptools, and wheel after package installation is complete.
-
-# Create user + all required dirs in ONE RUN layer (was split across 3)
-RUN useradd -m -s /bin/bash shadow313 \
-    && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
-        mkdir -p "/home/shadow313/.shadow313/$directory"; \
-       done \
-    && chown -R shadow313:shadow313 /home/shadow313/.shadow313
-
-USER shadow313
-WORKDIR /home/shadow313
-
+ENV PATH="/usr/local/bin:${PATH}"
+ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
+ENV HOME="/home/shadow313"
 ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
 ENV SHADOW313_AI_MODEL=mistral:7b
 
+RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
+    && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
+    && printf 'shadow313:x:1000:\n' >> /etc/group \
+    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\n' >> /etc/passwd \
+    && ln -sf /usr/bin/python3.12 /usr/bin/python \
+    && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
+        mkdir -p "/home/shadow313/.shadow313/$directory"; \
+    done \
+    && chown -R 1000:1000 /home/shadow313 \
+    && python3.12 -c "import shadow313, yaml, rich, defusedxml; print('Wolfi runtime imports OK')"
+
+USER 1000:1000
+WORKDIR /home/shadow313
+
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD ["python", "-c", "import shadow313; print('ok')"]
+    CMD ["python3.12", "-c", "import shadow313; print('ok')"]
 
 EXPOSE 8313
-
 ENTRYPOINT ["shadow313"]
 CMD ["--help"]
 
+# ── Full NEXUS dependency layer (Compose-compatible runtime) ─────────────────
+FROM builder AS nexus-builder
 
-# ── Stage 3: Slim production runtime ──────────────────────────────
-FROM production-base AS production
-
-USER root
-RUN python -m pip check \
-    && python -m pip uninstall -y pip setuptools wheel
-USER shadow313
-
-
-# ── Stage 4: Full NEXUS (all optional deps) ───────────────────────
-FROM production-base AS nexus
-
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ENV http_proxy=${HTTP_PROXY} https_proxy=${HTTPS_PROXY}
-
-USER root
-
-# Intentionally unpinned: resolve the latest Trixie security repository versions.
-# hadolint ignore=DL3008
-RUN apt-get update -o Acquire::Retries=3 \
-    && apt-get install -y --no-install-recommends \
-        whois nmap tcpdump iputils-ping procps iproute2 net-tools \
-    && apt-get upgrade -y --no-install-recommends \
-    && for tool in ps ss netstat ip nmap tcpdump whois ping; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN pip install --no-cache-dir \
+RUN uv pip install --python /usr/bin/python3.12 --prefix=/install \
     "dnspython>=2.4" \
     "python-whois>=0.8" \
     "cryptography>=41.0" \
@@ -144,8 +81,127 @@ RUN pip install --no-cache-dir \
     "psycopg[binary]>=3.1" \
     "alembic>=1.13"
 
-RUN python -m pip check \
-    && python -m pip uninstall -y pip setuptools wheel
+# Nmap is not currently packaged in the official Wolfi repository.
+# Build the upstream release from its source tarball and verify the
+# publisher's SHA-256 digest before compiling.
+FROM ${WOLFI_BASE_IMAGE} AS nmap-builder
 
-ENV http_proxy="" https_proxy=""
-USER shadow313
+RUN apk add --no-cache \
+        build-base \
+        bison \
+        bzip2 \
+        ca-certificates-bundle \
+        coreutils \
+        flex \
+        linux-headers \
+        openssl-4.0-dev \
+        wget \
+        zlib-dev \
+    && wget -q -O /tmp/nmap-7.993.tar.bz2 https://nmap.org/dist/nmap-7.993.tar.bz2 \
+    && echo "270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59  /tmp/nmap-7.993.tar.bz2" | sha256sum -c - \
+    && tar -xjf /tmp/nmap-7.993.tar.bz2 -C /tmp
+
+WORKDIR /tmp/nmap-7.993
+
+RUN ./configure \
+        --with-libpcap=included \
+        --with-liblua=included \
+        --with-libpcre=included \
+    && make -j2 \
+    && make install DESTDIR=/install
+
+# ── Full NEXUS Wolfi runtime (Compose-compatible runtime) ────────────────────
+FROM ${WOLFI_BASE_IMAGE} AS nexus
+
+LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi full NEXUS runtime"
+LABEL org.opencontainers.image.description="Wolfi full NEXUS runtime for the Docker Compose stack"
+LABEL org.opencontainers.image.version="4.0.0"
+LABEL org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.url="https://shadow313.dev"
+
+RUN apk add --no-cache \
+        python-3.12 \
+        bash \
+        ca-certificates-bundle \
+        tcpdump \
+        iproute2 \
+        procps \
+        net-tools \
+        iputils \
+        whois \
+        openssl-4.0 \
+        zlib
+
+COPY --from=nexus-builder /install /usr/local
+COPY --from=nmap-builder /install/usr/local/ /usr/local/
+
+ENV PATH="/usr/local/bin:${PATH}"
+ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
+ENV HOME="/home/shadow313"
+ENV SHADOW313_AI_BACKEND=ollama
+ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
+ENV SHADOW313_AI_MODEL=mistral:7b
+
+RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
+    && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
+    && printf 'shadow313:x:1000:\n' >> /etc/group \
+    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\n' >> /etc/passwd \
+    && ln -sf /usr/bin/python3.12 /usr/bin/python \
+    && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
+        mkdir -p "/home/shadow313/.shadow313/$directory"; \
+    done \
+    && chown -R 1000:1000 /home/shadow313 \
+    && for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do \
+        command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; \
+    done \
+    && python3.12 -c "import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; print('Wolfi full NEXUS imports OK')" \
+    && python -c "import sys; assert sys.version_info[:2] == (3, 12)" \
+    && nmap --version \
+    && tcpdump --version
+
+USER 1000:1000
+WORKDIR /home/shadow313
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD ["python3.12", "-c", "import shadow313; print('ok')"]
+
+EXPOSE 8313
+ENTRYPOINT ["shadow313"]
+CMD ["--help"]
+
+# ── Full NEXUS unit-test image (Compose-compatible runtime; never shipped) ──
+FROM nexus-builder AS nexus-test-builder
+
+RUN apk add --no-cache build-base linux-headers python-3.12-dev
+
+ENV CC=gcc
+ENV CXX=g++
+
+RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
+    ".[dev]" \
+    "scipy" \
+    "scapy>=2.5" \
+    "dnspython>=2.4" \
+    "python-whois>=0.8" \
+    "requests" \
+    "aiohttp" \
+    "pydantic" \
+    "fastapi>=0.104" \
+    "httpx>=0.27" \
+    "uvicorn[standard]>=0.24"
+
+FROM nexus AS nexus-test
+
+USER root
+RUN apk add --no-cache nodejs-26
+COPY --from=nexus-test-builder /test-install /usr/local
+
+ENV SHADOW313_AI_BACKEND=disabled
+ENV SHADOW313_VERBOSE=false
+ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
+
+USER 65532:65532
+WORKDIR /workspace
+
+# Plain `docker build` defaults to the full NEXUS runtime, not the test image.
+FROM nexus AS default
