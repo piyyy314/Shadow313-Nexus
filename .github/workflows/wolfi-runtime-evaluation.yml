@@ -28,7 +28,7 @@ jobs:
   build-test-scan:
     name: Compare Wolfi and Debian runtime images
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -43,6 +43,19 @@ jobs:
           docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import os; from pathlib import Path; import shadow313, yaml, rich, defusedxml; assert os.geteuid() != 0; p = Path.home() / '.shadow313' / 'data' / 'wolfi-smoke.txt'; p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink(); print('non-root runtime and writable data path OK')"
           docker run --rm shadow313-wolfi:evaluation --version
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi:evaluation --help
+
+      - name: Build full Wolfi NEXUS image
+        run: docker build --pull --file Dockerfile.wolfi --target nexus --tag shadow313-wolfi-nexus:evaluation .
+
+      - name: Smoke-test full Wolfi NEXUS runtime as non-root
+        run: |
+          docker run --rm --entrypoint python3.12 shadow313-wolfi-nexus:evaluation -c "import os; import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; assert os.geteuid() != 0; print('full NEXUS Python runtime OK')"
+          docker run --rm --entrypoint sh shadow313-wolfi-nexus:evaluation -ec 'for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do command -v "$tool" >/dev/null; done'
+          docker run --rm --entrypoint nmap shadow313-wolfi-nexus:evaluation --version
+          docker run --rm --entrypoint tcpdump shadow313-wolfi-nexus:evaluation --version
+          docker run --rm --entrypoint nmap shadow313-wolfi-nexus:evaluation -sT -Pn -p 1 127.0.0.1
+          docker run --rm shadow313-wolfi-nexus:evaluation --version
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi-nexus:evaluation --help
 
       - name: Build Debian production comparison image
         run: docker build --pull --target production --tag shadow313-debian-production:evaluation .
@@ -59,6 +72,17 @@ jobs:
           scanners: "vuln,secret"
           format: "json"
           output: "trivy-wolfi.json"
+          exit-code: "0"
+
+      - name: Scan full Wolfi NEXUS image with Trivy (all severities)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "shadow313-wolfi-nexus:evaluation"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+          version: "v0.76.2"
+          scanners: "vuln,secret"
+          format: "json"
+          output: "trivy-wolfi-nexus.json"
           exit-code: "0"
 
       - name: Scan Debian production image with Trivy (all severities)
@@ -86,6 +110,7 @@ jobs:
       - name: Generate CycloneDX SBOMs
         run: |
           trivy image --format cyclonedx --output trivy-wolfi.sbom.json shadow313-wolfi:evaluation
+          trivy image --format cyclonedx --output trivy-wolfi-nexus.sbom.json shadow313-wolfi-nexus:evaluation
           trivy image --format cyclonedx --output trivy-debian-production.sbom.json shadow313-debian-production:evaluation
           trivy image --format cyclonedx --output trivy-debian-nexus.sbom.json shadow313-debian-nexus:evaluation
 
@@ -100,6 +125,7 @@ jobs:
 
           reports = [
               ("Wolfi production", "trivy-wolfi.json"),
+              ("Wolfi full NEXUS", "trivy-wolfi-nexus.json"),
               ("Debian production", "trivy-debian-production.json"),
               ("Debian full NEXUS", "trivy-debian-nexus.json"),
           ]
@@ -179,9 +205,11 @@ jobs:
           name: shadow313-runtime-image-comparison
           path: |
             trivy-wolfi.json
+            trivy-wolfi-nexus.json
             trivy-debian-production.json
             trivy-debian-nexus.json
             trivy-wolfi.sbom.json
+            trivy-wolfi-nexus.sbom.json
             trivy-debian-production.sbom.json
             trivy-debian-nexus.sbom.json
           retention-days: 30
