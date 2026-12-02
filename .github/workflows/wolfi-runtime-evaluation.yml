@@ -169,10 +169,24 @@ jobs:
         env:
           SHADOW313_API_KEY: "ci-compose-validation-key-000000000000000000000000"
           WEBUI_SECRET_KEY: "ci-webui-validation-key-000000000000000000000000"
+          SHIAATOALI_POSTGRES_PASSWORD: "ci-postgres-password"
+          SHIAATOALI_DATABASE_URL: "postgresql+psycopg://shiatoali:ci-postgres-password@shiatoali-postgres:5432/shiatoali"
         run: |
           docker compose config --quiet
-          docker compose build --pull shadow313-api shadow313-cli
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml config --quiet
+          docker compose build --pull shadow313-api shadow313-cli telegram-bot
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml build --pull shiatoali-migrate
           docker image inspect piyyy314/shadow313-nexus:4.0.0 >/dev/null
+          docker run --rm --entrypoint alembic piyyy314/shadow313-nexus:4.0.0 --version
+
+      - name: Run the real ShiatoAli Compose migration against PostgreSQL
+        env:
+          SHIAATOALI_POSTGRES_PASSWORD: "ci-postgres-password"
+          SHIAATOALI_DATABASE_URL: "postgresql+psycopg://shiatoali:ci-postgres-password@shiatoali-postgres:5432/shiatoali"
+        run: |
+          trap 'docker compose -f docker-compose.yml -f docker-compose.postgres.yml down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d shiatoali-postgres
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml run --rm shiatoali-migrate
 
       - name: Smoke-test Compose API command and health endpoint
         run: |
