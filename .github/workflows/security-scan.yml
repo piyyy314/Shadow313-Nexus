@@ -90,7 +90,9 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/safety-env"
           "$RUNNER_TEMP/safety-env/bin/python" -m pip install --disable-pip-version-check safety==3.8.1
-          "$RUNNER_TEMP/safety-env/bin/safety" check --json --check-unpinned-requirements --save-json nightly-safety.json -r requirements-audit-resolved.txt > /dev/null
+          "$RUNNER_TEMP/safety-env/bin/safety" check --json --check-unpinned-requirements \
+            --save-json nightly-safety.json \
+            -r requirements-audit-resolved.txt > /dev/null
 
       - name: Run Bandit (retain all severities)
         id: bandit_scan
@@ -163,7 +165,10 @@ jobs:
               )
 
           if failed or high:
-              print("At least one dependency or SAST scanner failed or reported high-severity findings.", file=sys.stderr)
+              print(
+                  "At least one dependency or SAST scanner failed or reported high-severity findings.",
+                  file=sys.stderr,
+              )
               sys.exit(1)
           print("Dependency and high-severity SAST gates passed.")
           PYEOF
@@ -265,7 +270,10 @@ jobs:
           print(f"Trivy HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
           print(f"Trivy HIGH findings without a published fixed version: {len(unpatched)}")
           if unpatched:
-              print("::warning::Trivy reports HIGH/CRITICAL findings without a FixedVersion; these remain unresolved and are retained in the SARIF/JSON artifacts.")
+              print(
+                  "::warning::Trivy reports HIGH findings without a FixedVersion; "
+                  "these remain unresolved and are retained in the SARIF/JSON artifacts."
+              )
 
           # Publish an auditable summary without treating vendor-unfixed findings as remediated.
           summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -281,7 +289,9 @@ jobs:
                   f"- Packages with unresolved HIGH findings: **{len(unique_packages)}**",
                   f"- HIGH/CRITICAL secret findings: **{len(actionable_secrets)}**",
                   "",
-                  "Findings without a FixedVersion are **not considered fixed or clean**. They remain visible below and in the retained SARIF/JSON artifacts. Rebuilds continue to use the latest packages available from the configured distribution repositories.",
+                  "Findings without a FixedVersion are **not considered fixed or clean**. "
+                  "They remain visible below and in the retained SARIF/JSON artifacts. "
+                  "Rebuilds continue to use the latest packages available from the configured distribution repositories.",
                   "",
               ]
               if unpatched:
@@ -300,13 +310,16 @@ jobs:
                           f"| [{cve}](https://security-tracker.debian.org/tracker/{cve}) | {package} | {installed} |"
                       )
               else:
-                  lines.append("No HIGH/CRITICAL findings without a FixedVersion were reported.")
+                  lines.append("No HIGH findings without a FixedVersion were reported.")
               with open(summary_file, "a", encoding="utf-8") as summary:
                   summary.write("\n".join(lines) + "\n")
 
           if actionable or actionable_secrets:
               for item in actionable:
-                  print(f"::error::{item['severity']} {item['id']} {item['package']} {item['installed']} -> {item['fixed'] or 'no fixed version'}")
+                  print(
+                      f"::error::{item['severity']} {item['id']} {item['package']} "
+                      f"{item['installed']} -> {item['fixed'] or 'no fixed version'}"
+                  )
               for item in actionable_secrets:
                   print(f"::error::{item['severity']} secret {item['id']} in {item['target']}: {item['title']}")
               sys.exit(1)
@@ -324,7 +337,9 @@ jobs:
 
       - name: Upload Trivy SARIF
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: >-
+          always() && (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
         with:
           sarif_file: trivy-container.sarif
           category: trivy-container
