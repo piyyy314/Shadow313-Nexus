@@ -1,6 +1,6 @@
 # Shadow313 NEXUS — Automated Delivery Pipeline
 # Runs on every push to master
-# Produces: versioned manifest + 313-BIND receipt + GitHub Pages deployment
+# Produces: versioned manifest + 313-BIND receipt + CI artifacts
 
 name: Delivery Pipeline
 
@@ -14,9 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
 
@@ -80,29 +78,12 @@ jobs:
             docs/*.json
           retention-days: 30
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/
-
-  # ── Deploy to GitHub Pages ────────────────────────────────────────────────
-  deploy-pages:
-    name: Deploy to GitHub Pages
-    runs-on: ubuntu-24.04
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
-
   # ── Commit manifest back to repo ──────────────────────────────────────────
   commit-manifest:
     name: Commit Versioned Manifest
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     needs: build
 
     steps:
