@@ -99,7 +99,8 @@ RUN apk add --no-cache \
         wget \
         zlib-dev \
     && wget -q -O /tmp/nmap-7.993.tar.bz2 https://nmap.org/dist/nmap-7.993.tar.bz2 \
-    && printf '%s\\n' '270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59  /tmp/nmap-7.993.tar.bz2' > /tmp/nmap-7.993.sha256 \\\n    && sha256sum -c /tmp/nmap-7.993.sha256 \\
+    && printf '%s\n' '270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59  /tmp/nmap-7.993.tar.bz2' > /tmp/nmap-7.993.sha256 \
+    && sha256sum -c /tmp/nmap-7.993.sha256 \
     && tar -xjf /tmp/nmap-7.993.tar.bz2 -C /tmp
 
 WORKDIR /tmp/nmap-7.993
