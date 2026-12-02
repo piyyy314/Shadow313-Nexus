@@ -161,6 +161,11 @@ CMD ["--help"]
 # ── Full NEXUS unit-test image (evaluation only; never shipped) ──
 FROM nexus-builder AS nexus-test-builder
 
+RUN apk add --no-cache build-base linux-headers
+
+ENV CC=gcc
+ENV CXX=g++
+
 RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
     ".[dev]" \
     "scipy" \
