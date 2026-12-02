@@ -474,3 +474,20 @@ def test_nightly_trivy_scan_covers_full_nexus_runtime():
     assert "--output trivy-nexus.sarif" in workflow
     assert "trivy-nexus.sbom.json" in workflow
     assert "category: trivy-nexus" in workflow
+
+
+def test_wolfi_security_policy_fails_closed_without_masking_legacy_debian_findings():
+    workflow = (ROOT / ".github" / "workflows" / "wolfi-runtime-evaluation.yml").read_text(
+        encoding="utf-8"
+    )
+    assert 'name: Enforce canonical Wolfi security policy' in workflow
+    gate = workflow.split(
+        'name: Enforce canonical Wolfi security policy', 1
+    )[1].split("\\n      - name:", 1)[0]
+    assert "trivy-wolfi.json" in gate
+    assert "trivy-wolfi-nexus.json" in gate
+    assert "trivy-debian" not in gate
+    assert "CRITICAL" in gate and "HIGH" in gate
+    assert "get(\\"Secrets\\"" in gate
+    assert "raise SystemExit" in gate
+    assert "if: success()" in workflow
