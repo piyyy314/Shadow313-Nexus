@@ -6,7 +6,7 @@ on:
     branches: [master]
     paths:
       - "Dockerfile"
-      - "Dockerfile.wolfi"
+      - "Dockerfile.debian"
       - "docker-compose.yml"
       - ".github/workflows/wolfi-runtime-evaluation.yml"
       - "pyproject.toml"
@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
 
       - name: Build Wolfi Python 3.12 image
-        run: docker build --pull --file Dockerfile.wolfi --target production --tag shadow313-wolfi:evaluation .
+        run: docker build --pull --file Dockerfile --target production --tag shadow313-wolfi:evaluation .
 
       - name: Smoke-test Wolfi runtime as non-root
         run: |
@@ -46,7 +46,7 @@ jobs:
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi:evaluation --help
 
       - name: Build full Wolfi NEXUS image
-        run: docker build --pull --file Dockerfile.wolfi --target nexus --tag shadow313-wolfi-nexus:evaluation .
+        run: docker build --pull --file Dockerfile --target nexus --tag shadow313-wolfi-nexus:evaluation .
 
       - name: Smoke-test full Wolfi NEXUS runtime as non-root
         run: |
@@ -60,7 +60,7 @@ jobs:
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi-nexus:evaluation --help
 
       - name: Build full NEXUS Wolfi test image
-        run: docker build --pull --file Dockerfile.wolfi --target nexus-test --tag shadow313-wolfi-nexus-test:evaluation .
+        run: docker build --pull --file Dockerfile --target nexus-test --tag shadow313-wolfi-nexus-test:evaluation .
 
       - name: Run full NEXUS unit suite inside Wolfi as non-root
         run: |
@@ -151,10 +151,10 @@ jobs:
           docker network rm shadow313-wolfi-ci 2>/dev/null || true
 
       - name: Build Debian production comparison image
-        run: docker build --pull --target production --tag shadow313-debian-production:evaluation .
+        run: docker build --pull --file Dockerfile.debian --target production --tag shadow313-debian-production:evaluation .
 
       - name: Build Debian full NEXUS comparison image
-        run: docker build --pull --target nexus --tag shadow313-debian-nexus:evaluation .
+        run: docker build --pull --file Dockerfile.debian --target nexus --tag shadow313-debian-nexus:evaluation .
 
       - name: Verify existing Debian named volumes remain writable on Wolfi
         run: |
@@ -291,7 +291,7 @@ jobs:
                   },
                   {
                       "name": "shadow313:build-method",
-                      "value": "source build; upstream SHA-256 verified in Dockerfile.wolfi",
+                      "value": "source build; upstream SHA-256 verified in Dockerfile",
                   },
               ],
           })
@@ -354,7 +354,7 @@ jobs:
               "",
               "All four images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",
               "Affected-package counts are unique packages with vulnerability findings, not total installed components.",
-              "This is an evaluation only; the production Dockerfile and Compose target are unchanged.",
+              "The canonical production Dockerfile and Compose services now use Wolfi; Debian images are retained only as a comparison and rollback baseline.",
           ])
           for label, findings, secrets in detailed:
               high_critical = [
