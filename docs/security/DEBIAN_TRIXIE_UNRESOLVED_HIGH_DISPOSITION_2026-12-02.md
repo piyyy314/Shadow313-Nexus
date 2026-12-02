@@ -12,7 +12,7 @@ The retained Debian reference full-NEXUS scan contains **55 HIGH package/CVE occ
 
 The 55 occurrences consist of the 53 HIGH occurrences in the slim Debian production image plus two additional libpcap occurrences introduced by the Nmap/TCPdump toolchain in the full NEXUS image.
 
-The Debian Security Tracker marks all 15 CVEs as vulnerable in Debian 13/Trixie. The Debian image is now retained as a reference/rollback baseline; the canonical production Dockerfile and Compose runtime are being moved to Wolfi. Some have fixes in unstable/Forky/Sid or upstream releases; two OpenSSL CVEs remain postponed/unfixed in the tracker. Therefore, the existing `apt-get update && apt-get upgrade` step is operating correctly but cannot install a Trixie fix that has not been published. Moving the production image to Debian testing/unstable or installing arbitrary cross-release packages is not an acceptable remediation.
+The Debian Security Tracker marks all 15 CVEs as vulnerable in Debian 13/Trixie. The Debian image is now retained as a reference/rollback baseline; the canonical production Dockerfile and Compose runtime now use Wolfi. Some have fixes in unstable/Forky/Sid or upstream releases; two OpenSSL CVEs remain postponed/unfixed in the tracker. Therefore, the existing `apt-get update && apt-get upgrade` step is operating correctly but cannot install a Trixie fix that has not been published. Moving the production image to Debian testing/unstable or installing arbitrary cross-release packages is not an acceptable remediation.
 
 ## CVE-level inventory
 
