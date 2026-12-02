@@ -53,3 +53,32 @@ The Debian Security Tracker currently marks all 15 CVEs as vulnerable in Debian 
 5. If Wolfi parity or package coverage fails, keep Debian as the production runtime and track vendor backports/updates. Re-scan after every base-image or package change.
 
 **Status:** the original 53 production-image HIGH occurrences and the two full-NEXUS-only libpcap occurrences remain unresolved in the Debian image at this revision. The latest security workflow passes because the gate distinguishes vendor-unfixed HIGH findings from CRITICAL or HIGH findings with a published fix; the findings remain in artifacts and the step summary. This is an explicit vendor-fix wait state, not a clean vulnerability result.
+
+## Cross-image Wolfi evaluation — 2026-12-02
+
+**Final evaluation run:** [Wolfi Python 3.12 Runtime Evaluation #46811733313](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46811733313)  
+**Revision:** `e136ebaf8b42314c39ccf02a3f99fd00b09cc7aa`  
+**Scanner:** Trivy v0.76.2; vulnerability and secret scanners; all severities; same-run comparison.
+
+| Image | Size | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Unique CVEs | Affected packages | Secrets |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Wolfi production | 83.8 MiB | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Wolfi full NEXUS | 464.0 MiB | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Debian production | 152.6 MiB | 0 | 53 | 80 | 84 | 9 | 100 | 44 | 0 |
+| Debian full NEXUS | 588.4 MiB | 0 | 55 | 102 | 152 | 10 | 154 | 59 | 0 |
+
+The Wolfi SBOMs contain 46 components for production and 116 components for full NEXUS. The full-NEXUS CycloneDX SBOM explicitly includes source-built **Nmap 7.993** as `pkg:generic/nmap@7.993`, with the upstream distribution URL and verified source SHA-256 `270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59`. This closes the source-built-binary provenance gap found in the first comparison run.
+
+### Functional validation in the Wolfi environment
+
+- Full NEXUS Python unit suite: **5,365 collected; 5,312 passed; 53 skipped; 1 warning**. Total coverage: **60.37%**.
+- Quantum-platform baseline: **73 collected; 63 passed; 10 skipped; 1 warning**. Coverage: **60.34%**, meeting the 60% gate.
+- Runtime checks passed for non-root execution, required Python imports, process/network utilities, Nmap 7.993, TCPdump, a local Nmap TCP-connect scan, and the NEXUS CLI.
+- All workflow jobs on this PR revision passed: PR Checks, Shadow313 CI/CD, Full Pre-Deploy Validation, API Endpoint Validation, Public HTML/Route Audit, Vercel workflow, and the Wolfi comparison.
+
+### Decision and remaining boundary
+
+This is strong evidence that the Wolfi full-NEXUS runtime can replace the vulnerable Debian runtime without losing the tested Python/NEXUS toolchain. It is still an **evaluation target**, not a production switch: Docker Compose remains on the Debian `nexus` target in this PR. Production promotion should be a separate reviewed change after the deployment configuration, runtime environment variables, persistent volumes, capabilities, health checks, and service connectivity are verified against the Wolfi image.
+
+The Debian HIGH findings remain present and visible in the same-run artifacts. They are not marked fixed by the successful Wolfi scan; the zero-finding result applies only to the two Wolfi images.
+
