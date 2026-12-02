@@ -48,22 +48,23 @@ The Debian Security Tracker marks all 15 CVEs as vulnerable in Debian 13/Trixie.
 
 1. Preserve the existing Debian package refresh and the full Trivy JSON/SARIF/SBOM evidence.
 2. Do not pin Debian Forky/Sid packages into a Trixie image, suppress the findings, or change scanner exit behavior to make the job appear clean.
-3. The full Wolfi NEXUS evaluation is complete and merged in [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208). PR #209 extends that work to the canonical Dockerfile and all Compose services, including the PostgreSQL migration overlay.
-4. [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) validates Debian-to-Wolfi named-volume ownership, UID/GID 1000 parity, the `python` command used by Compose, the PostgreSQL overlay, actual Alembic migration, and live API health. It also promotes Wolfi to the canonical Dockerfile; the updated CI run must pass before merge.
+3. The full Wolfi NEXUS evaluation is complete and merged in [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208). [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) then promoted that validated runtime into the canonical Dockerfile and all Compose services, including the PostgreSQL migration overlay; PR #209 is now merged.
+4. [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) passed Debian-to-Wolfi named-volume ownership, UID/GID 1000 parity, the `python` command used by Compose, PostgreSQL overlay, actual Alembic migration, live API health, full tests, and all-severity Trivy checks. It was merged as `4589925418bcaf2c46f2a3771aa11fed8b034bee`.
 5. If the canonical Wolfi build or Compose compatibility gates fail, revert the active Dockerfile/Compose selection to `Dockerfile.debian`; do not merge a partial migration. Continue scanning the Debian baseline and re-scan after every base-image or package change.
 
-**Status:** the 53 HIGH production and 55 HIGH full-NEXUS occurrences remain unresolved in the retained Debian reference image; they are not claimed as fixed in Debian. The canonical Wolfi production and full NEXUS images both returned zero findings at every severity in the same-run comparison. The active default Docker build and Compose runtime are being switched to Wolfi in PR #209; Debian remains available only for reference and rollback.
+**Status:** the 53 HIGH production and 55 HIGH full-NEXUS occurrences remain unresolved in the retained Debian reference image; they are not claimed as fixed in Debian. The canonical Wolfi production and full NEXUS images both returned zero findings at every severity in the same-run comparison. PR #209 is merged; the active default Docker build and Compose runtime now use Wolfi. Debian remains available only for reference and rollback.
 
 ## Cross-image Wolfi evaluation — 2026-12-02
 
-**Latest full comparison run:** [Wolfi Python 3.12 Runtime Evaluation #46879276057](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46879276057)  
-**Revision:** `a31cd0753ea7bc523f099a1d276e4c23445963a2`  
-**Merged evaluation:** [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208), merged 2026-12-02  
+**Latest full comparison run:** [Wolfi Python 3.12 Runtime Evaluation #46893661723](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46893661723)  
+**Validated PR head:** `a14ce15480a65e871d23bc7c8bcd72b37be94112`  
+**Tested PR merge ref:** `93c0390e382aa7489de9c9b812207887ca5b6934`  
+**Canonical runtime merge:** [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209), merged as `4589925418bcaf2c46f2a3771aa11fed8b034bee`  
 **Scanner:** Trivy v0.76.2; vulnerability and secret scanners; all severities; same-run comparison.
 
 | Image | Size | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Unique CVEs | Affected packages | Secrets |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Wolfi production | 83.8 MiB | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Wolfi production | 83.9 MiB | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Wolfi full NEXUS | 464.0 MiB | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Debian production | 152.6 MiB | 0 | 53 | 80 | 84 | 9 | 100 | 44 | 0 |
 | Debian full NEXUS | 588.4 MiB | 0 | 55 | 102 | 152 | 10 | 154 | 59 | 0 |
@@ -72,14 +73,14 @@ The Wolfi SBOMs contain 46 components for production and 116 components for full
 
 ### Functional validation in the Wolfi environment
 
-- Full NEXUS Python unit suite: **5,365 collected; 5,312 passed; 53 skipped; 1 warning**. Total coverage: **60.37%**.
+- Full NEXUS Python unit suite: **5,367 collected; 5,314 passed; 53 skipped; 1 warning**. Total coverage: **60.37%**.
 - Quantum-platform baseline: **73 collected; 63 passed; 10 skipped; 1 warning**. Coverage: **60.34%**, meeting the 60% gate.
 - Runtime checks passed for non-root execution, required Python imports, process/network utilities, Nmap 7.993, TCPdump, a local Nmap TCP-connect scan, and the NEXUS CLI.
 - All workflow jobs on this PR revision passed: PR Checks, Shadow313 CI/CD, Full Pre-Deploy Validation, API Endpoint Validation, Public HTML/Route Audit, Vercel workflow, and the Wolfi comparison.
 
 ### Decision and remaining boundary
 
-This is strong evidence that the Wolfi full-NEXUS runtime can replace the vulnerable Debian runtime without losing the tested Python/NEXUS toolchain. PR #208 completed the evaluation; PR #209 now consolidates Wolfi into the canonical `Dockerfile`, makes plain `docker build` use the full NEXUS runtime, and routes all Compose services—including the PostgreSQL migration overlay—through that same file. Its CI validates UID/GID 1000 compatibility with existing Debian volumes, the Compose `python -m` entrypoint, the actual Alembic migration, API health, full tests, and all-severity Trivy/SBOM scans. The canonical Dockerfile revision must pass these checks before merge.
+This is strong evidence that the Wolfi full-NEXUS runtime can replace the vulnerable Debian runtime without losing the tested Python/NEXUS toolchain. PR #208 completed the evaluation; PR #209 consolidated Wolfi into the canonical `Dockerfile`, made plain `docker build` use the full NEXUS runtime, and routed all Compose services—including the PostgreSQL migration overlay—through that same file. Its CI validated UID/GID 1000 compatibility with existing Debian volumes, the Compose `python -m` entrypoint, the actual Alembic migration, API health, full tests, and all-severity Trivy/SBOM scans. The canonical Dockerfile promotion is merged.
 
 The Debian HIGH findings remain present and visible in the same-run artifacts. They are not marked fixed by the successful Wolfi scan; the zero-finding result applies only to the two Wolfi images.
 
