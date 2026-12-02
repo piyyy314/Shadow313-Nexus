@@ -263,7 +263,7 @@ jobs:
 
           print(f"Trivy actionable CRITICAL/HIGH findings: {len(actionable)}")
           print(f"Trivy HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
-          print(f"Trivy HIGH/CRITICAL findings without a published fixed version: {len(unpatched)}")
+          print(f"Trivy HIGH findings without a published fixed version: {len(unpatched)}")
           if unpatched:
               print("::warning::Trivy reports HIGH/CRITICAL findings without a FixedVersion; these remain unresolved and are retained in the SARIF/JSON artifacts.")
 
@@ -275,10 +275,10 @@ jobs:
               lines = [
                   "## Trivy container vulnerability summary",
                   "",
-                  f"- Actionable CRITICAL/HIGH findings (published fix available): **{len(actionable)}**",
-                  f"- HIGH/CRITICAL findings without a Trivy FixedVersion: **{len(unpatched)}**",
-                  f"- Unique CVEs without a FixedVersion: **{len(unique_cves)}**",
-                  f"- Affected packages without a FixedVersion: **{len(unique_packages)}**",
+                  f"- Actionable CRITICAL/HIGH findings (CRITICAL or published fix available): **{len(actionable)}**",
+                  f"- HIGH findings without a Trivy FixedVersion: **{len(unpatched)}**",
+                  f"- Unique HIGH CVEs without a FixedVersion: **{len(unique_cves)}**",
+                  f"- Packages with unresolved HIGH findings: **{len(unique_packages)}**",
                   f"- HIGH/CRITICAL secret findings: **{len(actionable_secrets)}**",
                   "",
                   "Findings without a FixedVersion are **not considered fixed or clean**. They remain visible below and in the retained SARIF/JSON artifacts. Rebuilds continue to use the latest packages available from the configured distribution repositories.",
@@ -286,7 +286,7 @@ jobs:
               ]
               if unpatched:
                   lines.extend([
-                      "### Findings awaiting a vendor-published fixed version",
+                      "### HIGH findings awaiting a vendor-published fixed version",
                       "",
                       "| CVE | Package | Installed version |",
                       "|---|---|---|",
