@@ -41,7 +41,9 @@ ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
 ENV SHADOW313_AI_MODEL=mistral:7b
 
-RUN mkdir -p /home/shadow313/.shadow313/{sessions,plugins,wordlists,logs,data,reports,receipts,campaigns,agent_runs} \
+RUN for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
+        mkdir -p "/home/shadow313/.shadow313/$directory"; \
+    done \
     && chown -R 65532:65532 /home/shadow313 \
     && python3.12 -c "import shadow313, yaml, rich, defusedxml; print('Wolfi runtime imports OK')"
 
