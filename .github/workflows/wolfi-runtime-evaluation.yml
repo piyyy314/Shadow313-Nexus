@@ -1,0 +1,188 @@
+name: Wolfi Python 3.12 Runtime Evaluation
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "Dockerfile"
+      - "Dockerfile.wolfi"
+      - "docker-compose.yml"
+      - ".github/workflows/wolfi-runtime-evaluation.yml"
+      - "pyproject.toml"
+      - "MANIFEST.in"
+      - "requirements*.txt"
+      - "shadow313/**"
+      - "shadow313_sdk/**"
+      - "shadow313_platform/**"
+      - "nexus_toolkit/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wolfi-runtime-evaluation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-scan:
+    name: Compare Wolfi and Debian runtime images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Build Wolfi Python 3.12 image
+        run: docker build --pull --file Dockerfile.wolfi --target production --tag shadow313-wolfi:evaluation .
+
+      - name: Smoke-test Wolfi runtime as non-root
+        run: |
+          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation --version
+          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import os; from pathlib import Path; import shadow313, yaml, rich, defusedxml; assert os.geteuid() != 0; p = Path.home() / '.shadow313' / 'data' / 'wolfi-smoke.txt'; p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink(); print('non-root runtime and writable data path OK')"
+          docker run --rm shadow313-wolfi:evaluation --version
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi:evaluation --help
+
+      - name: Build Debian production comparison image
+        run: docker build --pull --target production --tag shadow313-debian-production:evaluation .
+
+      - name: Build Debian full NEXUS comparison image
+        run: docker build --pull --target nexus --tag shadow313-debian-nexus:evaluation .
+
+      - name: Scan Wolfi production image with Trivy (all severities)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "shadow313-wolfi:evaluation"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+          version: "v0.76.2"
+          scanners: "vuln,secret"
+          format: "json"
+          output: "trivy-wolfi.json"
+          exit-code: "0"
+
+      - name: Scan Debian production image with Trivy (all severities)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "shadow313-debian-production:evaluation"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+          version: "v0.76.2"
+          scanners: "vuln,secret"
+          format: "json"
+          output: "trivy-debian-production.json"
+          exit-code: "0"
+
+      - name: Scan Debian full NEXUS image with Trivy (all severities)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "shadow313-debian-nexus:evaluation"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+          version: "v0.76.2"
+          scanners: "vuln,secret"
+          format: "json"
+          output: "trivy-debian-nexus.json"
+          exit-code: "0"
+
+      - name: Generate CycloneDX SBOMs
+        run: |
+          trivy image --format cyclonedx --output trivy-wolfi.sbom.json shadow313-wolfi:evaluation
+          trivy image --format cyclonedx --output trivy-debian-production.sbom.json shadow313-debian-production:evaluation
+          trivy image --format cyclonedx --output trivy-debian-nexus.sbom.json shadow313-debian-nexus:evaluation
+
+      - name: Summarize comparative image findings
+        if: always()
+        run: |
+          python3 <<'PYEOF'
+          import json
+          import os
+          from collections import Counter
+          from pathlib import Path
+
+          reports = [
+              ("Wolfi production", "trivy-wolfi.json"),
+              ("Debian production", "trivy-debian-production.json"),
+              ("Debian full NEXUS", "trivy-debian-nexus.json"),
+          ]
+          lines = [
+              "## Container base-image security comparison",
+              "",
+              "| Image | OS | Size (MiB) | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Unique CVEs | Packages | Secrets |",
+              "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+          ]
+          detailed = []
+          for label, filename in reports:
+              path = Path(filename)
+              if not path.is_file():
+                  raise SystemExit(f"Trivy JSON missing for {label}: {filename}")
+              report = json.loads(path.read_text(encoding="utf-8"))
+              metadata = report.get("Metadata") or {}
+              os_info = metadata.get("OS") or {}
+              os_label = f"{os_info.get('Family', 'unknown')} {os_info.get('Name', '')}".strip()
+              size_mib = (metadata.get("Size") or 0) / (1024 * 1024)
+              findings = []
+              secrets = []
+              for result in report.get("Results", []) or []:
+                  findings.extend(result.get("Vulnerabilities", []) or [])
+                  secrets.extend(result.get("Secrets", []) or [])
+              severities = Counter(str(item.get("Severity", "UNKNOWN")).upper() for item in findings)
+              cves = {item.get("VulnerabilityID", "unknown") for item in findings}
+              packages = {item.get("PkgName", "unknown") for item in findings}
+              lines.append(
+                  f"| {label} | {os_label} | {size_mib:.1f} | "
+                  f"{severities['CRITICAL']} | {severities['HIGH']} | "
+                  f"{severities['MEDIUM']} | {severities['LOW']} | "
+                  f"{severities['UNKNOWN']} | {len(cves)} | {len(packages)} | {len(secrets)} |"
+              )
+              detailed.append((label, findings, secrets))
+          lines.extend([
+              "",
+              "All three images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",
+              "This is an evaluation only; the production Dockerfile and Compose target are unchanged.",
+          ])
+          for label, findings, secrets in detailed:
+              high_critical = [
+                  item for item in findings
+                  if str(item.get("Severity", "")).upper() in {"CRITICAL", "HIGH"}
+              ]
+              lines.extend(["", f"### {label}: CRITICAL/HIGH detail"])
+              if high_critical:
+                  for item in sorted(
+                      high_critical,
+                      key=lambda value: (
+                          value.get("Severity", ""),
+                          value.get("VulnerabilityID", ""),
+                          value.get("PkgName", ""),
+                      ),
+                  ):
+                      lines.append(
+                          f"- {item.get('Severity')} {item.get('VulnerabilityID')} — "
+                          f"{item.get('PkgName')} {item.get('InstalledVersion')} "
+                          f"(fixed: {item.get('FixedVersion') or 'not published'})"
+                      )
+              else:
+                  lines.append("No CRITICAL/HIGH package findings.")
+              if secrets:
+                  lines.append(f"Secret findings: {len(secrets)}")
+              else:
+                  lines.append("Secret findings: 0")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as stream:
+                  stream.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PYEOF
+
+      - name: Upload comparative Trivy reports and SBOMs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: shadow313-runtime-image-comparison
+          path: |
+            trivy-wolfi.json
+            trivy-debian-production.json
+            trivy-debian-nexus.json
+            trivy-wolfi.sbom.json
+            trivy-debian-production.sbom.json
+            trivy-debian-nexus.sbom.json
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,0 +1,60 @@
+# Shadow313 NEXUS — Wolfi Python 3.12 runtime evaluation
+# Experimental alternative to the Debian Trixie production base.
+# This file does not replace the production Dockerfile.
+
+ARG WOLFI_BASE_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7
+
+FROM ${WOLFI_BASE_IMAGE} AS builder
+
+RUN apk add --no-cache python-3.12 uv ca-certificates-bundle
+
+WORKDIR /build
+
+COPY pyproject.toml README.md ./
+COPY shadow313/ ./shadow313/
+COPY shadow313_sdk/ ./shadow313_sdk/
+COPY shadow313_platform/ ./shadow313_platform/
+COPY nexus_toolkit/ ./nexus_toolkit/
+COPY MANIFEST.in LICENSE CHANGELOG.md SECURITY.md requirements.txt ./
+
+RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
+    && uv pip install --python /usr/bin/python3.12 --prefix=/install --upgrade \
+        "urllib3==2.8.0" \
+        "msgpack==1.2.3" \
+    && test -x /install/bin/shadow313 \
+    && /usr/bin/python3.12 -c "import sys; print(sys.version)"
+
+FROM ${WOLFI_BASE_IMAGE} AS production
+
+LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi runtime evaluation"
+LABEL org.opencontainers.image.description="Experimental Python 3.12 Wolfi runtime; not the production default"
+LABEL org.opencontainers.image.version="4.0.0"
+LABEL org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.url="https://shadow313.dev"
+
+RUN apk add --no-cache python-3.12 bash ca-certificates-bundle
+
+COPY --from=builder /install /usr/local
+
+ENV PATH="/usr/local/bin:${PATH}"
+ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
+ENV HOME="/home/shadow313"
+ENV SHADOW313_AI_BACKEND=ollama
+ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
+ENV SHADOW313_AI_MODEL=mistral:7b
+
+RUN for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
+        mkdir -p "/home/shadow313/.shadow313/$directory"; \
+    done \
+    && chown -R 65532:65532 /home/shadow313 \
+    && python3.12 -c "import shadow313, yaml, rich, defusedxml; print('Wolfi runtime imports OK')"
+
+USER 65532:65532
+WORKDIR /home/shadow313
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD ["python3.12", "-c", "import shadow313; print('ok')"]
+
+EXPOSE 8313
+ENTRYPOINT ["shadow313"]
+CMD ["--help"]
