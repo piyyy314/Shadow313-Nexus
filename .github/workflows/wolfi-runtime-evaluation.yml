@@ -8,6 +8,8 @@ on:
       - "Dockerfile"
       - "Dockerfile.debian"
       - "docker-compose.yml"
+      - "docker-compose.postgres.yml"
+      - "tests/**"
       - ".github/workflows/wolfi-runtime-evaluation.yml"
       - "pyproject.toml"
       - "MANIFEST.in"
