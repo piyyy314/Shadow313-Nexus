@@ -45,8 +45,8 @@ ENV SHADOW313_AI_MODEL=mistral:7b
 
 RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
     && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
-    && printf 'shadow313:x:1000:\\n' >> /etc/group \
-    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\\n' >> /etc/passwd \
+    && printf 'shadow313:x:1000:\n' >> /etc/group \
+    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\n' >> /etc/passwd \
     && ln -sf /usr/bin/python3.12 /usr/bin/python \
     && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
         mkdir -p "/home/shadow313/.shadow313/$directory"; \
@@ -64,7 +64,7 @@ EXPOSE 8313
 ENTRYPOINT ["shadow313"]
 CMD ["--help"]
 
-# ── Full NEXUS dependency layer (evaluation only) ─────────────────
+# ── Full NEXUS dependency layer (Compose-compatible runtime) ─────────────────
 FROM builder AS nexus-builder
 
 RUN uv pip install --python /usr/bin/python3.12 --prefix=/install \
@@ -110,11 +110,11 @@ RUN ./configure \
     && make -j2 \
     && make install DESTDIR=/install
 
-# ── Full NEXUS Wolfi runtime (evaluation only) ────────────────────
+# ── Full NEXUS Wolfi runtime (Compose-compatible runtime) ────────────────────
 FROM ${WOLFI_BASE_IMAGE} AS nexus
 
-LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi full runtime evaluation"
-LABEL org.opencontainers.image.description="Experimental full NEXUS Wolfi runtime; not the production default"
+LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi full NEXUS runtime"
+LABEL org.opencontainers.image.description="Wolfi full NEXUS runtime for the Docker Compose stack"
 LABEL org.opencontainers.image.version="4.0.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.url="https://shadow313.dev"
@@ -144,8 +144,8 @@ ENV SHADOW313_AI_MODEL=mistral:7b
 
 RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
     && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
-    && printf 'shadow313:x:1000:\\n' >> /etc/group \
-    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\\n' >> /etc/passwd \
+    && printf 'shadow313:x:1000:\n' >> /etc/group \
+    && printf 'shadow313:x:1000:1000:Shadow313:/home/shadow313:/bin/bash\n' >> /etc/passwd \
     && ln -sf /usr/bin/python3.12 /usr/bin/python \
     && for directory in sessions plugins wordlists logs data reports receipts campaigns agent_runs; do \
         mkdir -p "/home/shadow313/.shadow313/$directory"; \
@@ -169,7 +169,7 @@ EXPOSE 8313
 ENTRYPOINT ["shadow313"]
 CMD ["--help"]
 
-# ── Full NEXUS unit-test image (evaluation only; never shipped) ──
+# ── Full NEXUS unit-test image (Compose-compatible runtime; never shipped) ──
 FROM nexus-builder AS nexus-test-builder
 
 RUN apk add --no-cache build-base linux-headers python-3.12-dev
