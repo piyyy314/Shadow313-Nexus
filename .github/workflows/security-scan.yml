@@ -344,6 +344,175 @@ jobs:
           sarif_file: trivy-container.sarif
           category: trivy-container
 
+  nexus-container-scan:
+    name: Full NEXUS Container Security Scan (Trivy)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Build full NEXUS image for scanning
+        run: docker build --pull --target nexus -t shadow313-scan:nexus .
+
+      - name: Run Trivy full NEXUS scan (single-source JSON)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "shadow313-scan:nexus"
+          severity: "CRITICAL,HIGH"
+          version: "v0.76.2"
+          scanners: "vuln,secret"
+          format: "json"
+          output: "trivy-nexus.json"
+          exit-code: "0"
+
+      - name: Convert full NEXUS Trivy JSON to SARIF
+        if: always()
+        run: |
+          if [ ! -f trivy-nexus.json ]; then
+            echo "::error::Full NEXUS Trivy JSON report is missing."
+            exit 1
+          fi
+          trivy convert \
+            --format sarif \
+            --severity CRITICAL,HIGH \
+            --output trivy-nexus.sarif \
+            trivy-nexus.json
+
+      - name: Enforce actionable full NEXUS findings
+        if: always()
+        run: |
+          python3 << 'PYEOF'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report_path = Path("trivy-nexus.json")
+          if not report_path.is_file():
+              print("::error::Full NEXUS Trivy JSON report is missing; result cannot be verified.")
+              sys.exit(1)
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          actionable = []
+          actionable_secrets = []
+          unpatched = []
+          for result in report.get("Results", []) or []:
+              for finding in result.get("Vulnerabilities", []) or []:
+                  severity = str(finding.get("Severity", "")).upper()
+                  if severity not in {"CRITICAL", "HIGH"}:
+                      continue
+                  item = {
+                      "id": finding.get("VulnerabilityID", "unknown"),
+                      "package": finding.get("PkgName", "unknown"),
+                      "installed": finding.get("InstalledVersion", "unknown"),
+                      "fixed": finding.get("FixedVersion"),
+                      "severity": severity,
+                  }
+                  if severity == "CRITICAL" or item["fixed"]:
+                      actionable.append(item)
+                  else:
+                      unpatched.append(item)
+              for finding in result.get("Secrets", []) or []:
+                  severity = str(finding.get("Severity", "")).upper()
+                  if severity in {"CRITICAL", "HIGH"}:
+                      actionable_secrets.append({
+                          "id": finding.get("RuleID", "unknown"),
+                          "target": result.get("Target", "unknown"),
+                          "title": finding.get("Title", "potential secret"),
+                          "severity": severity,
+                      })
+
+          print(f"Full NEXUS actionable CRITICAL/HIGH findings: {len(actionable)}")
+          print(f"Full NEXUS HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
+          print(f"Full NEXUS HIGH findings without a published fixed version: {len(unpatched)}")
+          if unpatched:
+              print(
+                  "::warning::Full NEXUS image contains HIGH findings without a Trivy FixedVersion; "
+                  "they remain unresolved and visible in SARIF/JSON artifacts."
+              )
+
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              unique_cves = sorted({item["id"] for item in unpatched})
+              unique_packages = sorted({item["package"] for item in unpatched})
+              lines = [
+                  "## Full NEXUS container vulnerability summary",
+                  "",
+                  f"- Actionable CRITICAL/HIGH findings (CRITICAL or published fix available): **{len(actionable)}**",
+                  f"- HIGH findings without a Trivy FixedVersion: **{len(unpatched)}**",
+                  f"- Unique HIGH CVEs without a FixedVersion: **{len(unique_cves)}**",
+                  f"- Packages with unresolved HIGH findings: **{len(unique_packages)}**",
+                  f"- HIGH/CRITICAL secret findings: **{len(actionable_secrets)}**",
+                  "",
+                  "The full `nexus` target is scanned independently from the slim `production` target. "
+                  "Findings without a FixedVersion are not considered fixed or clean.",
+                  "",
+              ]
+              if unpatched:
+                  lines.extend([
+                      "### HIGH findings awaiting a vendor-published fixed version",
+                      "",
+                      "| CVE | Package | Installed version |",
+                      "|---|---|---|",
+                  ])
+                  unique_entries = {
+                      (item["id"], item["package"], item["installed"])
+                      for item in unpatched
+                  }
+                  for cve, package, installed in sorted(unique_entries):
+                      lines.append(
+                          f"| [{cve}](https://security-tracker.debian.org/tracker/{cve}) | {package} | {installed} |"
+                      )
+              else:
+                  lines.append("No HIGH findings without a FixedVersion were reported.")
+              with open(summary_file, "a", encoding="utf-8") as summary:
+                  summary.write("\n".join(lines) + "\n")
+
+          if actionable or actionable_secrets:
+              for item in actionable:
+                  print(
+                      f"::error::{item['severity']} {item['id']} {item['package']} "
+                      f"{item['installed']} -> {item['fixed'] or 'no fixed version'}"
+                  )
+              for item in actionable_secrets:
+                  print(f"::error::{item['severity']} secret {item['id']} in {item['target']}: {item['title']}")
+              sys.exit(1)
+          PYEOF
+
+      - name: Generate full NEXUS CycloneDX SBOM
+        if: always()
+        run: |
+          if docker image inspect shadow313-scan:nexus >/dev/null 2>&1; then
+            trivy image --format cyclonedx --output trivy-nexus.sbom.json shadow313-scan:nexus
+          else
+            echo "::warning::Full NEXUS image unavailable; SBOM was not generated."
+          fi
+
+      - name: Archive full NEXUS Trivy diagnostics and SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: trivy-nexus-sarif
+          path: |
+            trivy-nexus.sarif
+            trivy-nexus.json
+            trivy-nexus.sbom.json
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload full NEXUS Trivy SARIF
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
+        if: >-
+          always() && (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          sarif_file: trivy-nexus.sarif
+          category: trivy-nexus
+
   # ── Secret history scan ───────────────────────────────────────────
   secret-history-scan:
     name: Full Git History Secret Scan
