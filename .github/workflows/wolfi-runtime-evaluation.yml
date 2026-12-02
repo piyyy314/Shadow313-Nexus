@@ -98,6 +98,56 @@ jobs:
               --cov-report=term \
               --cov-fail-under=60
 
+      - name: Start PostgreSQL service for Wolfi integration test
+        run: |
+          docker network create shadow313-wolfi-ci
+          docker run -d --name shadow313-wolfi-postgres \
+            --network shadow313-wolfi-ci \
+            --env POSTGRES_DB=shiatoali_test \
+            --env POSTGRES_USER=postgres \
+            --env POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:16
+          for attempt in $(seq 1 30); do
+            if docker exec shadow313-wolfi-postgres pg_isready -U postgres -d shiatoali_test; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::PostgreSQL did not become ready for Wolfi integration tests"
+          exit 1
+
+      - name: Apply ShiatoAli schema migration inside Wolfi
+        run: |
+          docker run --rm \
+            --network shadow313-wolfi-ci \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp \
+            --env SHIAATOALI_DATABASE_URL=postgresql+psycopg://postgres@shadow313-wolfi-postgres:5432/shiatoali_test \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --entrypoint alembic \
+            shadow313-wolfi-nexus-test:evaluation \
+            -c alembic-shiatoali.ini upgrade head
+
+      - name: Run real PostgreSQL integration test inside Wolfi
+        run: |
+          docker run --rm \
+            --network shadow313-wolfi-ci \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp \
+            --env SHIAATOALI_DATABASE_URL=postgresql+psycopg://postgres@shadow313-wolfi-postgres:5432/shiatoali_test \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --entrypoint python3.12 \
+            shadow313-wolfi-nexus-test:evaluation \
+            -m pytest tests/integration/test_shiatoali_postgres.py -q --tb=short
+
+      - name: Clean up Wolfi PostgreSQL test service
+        if: always()
+        run: |
+          docker rm -f shadow313-wolfi-postgres 2>/dev/null || true
+          docker network rm shadow313-wolfi-ci 2>/dev/null || true
+
       - name: Build Debian production comparison image
         run: docker build --pull --target production --tag shadow313-debian-production:evaluation .
 
