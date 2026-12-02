@@ -26,6 +26,7 @@ services:
     image: piyyy314/shadow313-nexus:4.0.0
     build:
       context: .
+      dockerfile: Dockerfile.wolfi
       target: nexus
     container_name: shadow313-shiatoali-migrate
     restart: "no"
