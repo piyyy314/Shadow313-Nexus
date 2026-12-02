@@ -175,7 +175,7 @@ def test_runtime_images_copy_only_installed_dependencies_from_build_stages():
     builder_start = dockerfile.index(" AS builder")
     production_start = dockerfile.index(" AS production")
     nexus_builder_start = dockerfile.index("FROM builder AS nexus-builder")
-    nexus_start = dockerfile.index(" AS nexus")
+    nexus_start = dockerfile.index(" AS nexus\\n")
     test_builder_start = dockerfile.index("FROM nexus-builder AS nexus-test-builder")
     default_start = dockerfile.index("FROM nexus AS default")
 
