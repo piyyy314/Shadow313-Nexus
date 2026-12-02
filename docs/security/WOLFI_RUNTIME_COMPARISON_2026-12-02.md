@@ -1,8 +1,8 @@
 # Container runtime comparison — Wolfi vs Debian Trixie
 
 **Review date:** 2026-12-02  
-**Repository revision evaluated:** `005fe506a2ab79957fb2cf06c5f56e4d7ef28a70`  
-**Workflow run:** [Wolfi Python 3.12 Runtime Evaluation](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46787892518)  
+**Repository revision evaluated:** `525ed43a1f35ce21e446d05539063dcff9149dd6`  
+**Workflow run:** [Wolfi Python 3.12 Runtime Evaluation](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46788770789)  
 **Scanner:** Trivy v0.76.2, vulnerability and secret scanners, all severity levels  
 **Base image digest used by the evaluation:** `cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7`
 
