@@ -483,7 +483,7 @@ def test_wolfi_security_policy_fails_closed_without_masking_legacy_debian_findin
     assert 'name: Enforce canonical Wolfi security policy' in workflow
     gate = workflow.split(
         'name: Enforce canonical Wolfi security policy', 1
-    )[1].split("\\n      - name:", 1)[0]
+    )[1].split('      - name: Upload comparative Trivy reports and SBOMs', 1)[0]
     assert "trivy-wolfi.json" in gate
     assert "trivy-wolfi-nexus.json" in gate
     assert "trivy-debian" not in gate
