@@ -69,11 +69,11 @@ The next Dockerfile remediation should add these tools and assert their presence
 
 ### DNS utility review
 
-The full image installs `bind9-dnsutils`, which adds BIND runtime dependencies including LMDB and libxml2. Repository source search did not find direct `dig` or `nslookup` subprocess use; the project already installs `dnspython`. Before removing BIND utilities, validate any documented/manual operator workflows that may rely on those shell commands. If they are not required, remove the package and verify whether the LMDB/libxml2 findings disappear on the next scan.
+The full image installs `bind9-dnsutils` and also contains the CRITICAL packages `liblmdb0` and `libxml2`. Confirm the exact apt dependency path before attributing those packages to BIND or removing the utility. Repository source search did not find direct `dig` or `nslookup` subprocess use; the project already installs `dnspython`. Before removing BIND utilities, validate any documented/manual operator workflows that may rely on those shell commands. If they are not required, remove the package and verify whether the LMDB/libxml2 findings disappear on the next scan.
 
 ## Migration boundary
 
-The Wolfi image evaluated here is the minimal production target only. It does not yet replace the full `nexus` target used by Compose. The full target includes Nmap, tcpdump, whois, DNS utilities, and optional Python dependencies. The current Wolfi package-index search did not find a native Nmap package recipe; full-target migration therefore needs a tested Nmap source build or a separately isolated scanner sidecar, plus runtime parity tests.
+The Wolfi image evaluated here is the minimal production target only. It does not yet replace the full `nexus` target used by Compose. The full target includes Nmap, tcpdump, whois, DNS utilities, and optional Python dependencies. The current search of Wolfi package recipes did not surface a native Nmap package recipe; full-target migration therefore needs a verified Nmap source build or a separately isolated scanner sidecar, plus runtime parity tests.
 
 No production Dockerfile, Compose target, deployment, or running service was changed by this evaluation.
 
