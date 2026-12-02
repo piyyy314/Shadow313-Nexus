@@ -48,16 +48,17 @@ The Debian Security Tracker currently marks all 15 CVEs as vulnerable in Debian 
 
 1. Preserve the existing Debian package refresh and the full Trivy JSON/SARIF/SBOM evidence.
 2. Do not pin Debian Forky/Sid packages into a Trixie image, suppress the findings, or change scanner exit behavior to make the job appear clean.
-3. Continue the separate Wolfi full-NEXUS evaluation in [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208). It adds a full toolchain target and same-run all-severity Trivy/SBOM comparison.
-4. Keep Docker Compose on the existing Debian `nexus` target until the Wolfi image passes build, non-root, Python import, CLI, Nmap, TCPdump, and tool-presence checks; then review the complete Trivy inventory and SBOM.
+3. The separate full Wolfi NEXUS evaluation is complete and merged in [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208). It built the full toolchain, ran the unit and PostgreSQL integration suites, verified source-built Nmap provenance, and completed the same-run all-severity Trivy/SBOM comparison.
+4. [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) is validating the remaining Compose migration contracts: Debian-to-Wolfi named-volume ownership, UID/GID 1000 parity, the `python` command used by Compose, Compose build selection, and live API health. Do not switch services until those checks pass.
 5. If Wolfi parity or package coverage fails, keep Debian as the production runtime and track vendor backports/updates. Re-scan after every base-image or package change.
 
-**Status:** the original 53 production-image HIGH occurrences and the two full-NEXUS-only libpcap occurrences remain unresolved in the Debian image at this revision. The latest security workflow passes because the gate distinguishes vendor-unfixed HIGH findings from CRITICAL or HIGH findings with a published fix; the findings remain in artifacts and the step summary. This is an explicit vendor-fix wait state, not a clean vulnerability result.
+**Status:** the original 53 production-image HIGH occurrences and the two full-NEXUS-only libpcap occurrences remain unresolved in the Debian image at the scanned revision. The security workflow passes because the gate distinguishes vendor-unfixed HIGH findings from CRITICAL or HIGH findings with a published fix; the findings remain in artifacts and the step summary. This is an explicit vendor-fix wait state, not a clean vulnerability result. The full Wolfi NEXUS alternative returned zero findings in the completed comparison; that result does not retroactively mark the Debian findings as fixed.
 
 ## Cross-image Wolfi evaluation — 2026-12-02
 
-**Final evaluation run:** [Wolfi Python 3.12 Runtime Evaluation #46811733313](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46811733313)  
-**Revision:** `e136ebaf8b42314c39ccf02a3f99fd00b09cc7aa`  
+**Latest evaluation run:** [Wolfi Python 3.12 Runtime Evaluation #46812967694](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46812967694)  
+**Revision:** `c48323b457fd2951848b446ecf2930f30265c36e`  
+**Merged evaluation:** [PR #208](https://github.com/piyyy314/Shadow313-Nexus/pull/208), merged 2026-12-02  
 **Scanner:** Trivy v0.76.2; vulnerability and secret scanners; all severities; same-run comparison.
 
 | Image | Size | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Unique CVEs | Affected packages | Secrets |
@@ -78,7 +79,7 @@ The Wolfi SBOMs contain 46 components for production and 116 components for full
 
 ### Decision and remaining boundary
 
-This is strong evidence that the Wolfi full-NEXUS runtime can replace the vulnerable Debian runtime without losing the tested Python/NEXUS toolchain. It is still an **evaluation target**, not a production switch: Docker Compose remains on the Debian `nexus` target in this PR. Production promotion should be a separate reviewed change after the deployment configuration, runtime environment variables, persistent volumes, capabilities, health checks, and service connectivity are verified against the Wolfi image.
+This is strong evidence that the Wolfi full-NEXUS runtime can replace the vulnerable Debian runtime without losing the tested Python/NEXUS toolchain. PR #208 merged the evaluation target but intentionally did not switch Compose. The separate [PR #209](https://github.com/piyyy314/Shadow313-Nexus/pull/209) now tests UID/GID 1000 compatibility with existing Debian volumes, the Compose `python -m` entrypoint, Compose build selection, and a live API health check. Merge and runtime promotion remain gated on those tests.
 
 The Debian HIGH findings remain present and visible in the same-run artifacts. They are not marked fixed by the successful Wolfi scan; the zero-finding result applies only to the two Wolfi images.
 
