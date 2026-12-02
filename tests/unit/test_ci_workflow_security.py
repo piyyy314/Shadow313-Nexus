@@ -168,40 +168,40 @@ def test_trivy_scan_archives_json_diagnostics_when_threshold_fails():
     assert "trivy-container.json" in workflow
 
 
-def test_runtime_image_removes_build_tools_after_dependency_check():
+def test_runtime_images_copy_only_installed_dependencies_from_build_stages():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    install_index = dockerfile.index("pip install --no-cache-dir --prefix=/install .")
-    patch_index = dockerfile.index(
-        "pip install --no-cache-dir --prefix=/install --upgrade"
-    )
-    copy_index = dockerfile.index("COPY --from=builder /install /usr/local")
-    assert install_index < patch_index < copy_index
-    builder_patch = dockerfile[patch_index:copy_index]
-    assert '"msgpack==1.2.3"' in builder_patch
-    assert '"urllib3==2.8.0"' in builder_patch
-    assert '"setuptools==84.1.0"' not in dockerfile
+    legacy = (ROOT / "Dockerfile.debian").read_text(encoding="utf-8")
 
-    python_base_images = [line.split()[1] for line in dockerfile.splitlines() if line.startswith("FROM python:")]
-    assert python_base_images == ["python:3.12-slim-trixie", "python:3.12-slim-trixie"]
+    builder_start = dockerfile.index(" AS builder")
+    production_start = dockerfile.index(" AS production")
+    nexus_builder_start = dockerfile.index("FROM builder AS nexus-builder")
+    nexus_start = dockerfile.index(" AS nexus\n")
+    test_builder_start = dockerfile.index("FROM nexus-builder AS nexus-test-builder")
+    default_start = dockerfile.index("FROM nexus AS default")
 
-    production_start = dockerfile.index("FROM production-base AS production")
-    nexus_start = dockerfile.index("FROM production-base AS nexus")
-    production_stage = dockerfile[production_start:nexus_start]
-    nexus_stage = dockerfile[nexus_start:]
-    assert production_stage.index("USER root") < production_stage.index(
-        "python -m pip uninstall -y pip setuptools"
-    )
-    assert production_stage.index("python -m pip uninstall -y pip setuptools") < (
-        production_stage.index("USER shadow313")
-    )
-    for stage in (production_stage, nexus_stage):
-        check_index = stage.index("python -m pip check")
-        uninstall_index = stage.index("python -m pip uninstall -y pip setuptools")
-        assert check_index < uninstall_index
+    builder_stage = dockerfile[builder_start:production_start]
+    production_stage = dockerfile[production_start:nexus_builder_start]
+    nexus_stage = dockerfile[nexus_start:test_builder_start]
+    test_stages = dockerfile[test_builder_start:default_start]
 
-    nexus_install_index = nexus_stage.index("RUN pip install --no-cache-dir")
-    nexus_cleanup_index = nexus_stage.index("python -m pip uninstall -y pip setuptools")
-    assert nexus_install_index < nexus_cleanup_index
+    assert "uv pip install --python /usr/bin/python3.12 --prefix=/install ." in builder_stage
+    assert '"msgpack==1.2.3"' in builder_stage
+    assert '"urllib3==2.8.0"' in builder_stage
+    assert "COPY --from=builder /install /usr/local" in production_stage
+    assert "python-3.12 uv" in builder_stage
+    assert "apk add --no-cache python-3.12 bash" in production_stage
+    assert "apk add --no-cache python-3.12 uv" not in production_stage
+    assert "USER 1000:1000" in production_stage
+    assert "ln -sf /usr/bin/python3.12 /usr/bin/python" in production_stage
+    assert "USER 1000:1000" in nexus_stage
+    assert "COPY --from=nexus-builder /install /usr/local" in nexus_stage
+    assert "build-base" not in nexus_stage
+    assert "python-3.12-dev" not in nexus_stage
+    assert "python-3.12-dev" in test_stages
+    assert "FROM nexus AS default" in dockerfile
+    assert "FROM python:" not in dockerfile
+    assert "FROM python:3.12-slim-trixie" in legacy
+    assert "LEGACY DEBIAN TRIXIE BASELINE" in legacy
 
 
 def test_compose_audit_uses_yaml_framework_for_compose():
@@ -438,26 +438,30 @@ def test_ssp_document_contains_no_unverified_operational_or_personal_claims():
         assert unsupported not in document, unsupported
 
 
-def test_full_nexus_runtime_uses_current_runtime_packages_and_required_tools():
+def test_full_nexus_runtime_uses_wolfi_packages_and_required_tools():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    nexus_stage = dockerfile.split("FROM production-base AS nexus", 1)[1]
+    nexus_stage = dockerfile.split(" AS nexus\n", 1)[1].split(
+        "FROM nexus-builder AS nexus-test-builder", 1
+    )[0]
 
-    for obsolete in ("python3-dev=", "libpcap-dev=", "bind9-dnsutils=", "ldnsutils"):
+    for obsolete in ("apt-get", "python3-dev=", "libpcap-dev", "bind9-dnsutils", "ldnsutils"):
         assert obsolete not in nexus_stage
     for package in (
         "whois",
         "nmap",
         "tcpdump",
-        "iputils-ping",
+        "iputils",
         "procps",
         "iproute2",
         "net-tools",
+        "openssl-4.0",
+        "zlib",
     ):
         assert package in nexus_stage
-    assert "apt-get upgrade -y --no-install-recommends" in nexus_stage
-    assert 'for tool in ps ss netstat ip nmap tcpdump whois ping; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done' in nexus_stage
-    assert "nmap=7.95+dfsg-3" not in nexus_stage
-    assert "python3-dev=3.13.5-1" not in nexus_stage
+    assert "apk add --no-cache" in nexus_stage
+    assert 'for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do' in nexus_stage
+    assert "nmap --version" in nexus_stage
+    assert "tcpdump --version" in nexus_stage
 
 
 def test_nightly_trivy_scan_covers_full_nexus_runtime():
@@ -470,3 +474,37 @@ def test_nightly_trivy_scan_covers_full_nexus_runtime():
     assert "--output trivy-nexus.sarif" in workflow
     assert "trivy-nexus.sbom.json" in workflow
     assert "category: trivy-nexus" in workflow
+
+
+def test_wolfi_security_policy_fails_closed_without_masking_legacy_debian_findings():
+    workflow = (ROOT / ".github" / "workflows" / "wolfi-runtime-evaluation.yml").read_text(
+        encoding="utf-8"
+    )
+    assert 'name: Enforce canonical Wolfi security policy' in workflow
+    gate = workflow.split(
+        'name: Enforce canonical Wolfi security policy', 1
+    )[1].split('      - name: Upload comparative Trivy reports and SBOMs', 1)[0]
+    assert "trivy-wolfi.json" in gate
+    assert "trivy-wolfi-nexus.json" in gate
+    assert "trivy-debian" not in gate
+    assert "CRITICAL" in gate and "HIGH" in gate
+    assert 'get("Secrets"' in gate
+    assert "raise SystemExit" in gate
+    assert "if: success()" in workflow
+
+
+def test_codecov_upload_is_token_gated_and_not_silently_ignored():
+    workflow = (ROOT / ".github" / "workflows" / "shadow313-ci.yml").read_text(
+        encoding="utf-8"
+    )
+    section = workflow.split(
+        "      - name: Check Codecov token availability", 1
+    )[1].split("# ── Security Self-Scan", 1)[0]
+    assert "CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}" in section
+    assert "available=true" in section
+    assert "available=false" in section
+    assert "CODECOV_TOKEN is not configured; coverage upload is skipped." in section
+    upload = section.split("      - name: Upload coverage", 1)[1]
+    assert "steps.codecov-token.outputs.available == 'true'" in upload
+    assert "token: ${{ secrets.CODECOV_TOKEN }}" in upload
+    assert "continue-on-error: true" not in section

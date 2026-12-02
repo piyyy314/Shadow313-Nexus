@@ -120,12 +120,24 @@ jobs:
           fi
       - name: Run SentinelOS API bridge tests
         run: node --test tests/sentinelos-api.test.cjs
-      - name: Upload coverage
+      - name: Check Codecov token availability
+        id: codecov-token
         if: matrix.python-version == '3.11'
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          if [ -n "$CODECOV_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CODECOV_TOKEN is not configured; coverage upload is skipped."
+          fi
+      - name: Upload coverage
+        if: matrix.python-version == '3.11' && steps.codecov-token.outputs.available == 'true'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
         with:
+          token: ${{ secrets.CODECOV_TOKEN }}
           flags: unittests
-        continue-on-error: true
 
 # ── Security Self-Scan ────────────────────────────────────────────────────────
   shiatoali-postgres:
@@ -344,7 +356,7 @@ jobs:
         with:
           context: .
           push: false
-          no-cache-filters: ${{ (github.event_name == 'schedule' || github.event_name == 'release') && 'production-base,production' || '' }}
+          no-cache-filters: ${{ (github.event_name == 'schedule' || github.event_name == 'release') && 'builder,nexus-builder,nmap-builder,nexus' || '' }}
           tags: piyyy314/shadow313-nexus:ci-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -360,7 +372,7 @@ jobs:
         with:
           context: .
           push: true
-          no-cache-filters: production-base,production
+          no-cache-filters: builder,nexus-builder,nmap-builder,nexus
           tags: |
             piyyy314/shadow313-nexus:latest
             piyyy314/shadow313-nexus:${{ github.event.release.tag_name }}

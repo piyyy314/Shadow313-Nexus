@@ -89,6 +89,9 @@ def test_postgres_compose_overlay_runs_migrations_before_api():
     assert "pg_isready" in overlay
     assert "ports:" not in overlay
     assert "alembic" in migration and "upgrade" in migration and "head" in migration
+    assert "dockerfile: Dockerfile" in migration
+    assert "cgr.dev/chainguard/wolfi-base@sha256:" in dockerfile
+    assert "USER 1000:1000" in dockerfile
     assert "service_healthy" in migration
     assert "service_completed_successfully" in api
     assert "SHIAATOALI_DATABASE_URL" in migration

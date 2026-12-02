@@ -1,3 +1,4 @@
+# yamllint disable rule:indentation
 name: Wolfi Python 3.12 Runtime Evaluation
 
 on:
@@ -5,8 +6,10 @@ on:
     branches: [master]
     paths:
       - "Dockerfile"
-      - "Dockerfile.wolfi"
+      - "Dockerfile.debian"
       - "docker-compose.yml"
+      - "docker-compose.postgres.yml"
+      - "tests/**"
       - ".github/workflows/wolfi-runtime-evaluation.yml"
       - "pyproject.toml"
       - "MANIFEST.in"
@@ -35,21 +38,22 @@ jobs:
           persist-credentials: false
 
       - name: Build Wolfi Python 3.12 image
-        run: docker build --pull --file Dockerfile.wolfi --target production --tag shadow313-wolfi:evaluation .
+        run: docker build --pull --file Dockerfile --target production --tag shadow313-wolfi:evaluation .
 
       - name: Smoke-test Wolfi runtime as non-root
         run: |
           docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation --version
-          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import os; from pathlib import Path; import shadow313, yaml, rich, defusedxml; assert os.geteuid() != 0; p = Path.home() / '.shadow313' / 'data' / 'wolfi-smoke.txt'; p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink(); print('non-root runtime and writable data path OK')"
+          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import os; from pathlib import Path; import shadow313, yaml, rich, defusedxml; assert os.geteuid() == 1000; p = Path.home() / '.shadow313' / 'data' / 'wolfi-smoke.txt'; p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink(); print('non-root runtime and writable data path OK')"
           docker run --rm shadow313-wolfi:evaluation --version
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi:evaluation --help
 
       - name: Build full Wolfi NEXUS image
-        run: docker build --pull --file Dockerfile.wolfi --target nexus --tag shadow313-wolfi-nexus:evaluation .
+        run: docker build --pull --file Dockerfile --target nexus --tag shadow313-wolfi-nexus:evaluation .
 
       - name: Smoke-test full Wolfi NEXUS runtime as non-root
         run: |
-          docker run --rm --entrypoint python3.12 shadow313-wolfi-nexus:evaluation -c "import os; import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; assert os.geteuid() != 0; print('full NEXUS Python runtime OK')"
+          docker run --rm --entrypoint python3.12 shadow313-wolfi-nexus:evaluation -c "import os; import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; assert os.geteuid() == 1000; print('full NEXUS Python runtime OK')"
+          docker run --rm --entrypoint python shadow313-wolfi-nexus:evaluation --version
           docker run --rm --entrypoint sh shadow313-wolfi-nexus:evaluation -ec 'for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do command -v "$tool" >/dev/null; done'
           docker run --rm --entrypoint nmap shadow313-wolfi-nexus:evaluation --version
           docker run --rm --entrypoint tcpdump shadow313-wolfi-nexus:evaluation --version
@@ -58,7 +62,7 @@ jobs:
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi-nexus:evaluation --help
 
       - name: Build full NEXUS Wolfi test image
-        run: docker build --pull --file Dockerfile.wolfi --target nexus-test --tag shadow313-wolfi-nexus-test:evaluation .
+        run: docker build --pull --file Dockerfile --target nexus-test --tag shadow313-wolfi-nexus-test:evaluation .
 
       - name: Run full NEXUS unit suite inside Wolfi as non-root
         run: |
@@ -149,10 +153,65 @@ jobs:
           docker network rm shadow313-wolfi-ci 2>/dev/null || true
 
       - name: Build Debian production comparison image
-        run: docker build --pull --target production --tag shadow313-debian-production:evaluation .
+        run: docker build --pull --file Dockerfile.debian --target production --tag shadow313-debian-production:evaluation .
 
       - name: Build Debian full NEXUS comparison image
-        run: docker build --pull --target nexus --tag shadow313-debian-nexus:evaluation .
+        run: docker build --pull --file Dockerfile.debian --target nexus --tag shadow313-debian-nexus:evaluation .
+
+      - name: Verify existing Debian named volumes remain writable on Wolfi
+        run: |
+          docker volume create shadow313-debian-uid-compat
+          trap 'docker volume rm -f shadow313-debian-uid-compat >/dev/null 2>&1 || true' EXIT
+          docker run --rm --volume shadow313-debian-uid-compat:/home/shadow313/.shadow313 \
+            --entrypoint python shadow313-debian-nexus:evaluation -c "import os; from pathlib import Path; assert os.geteuid() == 1000; p=Path('/home/shadow313/.shadow313/data/uid-compat.txt'); p.write_text('created by Debian UID 1000'); print('Debian volume fixture created')"
+          docker run --rm --volume shadow313-debian-uid-compat:/home/shadow313/.shadow313 \
+            --entrypoint python shadow313-wolfi-nexus:evaluation -c "import os; from pathlib import Path; assert os.geteuid() == 1000; p=Path('/home/shadow313/.shadow313/data/uid-compat.txt'); assert p.read_text() == 'created by Debian UID 1000'; p.write_text('read and updated by Wolfi UID 1000'); print('existing Debian volume remains writable on Wolfi')"
+
+      - name: Validate Compose selects and builds the Wolfi NEXUS runtime
+        env:
+          SHADOW313_API_KEY: "ci-compose-validation-key-000000000000000000000000"
+          WEBUI_SECRET_KEY: "ci-webui-validation-key-000000000000000000000000"
+          SHIAATOALI_POSTGRES_PASSWORD: "ci-postgres-password"
+          SHIAATOALI_DATABASE_URL: "postgresql+psycopg://shiatoali:ci-postgres-password@shiatoali-postgres:5432/shiatoali"
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml config --quiet
+          docker compose build --pull shadow313-api shadow313-cli telegram-bot
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml build --pull shiatoali-migrate
+          docker image inspect piyyy314/shadow313-nexus:4.0.0 >/dev/null
+          docker run --rm --entrypoint alembic piyyy314/shadow313-nexus:4.0.0 --version
+
+      - name: Run the real ShiatoAli Compose migration against PostgreSQL
+        env:
+          SHADOW313_API_KEY: "ci-compose-validation-key-000000000000000000000000"
+          WEBUI_SECRET_KEY: "ci-webui-validation-key-000000000000000000000000"
+          SHIAATOALI_POSTGRES_PASSWORD: "ci-postgres-password"
+          SHIAATOALI_DATABASE_URL: "postgresql+psycopg://shiatoali:ci-postgres-password@shiatoali-postgres:5432/shiatoali"
+        run: |
+          trap 'docker compose -f docker-compose.yml -f docker-compose.postgres.yml down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d shiatoali-postgres
+          docker compose -f docker-compose.yml -f docker-compose.postgres.yml run --rm shiatoali-migrate
+
+      - name: Smoke-test Compose API command and health endpoint
+        run: |
+          docker run -d --name shadow313-wolfi-api-smoke \
+            --publish 127.0.0.1:18313:8313 \
+            --env SHADOW313_API_KEY=ci-compose-validation-key-000000000000000000000000 \
+            --env SHADOW313_ENV=production \
+            --env SHADOW313_AI_BACKEND=disabled \
+            --entrypoint python \
+            piyyy314/shadow313-nexus:4.0.0 \
+            -m shadow313.api.server --host 0.0.0.0 --port 8313
+          trap 'docker rm -f shadow313-wolfi-api-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18313/health; then
+              echo "Compose-compatible Wolfi API health check passed"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs shadow313-wolfi-api-smoke
+          exit 1
 
       - name: Scan Wolfi production image with Trivy (all severities)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
@@ -234,7 +293,7 @@ jobs:
                   },
                   {
                       "name": "shadow313:build-method",
-                      "value": "source build; upstream SHA-256 verified in Dockerfile.wolfi",
+                      "value": "source build; upstream SHA-256 verified in Dockerfile",
                   },
               ],
           })
@@ -297,7 +356,7 @@ jobs:
               "",
               "All four images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",
               "Affected-package counts are unique packages with vulnerability findings, not total installed components.",
-              "This is an evaluation only; the production Dockerfile and Compose target are unchanged.",
+              "The canonical production Dockerfile and Compose services now use Wolfi; Debian images are retained only as a comparison and rollback baseline.",
           ])
           for label, findings, secrets in detailed:
               high_critical = [
@@ -330,6 +389,49 @@ jobs:
               with open(summary, "a", encoding="utf-8") as stream:
                   stream.write("\n".join(lines) + "\n")
           print("\n".join(lines))
+          PYEOF
+
+      - name: Enforce canonical Wolfi security policy
+        if: success()
+        run: |
+          python3 <<'PYEOF'
+          import json
+          from pathlib import Path
+
+          reports = (
+              ("Wolfi production", Path("trivy-wolfi.json")),
+              ("Wolfi full NEXUS", Path("trivy-wolfi-nexus.json")),
+          )
+          findings = []
+          for label, path in reports:
+              if not path.is_file():
+                  raise SystemExit(f"Required Trivy report missing: {path}")
+              report = json.loads(path.read_text(encoding="utf-8"))
+              for result in report.get("Results", []) or []:
+                  for vulnerability in result.get("Vulnerabilities", []) or []:
+                      severity = str(vulnerability.get("Severity", "UNKNOWN")).upper()
+                      if severity in {"CRITICAL", "HIGH"}:
+                          findings.append(
+                              f"{label}: {severity} "
+                              f"{vulnerability.get('VulnerabilityID', 'unknown')} "
+                              f"in {vulnerability.get('PkgName', 'unknown')}"
+                          )
+                  for secret in result.get("Secrets", []) or []:
+                      findings.append(
+                          f"{label}: secret {secret.get('RuleID', 'unknown')} "
+                          f"in {result.get('Target', 'unknown')}"
+                      )
+
+          if findings:
+              print("\\n".join(f"- {finding}" for finding in findings))
+              raise SystemExit(
+                  f"Canonical Wolfi security policy failed: {len(findings)} "
+                  "CRITICAL/HIGH vulnerability or secret finding(s)"
+              )
+          print(
+              "Canonical Wolfi security policy passed: no CRITICAL/HIGH "
+              "vulnerabilities or secret findings."
+          )
           PYEOF
 
       - name: Upload comparative Trivy reports and SBOMs
