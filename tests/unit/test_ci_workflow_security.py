@@ -442,13 +442,12 @@ def test_full_nexus_runtime_uses_current_runtime_packages_and_required_tools():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     nexus_stage = dockerfile.split("FROM production-base AS nexus", 1)[1]
 
-    for obsolete in ("python3-dev=", "libpcap-dev=", "bind9-dnsutils="):
+    for obsolete in ("python3-dev=", "libpcap-dev=", "bind9-dnsutils=", "ldnsutils"):
         assert obsolete not in nexus_stage
     for package in (
         "whois",
         "nmap",
         "tcpdump",
-        "ldnsutils",
         "iputils-ping",
         "procps",
         "iproute2",
@@ -456,7 +455,7 @@ def test_full_nexus_runtime_uses_current_runtime_packages_and_required_tools():
     ):
         assert package in nexus_stage
     assert "apt-get upgrade -y --no-install-recommends" in nexus_stage
-    assert 'for tool in ps ss netstat ip nmap tcpdump whois ping drill; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done' in nexus_stage
+    assert 'for tool in ps ss netstat ip nmap tcpdump whois ping; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done' in nexus_stage
     assert "nmap=7.95+dfsg-3" not in nexus_stage
     assert "python3-dev=3.13.5-1" not in nexus_stage
 
