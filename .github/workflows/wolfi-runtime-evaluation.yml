@@ -57,6 +57,47 @@ jobs:
           docker run --rm shadow313-wolfi-nexus:evaluation --version
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi-nexus:evaluation --help
 
+      - name: Build full NEXUS Wolfi test image
+        run: docker build --pull --file Dockerfile.wolfi --target nexus-test --tag shadow313-wolfi-nexus-test:evaluation .
+
+      - name: Run full NEXUS unit suite inside Wolfi as non-root
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp \
+            --env SHADOW313_AI_BACKEND=disabled \
+            --env SHADOW313_VERBOSE=false \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --entrypoint python3.12 \
+            shadow313-wolfi-nexus-test:evaluation \
+            -m pytest tests/ -q --tb=short \
+              --ignore=tests/integration \
+              --timeout=120 \
+              --cov=shadow313 \
+              --cov=nexus_toolkit \
+              --cov=shadow313_sdk \
+              --cov=shadow313_platform \
+              --cov-report=term \
+              --cov-fail-under=5 \
+              -x
+
+      - name: Enforce quantum platform coverage baseline inside Wolfi
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp \
+            --env SHADOW313_AI_BACKEND=disabled \
+            --env SHADOW313_VERBOSE=false \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --entrypoint python3.12 \
+            shadow313-wolfi-nexus-test:evaluation \
+            -m pytest tests/unit/quantum_platform -q --tb=short \
+              --cov=shadow313.quantum_platform \
+              --cov-report=term \
+              --cov-fail-under=60
+
       - name: Build Debian production comparison image
         run: docker build --pull --target production --tag shadow313-debian-production:evaluation .
 
