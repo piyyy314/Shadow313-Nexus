@@ -121,6 +121,8 @@ ENV http_proxy=${HTTP_PROXY} https_proxy=${HTTPS_PROXY}
 
 USER root
 
+# Intentionally unpinned: resolve the latest Trixie security repository versions.
+# hadolint ignore=DL3008
 RUN apt-get update -o Acquire::Retries=3 \
     && apt-get install -y --no-install-recommends \
         whois nmap tcpdump ldnsutils iputils-ping procps iproute2 net-tools \
