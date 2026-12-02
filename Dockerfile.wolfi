@@ -59,35 +59,6 @@ EXPOSE 8313
 ENTRYPOINT ["shadow313"]
 CMD ["--help"]
 
-# ── Full NEXUS unit-test image (evaluation only; never shipped) ──
-FROM nexus-builder AS nexus-test-builder
-
-RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
-    ".[dev]" \
-    "scipy" \
-    "scapy>=2.5" \
-    "dnspython>=2.4" \
-    "python-whois>=0.8" \
-    "requests" \
-    "aiohttp" \
-    "pydantic" \
-    "fastapi>=0.104" \
-    "httpx>=0.27" \
-    "uvicorn[standard]>=0.24"
-
-FROM nexus AS nexus-test
-
-USER root
-COPY --from=nexus-test-builder /test-install /usr/local
-
-ENV SHADOW313_AI_BACKEND=disabled
-ENV SHADOW313_VERBOSE=false
-ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
-
-USER 65532:65532
-WORKDIR /workspace
-
-
 # ── Full NEXUS dependency layer (evaluation only) ─────────────────
 FROM builder AS nexus-builder
 
@@ -187,3 +158,30 @@ EXPOSE 8313
 ENTRYPOINT ["shadow313"]
 CMD ["--help"]
 
+# ── Full NEXUS unit-test image (evaluation only; never shipped) ──
+FROM nexus-builder AS nexus-test-builder
+
+RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
+    ".[dev]" \
+    "scipy" \
+    "scapy>=2.5" \
+    "dnspython>=2.4" \
+    "python-whois>=0.8" \
+    "requests" \
+    "aiohttp" \
+    "pydantic" \
+    "fastapi>=0.104" \
+    "httpx>=0.27" \
+    "uvicorn[standard]>=0.24"
+
+FROM nexus AS nexus-test
+
+USER root
+COPY --from=nexus-test-builder /test-install /usr/local
+
+ENV SHADOW313_AI_BACKEND=disabled
+ENV SHADOW313_VERBOSE=false
+ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
+
+USER 65532:65532
+WORKDIR /workspace
