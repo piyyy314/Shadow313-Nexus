@@ -182,6 +182,7 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
 FROM nexus AS nexus-test
 
 USER root
+RUN apk add --no-cache nodejs-26
 COPY --from=nexus-test-builder /test-install /usr/local
 
 ENV SHADOW313_AI_BACKEND=disabled
