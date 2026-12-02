@@ -1,0 +1,107 @@
+name: Wolfi Python 3.12 Runtime Evaluation
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "Dockerfile.wolfi"
+      - ".github/workflows/wolfi-runtime-evaluation.yml"
+      - "pyproject.toml"
+      - "MANIFEST.in"
+      - "shadow313/**"
+      - "shadow313_sdk/**"
+      - "shadow313_platform/**"
+      - "nexus_toolkit/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wolfi-runtime-evaluation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-scan:
+    name: Build, smoke-test and scan Wolfi runtime
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Build Wolfi Python 3.12 image
+        run: docker build --pull --file Dockerfile.wolfi --target production --tag shadow313-wolfi:evaluation .
+
+      - name: Smoke-test Python runtime and application CLI
+        run: |
+          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation --version
+          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import shadow313, yaml, rich, defusedxml; print('runtime imports OK')"
+          docker run --rm shadow313-wolfi:evaluation --help
+
+      - name: Scan Wolfi image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "shadow313-wolfi:evaluation"
+          severity: "CRITICAL,HIGH"
+          version: "v0.76.2"
+          scanners: "vuln,secret"
+          format: "json"
+          output: "trivy-wolfi.json"
+          exit-code: "0"
+
+      - name: Generate Wolfi SBOM
+        run: trivy image --format cyclonedx --output trivy-wolfi.sbom.json shadow313-wolfi:evaluation
+
+      - name: Summarize Wolfi image findings
+        if: always()
+        run: |
+          python3 <<'PYEOF'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("trivy-wolfi.json")
+          if not path.is_file():
+              raise SystemExit("Trivy JSON missing; evaluation cannot be assessed.")
+          report = json.loads(path.read_text(encoding="utf-8"))
+          findings = []
+          for result in report.get("Results", []) or []:
+              for item in result.get("Vulnerabilities", []) or []:
+                  severity = str(item.get("Severity", "")).upper()
+                  if severity in {"CRITICAL", "HIGH"}:
+                      findings.append(item)
+          cves = sorted({item.get("VulnerabilityID", "unknown") for item in findings})
+          packages = sorted({item.get("PkgName", "unknown") for item in findings})
+          lines = [
+              "## Wolfi runtime vulnerability evaluation",
+              "",
+              f"- CRITICAL/HIGH package findings: **{len(findings)}**",
+              f"- Unique CVEs: **{len(cves)}**",
+              f"- Affected packages: **{len(packages)}**",
+              "",
+              "This is an experimental comparison image; it does not replace the Debian production image.",
+              "",
+          ]
+          for item in sorted(findings, key=lambda value: (value.get("VulnerabilityID", ""), value.get("PkgName", ""))):
+              lines.append(
+                  f"- {item.get('Severity')} {item.get('VulnerabilityID')} — "
+                  f"{item.get('PkgName')} {item.get('InstalledVersion')} "
+                  f"(fixed: {item.get('FixedVersion') or 'not published'})"
+              )
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as stream:
+                  stream.write("\n".join(lines) + "\n")
+          PYEOF
+
+      - name: Upload Wolfi scan and SBOM artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: shadow313-wolfi-runtime-evaluation
+          path: |
+            trivy-wolfi.json
+            trivy-wolfi.sbom.json
+          retention-days: 30
+          if-no-files-found: warn
