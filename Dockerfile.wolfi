@@ -161,7 +161,7 @@ CMD ["--help"]
 # ── Full NEXUS unit-test image (evaluation only; never shipped) ──
 FROM nexus-builder AS nexus-test-builder
 
-RUN apk add --no-cache build-base linux-headers
+RUN apk add --no-cache build-base linux-headers python-3.12-dev
 
 ENV CC=gcc
 ENV CXX=g++
