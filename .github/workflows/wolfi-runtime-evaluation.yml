@@ -157,7 +157,7 @@ jobs:
           PYEOF
 
       - name: Summarize comparative image findings
-        if: always()
+        if: success()
         run: |
           python3 <<'PYEOF'
           import json
@@ -204,7 +204,8 @@ jobs:
               detailed.append((label, findings, secrets))
           lines.extend([
               "",
-              "All four images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",\n              "Affected-package counts are unique packages with vulnerability findings, not total installed components.",
+              "All four images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",
+              "Affected-package counts are unique packages with vulnerability findings, not total installed components.",
               "This is an evaluation only; the production Dockerfile and Compose target are unchanged.",
           ])
           for label, findings, secrets in detailed:
