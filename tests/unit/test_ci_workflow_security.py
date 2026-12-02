@@ -456,7 +456,7 @@ def test_full_nexus_runtime_uses_current_runtime_packages_and_required_tools():
     ):
         assert package in nexus_stage
     assert "apt-get upgrade -y --no-install-recommends" in nexus_stage
-    assert 'for tool in ps ss netstat ip nmap tcpdump whois ping drill; do command -v "$tool"; done' in nexus_stage
+    assert 'for tool in ps ss netstat ip nmap tcpdump whois ping drill; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done' in nexus_stage
     assert "nmap=7.95+dfsg-3" not in nexus_stage
     assert "python3-dev=3.13.5-1" not in nexus_stage
 
