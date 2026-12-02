@@ -10,4 +10,4 @@ def test_no_workflow_publishes_to_github_pages():
         content = workflow.read_text(encoding="utf-8")
         assert "actions/deploy-pages" not in content, workflow.name
         assert "actions/upload-pages-artifact" not in content, workflow.name
-        assert not re.search(r"(?m)^\\s*pages:\\s*write\\s*$", content), workflow.name
+        assert not re.search(r"(?m)^\s*pages:\s*write\s*$", content), workflow.name
