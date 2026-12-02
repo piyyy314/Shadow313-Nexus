@@ -30,6 +30,8 @@ def test_default_dockerfile_is_digest_pinned_wolfi_and_debian_is_reference_only(
 def test_buildx_uses_supported_no_cache_filters_input() -> None:
     workflow = (ROOT / ".github/workflows/shadow313-ci.yml").read_text(encoding="utf-8")
     assert "no-cache-filters:" in workflow
+    assert "builder,nexus-builder,nmap-builder,nexus" in workflow
+    assert "production-base,production" not in workflow
     assert "no-cache-filter:" not in workflow
 
 
