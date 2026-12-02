@@ -58,7 +58,7 @@ services:
     cap_add: *id002
     build:
       context: .
-      dockerfile: Dockerfile.wolfi
+      dockerfile: Dockerfile
       target: nexus
     image: shadow313-satexpert-bot:local
     container_name: shadow313-telegram-bot
@@ -188,7 +188,7 @@ services:
     cap_add: *id002
     build:
       context: .
-      dockerfile: Dockerfile.wolfi
+      dockerfile: Dockerfile
       target: nexus
     image: piyyy314/shadow313-nexus:4.0.0
     container_name: shadow313-cli
@@ -229,7 +229,7 @@ services:
     cap_add: *id002
     build:
       context: .
-      dockerfile: Dockerfile.wolfi
+      dockerfile: Dockerfile
       target: nexus
     image: piyyy314/shadow313-nexus:4.0.0
     container_name: shadow313-api
