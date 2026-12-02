@@ -42,7 +42,7 @@ def test_docker_buildx_uses_supported_no_cache_filters_input():
         encoding="utf-8"
     )
     assert "no-cache-filters:" in workflow
-    assert "production-base,production" in workflow
+    assert "builder,nexus-builder,nmap-builder,nexus" in workflow
     assert "no-cache-filter:" not in workflow
 
 
