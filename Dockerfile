@@ -10,7 +10,7 @@
 #   - Added ARG HTTP_PROXY / HTTPS_PROXY for corporate/WSL2 builds
 #   - Added apt-get retry logic for flaky network environments
 #   - Debian Trixie packages are resolved from current repositories at build time
-  - Full NEXUS runtime excludes mismatched development headers and verifies required tools
+#   - Full NEXUS runtime excludes mismatched development headers and verifies required tools
 #
 
 # ── Build-time proxy args (pass with --build-arg if behind proxy) ──
