@@ -69,9 +69,9 @@ The next Dockerfile remediation should add these tools and assert their presence
 
 ### DNS utility review
 
-The full image installs `bind9-dnsutils`, which depends on `bind9-libs`; Debian package metadata lists `liblmdb0` and `libxml2` among the BIND library dependencies. Repository source search did not find direct `dig` or `nslookup` subprocess use; the project already installs `dnspython`. Debian's `ldnsutils` package provides `drill`, a DNS/DNSSEC utility similar to `dig`, and depends on `libldns3t64`, `libpcap0.8t64`, and `libssl3t64` rather than LMDB/libxml2. After checking operator scripts, replace `bind9-dnsutils` with `ldnsutils` if a command-line DNS utility is still required; `drill` is similar to, but not a guaranteed command-line-compatible drop-in for, `dig`.
+The original full image installed `bind9-dnsutils`, which depends on `bind9-libs`; Debian package metadata lists `liblmdb0` and `libxml2` among the BIND library dependencies. Repository source search did not find direct `dig` or `nslookup` subprocess use; the project already installs `dnspython`. A first replacement with Debian `ldnsutils` was also rejected: `drill` in ldns 1.8.4-2 is affected by [CVE-2026-10846](https://security-tracker.debian.org/tracker/CVE-2026-10846), an off-path DNS response-poisoning flaw. Debian Trixie tracks this as no-DSA/minor; the fixed upstream version is ldns 1.9.2. Since repository code does not invoke `drill`, the NEXUS runtime now removes both BIND DNS utilities and `ldnsutils`, relying on the existing `dnspython` implementation for programmatic DNS operations. Operator workflows that require a shell DNS utility must be validated separately before deployment.
 
-References: [Debian bind9-dnsutils](https://packages.debian.org/trixie/bind9-dnsutils), [Debian bind9-libs](https://packages.debian.org/trixie/bind9-libs), [Debian ldnsutils](https://packages.debian.org/trixie/ldnsutils).
+References: [Debian bind9-dnsutils](https://packages.debian.org/trixie/bind9-dnsutils), [Debian bind9-libs](https://packages.debian.org/trixie/bind9-libs), [Debian CVE-2026-10846 tracker](https://security-tracker.debian.org/tracker/CVE-2026-10846), [Debian ldns package tracker](https://security-tracker.debian.org/tracker/source-package/ldns).
 
 ## Migration boundary
 
