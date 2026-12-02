@@ -8,9 +8,11 @@
 
 ## Executive result
 
-The minimal Wolfi Python 3.12 image built successfully, passed the non-root runtime smoke tests, and returned **zero Trivy vulnerability findings at all severity levels** in this scan. It is approximately **45% smaller** than the Debian production image.
+The minimal Wolfi Python 3.12 image built successfully, passed the non-root runtime smoke tests, and returned **zero Trivy vulnerability findings at all severity levels**. It is approximately **45% smaller** than the Debian production image.
 
-This does **not** mean the full NEXUS runtime has been migrated. The Docker Compose services use the Debian `nexus` target, which still contains the full toolchain and optional dependencies. That image was scanned separately and has a substantially larger attack surface.
+The initial full Debian NEXUS baseline had 4 CRITICAL and 134 HIGH occurrences. PR #207 removed the four CRITICAL findings and reduced HIGH occurrences to 55 by removing unnecessary or mismatched runtime packages. The remaining Debian Trixie findings are still unresolved; this is not a completed full-image migration.
+
+This does **not** mean the full NEXUS runtime has been migrated. Docker Compose still uses the Debian `nexus` target. The full Wolfi target remains a separate follow-up because it needs tested Nmap parity.
 
 ## Same-run comparison
 
@@ -21,6 +23,37 @@ This does **not** mean the full NEXUS runtime has been migrated. The Docker Comp
 | Debian full NEXUS | Debian 13.8 | 691.6 MiB | 4 | 134 | 492 | 309 | 558 | **1,497** | 1,113 | 73 | 0 |
 
 The counts are package/CVE occurrences, not unique vulnerabilities. Trivy's UNKNOWN findings are retained in the inventory but should not be interpreted as confirmed exploitable vulnerabilities. The same Trivy version, scanner set, severity set, and runner were used for all three images.
+
+
+## Post-cleanup comparison (PR #207)
+
+**Revision:** `a7e3643cac1a6e7f8a075690cc0035d261c5bc79`  
+**Workflow run:** [Updated all-severity comparison](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46790725185)  
+**Scanner:** Trivy v0.76.2, vulnerability and secret scanners, all severity levels
+
+| Image | Size | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Total occurrences | Unique CVEs | Packages | Secrets |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Wolfi production | 83.8 MiB | 0 | 0 | 0 | 0 | 0 | **0** | 0 | 0 | 0 |
+| Debian production | 152.6 MiB | 0 | 53 | 80 | 84 | 9 | **226** | 100 | 44 | 0 |
+| Debian full NEXUS after cleanup | 588.4 MiB | 0 | 55 | 102 | 152 | 10 | **319** | 154 | 59 | 0 |
+
+The full NEXUS SBOM now contains 170 components. Compared with the initial full NEXUS baseline, the package cleanup reduced total vulnerability occurrences by **78.7%**, HIGH occurrences by **59.0%**, and image size by **14.9%**. All four initial CRITICAL findings disappeared. No secret findings were reported.
+
+The separate high/critical security gate reports **55 HIGH occurrences, 15 unique CVEs, 22 packages, zero CRITICAL, and zero findings with a Trivy FixedVersion**. The 55 HIGH occurrences consist of the original 53 Debian production occurrences plus two libpcap occurrences introduced by the Nmap/TCPdump runtime dependency. The gate passes without suppressing these unpatched findings; they remain visible as warnings and SARIF/JSON artifacts.
+
+### Remaining libpcap findings
+
+The two additional HIGH occurrences are [CVE-2026-0799](https://security-tracker.debian.org/tracker/CVE-2026-0799) and [CVE-2026-6554](https://security-tracker.debian.org/tracker/CVE-2026-6554) in Debian `libpcap0.8t64` 1.10.5-2. Trivy has no Debian Trixie `FixedVersion` for these findings. Upstream libpcap 1.10.7 includes fixes; the Wolfi package recipe currently provides libpcap 1.11.1. The full Wolfi target should use the Wolfi libpcap package rather than carrying the Trixie library forward.
+
+### Package cleanup validated
+
+- Removed `python3-dev=3.13.5-1`, eliminating the unintended Python 3.13 runtime/development packages and `linux-libc-dev` headers from the Python 3.12 image.
+- Removed `libpcap-dev`; Nmap and TCPdump retain the required runtime library through package dependencies.
+- Removed `bind9-dnsutils`, eliminating the BIND dependency chain associated with the four LMDB/libxml2 CRITICAL findings.
+- Removed the attempted `ldnsutils` replacement after identifying CVE-2026-10846 in its `drill` utility; application DNS functionality remains in the existing `dnspython` dependency.
+- Removed exact version pins from the NEXUS runtime packages and added an APT upgrade after installation.
+- Added `procps`, `iproute2`, and `net-tools`, with fail-closed build assertions for `ps`, `ss`, `netstat`, `ip`, `nmap`, `tcpdump`, `whois`, and `ping`.
+- Added the full `nexus` target to the scheduled/PR Trivy workflow, with JSON, SARIF, and CycloneDX SBOM artifacts.
 
 ## Wolfi runtime validation
 
@@ -69,9 +102,9 @@ The next Dockerfile remediation should add these tools and assert their presence
 
 ### DNS utility review
 
-The full image installs `bind9-dnsutils`, which depends on `bind9-libs`; Debian package metadata lists `liblmdb0` and `libxml2` among the BIND library dependencies. Repository source search did not find direct `dig` or `nslookup` subprocess use; the project already installs `dnspython`. Debian's `ldnsutils` package provides `drill`, a DNS/DNSSEC utility similar to `dig`, and depends on `libldns3t64`, `libpcap0.8t64`, and `libssl3t64` rather than LMDB/libxml2. After checking operator scripts, replace `bind9-dnsutils` with `ldnsutils` if a command-line DNS utility is still required; `drill` is similar to, but not a guaranteed command-line-compatible drop-in for, `dig`.
+The original full image installed `bind9-dnsutils`, which depends on `bind9-libs`; Debian package metadata lists `liblmdb0` and `libxml2` among the BIND library dependencies. Repository source search did not find direct `dig` or `nslookup` subprocess use; the project already installs `dnspython`. A first replacement with Debian `ldnsutils` was also rejected: `drill` in ldns 1.8.4-2 is affected by [CVE-2026-10846](https://security-tracker.debian.org/tracker/CVE-2026-10846), an off-path DNS response-poisoning flaw. Debian Trixie tracks this as no-DSA/minor; the fixed upstream version is ldns 1.9.2. Since repository code does not invoke `drill`, the NEXUS runtime now removes both BIND DNS utilities and `ldnsutils`, relying on the existing `dnspython` implementation for programmatic DNS operations. Operator workflows that require a shell DNS utility must be validated separately before deployment.
 
-References: [Debian bind9-dnsutils](https://packages.debian.org/trixie/bind9-dnsutils), [Debian bind9-libs](https://packages.debian.org/trixie/bind9-libs), [Debian ldnsutils](https://packages.debian.org/trixie/ldnsutils).
+References: [Debian bind9-dnsutils](https://packages.debian.org/trixie/bind9-dnsutils), [Debian bind9-libs](https://packages.debian.org/trixie/bind9-libs), [Debian CVE-2026-10846 tracker](https://security-tracker.debian.org/tracker/CVE-2026-10846), [Debian ldns package tracker](https://security-tracker.debian.org/tracker/source-package/ldns).
 
 ## Migration boundary
 

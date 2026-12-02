@@ -436,3 +436,37 @@ def test_ssp_document_contains_no_unverified_operational_or_personal_claims():
         "satisfies: nist", "fully implemented",
     ):
         assert unsupported not in document, unsupported
+
+
+def test_full_nexus_runtime_uses_current_runtime_packages_and_required_tools():
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    nexus_stage = dockerfile.split("FROM production-base AS nexus", 1)[1]
+
+    for obsolete in ("python3-dev=", "libpcap-dev=", "bind9-dnsutils=", "ldnsutils"):
+        assert obsolete not in nexus_stage
+    for package in (
+        "whois",
+        "nmap",
+        "tcpdump",
+        "iputils-ping",
+        "procps",
+        "iproute2",
+        "net-tools",
+    ):
+        assert package in nexus_stage
+    assert "apt-get upgrade -y --no-install-recommends" in nexus_stage
+    assert 'for tool in ps ss netstat ip nmap tcpdump whois ping; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done' in nexus_stage
+    assert "nmap=7.95+dfsg-3" not in nexus_stage
+    assert "python3-dev=3.13.5-1" not in nexus_stage
+
+
+def test_nightly_trivy_scan_covers_full_nexus_runtime():
+    workflow = (ROOT / ".github" / "workflows" / "security-scan.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "nexus-container-scan:" in workflow
+    assert "docker build --pull --target nexus -t shadow313-scan:nexus ." in workflow
+    assert 'output: "trivy-nexus.json"' in workflow
+    assert "--output trivy-nexus.sarif" in workflow
+    assert "trivy-nexus.sbom.json" in workflow
+    assert "category: trivy-nexus" in workflow
