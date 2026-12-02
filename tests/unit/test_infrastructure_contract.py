@@ -79,7 +79,7 @@ def test_local_tls_private_key_is_not_tracked_in_source_tree():
 
 def test_postgres_compose_overlay_runs_migrations_before_api():
     overlay = (ROOT / "docker-compose.postgres.yml").read_text(encoding="utf-8")
-    dockerfile = (ROOT / "Dockerfile.wolfi").read_text(encoding="utf-8")
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     migration = overlay.split("  shiatoali-migrate:", 1)[1].split("  shadow313-api:", 1)[0]
     api = overlay.split("  shadow313-api:", 1)[1].split("volumes:", 1)[0]
 
@@ -89,7 +89,9 @@ def test_postgres_compose_overlay_runs_migrations_before_api():
     assert "pg_isready" in overlay
     assert "ports:" not in overlay
     assert "alembic" in migration and "upgrade" in migration and "head" in migration
-    assert "dockerfile: Dockerfile.wolfi" in migration
+    assert "dockerfile: Dockerfile" in migration
+    assert "cgr.dev/chainguard/wolfi-base@sha256:" in dockerfile
+    assert "USER 1000:1000" in dockerfile
     assert "service_healthy" in migration
     assert "service_completed_successfully" in api
     assert "SHIAATOALI_DATABASE_URL" in migration
