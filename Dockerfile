@@ -125,7 +125,7 @@ RUN apt-get update -o Acquire::Retries=3 \
     && apt-get install -y --no-install-recommends \
         whois nmap tcpdump ldnsutils iputils-ping procps iproute2 net-tools \
     && apt-get upgrade -y --no-install-recommends \
-    && for tool in ps ss netstat ip nmap tcpdump whois ping drill; do command -v "$tool"; done \
+    && for tool in ps ss netstat ip nmap tcpdump whois ping drill; do command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; done \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir \
