@@ -302,7 +302,7 @@ jobs:
               else:
                   lines.append("No HIGH/CRITICAL findings without a FixedVersion were reported.")
               with open(summary_file, "a", encoding="utf-8") as summary:
-                  summary.write("\\n".join(lines) + "\\n")
+                  summary.write("\n".join(lines) + "\n")
 
           if actionable or actionable_secrets:
               for item in actionable:
