@@ -114,6 +114,48 @@ jobs:
           trivy image --format cyclonedx --output trivy-debian-production.sbom.json shadow313-debian-production:evaluation
           trivy image --format cyclonedx --output trivy-debian-nexus.sbom.json shadow313-debian-nexus:evaluation
 
+          # Trivy inventories APK packages but cannot infer provenance for the
+          # Nmap binary compiled from its verified upstream source tarball.
+          # Add that source-built application explicitly to the CycloneDX SBOM.
+          python3 <<'PYEOF'
+          import json
+          from pathlib import Path
+
+          path = Path("trivy-wolfi-nexus.sbom.json")
+          bom = json.loads(path.read_text(encoding="utf-8"))
+          components = bom.setdefault("components", [])
+          nmap_ref = "pkg:generic/nmap@7.993"
+          components = [item for item in components if item.get("bom-ref") != nmap_ref]
+          components.append({
+              "type": "application",
+              "bom-ref": nmap_ref,
+              "name": "Nmap",
+              "version": "7.993",
+              "purl": nmap_ref,
+              "externalReferences": [
+                  {"type": "website", "url": "https://nmap.org/"},
+                  {"type": "distribution", "url": "https://nmap.org/dist/nmap-7.993.tar.bz2"},
+              ],
+              "properties": [
+                  {
+                      "name": "shadow313:source-sha256",
+                      "value": "270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59",
+                  },
+                  {
+                      "name": "shadow313:build-method",
+                      "value": "source build; upstream SHA-256 verified in Dockerfile.wolfi",
+                  },
+              ],
+          })
+          bom["components"] = components
+          path.write_text(json.dumps(bom, indent=2) + "\\n", encoding="utf-8")
+          assert any(
+              item.get("name") == "Nmap" and item.get("version") == "7.993"
+              for item in bom["components"]
+          ), "source-built Nmap missing from Wolfi NEXUS SBOM"
+          print(f"SBOM provenance recorded: Nmap 7.993; {len(components)} components")
+          PYEOF
+
       - name: Summarize comparative image findings
         if: always()
         run: |
@@ -132,7 +174,7 @@ jobs:
           lines = [
               "## Container base-image security comparison",
               "",
-              "| Image | OS | Size (MiB) | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Unique CVEs | Packages | Secrets |",
+              "| Image | OS | Size (MiB) | CRITICAL | HIGH | MEDIUM | LOW | UNKNOWN | Unique CVEs | Affected packages | Secrets |",
               "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
           ]
           detailed = []
@@ -162,7 +204,7 @@ jobs:
               detailed.append((label, findings, secrets))
           lines.extend([
               "",
-              "All three images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",
+              "All four images are scanned with Trivy v0.76.2, the same vulnerability and secret scanners, and the same severity set.",\n              "Affected-package counts are unique packages with vulnerability findings, not total installed components.",
               "This is an evaluation only; the production Dockerfile and Compose target are unchanged.",
           ])
           for label, findings, secrets in detailed:
