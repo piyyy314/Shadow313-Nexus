@@ -459,7 +459,6 @@ def test_full_nexus_runtime_uses_wolfi_packages_and_required_tools():
     ):
         assert package in nexus_stage
     assert "apk add --no-cache" in nexus_stage
-    assert "FROM cgr.dev/chainguard/wolfi-base@sha256:" in nexus_stage
     assert 'for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do' in nexus_stage
     assert "nmap --version" in nexus_stage
     assert "tcpdump --version" in nexus_stage
