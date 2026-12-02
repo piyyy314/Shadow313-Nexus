@@ -2,7 +2,9 @@
 # Experimental alternative to the Debian Trixie production base.
 # This file does not replace the production Dockerfile.
 
-FROM cgr.dev/chainguard/wolfi-base:latest AS builder
+ARG WOLFI_BASE_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7
+
+FROM ${WOLFI_BASE_IMAGE} AS builder
 
 RUN apk add --no-cache python-3.12 uv ca-certificates-bundle
 
@@ -22,7 +24,7 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
     && test -x /install/bin/shadow313 \
     && /usr/bin/python3.12 -c "import sys; print(sys.version)"
 
-FROM cgr.dev/chainguard/wolfi-base:latest AS production
+FROM ${WOLFI_BASE_IMAGE} AS production
 
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi runtime evaluation"
 LABEL org.opencontainers.image.description="Experimental Python 3.12 Wolfi runtime; not the production default"
