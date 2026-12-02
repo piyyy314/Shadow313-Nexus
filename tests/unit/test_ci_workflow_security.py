@@ -491,3 +491,20 @@ def test_wolfi_security_policy_fails_closed_without_masking_legacy_debian_findin
     assert 'get("Secrets"' in gate
     assert "raise SystemExit" in gate
     assert "if: success()" in workflow
+
+
+def test_codecov_upload_is_token_gated_and_not_silently_ignored():
+    workflow = (ROOT / ".github" / "workflows" / "shadow313-ci.yml").read_text(
+        encoding="utf-8"
+    )
+    section = workflow.split(
+        "      - name: Check Codecov token availability", 1
+    )[1].split("# ── Security Self-Scan", 1)[0]
+    assert "CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}" in section
+    assert "available=true" in section
+    assert "available=false" in section
+    assert "CODECOV_TOKEN is not configured; coverage upload is skipped." in section
+    upload = section.split("      - name: Upload coverage", 1)[1]
+    assert "steps.codecov-token.outputs.available == 'true'" in upload
+    assert "token: ${{ secrets.CODECOV_TOKEN }}" in upload
+    assert "continue-on-error: true" not in section
