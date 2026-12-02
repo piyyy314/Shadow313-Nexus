@@ -40,7 +40,7 @@ jobs:
       - name: Smoke-test Wolfi runtime as non-root
         run: |
           docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation --version
-          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import os; from pathlib import Path; import shadow313, yaml, rich, defusedxml; assert os.geteuid() != 0; p = Path.home() / '.shadow313' / 'data' / 'wolfi-smoke.txt'; p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink(); print('non-root runtime and writable data path OK')"
+          docker run --rm --entrypoint python3.12 shadow313-wolfi:evaluation -c "import os; from pathlib import Path; import shadow313, yaml, rich, defusedxml; assert os.geteuid() == 1000; p = Path.home() / '.shadow313' / 'data' / 'wolfi-smoke.txt'; p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink(); print('non-root runtime and writable data path OK')"
           docker run --rm shadow313-wolfi:evaluation --version
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges shadow313-wolfi:evaluation --help
 
@@ -49,7 +49,8 @@ jobs:
 
       - name: Smoke-test full Wolfi NEXUS runtime as non-root
         run: |
-          docker run --rm --entrypoint python3.12 shadow313-wolfi-nexus:evaluation -c "import os; import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; assert os.geteuid() != 0; print('full NEXUS Python runtime OK')"
+          docker run --rm --entrypoint python3.12 shadow313-wolfi-nexus:evaluation -c "import os; import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; assert os.geteuid() == 1000; print('full NEXUS Python runtime OK')"
+          docker run --rm --entrypoint python shadow313-wolfi-nexus:evaluation --version
           docker run --rm --entrypoint sh shadow313-wolfi-nexus:evaluation -ec 'for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do command -v "$tool" >/dev/null; done'
           docker run --rm --entrypoint nmap shadow313-wolfi-nexus:evaluation --version
           docker run --rm --entrypoint tcpdump shadow313-wolfi-nexus:evaluation --version
@@ -153,6 +154,45 @@ jobs:
 
       - name: Build Debian full NEXUS comparison image
         run: docker build --pull --target nexus --tag shadow313-debian-nexus:evaluation .
+
+      - name: Verify existing Debian named volumes remain writable on Wolfi
+        run: |
+          docker volume create shadow313-debian-uid-compat
+          trap 'docker volume rm -f shadow313-debian-uid-compat >/dev/null 2>&1 || true' EXIT
+          docker run --rm --volume shadow313-debian-uid-compat:/home/shadow313/.shadow313 \
+            --entrypoint python shadow313-debian-nexus:evaluation -c "import os; from pathlib import Path; assert os.geteuid() == 1000; p=Path('/home/shadow313/.shadow313/data/uid-compat.txt'); p.write_text('created by Debian UID 1000'); print('Debian volume fixture created')"
+          docker run --rm --volume shadow313-debian-uid-compat:/home/shadow313/.shadow313 \
+            --entrypoint python shadow313-wolfi-nexus:evaluation -c "import os; from pathlib import Path; assert os.geteuid() == 1000; p=Path('/home/shadow313/.shadow313/data/uid-compat.txt'); assert p.read_text() == 'created by Debian UID 1000'; p.write_text('read and updated by Wolfi UID 1000'); print('existing Debian volume remains writable on Wolfi')"
+
+      - name: Validate Compose selects and builds the Wolfi NEXUS runtime
+        env:
+          SHADOW313_API_KEY: "ci-compose-validation-key-000000000000000000000000"
+          WEBUI_SECRET_KEY: "ci-webui-validation-key-000000000000000000000000"
+        run: |
+          docker compose config --quiet
+          docker compose build --pull shadow313-api shadow313-cli
+          docker image inspect piyyy314/shadow313-nexus:4.0.0 >/dev/null
+
+      - name: Smoke-test Compose API command and health endpoint
+        run: |
+          docker run -d --name shadow313-wolfi-api-smoke \
+            --publish 127.0.0.1:18313:8313 \
+            --env SHADOW313_API_KEY=ci-compose-validation-key-000000000000000000000000 \
+            --env SHADOW313_ENV=production \
+            --env SHADOW313_AI_BACKEND=disabled \
+            --entrypoint python \
+            piyyy314/shadow313-nexus:4.0.0 \
+            -m shadow313.api.server --host 0.0.0.0 --port 8313
+          trap 'docker rm -f shadow313-wolfi-api-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18313/health; then
+              echo "Compose-compatible Wolfi API health check passed"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs shadow313-wolfi-api-smoke
+          exit 1
 
       - name: Scan Wolfi production image with Trivy (all severities)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
