@@ -9,7 +9,8 @@
 #   - Added --no-install-recommends everywhere for smaller layers
 #   - Added ARG HTTP_PROXY / HTTPS_PROXY for corporate/WSL2 builds
 #   - Added apt-get retry logic for flaky network environments
-#   - Debian trixie base and direct build/runtime package versions are pinned
+#   - Debian Trixie packages are resolved from current repositories at build time
+  - Full NEXUS runtime excludes mismatched development headers and verifies required tools
 #
 
 # ── Build-time proxy args (pass with --build-arg if behind proxy) ──
@@ -122,8 +123,9 @@ USER root
 
 RUN apt-get update -o Acquire::Retries=3 \
     && apt-get install -y --no-install-recommends \
-        python3-dev=3.13.5-1 libpcap-dev=1.10.5-2 whois=5.6.3 nmap=7.95+dfsg-3 \
-        tcpdump=4.99.5-2 bind9-dnsutils=1:9.20.30-1~deb13u1 iputils-ping=3:20240905-3 \
+        whois nmap tcpdump ldnsutils iputils-ping procps iproute2 net-tools \
+    && apt-get upgrade -y --no-install-recommends \
+    && for tool in ps ss netstat ip nmap tcpdump whois ping drill; do command -v "$tool"; done \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir \
