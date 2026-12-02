@@ -488,6 +488,6 @@ def test_wolfi_security_policy_fails_closed_without_masking_legacy_debian_findin
     assert "trivy-wolfi-nexus.json" in gate
     assert "trivy-debian" not in gate
     assert "CRITICAL" in gate and "HIGH" in gate
-    assert "get(\\"Secrets\\"" in gate
+    assert 'get("Secrets"' in gate
     assert "raise SystemExit" in gate
     assert "if: success()" in workflow
