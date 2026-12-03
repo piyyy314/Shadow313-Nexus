@@ -288,12 +288,15 @@ class PluginRunner:
                 stream.close()
 
         def send_input() -> None:
+            stdin = process.stdin
+            if stdin is None:
+                return
             try:
-                process.stdin.write(input_text.encode("utf-8"))
-                process.stdin.close()
+                stdin.write(input_text.encode("utf-8"))
+                stdin.close()
             except (BrokenPipeError, OSError):
                 try:
-                    process.stdin.close()
+                    stdin.close()
                 except OSError:
                     pass
 
