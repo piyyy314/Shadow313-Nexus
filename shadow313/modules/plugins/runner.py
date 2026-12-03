@@ -157,6 +157,17 @@ class PluginRunner:
                     "reason": "; ".join(validation_errors),
                 }
 
+            requested_hook = context.get("hook")
+            if requested_hook and requested_hook not in manifest.hooks:
+                return {
+                    "plugin": self.manifest.name,
+                    "status": "hook_not_allowed",
+                    "reason": (
+                        "Verified plugin snapshot does not declare "
+                        f"the requested hook '{requested_hook}'"
+                    ),
+                }
+
             if self.require_signed:
                 verification = self.signer.verify(snapshot_root)
                 if not verification.get("valid"):
