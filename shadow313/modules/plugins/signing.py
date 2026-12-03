@@ -229,7 +229,7 @@ class PluginSignerModule:
         self.signer = PluginArtifactSigner()
         self.registry = PluginRegistry(
             config.get("dir", "~/.shadow313/plugins"),
-            require_signed=bool(config.get("require_signed", True)),
+            require_signed=plugin_require_signed(config),
         )
 
     def register(self, kernel: Any) -> None:
