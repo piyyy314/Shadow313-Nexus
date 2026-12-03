@@ -45,7 +45,7 @@ class PluginManager:
         self.session = kernel.session
         self.registry = PluginRegistry(
             plugins_dir,
-            require_signed=bool(config.get("require_signed", True)),
+            require_signed=plugin_require_signed(config),
         )
         self.dispatcher = HookDispatcher(self.registry, kernel.session.id)
         self.scaffolder = PluginScaffolder(plugins_dir)
