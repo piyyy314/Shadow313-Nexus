@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from .manager import HookDispatcher, PluginRegistry, PluginScaffolder
+from .manager import (
+    HookDispatcher,
+    PluginRegistry,
+    PluginScaffolder,
+    plugin_require_signed,
+)
 from .manifest import MANIFEST_TEMPLATE, PLUGIN_ENTRY_TEMPLATE, VALID_HOOKS, PluginManifest
 from .runner import PluginRunner
 
