@@ -295,6 +295,27 @@ def test_plugin_runner_bounds_stdout_and_stderr(tmp_path):
     assert stderr["status"] == "rejected"
 
 
+def test_plugin_runner_rejects_hook_missing_from_verified_snapshot(tmp_path):
+    plugin_path = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin_path)
+    cached_manifest = PluginManifest(plugin_path)
+
+    (plugin_path / "plugin.yaml").write_text(
+        "name: safe-plugin\\nversion: 1.0.0\\nhooks:\\n  - vuln.post\\n"
+        "entry: plugin.py\\nrequires: []\\n",
+        encoding="utf-8",
+    )
+    signer.sign(plugin_path)
+
+    result = PluginRunner(cached_manifest, signer=signer).execute(
+        {"hook": "recon.post", "session_id": "test"}
+    )
+
+    assert result["status"] == "hook_not_allowed"
+    assert "Verified plugin snapshot" in result["reason"]
+
+
 def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
     from shadow313.modules.plugins.runner import PluginRunner
 
