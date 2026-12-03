@@ -302,8 +302,8 @@ def test_plugin_runner_rejects_hook_missing_from_verified_snapshot(tmp_path):
     cached_manifest = PluginManifest(plugin_path)
 
     (plugin_path / "plugin.yaml").write_text(
-        "name: safe-plugin\\nversion: 1.0.0\\nhooks:\\n  - vuln.post\\n"
-        "entry: plugin.py\\nrequires: []\\n",
+        "name: safe-plugin\nversion: 1.0.0\nhooks:\n  - vuln.post\n"
+        "entry: plugin.py\nrequires: []\n",
         encoding="utf-8",
     )
     signer.sign(plugin_path)
