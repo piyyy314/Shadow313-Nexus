@@ -28,6 +28,14 @@ def _safe_name(name: str) -> bool:
     return bool(PLUGIN_NAME_RE.fullmatch(name)) and name not in {".", ".."}
 
 
+def plugin_require_signed(config: Any) -> bool:
+    """Read the security-critical signature policy without coercing invalid values."""
+    value = config.get("require_signed", True)
+    if not isinstance(value, bool):
+        raise ValueError("plugins.require_signed must be a boolean")
+    return value
+
+
 class PluginRegistry:
     """Manage plugin directories without allowing manifest-controlled path escapes."""
 
