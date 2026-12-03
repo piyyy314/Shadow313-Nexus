@@ -1,4 +1,5 @@
 """Canonical plugin registry and lifecycle manager with path-safe installation."""
+
 from __future__ import annotations
 
 import json
@@ -73,9 +74,7 @@ class PluginRegistry:
             try:
                 manifest = PluginManifest(entry)
                 if self.require_signed and not self.signer.verify(entry).get("valid"):
-                    logger.warning(
-                        "Ignoring unsigned or modified plugin %s", entry.name
-                    )
+                    logger.warning("Ignoring unsigned or modified plugin %s", entry.name)
                     continue
                 if manifest.name != entry.name:
                     logger.warning(
