@@ -373,6 +373,7 @@ def test_plugin_discovery_rejects_manifest_directory_name_mismatch(tmp_path):
     assert registry.discover() == []
     assert registry.get_enabled() == []
 
+
 def test_plugin_signature_policy_requires_a_boolean():
     from shadow313.modules.plugins.manager import plugin_require_signed
 
@@ -381,7 +382,9 @@ def test_plugin_signature_policy_requires_a_boolean():
     assert plugin_require_signed({"require_signed": False}) is False
 
     for invalid in (None, "false", 0, 1, []):
-        with pytest.raises(ValueError, match="plugins.require_signed must be a boolean"):
+        with pytest.raises(
+            ValueError, match="plugins.require_signed must be a boolean"
+        ):
             plugin_require_signed({"require_signed": invalid})
 
 
