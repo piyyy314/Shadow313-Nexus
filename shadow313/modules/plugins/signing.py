@@ -220,7 +220,7 @@ class PluginSignerModule:
     """CLI adapter for signing and verifying canonical plugin artifacts."""
 
     def __init__(self, kernel: Any) -> None:
-        from .manager import PluginRegistry
+        from .manager import PluginRegistry, plugin_require_signed
 
         config = kernel.config.get("plugins", default={})
         self.kernel = kernel
