@@ -1,0 +1,108 @@
+name: Container Security Gate — Wolfi production and full NEXUS
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    name: Required Wolfi container security scans
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Build Wolfi production image
+        run: docker build --pull --file Dockerfile --target production --tag shadow313-security:production .
+
+      - name: Build Wolfi full NEXUS image
+        run: docker build --pull --file Dockerfile --target nexus --tag shadow313-security:nexus .
+
+      - name: Scan production image (retain JSON)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: shadow313-security:production
+          format: json
+          output: trivy-production.json
+          severity: CRITICAL,HIGH
+          version: v0.76.2
+          scanners: vuln,secret
+          exit-code: "0"
+
+      - name: Scan full NEXUS image (retain JSON)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: shadow313-security:nexus
+          format: json
+          output: trivy-nexus.json
+          severity: CRITICAL,HIGH
+          version: v0.76.2
+          scanners: vuln,secret
+          exit-code: "0"
+
+      - name: Enforce required container security policy
+        if: always()
+        run: |
+          python3 <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          failures = []
+          for image, path in (
+              ("Wolfi production", Path("trivy-production.json")),
+              ("Wolfi full NEXUS", Path("trivy-nexus.json")),
+          ):
+              if not path.is_file():
+                  failures.append(f"{image}: required Trivy JSON report is missing")
+                  continue
+              try:
+                  report = json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError) as exc:
+                  failures.append(f"{image}: invalid Trivy report: {exc}")
+                  continue
+              results = report.get("Results")
+              if not isinstance(results, list):
+                  failures.append(f"{image}: Trivy report has no Results array")
+                  continue
+              for result in results:
+                  for item in result.get("Vulnerabilities") or []:
+                      severity = str(item.get("Severity", "")).upper()
+                      if severity in {"CRITICAL", "HIGH"}:
+                          failures.append(
+                              f"{image}: {severity} {item.get('VulnerabilityID', 'unknown')} "
+                              f"{item.get('PkgName', 'unknown')} "
+                              f"{item.get('InstalledVersion', 'unknown')} "
+                              f"(fixed: {item.get('FixedVersion') or 'not published'})"
+                          )
+                  for item in result.get("Secrets") or []:
+                      severity = str(item.get("Severity", "")).upper()
+                      if severity in {"CRITICAL", "HIGH"}:
+                          failures.append(
+                              f"{image}: {severity} secret {item.get('RuleID', 'unknown')} "
+                              f"in {result.get('Target', 'unknown')}"
+                          )
+
+          if failures:
+              for failure in failures:
+                  print(f"::error::{failure}")
+              raise SystemExit(f"Required container security gate failed: {len(failures)} finding(s) or report error(s).")
+          print("Required container security gate passed: both Wolfi images have valid reports and no HIGH/CRITICAL vulnerability or secret findings.")
+          PY
+
+      - name: Upload container security evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: required-wolfi-container-security
+          path: |
+            trivy-production.json
+            trivy-nexus.json
+          if-no-files-found: error
+          retention-days: 30
