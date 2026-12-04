@@ -316,7 +316,8 @@ jobs:
           for item in "${results[@]}"; do
             job="${item%%:*}"; result="${item##*:}"
             if [ "$result" = "success" ]; then echo "  OK  $job"
-            elif [ "$result" = "skipped" ]; then echo "  --  $job (skipped)"
+            elif [ "$result" = "skipped" ] && [ "$job" != "container-security-gate" ]; then
+              echo "  --  $job (skipped)"
             else echo "  FAIL $job ($result)"; failed=$((failed+1)); fi
           done
           if [ $failed -gt 0 ]; then
