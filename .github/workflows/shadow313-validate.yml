@@ -287,10 +287,17 @@ jobs:
           done < <(git ls-files | grep "\.sh$")
           [ $errors -eq 0 ] || exit 1
 
+  container-security-gate:
+    name: Required Wolfi Container Security Gate
+    uses: ./.github/workflows/container-security-gate.yml
+    permissions:
+      contents: read
+      security-events: write
+
   validation-gate:
     name: "Validation Gate — All Checks Must Pass"
     runs-on: ubuntu-latest
-    needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation]
+    needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, container-security-gate]
     if: always()
     steps:
       - name: "Check all jobs passed"
@@ -303,6 +310,7 @@ jobs:
             "git-hygiene:${{ needs.git-hygiene.result }}"
             "python-tests:${{ needs.python-tests.result }}"
             "shell-validation:${{ needs.shell-validation.result }}"
+            "container-security-gate:${{ needs.container-security-gate.result }}"
           )
           failed=0
           for item in "${results[@]}"; do
