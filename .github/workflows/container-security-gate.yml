@@ -24,16 +24,27 @@ jobs:
       - name: Build Wolfi full NEXUS image
         run: docker build --pull --file Dockerfile --target nexus --tag shadow313-security:nexus .
 
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@ed142fd0673e97e23eac54620cfb913e5ce36c25
-        with:
-          version: v0.76.2
-
       - name: Scan production image (retain JSON)
-        run: trivy image --scanners vuln,secret --severity CRITICAL,HIGH --format json --output trivy-production.json --exit-code 0 shadow313-security:production
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: shadow313-security:production
+          format: json
+          output: trivy-production.json
+          severity: CRITICAL,HIGH
+          version: v0.76.2
+          scanners: vuln,secret
+          exit-code: "0"
 
       - name: Scan full NEXUS image (retain JSON)
-        run: trivy image --scanners vuln,secret --severity CRITICAL,HIGH --format json --output trivy-nexus.json --exit-code 0 shadow313-security:nexus
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: shadow313-security:nexus
+          format: json
+          output: trivy-nexus.json
+          severity: CRITICAL,HIGH
+          version: v0.76.2
+          scanners: vuln,secret
+          exit-code: "0"
 
       - name: Enforce required container security policy
         if: always()
