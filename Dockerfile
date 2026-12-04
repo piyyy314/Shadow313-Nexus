@@ -25,6 +25,8 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
 
 FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS production
 
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi production runtime"
 LABEL org.opencontainers.image.description="Minimal Python 3.12 runtime built from a digest-pinned Wolfi base"
 LABEL org.opencontainers.image.version="4.0.0"
@@ -117,6 +119,8 @@ RUN ./configure \
 
 # ── Full NEXUS Wolfi runtime (Compose-compatible runtime) ────────────────────
 FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS nexus
+
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi full NEXUS runtime"
 LABEL org.opencontainers.image.description="Wolfi full NEXUS runtime for the Docker Compose stack"
