@@ -32,7 +32,7 @@ LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.url="https://shadow313.dev"
 
 # hadolint ignore=DL3018
-RUN apk add --no-cache python-3.12 bash ca-certificates-bundle
+RUN apk add --no-cache python-3.12 bash ca-certificates-bundle openssl-4.0=4.0.4-r0
 
 COPY --from=builder /install /usr/local
 
@@ -132,7 +132,7 @@ RUN apk add --no-cache \
         net-tools \
         iputils \
         whois \
-        openssl-4.0 \
+        openssl-4.0=4.0.4-r0 \
         zlib
 
 COPY --from=nexus-builder /install /usr/local
