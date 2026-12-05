@@ -38,9 +38,7 @@ class PluginRunner:
         self.require_signed = require_signed
         self.signer = signer or PluginArtifactSigner()
 
-    def _sandbox_command(
-        self, manifest: PluginManifest | None = None
-    ) -> list[str] | None:
+    def _sandbox_command(self, manifest: PluginManifest | None = None) -> list[str] | None:
         if not sys.platform.startswith("linux"):
             return None
         bwrap = shutil.which("bwrap")
@@ -84,8 +82,7 @@ class PluginRunner:
                 continue
             source_path = runtime_path.resolve()
             if any(
-                source_path == root or source_path.is_relative_to(root)
-                for root in mounted_roots
+                source_path == root or source_path.is_relative_to(root) for root in mounted_roots
             ):
                 continue
             command.extend(["--ro-bind", str(source_path), str(runtime_path)])
@@ -155,6 +152,17 @@ class PluginRunner:
                     "plugin": self.manifest.name,
                     "status": "invalid_entry",
                     "reason": "; ".join(validation_errors),
+                }
+
+            requested_hook = context.get("hook")
+            if requested_hook and requested_hook not in manifest.hooks:
+                return {
+                    "plugin": self.manifest.name,
+                    "status": "hook_not_allowed",
+                    "reason": (
+                        "Verified plugin snapshot does not declare "
+                        f"the requested hook '{requested_hook}'"
+                    ),
                 }
 
             if self.require_signed:
@@ -280,12 +288,15 @@ class PluginRunner:
                 stream.close()
 
         def send_input() -> None:
+            stdin = process.stdin
+            if stdin is None:
+                return
             try:
-                process.stdin.write(input_text.encode("utf-8"))
-                process.stdin.close()
+                stdin.write(input_text.encode("utf-8"))
+                stdin.close()
             except (BrokenPipeError, OSError):
                 try:
-                    process.stdin.close()
+                    stdin.close()
                 except OSError:
                     pass
 
