@@ -4,6 +4,7 @@ The signature covers every regular file and relative path in the plugin tree,
 excluding only the detached signature file itself. This is a local trust
 mechanism, not a substitute for Sigstore or an organizational signing service.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -42,9 +43,7 @@ class PluginArtifactSigner:
         if configured:
             key = configured.encode("utf-8")
             if len(key) < 32:
-                raise ValueError(
-                    "SHADOW313_PLUGIN_SIGNING_KEY must be at least 32 bytes"
-                )
+                raise ValueError("SHADOW313_PLUGIN_SIGNING_KEY must be at least 32 bytes")
             return key
 
         if self.key_path.is_symlink():
@@ -86,22 +85,17 @@ class PluginArtifactSigner:
         total_bytes = 0
         for item in sorted(root.rglob("*")):
             if item.is_symlink():
-                raise ValueError(
-                    f"Plugin artifact contains a symlink: {item.relative_to(root)}"
-                )
+                raise ValueError(f"Plugin artifact contains a symlink: {item.relative_to(root)}")
             if item == root / SIGNATURE_NAME or item.is_dir():
                 continue
             if not item.is_file():
                 raise ValueError(
-                    "Plugin artifact contains a non-regular file: "
-                    f"{item.relative_to(root)}"
+                    "Plugin artifact contains a non-regular file: " f"{item.relative_to(root)}"
                 )
 
             size = item.stat().st_size
             if size > MAX_FILE_BYTES:
-                raise ValueError(
-                    f"Plugin file exceeds 10 MiB: {item.relative_to(root)}"
-                )
+                raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
             total_bytes += size
             if total_bytes > MAX_ARTIFACT_BYTES:
                 raise ValueError("Plugin artifact exceeds 100 MiB")
@@ -220,7 +214,7 @@ class PluginSignerModule:
     """CLI adapter for signing and verifying canonical plugin artifacts."""
 
     def __init__(self, kernel: Any) -> None:
-        from .manager import PluginRegistry
+        from .manager import PluginRegistry, plugin_require_signed
 
         config = kernel.config.get("plugins", default={})
         self.kernel = kernel
@@ -229,7 +223,7 @@ class PluginSignerModule:
         self.signer = PluginArtifactSigner()
         self.registry = PluginRegistry(
             config.get("dir", "~/.shadow313/plugins"),
-            require_signed=bool(config.get("require_signed", True)),
+            require_signed=plugin_require_signed(config),
         )
 
     def register(self, kernel: Any) -> None:
@@ -255,21 +249,16 @@ class PluginSignerModule:
             if verification.get("valid"):
                 self.out.success("Plugin artifact signature verified.")
             else:
-                self.out.error(
-                    verification.get("reason", "Plugin artifact signature invalid")
-                )
+                self.out.error(verification.get("reason", "Plugin artifact signature invalid"))
         if verify_all:
             verifications = self.registry.verify_all()
             result["verify_all"] = verifications
             for verification in verifications:
                 if verification.get("valid"):
                     self.out.success(
-                        "Verified plugin artifact: "
-                        f"{verification.get('plugin', 'unknown')}"
+                        "Verified plugin artifact: " f"{verification.get('plugin', 'unknown')}"
                     )
                 else:
-                    self.out.error(
-                        verification.get("reason", "Plugin artifact signature invalid")
-                    )
+                    self.out.error(verification.get("reason", "Plugin artifact signature invalid"))
         self.session.audit("plugin_sign", "run")
         return result

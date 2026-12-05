@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from .manager import HookDispatcher, PluginRegistry, PluginScaffolder
+from .manager import (
+    HookDispatcher,
+    PluginRegistry,
+    PluginScaffolder,
+    plugin_require_signed,
+)
 from .manifest import MANIFEST_TEMPLATE, PLUGIN_ENTRY_TEMPLATE, VALID_HOOKS, PluginManifest
 from .runner import PluginRunner
 
@@ -40,7 +45,7 @@ class PluginManager:
         self.session = kernel.session
         self.registry = PluginRegistry(
             plugins_dir,
-            require_signed=bool(config.get("require_signed", True)),
+            require_signed=plugin_require_signed(config),
         )
         self.dispatcher = HookDispatcher(self.registry, kernel.session.id)
         self.scaffolder = PluginScaffolder(plugins_dir)

@@ -1,4 +1,5 @@
 """Canonical plugin registry and lifecycle manager with path-safe installation."""
+
 from __future__ import annotations
 
 import json
@@ -26,6 +27,14 @@ def _now() -> str:
 
 def _safe_name(name: str) -> bool:
     return bool(PLUGIN_NAME_RE.fullmatch(name)) and name not in {".", ".."}
+
+
+def plugin_require_signed(config: Any) -> bool:
+    """Read the security-critical signature policy without coercing invalid values."""
+    value = config.get("require_signed", True)
+    if not isinstance(value, bool):
+        raise ValueError("plugins.require_signed must be a boolean")
+    return value
 
 
 class PluginRegistry:
@@ -65,9 +74,7 @@ class PluginRegistry:
             try:
                 manifest = PluginManifest(entry)
                 if self.require_signed and not self.signer.verify(entry).get("valid"):
-                    logger.warning(
-                        "Ignoring unsigned or modified plugin %s", entry.name
-                    )
+                    logger.warning("Ignoring unsigned or modified plugin %s", entry.name)
                     continue
                 if manifest.name != entry.name:
                     logger.warning(
@@ -130,15 +137,12 @@ class PluginRegistry:
             if item.is_symlink():
                 relative_path = item.relative_to(source)
                 return False, (
-                    "Plugin contains a symlink and cannot be installed: "
-                    f"{relative_path}"
+                    "Plugin contains a symlink and cannot be installed: " f"{relative_path}"
                 )
 
         destination = self._plugin_dir(manifest.name)
         if destination is None:
-            return False, (
-                "Plugin name does not resolve to a safe plugin-local directory"
-            )
+            return False, ("Plugin name does not resolve to a safe plugin-local directory")
         if destination.exists():
             return False, (
                 f"Plugin '{manifest.name}' already exists; "
@@ -151,9 +155,7 @@ class PluginRegistry:
             created_by_this_install = True
             if any(item.is_symlink() for item in destination.rglob("*")):
                 shutil.rmtree(destination)
-                return False, (
-                    "Plugin copy contains a symlink; installation was rolled back"
-                )
+                return False, ("Plugin copy contains a symlink; installation was rolled back")
             installed = PluginManifest(destination)
             installed_errors = installed.validate()
             if self.require_signed and not self.signer.verify(destination).get("valid"):
@@ -162,8 +164,7 @@ class PluginRegistry:
             if installed_errors:
                 shutil.rmtree(destination)
                 return False, (
-                    "Installed plugin failed validation: "
-                    f"{'; '.join(installed_errors)}"
+                    "Installed plugin failed validation: " f"{'; '.join(installed_errors)}"
                 )
         except FileExistsError:
             return False, (
@@ -200,9 +201,7 @@ class PluginRegistry:
 
     def is_trusted(self, plugin_path: Path) -> bool:
         """Re-verify signed artifacts immediately before dispatch when required."""
-        return not self.require_signed or bool(
-            self.signer.verify(plugin_path).get("valid")
-        )
+        return not self.require_signed or bool(self.signer.verify(plugin_path).get("valid"))
 
     def verify_all(self) -> list[dict[str, Any]]:
         """Verify each installed plugin directory without enabling or executing it."""
@@ -267,9 +266,7 @@ class HookDispatcher:
                     {
                         "plugin": plugin.name,
                         "status": "signature_invalid",
-                        "reason": (
-                            "Plugin artifact signature is missing or no longer valid"
-                        ),
+                        "reason": ("Plugin artifact signature is missing or no longer valid"),
                     }
                 )
                 continue
@@ -305,9 +302,7 @@ class PluginScaffolder:
         manifest = MANIFEST_TEMPLATE.replace("my-plugin", name)
         if author:
             if len(author) > 128 or any(ord(character) < 32 for character in author):
-                raise ValueError(
-                    "Plugin author must be at most 128 printable characters"
-                )
+                raise ValueError("Plugin author must be at most 128 printable characters")
             manifest = manifest.replace(
                 "author: handle",
                 f"author: {json.dumps(author)}",
