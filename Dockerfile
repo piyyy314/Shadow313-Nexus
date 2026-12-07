@@ -25,6 +25,8 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
 
 FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS production
 
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi production runtime"
 LABEL org.opencontainers.image.description="Minimal Python 3.12 runtime built from a digest-pinned Wolfi base"
 LABEL org.opencontainers.image.version="4.0.0"
@@ -32,7 +34,10 @@ LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.url="https://shadow313.dev"
 
 # hadolint ignore=DL3018
-RUN apk add --no-cache python-3.12 bash ca-certificates-bundle
+RUN apk add --no-cache python-3.12 bash ca-certificates-bundle \
+        openssl-4.0-libcrypto=4.0.4-r0 openssl-4.0-libssl=4.0.4-r0 \
+    && apk info -v | grep -Fx 'openssl-4.0-libcrypto-4.0.4-r0' \
+    && apk info -v | grep -Fx 'openssl-4.0-libssl-4.0.4-r0'
 
 COPY --from=builder /install /usr/local
 
@@ -115,6 +120,8 @@ RUN ./configure \
 # ── Full NEXUS Wolfi runtime (Compose-compatible runtime) ────────────────────
 FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS nexus
 
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+
 LABEL org.opencontainers.image.title="Shadow313 NEXUS — Wolfi full NEXUS runtime"
 LABEL org.opencontainers.image.description="Wolfi full NEXUS runtime for the Docker Compose stack"
 LABEL org.opencontainers.image.version="4.0.0"
@@ -132,8 +139,11 @@ RUN apk add --no-cache \
         net-tools \
         iputils \
         whois \
-        openssl-4.0 \
-        zlib
+        openssl-4.0-libcrypto=4.0.4-r0 \
+        openssl-4.0-libssl=4.0.4-r0 \
+        zlib \
+    && apk info -v | grep -Fx 'openssl-4.0-libcrypto-4.0.4-r0' \
+    && apk info -v | grep -Fx 'openssl-4.0-libssl-4.0.4-r0'
 
 COPY --from=nexus-builder /install /usr/local
 COPY --from=nmap-builder /install/usr/local/ /usr/local/
