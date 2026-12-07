@@ -372,3 +372,42 @@ def test_plugin_discovery_rejects_manifest_directory_name_mismatch(tmp_path):
 
     assert registry.discover() == []
     assert registry.get_enabled() == []
+
+
+def test_plugin_signature_policy_requires_a_boolean():
+    from shadow313.modules.plugins.manager import plugin_require_signed
+
+    assert plugin_require_signed({}) is True
+    assert plugin_require_signed({"require_signed": True}) is True
+    assert plugin_require_signed({"require_signed": False}) is False
+
+    for invalid in (None, "false", 0, 1, []):
+        with pytest.raises(
+            ValueError, match="plugins.require_signed must be a boolean"
+        ):
+            plugin_require_signed({"require_signed": invalid})
+
+
+@pytest.mark.parametrize("module_name", ["manager", "signer"])
+def test_plugin_entrypoints_reject_null_signature_policy(tmp_path, module_name):
+    from types import SimpleNamespace
+
+    from shadow313.modules.plugins.plugins import PluginManager
+    from shadow313.modules.plugins.signing import PluginSignerModule
+
+    class Config:
+        def get(self, key, default=None):
+            if key == "plugins":
+                return {"dir": str(tmp_path / "plugins"), "require_signed": None}
+            return default
+
+    kernel = SimpleNamespace(
+        config=Config(),
+        out=SimpleNamespace(),
+        session=SimpleNamespace(id="test"),
+    )
+    module = PluginManager if module_name == "manager" else PluginSignerModule
+
+    with pytest.raises(ValueError, match="plugins.require_signed must be a boolean"):
+        module(kernel)
+
