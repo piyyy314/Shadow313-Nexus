@@ -115,3 +115,30 @@ def test_semgrep_gate_fails_closed_for_scan_errors_missing_or_invalid_report(tmp
         [sys.executable, str(gate), str(report)], capture_output=True
     )
     assert scan_error.returncode == 1
+
+
+
+def test_predeploy_container_security_gate_is_required_and_fails_closed_when_skipped():
+    validation = (ROOT / ".github" / "workflows" / "shadow313-validate.yml").read_text(
+        encoding="utf-8"
+    )
+    release = (ROOT / ".github" / "workflows" / "build-release.yml").read_text(
+        encoding="utf-8"
+    )
+    security_gate = (ROOT / ".github" / "workflows" / "container-security-gate.yml").read_text(
+        encoding="utf-8"
+    )
+
+    validation_gate = validation.split("  validation-gate:", 1)[1].split(
+        "  repository-completeness-audit:", 1
+    )[0]
+    assert "container-security-gate]" in validation_gate
+    assert '"container-security-gate:${{ needs.container-security-gate.result }}"' in validation_gate
+    assert 'elif [ "$result" = "skipped" ] && [ "$job" != "container-security-gate" ]; then' in validation_gate
+    assert "Required Wolfi container security scans" in security_gate
+    assert "trivy-production.json" in security_gate
+    assert "trivy-nexus.json" in security_gate
+    assert "Required container security gate failed" in security_gate
+
+    release_gate = release.split("  release:", 1)[1]
+    assert "needs: [build, build-python, container-security-gate]" in release_gate
