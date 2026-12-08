@@ -5,9 +5,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
 const allowed = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
-function build() {
+
+function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') } = {}) {
+  const files = cloudflarePages
+    ? allowed.filter(relative => relative !== 'api/index.js' && relative !== 'vercel.json')
+    : allowed;
+
   fs.rmSync(output, {recursive:true, force:true});
-  for (const relative of allowed) {
+  for (const relative of files) {
     if (path.isAbsolute(relative) || relative.split('/').includes('..') ||
         !/\.(html|js|css|json|xml|txt|yaml|yml)$/.test(relative)) throw new Error(`Invalid public file ${relative}`);
     const file = path.join(root, relative);
@@ -24,7 +29,8 @@ function build() {
     }
   }
   fs.writeFileSync(path.join(output, '.nojekyll'), '');
-  console.log(`Published ${allowed.length} allowlisted static files; repository source not served.`);
+  console.log(`Published ${files.length} allowlisted static files (${cloudflarePages ? 'Cloudflare Pages-safe' : 'Vercel-compatible'} output).`);
 }
+
 if (require.main === module) build();
 module.exports = {build};
