@@ -9,7 +9,8 @@ The public static website is being migrated from suspended Vercel hosting to Clo
 - Build command: `node scripts/build-public-site.cjs --cloudflare-pages`
 - Build output: `public-site`
 - Source repository: `piyyy314/Shadow313-Nexus`
-- Pages preview build: previously successful; rebuild after this security-boundary change before merging.
+- Pages build command is configured in Cloudflare to use the Pages-safe flag; verify the latest preview deployment uses this command.
+- Both custom domains currently report active validation; production serving still requires a successful canonical deployment and public HTTP/TLS verification.
 
 ## Domain and DNS state
 
