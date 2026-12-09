@@ -32,7 +32,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         try:
             request = json.loads(self.rfile.read(length))
-        except (ValueError, json.JSONDecodeError):
+        except ValueError:
             self._send_json(400, {"error": "invalid JSON"})
             return
         if request.get("model") != EXPECTED_MODEL:
