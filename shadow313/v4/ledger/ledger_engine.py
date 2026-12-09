@@ -298,6 +298,15 @@ class LedgerSyncEngine:
             self._authentication_scope = "cluster_shared"
             return key
 
+        if (
+            os.environ.get("SHADOW313_ENV", "").lower() == "production"
+            and self.peer_nodes
+        ):
+            raise RuntimeError(
+                "Production distributed ledger requires SHADOW313_LEDGER_HMAC_KEY "
+                "to be provisioned consistently across peers"
+            )
+
         self._authentication_scope = "local_only"
         path = self._signing_key_path
         path.parent.mkdir(parents=True, exist_ok=True)
