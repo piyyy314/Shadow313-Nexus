@@ -3,7 +3,6 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-import pytest
 
 from shadow313.modules.quantum.cert_auditor import CertificateAuditor
 
