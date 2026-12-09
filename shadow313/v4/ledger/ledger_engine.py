@@ -282,7 +282,23 @@ class LedgerSyncEngine:
         self._resync_count  = 0
 
     def _load_or_create_auth_key(self) -> bytes:
-        """Load or create a persistent 256-bit HMAC key with owner-only access."""
+        """Load a cluster HMAC key or create a local-only key with mode 0600."""
+        configured_key = os.environ.get("SHADOW313_LEDGER_HMAC_KEY", "").strip()
+        if configured_key:
+            try:
+                key = bytes.fromhex(configured_key)
+            except ValueError as exc:
+                raise RuntimeError(
+                    "SHADOW313_LEDGER_HMAC_KEY must be a 64-character hex value"
+                ) from exc
+            if len(key) != 32:
+                raise RuntimeError(
+                    "SHADOW313_LEDGER_HMAC_KEY must decode to exactly 32 bytes"
+                )
+            self._authentication_scope = "cluster_shared"
+            return key
+
+        self._authentication_scope = "local_only"
         path = self._signing_key_path
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.is_symlink():
@@ -407,6 +423,7 @@ class LedgerSyncEngine:
             "status": "verified" if verified else "failed",
             "algorithm": self._signing_algo,
             "authentication_type": "symmetric_shared_secret",
+            "authentication_scope": self._authentication_scope,
         }
 
     def get_entry(self, sequence: int) -> Optional[LedgerEntry]:
@@ -690,6 +707,7 @@ class LedgerSyncEngine:
                 "sequence":       self._sequence,
                 "authentication_algorithm": self._signing_algo,
                 "authentication_status": self._signing_status,
+                "authentication_scope": self._authentication_scope,
             }
 
     def health_check(self) -> dict:
