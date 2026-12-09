@@ -103,10 +103,8 @@ class DNSSECEngine:
             result["chain_status"] = "unknown"
             result["risk_level"] = "UNKNOWN"
             result["findings"].append(
-                (
-                    "One or more DNSSEC record queries failed; "
-                    "no security verdict is available"
-                )
+                "One or more DNSSEC record queries failed; "
+                "no security verdict is available"
             )
             self._cache[domain] = result
             return result
@@ -121,10 +119,8 @@ class DNSSECEngine:
             result["status"] = "partial"
             result["risk_level"] = "MEDIUM"
             result["findings"].append(
-                (
-                    "DNSSEC records are present, but cryptographic chain-of-trust "
-                    "validation is not implemented"
-                )
+                "DNSSEC records are present, but cryptographic chain-of-trust "
+                "validation is not implemented"
             )
         elif any(result[key] for key in ("has_dnskey", "has_rrsig", "has_ds")):
             result["status"] = "partial"
