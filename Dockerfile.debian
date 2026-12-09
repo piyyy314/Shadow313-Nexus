@@ -95,7 +95,7 @@ WORKDIR /home/shadow313
 
 ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
-ENV SHADOW313_AI_MODEL=mistral:7b
+ENV SHADOW313_AI_MODEL=matarmohamad313/shadow313-nexus:latest
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD ["python", "-c", "import shadow313; print('ok')"]
