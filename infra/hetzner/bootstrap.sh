@@ -201,7 +201,15 @@ API_KEY=$(openssl rand -hex 32)
 JWT_SECRET=$(openssl rand -hex 32)
 DB_PASSWORD=$(openssl rand -hex 32)
 
-# Create production .env with restrictive permissions from the first write.
+# Protect an existing environment file before truncating it; reject symlinks.
+if [[ -L /opt/shadow313/.env ]]; then
+    err "/opt/shadow313/.env must not be a symlink"
+fi
+if [[ -e /opt/shadow313/.env ]]; then
+    chmod 600 /opt/shadow313/.env
+fi
+
+# Create new environment files with restrictive permissions from the first write.
 (
   umask 077
   cat > /opt/shadow313/.env << ENVEOF
