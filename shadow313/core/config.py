@@ -186,7 +186,9 @@ class Config:
             "chroma",
         ]
         for subdir in subdirs:
-            Path(f"~/.shadow313/{subdir}").expanduser().mkdir(parents=True, exist_ok=True)
+            Path(f"~/.shadow313/{subdir}").expanduser().mkdir(
+                parents=True, exist_ok=True
+            )
 
     # ── Internals ─────────────────────────────────────────────────────────────
     def _load(self) -> None:
