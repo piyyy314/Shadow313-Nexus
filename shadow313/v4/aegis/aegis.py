@@ -162,7 +162,7 @@ class CADLResponder:
             if level_value >= required_level:
                 execute_level(level_name, operation, outcome)
 
-        for index, callback in enumerate(self._callbacks.get(level_value, [])):
+        for callback in self._callbacks.get(level_value, []):
             callback_name = getattr(callback, "__name__", type(callback).__name__)
             try:
                 callback(incident)
