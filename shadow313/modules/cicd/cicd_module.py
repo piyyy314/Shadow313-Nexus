@@ -214,8 +214,9 @@ class CICDModule:
     def _run_vuln_scan(self, path: str) -> list[dict]:
         """Audit up to three dependency files below path using the vuln module.
 
-        Return collected findings; absent modules and individual audit failures
-        contribute no findings.
+        Scanner unavailability, malformed results, and audit failures raise
+        explicit errors; they must never be represented as a clean zero-finding
+        result.
         """
         findings = []
         base = Path(path)
@@ -225,16 +226,30 @@ class CICDModule:
         if not dep_files:
             return []
         vuln_module = self.kernel.get_module("vuln")
-        if not vuln_module:
-            return []
+        if vuln_module is None:
+            raise RuntimeError(
+                "Dependency vulnerability scanner module is unavailable; "
+                "refusing to report a clean scan."
+            )
         for dep_file in dep_files[:3]:
             try:
                 res = vuln_module.run(audit_deps=str(dep_file), quick=True)
-                for f in res.get("findings", []):
-                    f["source"] = str(dep_file)
-                findings.extend(res.get("findings", []))
-            except Exception:
-                pass
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Dependency vulnerability scan failed for {dep_file}: "
+                    f"{type(exc).__name__}"
+                ) from exc
+            if not isinstance(res, dict) or not isinstance(res.get("findings"), list):
+                raise RuntimeError(
+                    f"Dependency vulnerability scanner returned an invalid result for {dep_file}."
+                )
+            for finding in res["findings"]:
+                if not isinstance(finding, dict):
+                    raise RuntimeError(
+                        f"Dependency vulnerability scanner returned a malformed finding for {dep_file}."
+                    )
+                finding["source"] = str(dep_file)
+                findings.append(finding)
         return findings
 
     def _build_sarif(self, findings: list[dict]) -> dict:
