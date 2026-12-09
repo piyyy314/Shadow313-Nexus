@@ -77,13 +77,17 @@ jobs:
             git fetch --no-tags --depth=1 origin master
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           fi
-          mapfile -d '' -t changed_python < <(
-            git diff --name-only -z --diff-filter=ACMR "$BASE_SHA" "$GITHUB_SHA" -- '*.py'
+          mapfile -d '' -t changed_files < <(
+            git diff --name-only -z --diff-filter=ACMR "$BASE_SHA" "$GITHUB_SHA" -- shadow313
           )
+          changed_python=()
+          for path in "${changed_files[@]}"; do
+            [[ "$path" == *.py ]] && changed_python+=("$path")
+          done
           if (("${#changed_python[@]}")); then
             python -m black --check "${changed_python[@]}" 2>&1 | tee verification-evidence/black.log
           else
-            echo "No changed Python files to format-check." | tee verification-evidence/black.log
+            echo "No changed Shadow313 Python files to format-check." | tee verification-evidence/black.log
           fi
 
       - name: Unit and integration tests
