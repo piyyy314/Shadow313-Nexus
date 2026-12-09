@@ -45,11 +45,23 @@ logger = logging.getLogger("shadow313.telegram")
 BOT_TOKEN       = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID         = os.getenv("TELEGRAM_CHAT_ID", "")
 API_URL         = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
-OLLAMA_URL      = os.getenv("TELEGRAM_OLLAMA_URL", os.getenv("OLLAMA_URL", "http://host.docker.internal:11434"))
-OLLAMA_MODEL    = os.getenv("TELEGRAM_AI_MODEL", os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus:latest"))
-AI_BACKEND      = os.getenv("TELEGRAM_AI_BACKEND", os.getenv("SHADOW313_AI_BACKEND", "ollama"))
-AI_ENDPOINT     = os.getenv("TELEGRAM_AI_ENDPOINT", os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL))
-AI_MODEL        = os.getenv("TELEGRAM_AI_MODEL", os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL))
+OLLAMA_URL = os.getenv(
+    "TELEGRAM_OLLAMA_URL",
+    os.getenv("OLLAMA_URL", "http://host.docker.internal:11434"),
+)
+OLLAMA_MODEL = os.getenv(
+    "TELEGRAM_AI_MODEL",
+    os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus:latest"),
+)
+AI_BACKEND = os.getenv(
+    "TELEGRAM_AI_BACKEND", os.getenv("SHADOW313_AI_BACKEND", "ollama")
+)
+AI_ENDPOINT = os.getenv(
+    "TELEGRAM_AI_ENDPOINT", os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
+)
+AI_MODEL = os.getenv(
+    "TELEGRAM_AI_MODEL", os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
+)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
 STATE_PATH = Path(
@@ -112,7 +124,8 @@ def _ai_generate(prompt: str) -> str:
         reason = status.get("reason", "unavailable")
         if reason == "model_unavailable":
             raise RuntimeError(
-                f"Configured Ollama model is not installed: {status.get('configured_model')}"
+                "Configured Ollama model is not installed: "
+                f"{status.get('configured_model')}"
             )
         raise RuntimeError(f"{engine.backend} provider is not ready: {reason}")
     answer = engine.chat(
