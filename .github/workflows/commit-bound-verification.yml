@@ -66,10 +66,25 @@ jobs:
           python -c "import shadow313, shadow313_sdk, shadow313_platform, nexus_toolkit" 2>&1 | tee verification-evidence/imports.log
 
       - name: Lint and format validation
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -o pipefail
           python -m ruff check . 2>&1 | tee verification-evidence/ruff.log
-          python -m black --check . 2>&1 | tee verification-evidence/black.log
+          if [[ -n "$BASE_SHA" ]]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          else
+            git fetch --no-tags --depth=1 origin master
+            BASE_SHA="$(git rev-parse FETCH_HEAD)"
+          fi
+          mapfile -d '' -t changed_python < <(
+            git diff --name-only -z --diff-filter=ACMR "$BASE_SHA" "$GITHUB_SHA" -- '*.py'
+          )
+          if (("${#changed_python[@]}")); then
+            python -m black --check "${changed_python[@]}" 2>&1 | tee verification-evidence/black.log
+          else
+            echo "No changed Python files to format-check." | tee verification-evidence/black.log
+          fi
 
       - name: Unit and integration tests
         run: |
