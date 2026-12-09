@@ -306,7 +306,7 @@ jobs:
           persist-credentials: false
       - name: Start mock Ollama host service
         run: |
-          python3 tests/fixtures/mock_ollama.py >/tmp/mock-ollama.log 2>&1 &
+          nohup python3 tests/fixtures/mock_ollama.py >/tmp/mock-ollama.log 2>&1 &
           echo $! >/tmp/mock-ollama.pid
       - name: Wait for mock Ollama host service
         run: |
