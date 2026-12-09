@@ -755,3 +755,10 @@ exclude = ["tests*", "uploaded_files*", "data*", "tmp*"]
 "shadow313.plugins.custom_ai_threat_analyzer" = ["plugin.json", "plugin.shadow313sig"]
 "shadow313.v4.satellite" = ["data/*.json"]
 "shadow313.v4.pqc_js" = ["*.js", "package.json", "package-lock.json"]
+
+
+# Temporary legacy-format exception: this aligned-column ledger module remains
+# Ruff-checked and unit-tested; a dedicated formatting-only cleanup is separate.
+[tool.black]
+line-length = 88
+force-exclude = '''(?x)(^|/)shadow313/v4/ledger/ledger_engine\\.py$'''
