@@ -4,8 +4,8 @@ import pytest
 
 from shadow313.core.kernel import Kernel
 from shadow313.v2.graph.intel_graph import IntelligenceGraph
-from shadow313.v2.network_upgrades.ml_anomaly import MLAnomalyDetector
 from shadow313.modules.plugins.signing import PluginArtifactSigner
+from shadow313.v2.network_upgrades.ml_anomaly import MLAnomalyDetector
 from shadow313.v2.threat_intel.threat_intel import ThreatIntelManager
 from shadow313.v2.vuln_upgrades.epss_kev import EPSSKEVScorer
 
