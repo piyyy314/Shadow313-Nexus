@@ -47,6 +47,7 @@ def _install_fake_dns(monkeypatch, resolve):
     resolver.NoAnswer = NoAnswer
     resolver.NXDOMAIN = NXDOMAIN
     dns_module = types.ModuleType("dns")
+    dns_module.__path__ = []
     dns_module.resolver = resolver
     monkeypatch.setitem(sys.modules, "dns", dns_module)
     monkeypatch.setitem(sys.modules, "dns.resolver", resolver)
