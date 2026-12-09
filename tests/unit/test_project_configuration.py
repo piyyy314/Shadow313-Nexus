@@ -1,8 +1,9 @@
+"""Regression tests for portable project and lint configuration."""
+
 from __future__ import annotations
 
 import tomllib
 from pathlib import Path, PurePosixPath, PureWindowsPath
-
 
 ROOT = Path(__file__).resolve().parents[2]
 
