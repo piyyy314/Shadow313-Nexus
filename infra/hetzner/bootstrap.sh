@@ -174,6 +174,7 @@ PreDown    = iptables -t nat -D POSTROUTING -o ${PRIMARY_IF} -j MASQUERADE; ipta
 WGEOF
 
 chmod 600 /etc/wireguard/wg0.conf
+unset SERVER_PRIVATE
 
 # Enable IP forwarding
 echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf
@@ -198,10 +199,12 @@ cd /opt/shadow313
 # Generate secrets
 API_KEY=$(openssl rand -hex 32)
 JWT_SECRET=$(openssl rand -hex 32)
-DB_PASSWORD=$(openssl rand -hex 16)
+DB_PASSWORD=$(openssl rand -hex 32)
 
-# Create production .env
-cat > /opt/shadow313/.env << ENVEOF
+# Create production .env with restrictive permissions from the first write.
+(
+  umask 077
+  cat > /opt/shadow313/.env << ENVEOF
 # Shadow313 NEXUS — Production Environment
 # Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 # Server: ${SERVER_IP}
@@ -226,6 +229,7 @@ TELEGRAM_MIN_SEVERITY=HIGH
 # Nginx
 DOMAIN=shadow313.dev
 ENVEOF
+)
 chmod 600 /opt/shadow313/.env
 log "Shadow313 repo cloned + .env generated"
 
@@ -234,6 +238,7 @@ hdr "PHASE 8: PostgreSQL"
 systemctl enable postgresql
 systemctl start postgresql
 sudo -u postgres psql -c "CREATE USER shadow313 WITH PASSWORD '${DB_PASSWORD}';" 2>/dev/null || true
+unset API_KEY JWT_SECRET DB_PASSWORD
 sudo -u postgres psql -c "CREATE DATABASE shadow313 OWNER shadow313;" 2>/dev/null || true
 log "PostgreSQL configured (shadow313 database)"
 
@@ -385,11 +390,9 @@ echo -e "${BOLD}${GREEN}╚═════════════════�
 echo ""
 echo -e "${BOLD}Server IP:${RESET}        ${SERVER_IP}"
 echo -e "${BOLD}WireGuard key:${RESET}    ${SERVER_PUBLIC}"
-echo -e "${BOLD}API key:${RESET}          ${API_KEY}"
-echo -e "${BOLD}JWT secret:${RESET}       ${JWT_SECRET}"
-echo -e "${BOLD}DB password:${RESET}      ${DB_PASSWORD}"
+echo -e "${BOLD}Application credentials:${RESET} generated and stored in /opt/shadow313/.env (root-only mode 0600; values not printed)"
 echo ""
-echo -e "${AMBER}⚠️  SAVE THESE CREDENTIALS TO KEEPASSXC NOW${RESET}"
+echo -e "${AMBER}⚠️  Copy credentials to your password manager from a secure local root session. They are intentionally not echoed to terminal or logs.${RESET}"
 echo ""
 echo -e "${BOLD}Services running:${RESET}"
 echo "  ✅ UFW firewall (22/tcp, 80/tcp, 443/tcp, 51820/udp)"
