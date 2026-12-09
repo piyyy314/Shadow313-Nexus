@@ -122,6 +122,7 @@ force-exclude = '''
  |/shadow313/v4/temporal_binding/cmmc_audit_package\.py
  |/shadow313/v4/workflow/workflow_engine\.py
  |/shadow313/v4/tools/advanced_tools\.py
+ |/shadow313/v4/ledger/ledger_engine\.py
 )
 '''
 
