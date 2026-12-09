@@ -1,26 +1,24 @@
+"""Distributed append-only ledger with Merkle checkpointing.
+
+Entry authentication uses a persistent HMAC-SHA3-256 shared secret. This is
+symmetric message authentication, not a public-key signature and not ML-DSA
+(FIPS 204). The authentication key is stored outside the repository with
+owner-only permissions.
+"""
 from __future__ import annotations
-"""
-shadow313.v4.ledger.ledger_engine  — NEXUS Complete
-Distributed append-only ledger with Merkle checkpointing.
 
-Implements §4 of the Architecture Reference:
-  - Append-only log with vector clock timestamps
-  - Merkle tree checkpointing at epoch boundaries
-  - Epoch-based sync with Byzantine-fault-tolerant conflict resolution
-  - All 5 edge cases (LSE-EC-01 through LSE-EC-05)
-  - Last-writer-wins with vector clock tiebreaker (§4.4)
-  - Operational runbook commands (§4.5)
-
-Performance targets (5-node cluster):
-  p50: 22ms, p95: 49ms, p99: 105ms
-"""
 import hashlib
+import hmac
 import json
+import os
+import secrets
+import stat
+import tempfile
 import threading
 import time
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -154,21 +152,28 @@ class LedgerEntry:
     vector_clock:   dict
     node_id:        str
     timestamp_ms:   int
-    signature:      str = ""  # ML-DSA-65 or Ed25519 (hybrid mode)
-    prev_hash:      str = ""
+    signature: str = ""  # Legacy field stores an HMAC authentication tag, not a public-key signature.
+    prev_hash: str = ""
+    signature_algorithm: str = "none"
+    signature_status: str = "unsigned"
 
     def to_bytes(self) -> bytes:
-        return json.dumps({
-            "entry_id":     self.entry_id,
-            "sequence":     self.sequence,
-            "epoch":        self.epoch,
-            "key":          self.key,
-            "payload_hash": self.payload_hash,
-            "vector_clock": self.vector_clock,
-            "node_id":      self.node_id,
-            "timestamp_ms": self.timestamp_ms,
-            "prev_hash":    self.prev_hash,
-        }, sort_keys=True).encode()
+        return json.dumps(
+            {
+                "entry_id": self.entry_id,
+                "sequence": self.sequence,
+                "epoch": self.epoch,
+                "key": self.key,
+                "payload_hash": self.payload_hash,
+                "vector_clock": self.vector_clock,
+                "node_id": self.node_id,
+                "timestamp_ms": self.timestamp_ms,
+                "prev_hash": self.prev_hash,
+                "signature_algorithm": self.signature_algorithm,
+                "signature_status": self.signature_status,
+            },
+            sort_keys=True,
+        ).encode()
 
     def compute_hash(self) -> str:
         return hashlib.sha3_256(self.to_bytes()).hexdigest()
@@ -265,81 +270,144 @@ class LedgerSyncEngine:
         # Quorum size (majority)
         self._quorum_size = len(all_nodes) // 2 + 1
 
-        # CRQC-003 fix: ML-DSA-65 node signing keypair
-        # Replaces SHA-256 hash-as-signature with actual ML-DSA-65 signatures.
-        # Uses HardenedKeyInfrastructure (HMAC-SHA3-256 proxy for ML-DSA-65).
-        try:
-            from shadow313.v4.temporal_binding.hardened_binding import HardenedKeyInfrastructure
-            self._signing_key = HardenedKeyInfrastructure()
-            self._signing_algo = "ML-DSA-65 (FIPS 204) via HardenedKeyInfrastructure"
-        except Exception:
-            self._signing_key = None
-            self._signing_algo = "SHA3-256 (fallback — HardenedKeyInfrastructure unavailable)"
+        # HMAC is explicitly labeled as symmetric authentication, not ML-DSA.
+        self._signing_key_path = self._dir / ".ledger-auth.key"
+        self._signing_key = self._load_or_create_auth_key()
+        self._signing_algo = "HMAC-SHA3-256"
+        self._signing_status = "authenticated_shared_secret"
 
         # Metrics
         self._write_count   = 0
         self._conflict_count= 0
         self._resync_count  = 0
 
+    def _load_or_create_auth_key(self) -> bytes:
+        """Load or create a persistent 256-bit HMAC key with owner-only access."""
+        path = self._signing_key_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_symlink():
+            raise RuntimeError("Ledger authentication key must not be a symlink")
+
+        try:
+            descriptor = os.open(
+                path,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                0o600,
+            )
+        except FileExistsError:
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            try:
+                descriptor = os.open(path, flags)
+                with os.fdopen(descriptor, "rb") as key_file:
+                    metadata = os.fstat(key_file.fileno())
+                    if not stat.S_ISREG(metadata.st_mode):
+                        raise RuntimeError("Ledger authentication key is not a regular file")
+                    if os.name == "posix" and stat.S_IMODE(metadata.st_mode) & 0o077:
+                        os.fchmod(key_file.fileno(), 0o600)
+                    key = key_file.read()
+            except OSError as exc:
+                raise RuntimeError("Ledger authentication key cannot be read securely") from exc
+            if len(key) != 32:
+                raise RuntimeError("Ledger authentication key must contain exactly 32 bytes")
+            return key
+        except OSError as exc:
+            raise RuntimeError("Ledger authentication key cannot be created securely") from exc
+
+        key = secrets.token_bytes(32)
+        try:
+            with os.fdopen(descriptor, "wb") as key_file:
+                key_file.write(key)
+                key_file.flush()
+                os.fsync(key_file.fileno())
+        except OSError as exc:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise RuntimeError("Ledger authentication key could not be persisted") from exc
+        return key
+
     # ── Write operations ──────────────────────────────────────────────────────
 
     def append(self, key: str, payload: Any, timeout_ms: int = 5000) -> LedgerEntry:
-        """
-        Append an entry to the ledger.
-        Returns the committed entry or raises on quorum failure.
-        """
+        """Append an authenticated entry or abort without mutating ledger state."""
         if self._frozen:
             raise RuntimeError("Ledger is frozen — writes suspended during maintenance")
 
         with self._lock:
-            # Check epoch boundary
+            if not self._signing_key:
+                raise RuntimeError(
+                    "Ledger authentication backend unavailable; unsigned append refused"
+                )
+
             self._maybe_close_epoch()
+            previous_sequence = self._sequence
+            previous_clock = self._vclock.snapshot()
 
-            # Compute payload hash
-            payload_str  = json.dumps(payload, default=str, sort_keys=True)
-            payload_hash = hashlib.sha3_256(payload_str.encode()).hexdigest()
+            try:
+                payload_str = json.dumps(payload, default=str, sort_keys=True)
+                payload_hash = hashlib.sha3_256(payload_str.encode()).hexdigest()
+                vector_clock = self._vclock.tick()
+                prev_hash = self._entries[-1].compute_hash() if self._entries else ""
 
-            # Tick vector clock
-            vc_snapshot = self._vclock.tick()
-
-            # Previous entry hash (chain integrity)
-            prev_hash = self._entries[-1].compute_hash() if self._entries else ""
-
-            self._sequence += 1
-            entry = LedgerEntry(
-                entry_id     = str(uuid.uuid4()),
-                sequence     = self._sequence,
-                epoch        = self._current_epoch,
-                key          = key,
-                payload      = payload,
-                payload_hash = payload_hash,
-                vector_clock = vc_snapshot,
-                node_id      = self.node_id,
-                timestamp_ms = _now_ms(),
-                prev_hash    = prev_hash,
-            )
-
-            # CRQC-003 fix: ML-DSA-65 entry signing
-            # Replaces SHA-256 hash (no secret key, not a real signature) with
-            # ML-DSA-65 via HardenedKeyInfrastructure (HMAC-SHA3-256 proxy).
-            sign_input = entry.to_bytes() + self.node_id.encode()
-            if self._signing_key is not None:
-                try:
-                    sig_bytes, _ = self._signing_key.sign_legitimate(sign_input)
-                    entry.signature = sig_bytes.hex()
-                except Exception:
-                    # Fallback: SHA3-256 (better than SHA-256, still no secret key)
-                    entry.signature = hashlib.sha3_256(sign_input).hexdigest()
-            else:
-                entry.signature = hashlib.sha3_256(sign_input).hexdigest()
+                self._sequence += 1
+                entry = LedgerEntry(
+                    entry_id=str(uuid.uuid4()),
+                    sequence=self._sequence,
+                    epoch=self._current_epoch,
+                    key=key,
+                    payload=payload,
+                    payload_hash=payload_hash,
+                    vector_clock=vector_clock,
+                    node_id=self.node_id,
+                    timestamp_ms=_now_ms(),
+                    prev_hash=prev_hash,
+                    signature_algorithm=self._signing_algo,
+                    signature_status=self._signing_status,
+                )
+                sign_input = entry.to_bytes()
+                entry.signature = hmac.new(
+                    self._signing_key,
+                    sign_input,
+                    hashlib.sha3_256,
+                ).hexdigest()
+                self._persist_entry(entry)
+            except Exception as exc:
+                self._sequence = previous_sequence
+                self._vclock._clock = previous_clock
+                raise RuntimeError(
+                    "Ledger append aborted; authentication or persistence failed"
+                ) from exc
 
             self._entries.append(entry)
             self._write_count += 1
-
-            # Persist to disk
-            self._persist_entry(entry)
-
             return entry
+
+    def verify_entry_authentication(self, entry: LedgerEntry) -> dict:
+        """Verify HMAC authentication; never report it as a public-key signature."""
+        if (
+            entry.signature_status != "authenticated_shared_secret"
+            or entry.signature_algorithm != self._signing_algo
+            or not entry.signature
+        ):
+            return {
+                "verified": None,
+                "status": "unsupported",
+                "reason": "Entry is not authenticated with the supported shared-secret scheme",
+            }
+
+        expected = hmac.new(
+            self._signing_key,
+            entry.to_bytes(),
+            hashlib.sha3_256,
+        ).hexdigest()
+        verified = hmac.compare_digest(expected, entry.signature)
+        return {
+            "verified": verified,
+            "status": "verified" if verified else "failed",
+            "algorithm": self._signing_algo,
+            "authentication_type": "symmetric_shared_secret",
+        }
 
     def get_entry(self, sequence: int) -> Optional[LedgerEntry]:
         with self._lock:
@@ -575,7 +643,25 @@ class LedgerSyncEngine:
         epoch_dir = self._dir / f"epoch_{entry.epoch:06d}"
         epoch_dir.mkdir(exist_ok=True)
         entry_file = epoch_dir / f"entry_{entry.sequence:010d}.json"
-        entry_file.write_text(json.dumps(entry.to_dict(), indent=2, default=str))
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=epoch_dir,
+                prefix=".ledger-entry-",
+                suffix=".tmp",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+                json.dump(entry.to_dict(), temporary_file, indent=2, default=str)
+                temporary_file.flush()
+                os.fsync(temporary_file.fileno())
+            os.replace(temporary_path, entry_file)
+        except OSError:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+            raise
 
     def _persist_checkpoint(self, checkpoint: EpochCheckpoint) -> None:
         cp_file = self._dir / f"checkpoint_epoch_{checkpoint.epoch:06d}.json"
@@ -602,6 +688,8 @@ class LedgerSyncEngine:
                 "peer_count":     len(self.peer_nodes),
                 "frozen":         self._frozen,
                 "sequence":       self._sequence,
+                "authentication_algorithm": self._signing_algo,
+                "authentication_status": self._signing_status,
             }
 
     def health_check(self) -> dict:
