@@ -112,3 +112,11 @@ def test_legacy_unsigned_entry_is_not_reported_as_authenticated(tmp_path):
 
     assert result["verified"] is None
     assert result["status"] == "unsupported"
+
+
+def test_production_cluster_requires_explicit_shared_key(tmp_path, monkeypatch):
+    monkeypatch.delenv("SHADOW313_LEDGER_HMAC_KEY", raising=False)
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+
+    with pytest.raises(RuntimeError, match="requires SHADOW313_LEDGER_HMAC_KEY"):
+        make_engine(tmp_path / "production-ledger")
