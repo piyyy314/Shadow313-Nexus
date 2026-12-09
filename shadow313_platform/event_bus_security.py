@@ -140,22 +140,33 @@ class SQLiteEventStore:
     ) -> list[PlatformEvent]:
         """Filter and limit in SQLite before decoding event payloads."""
         bounded_limit = max(1, min(int(limit), 1000))
-        clauses = []
-        parameters: list[str | int] = []
-        if event_type:
-            clauses.append("event_type = ?")
-            parameters.append(event_type)
-        if severity:
-            clauses.append("severity = ?")
-            parameters.append(severity)
-        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        parameters.append(bounded_limit)
+        if event_type is not None and severity is not None:
+            query = (
+                "SELECT event_json FROM platform_events "
+                "WHERE event_type = ? AND severity = ? "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (event_type, severity, bounded_limit)
+        elif event_type is not None:
+            query = (
+                "SELECT event_json FROM platform_events WHERE event_type = ? "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (event_type, bounded_limit)
+        elif severity is not None:
+            query = (
+                "SELECT event_json FROM platform_events WHERE severity = ? "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (severity, bounded_limit)
+        else:
+            query = (
+                "SELECT event_json FROM platform_events "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (bounded_limit,)
         with self._connection() as connection:
-            rows = connection.execute(
-                f"SELECT event_json FROM platform_events {where} "
-                "ORDER BY rowid DESC LIMIT ?",
-                parameters,
-            ).fetchall()
+            rows = connection.execute(query, parameters).fetchall()
         return list(reversed(self._decode(rows)))
 
     def aggregate_stats(self) -> dict[str, Any]:
