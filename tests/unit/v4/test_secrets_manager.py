@@ -519,7 +519,7 @@ def test_secrets_manager_never_uses_static_vault_token(monkeypatch):
         validator._get_from_vault("secret/data/shadow313/webui", "secret_key")
 
 
-def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
+def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch, tmp_path):
     from shadow313.v4.intelligence.secrets_manager import (
         SecretsValidator,
         SecretSource,
@@ -527,7 +527,7 @@ def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
 
     monkeypatch.setenv("VAULT_ADDR", "https://vault.example")
     monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-test-role")
-    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", "/tmp/workload.jwt")
+    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", str(tmp_path / "workload.jwt"))
     monkeypatch.setenv("WEBUI_SECRET_KEY", "stale-environment-value")
     monkeypatch.setattr(
         SecretsValidator, "_check_vault", lambda self: setattr(self, "_vault_available", True)
@@ -543,7 +543,7 @@ def test_vault_oidc_is_authoritative_over_stale_environment_secret(monkeypatch):
     assert result.valid is True
 
 
-def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
+def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch, tmp_path):
     from datetime import datetime, timezone
 
     from shadow313.v4.intelligence.secrets_manager import (
@@ -553,7 +553,7 @@ def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
 
     monkeypatch.setenv("VAULT_ADDR", "https://vault.example")
     monkeypatch.setenv("SHADOW313_VAULT_ROLE", "shadow313-test-role")
-    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", "/tmp/workload.jwt")
+    monkeypatch.setenv("SHADOW313_VAULT_JWT_FILE", str(tmp_path / "workload.jwt"))
     monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
     monkeypatch.setattr(
         SecretsValidator,
