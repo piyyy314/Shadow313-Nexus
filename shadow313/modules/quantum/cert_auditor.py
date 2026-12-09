@@ -102,7 +102,11 @@ class CertificateAuditor:
                 text=True,
                 timeout=10,
             )
-        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        except (
+            OSError,
+            subprocess.CalledProcessError,
+            subprocess.TimeoutExpired,
+        ) as exc:
             return {
                 "status": "error",
                 "method": "openssl_text_fallback",
@@ -137,7 +141,9 @@ class CertificateAuditor:
                 {
                     "check": "certificate_metadata",
                     "status": "not_performed",
-                    "reason": "OpenSSL text fallback performs heuristic algorithm matching only",
+                    "reason": (
+                        "OpenSSL text fallback performs heuristic algorithm matching only"
+                    ),
                 }
             ],
         }
