@@ -3,7 +3,7 @@
 from shadow313.core.kernel import Kernel
 from shadow313.v4.health.health_check import SystemHealthChecker
 
-
+# Expected modules registered by the V2 compatibility layer.
 EXPECTED_V2_MODULES = {
     "rag",
     "agent",
