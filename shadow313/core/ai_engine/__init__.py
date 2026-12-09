@@ -221,6 +221,7 @@ class AIEngine:
             return {"available": False, "reason": "backend_disabled"}
 
         if self.backend == "ollama":
+            self._resolved_model = None
             try:
                 models = self._fetch_ollama_models()
             except urllib.error.HTTPError as exc:
