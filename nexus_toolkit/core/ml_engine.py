@@ -30,6 +30,8 @@ class AnomalyScore:
     confidence: float
     top_features: list[str]
     model_used: str
+    status: str = "ok"
+    error: Optional[str] = None
 
 
 class NexusMLEngine:
@@ -122,7 +124,16 @@ class NexusMLEngine:
     ) -> AnomalyScore:
         """Predict an anomaly score or raise an explicit input/backend error."""
         if not self._fitted:
-            raise RuntimeError("NexusMLEngine must be fitted before predict()")
+            return AnomalyScore(
+                log_id=log_id,
+                score=0.0,
+                is_anomaly=False,
+                confidence=0.0,
+                top_features=[],
+                model_used="unfitted",
+                status="error",
+                error="model_not_fitted",
+            )
 
         if len(feature_vector) != len(self._means):
             raise ValueError(
@@ -138,7 +149,7 @@ class NexusMLEngine:
 
         z_scores = [
             abs(value - mean) / std
-            for value, mean, std in zip(values, self._means, self._stds)
+            for value, mean, std in zip(values, self._means, self._stds, strict=True)
         ]
         max_z = max(z_scores) if z_scores else 0.0
         mean_z = statistics.mean(z_scores) if z_scores else 0.0
