@@ -30,7 +30,9 @@ info() { echo -e "${CYAN}[ℹ️ ]${RESET} $*"; }
 hdr()  { echo -e "\n${BOLD}${CYAN}══ $* ══${RESET}"; }
 
 # ── Detect server IP ──────────────────────────────────────────────────────────
-SERVER_IP=$(curl -s https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
+SERVER_IP=$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)
+SERVER_IP=${SERVER_IP:-$(hostname -I | awk '{print $1}')}
+[[ -n "$SERVER_IP" ]] || err "Unable to determine the server IP address"
 HOSTNAME="shadow313-nexus-vps"
 
 echo -e "${BOLD}"
@@ -63,7 +65,6 @@ apt-get install -y -qq \
     ufw fail2ban \
     wireguard wireguard-tools \
     nginx certbot python3-certbot-nginx \
-    postgresql postgresql-contrib \
     suricata \
     htop net-tools dnsutils \
     apt-transport-https ca-certificates gnupg lsb-release \
@@ -84,6 +85,11 @@ log "Docker $(docker --version | cut -d' ' -f3 | tr -d ',') installed"
 
 # ── PHASE 3: SSH Hardening ────────────────────────────────────────────────────
 hdr "PHASE 3: SSH Hardening"
+SSH_USER="${SUDO_USER:-root}"
+SSH_HOME=$(getent passwd "$SSH_USER" | cut -d: -f6)
+if [[ ! -s "${SSH_HOME:-/root}/.ssh/authorized_keys" && ! -s /root/.ssh/authorized_keys ]]; then
+    err "No SSH authorized_keys file found for root or $SSH_USER; refusing to disable password authentication"
+fi
 cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
 cat > /etc/ssh/sshd_config.d/shadow313-hardening.conf << 'SSHEOF'
 # Shadow313 SSH Hardening
@@ -99,6 +105,7 @@ ClientAliveInterval 300
 ClientAliveCountMax 2
 Protocol 2
 SSHEOF
+sshd -t
 systemctl reload sshd
 log "SSH hardened (key-only auth, no passwords)"
 
@@ -239,99 +246,73 @@ DOMAIN=shadow313.dev
 ENVEOF
 )
 chmod 600 /opt/shadow313/.env
+unset API_KEY JWT_SECRET DB_PASSWORD
 log "Shadow313 repo cloned + .env generated"
 
 # ── PHASE 8: PostgreSQL ───────────────────────────────────────────────────────
 hdr "PHASE 8: PostgreSQL"
-systemctl enable postgresql
-systemctl start postgresql
-sudo -u postgres psql -c "CREATE USER shadow313 WITH PASSWORD '${DB_PASSWORD}';" 2>/dev/null || true
-unset API_KEY JWT_SECRET DB_PASSWORD
-sudo -u postgres psql -c "CREATE DATABASE shadow313 OWNER shadow313;" 2>/dev/null || true
-log "PostgreSQL configured (shadow313 database)"
+info "PostgreSQL will run as a persistent, health-checked container in Phase 10"
 
 # ── PHASE 9: Nginx ────────────────────────────────────────────────────────────
 hdr "PHASE 9: Nginx Reverse Proxy"
-cat > /etc/nginx/sites-available/shadow313 << 'NGINXEOF'
-# Shadow313 NEXUS — Nginx Configuration
-# Reverse proxy for Shadow313 API
+cat > /etc/nginx/conf.d/shadow313-rate-limit.conf << 'LIMITEOF'
+limit_req_zone $binary_remote_addr zone=api:10m rate=60r/m;
+LIMITEOF
 
+cat > /etc/nginx/sites-available/shadow313 << 'NGINXEOF'
+# Shadow313 NEXUS — API reverse proxy.
+# TLS is added by Certbot after api.shadow313.dev resolves to this host.
 server {
     listen 80;
-    server_name api.shadow313.dev shadow313.dev;
-
-    # Redirect HTTP to HTTPS
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
     server_name api.shadow313.dev;
 
-    # SSL (managed by Certbot)
-    ssl_certificate     /etc/letsencrypt/live/api.shadow313.dev/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.shadow313.dev/privkey.pem;
-    ssl_protocols       TLSv1.3 TLSv1.2;
-    ssl_ciphers         ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
-    ssl_prefer_server_ciphers off;
+    client_max_body_size 2m;
 
-    # Security headers
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-    add_header X-Frame-Options DENY always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header X-XSS-Protection "1; mode=block" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Content-Security-Policy "default-src 'self'" always;
-
-    # Rate limiting
-    limit_req_zone $binary_remote_addr zone=api:10m rate=60r/m;
-    limit_req zone=api burst=20 nodelay;
-
-    # Shadow313 API proxy
     location /api/ {
-        proxy_pass         http://127.0.0.1:8000;
+        limit_req zone=api burst=20 nodelay;
+        proxy_pass http://127.0.0.1:8313;
         proxy_http_version 1.1;
-        proxy_set_header   Upgrade $http_upgrade;
-        proxy_set_header   Connection 'upgrade';
-        proxy_set_header   Host $host;
-        proxy_set_header   X-Real-IP $remote_addr;
-        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-        proxy_read_timeout 300s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
     }
 
-    # WebSocket support for real-time events
-    location /ws/ {
-        proxy_pass         http://127.0.0.1:8000;
-        proxy_http_version 1.1;
-        proxy_set_header   Upgrade $http_upgrade;
-        proxy_set_header   Connection "Upgrade";
-        proxy_set_header   Host $host;
-    }
-
-    # Health check (no auth)
-    location /health {
-        proxy_pass http://127.0.0.1:8000/health;
+    location = /health {
+        proxy_pass http://127.0.0.1:8313/health;
+        proxy_set_header Host $host;
     }
 }
 NGINXEOF
 
-ln -sf /etc/nginx/sites-available/shadow313 /etc/nginx/sites-enabled/
+ln -sf /etc/nginx/sites-available/shadow313 /etc/nginx/sites-enabled/shadow313
 rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
-log "Nginx configured (reverse proxy for Shadow313 API)"
+nginx -t
+systemctl reload nginx
+log "Nginx configured for the API on 127.0.0.1:8313 (HTTP pending Certbot)"
 
 # ── PHASE 10: Docker Stack ────────────────────────────────────────────────────
 hdr "PHASE 10: Shadow313 Docker Stack"
 cd /opt/shadow313
 
-# Start core services (no Ollama — too heavy for CX22)
-docker compose up -d shadow313-api postgresql 2>/dev/null || \
-    docker compose up -d 2>/dev/null || \
-    warn "Docker compose failed — check /opt/shadow313/docker-compose.yml"
+# Validate and start only the small API + PostgreSQL stack.
+# Ollama, Open WebUI, and the Telegram bot are intentionally excluded on CX22.
+docker compose --file infra/hetzner/docker-compose.yml config --quiet
+docker compose --file infra/hetzner/docker-compose.yml up -d --build
 
-log "Shadow313 API starting on port 8000"
+API_HEALTH="starting"
+for attempt in $(seq 1 30); do
+    API_HEALTH=$(docker inspect --format '{{.State.Health.Status}}' shadow313-api 2>/dev/null || true)
+    [[ "$API_HEALTH" == "healthy" ]] && break
+    [[ "$API_HEALTH" == "unhealthy" ]] && err "Shadow313 API container is unhealthy; inspect docker compose logs"
+    sleep 2
+done
+[[ "$API_HEALTH" == "healthy" ]] || err "Shadow313 API did not become healthy within 60 seconds"
+
+DB_HEALTH=$(docker inspect --format '{{.State.Health.Status}}' shadow313-postgresql 2>/dev/null || true)
+[[ "$DB_HEALTH" == "healthy" ]] || err "PostgreSQL container is not healthy"
+log "Shadow313 API and PostgreSQL containers are healthy"
 
 # ── PHASE 11: Suricata IDS ────────────────────────────────────────────────────
 hdr "PHASE 11: Suricata IDS"
@@ -384,11 +365,9 @@ STATUSEOF
 chmod +x /usr/local/bin/shadow313-status
 log "Status script: run 'shadow313-status' anytime"
 
-# ── PHASE 14: Cron jobs ───────────────────────────────────────────────────────
-hdr "PHASE 14: Cron Jobs"
-(crontab -l 2>/dev/null; echo "0 3 * * * cd /opt/shadow313 && git pull origin master --quiet 2>/dev/null") | crontab -
-(crontab -l 2>/dev/null; echo "0 4 * * * docker compose -f /opt/shadow313/docker-compose.yml pull --quiet 2>/dev/null && docker compose -f /opt/shadow313/docker-compose.yml up -d 2>/dev/null") | crontab -
-log "Cron: daily git pull + docker update at 3-4am UTC"
+# ── PHASE 14: Deployment Governance ───────────────────────────────────────────
+hdr "PHASE 14: Deployment Governance"
+info "Automatic git pulls and container updates are disabled; production releases must pass the repository CI/CD gates"
 
 # ── FINAL SUMMARY ─────────────────────────────────────────────────────────────
 echo ""
@@ -402,15 +381,19 @@ echo -e "${BOLD}Application credentials:${RESET} generated and stored in /opt/sh
 echo ""
 echo -e "${AMBER}⚠️  Copy credentials to your password manager from a secure local root session. They are intentionally not echoed to terminal or logs.${RESET}"
 echo ""
-echo -e "${BOLD}Services running:${RESET}"
-echo "  ✅ UFW firewall (22/tcp, 80/tcp, 443/tcp, 51820/udp)"
-echo "  ✅ fail2ban (SSH brute force protection)"
-echo "  ✅ WireGuard VPN server (UDP:51820)"
-echo "  ✅ Docker + Shadow313 API (port 8000)"
-echo "  ✅ PostgreSQL (shadow313 database)"
-echo "  ✅ Nginx reverse proxy"
-echo "  ✅ Suricata IDS"
-echo "  ✅ Automatic security updates"
+echo -e "${BOLD}Verified service state:${RESET}"
+echo "  Docker stack:"
+docker compose --file infra/hetzner/docker-compose.yml ps
+echo "  Nginx: $(systemctl is-active nginx)"
+echo "  fail2ban: $(systemctl is-active fail2ban)"
+echo "  WireGuard: $(systemctl is-active wg-quick@wg0)"
+if systemctl is-active --quiet suricata; then
+    echo "  Suricata: active"
+else
+    warn "Suricata is not active; review its configuration before relying on IDS coverage"
+fi
+echo "  Automatic security updates: $(systemctl is-active unattended-upgrades)"
+echo "  TLS: pending DNS cutover and Certbot issuance for api.shadow313.dev"
 echo ""
 echo -e "${BOLD}Next steps:${RESET}"
 echo "  1. Add your laptop as WireGuard peer:"
