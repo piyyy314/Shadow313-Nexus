@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from shadow313.modules.plugins.manifest import PluginManifest
 from shadow313.modules.plugins.manager import PluginRegistry, PluginScaffolder
+from shadow313.modules.plugins.manifest import PluginManifest
 from shadow313.modules.plugins.runner import PluginRunner
 from shadow313.modules.plugins.signing import PluginArtifactSigner
 
