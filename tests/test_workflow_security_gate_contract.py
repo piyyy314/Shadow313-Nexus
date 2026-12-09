@@ -1,5 +1,6 @@
-from pathlib import Path
+"""Regression tests for the required container security workflow contract."""
 
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATION = ROOT / ".github/workflows/shadow313-validate.yml"
@@ -10,7 +11,12 @@ def test_required_container_gate_is_a_validation_dependency() -> None:
     workflow = VALIDATION.read_text(encoding="utf-8")
     assert "container-security-gate:" in workflow
     assert "uses: ./.github/workflows/container-security-gate.yml" in workflow
-    assert "needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, container-security-gate]" in workflow
+    required_jobs = (
+        "needs: [file-integrity, html-validation, python-validation, "
+        "config-validation, git-hygiene, python-tests, shell-validation, "
+        "container-security-gate]"
+    )
+    assert required_jobs in workflow
     assert '"container-security-gate:${{ needs.container-security-gate.result }}"' in workflow
 
 
