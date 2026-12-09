@@ -24,7 +24,7 @@ ensure_model() {
     fi
 }
 
-default_model="${OLLAMA_DEFAULT_MODEL:-${SHADOW313_AI_MODEL:-mistral:7b}}"
+default_model="${OLLAMA_DEFAULT_MODEL:-${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}}"
 ensure_model "$default_model"
 for model in ${OLLAMA_EXTRA_MODELS:-}; do
     ensure_model "$model"
