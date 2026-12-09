@@ -55,7 +55,7 @@ jobs:
       - name: Clean dependency installation
         run: |
           set -o pipefail
-          python -m pip install --upgrade pip build 2>&1 | tee verification-evidence/install-bootstrap.log
+          python -m pip install --upgrade pip build pip-audit bandit 2>&1 | tee verification-evidence/install-bootstrap.log
           python -m pip install -e ".[dev]" 2>&1 | tee verification-evidence/install-project.log
           python -m pip freeze | sort > verification-evidence/pip-freeze.txt
 
