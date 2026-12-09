@@ -287,6 +287,48 @@ jobs:
           done < <(git ls-files | grep "\.sh$")
           [ $errors -eq 0 ] || exit 1
 
+  telegram-host-ollama:
+    name: "Telegram host Ollama integration"
+    runs-on: ubuntu-latest
+    needs: file-integrity
+    env:
+      SHADOW313_API_KEY: validation-only-not-a-secret
+      WEBUI_SECRET_KEY: validation-only-not-a-secret
+      TELEGRAM_BOT_TOKEN: ""
+      TELEGRAM_CHAT_ID: ""
+      TELEGRAM_OLLAMA_URL: http://host.docker.internal:11434
+      TELEGRAM_AI_ENDPOINT: http://host.docker.internal:11434
+      TELEGRAM_AI_MODEL: matarmohamad313/shadow313-nexus:latest
+      TELEGRAM_AI_BACKEND: ollama
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Start mock Ollama host service
+        run: |
+          python3 tests/fixtures/mock_ollama.py >/tmp/mock-ollama.log 2>&1 &
+          echo $! >/tmp/mock-ollama.pid
+      - name: Wait for mock Ollama host service
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mock-ollama.log
+          exit 1
+      - name: Build Telegram bot container
+        run: docker compose --profile telegram build telegram-bot
+      - name: Verify model resolution and generation inside Telegram container
+        run: |
+          docker compose --profile telegram run --rm --no-deps --entrypoint python telegram-bot -c 'from shadow313.integrations.telegram import bot; answer = bot._ai_generate("CI connectivity probe"); assert answer == "Mock Ollama generation successful", answer'
+      - name: Cleanup mock Ollama and Compose resources
+        if: always()
+        run: |
+          docker compose --profile telegram down --volumes --remove-orphans || true
+          if [ -f /tmp/mock-ollama.pid ]; then kill "$(cat /tmp/mock-ollama.pid)" || true; fi
+
   container-security-gate:
     name: Required Wolfi Container Security Gate
     uses: ./.github/workflows/container-security-gate.yml
@@ -297,7 +339,7 @@ jobs:
   validation-gate:
     name: "Validation Gate — All Checks Must Pass"
     runs-on: ubuntu-latest
-    needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, container-security-gate]
+    needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, telegram-host-ollama, container-security-gate]
     if: always()
     steps:
       - name: "Check all jobs passed"
@@ -310,6 +352,7 @@ jobs:
             "git-hygiene:${{ needs.git-hygiene.result }}"
             "python-tests:${{ needs.python-tests.result }}"
             "shell-validation:${{ needs.shell-validation.result }}"
+            "telegram-host-ollama:${{ needs.telegram-host-ollama.result }}"
             "container-security-gate:${{ needs.container-security-gate.result }}"
           )
           failed=0
