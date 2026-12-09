@@ -163,7 +163,7 @@ def _handle_update(update: dict) -> None:
                 )
             if engine.backend == "ollama":
                 model = html.escape(status.get("resolved_model", engine.model))
-                detail = f"Ollama online. Resolved model: {model}"
+                detail = f"Ollama online at {html.escape(AI_ENDPOINT)}. Resolved model: {model}"
             else:
                 detail = (
                     f"{html.escape(engine.backend)} credentials configured. "
