@@ -159,8 +159,8 @@ docker ps  # verify all containers running</div>
       <div class="step-cmd">cd "$env:USERPROFILE\Shadow313-Nexus"\ollama
 # Edit Modelfile — change num_ctx 8192 to num_ctx 16384
 (Get-Content Modelfile) -replace 'num_ctx 8192','num_ctx 16384' | Set-Content Modelfile
-ollama create matarmohamad313/shadow313-nexus -f Modelfile
-ollama push matarmohamad313/shadow313-nexus</div>
+ollama create matarmohamad313/shadow313-nexus:latest -f Modelfile
+ollama push matarmohamad313/shadow313-nexus:latest</div>
     </div></div>
   </div>
 </div>
