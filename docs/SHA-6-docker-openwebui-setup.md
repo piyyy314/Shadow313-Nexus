@@ -19,13 +19,13 @@ http://localhost:3000
 ### Step 4: Connect to your Ollama models
 Open WebUI auto-detects Ollama at http://host.docker.internal:11434
 Your models available:
-- matarmohamad313/shadow313-nexus (your custom model)
+- matarmohamad313/shadow313-nexus:latest (your custom model)
 - llama3.2:3b
 - mistral:7b
 - codellama:7b
 
 ### Step 5: Select Shadow313 model
-In Open WebUI → top dropdown → select matarmohamad313/shadow313-nexus
+In Open WebUI → top dropdown → select matarmohamad313/shadow313-nexus:latest
 
 ### Verify Docker is running
 ```powershell
