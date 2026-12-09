@@ -333,7 +333,7 @@ class LedgerSyncEngine:
             except OSError as exc:
                 raise RuntimeError("Ledger authentication key cannot be read securely") from exc
             if len(key) != 32:
-                raise RuntimeError("Ledger authentication key must contain exactly 32 bytes")
+                raise RuntimeError("Ledger authentication key must contain exactly 32 bytes") from None
             return key
         except OSError as exc:
             raise RuntimeError("Ledger authentication key cannot be created securely") from exc
