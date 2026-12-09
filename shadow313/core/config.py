@@ -24,7 +24,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "version": "4.0.0",
         "ai": {
             "backend": "ollama",
-            "model": "mistral:7b",
+            "model": "matarmohamad313/shadow313-nexus:latest",
             "endpoint": "http://localhost:11434",
             "openai_api_key": "",
             "context_window": 8192,
