@@ -44,12 +44,16 @@ def test_ragged_and_non_finite_training_data_are_rejected(monkeypatch):
         engine.fit([[1.0, 2.0], [3.0, float("nan")]])
 
 
-def test_predict_before_fit_raises_instead_of_returning_a_clean_score(monkeypatch):
+def test_predict_before_fit_returns_an_explicit_error_result(monkeypatch):
     monkeypatch.setattr(NexusMLEngine, "_try_import_sklearn", _disable_sklearn)
     engine = NexusMLEngine()
 
-    with pytest.raises(RuntimeError, match="must be fitted"):
-        engine.predict([1.0, 2.0])
+    result = engine.predict([1.0, 2.0])
+
+    assert result.model_used == "unfitted"
+    assert result.status == "error"
+    assert result.error == "model_not_fitted"
+    assert result.confidence == 0.0
 
 
 def test_z_score_fallback_is_explicit_when_sklearn_is_unavailable(monkeypatch):
