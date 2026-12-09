@@ -46,7 +46,7 @@ ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
 ENV HOME="/home/shadow313"
 ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
-ENV SHADOW313_AI_MODEL=mistral:7b
+ENV SHADOW313_AI_MODEL=matarmohamad313/shadow313-nexus:latest
 
 RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
     && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
@@ -153,7 +153,7 @@ ENV PYTHONPATH="/usr/local/lib/python3.12/site-packages"
 ENV HOME="/home/shadow313"
 ENV SHADOW313_AI_BACKEND=ollama
 ENV SHADOW313_AI_ENDPOINT=http://host.docker.internal:11434
-ENV SHADOW313_AI_MODEL=mistral:7b
+ENV SHADOW313_AI_MODEL=matarmohamad313/shadow313-nexus:latest
 
 RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already allocated" >&2; exit 1; fi \
     && if grep -qE '^[^:]*:[^:]*:1000:' /etc/group; then echo "GID 1000 is already allocated" >&2; exit 1; fi \
