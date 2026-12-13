@@ -1,4 +1,5 @@
 """X.509 certificate quantum auditor with explicit partial/error outcomes."""
+
 from __future__ import annotations
 
 import subprocess
