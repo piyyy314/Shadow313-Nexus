@@ -56,9 +56,7 @@ class DNSSECEngine:
             return result
         except Exception as exc:
             result["status"] = "error"
-            result["errors"].append(
-                {"stage": "resolver_import", "error_type": type(exc).__name__}
-            )
+            result["errors"].append({"stage": "resolver_import", "error_type": type(exc).__name__})
             self._cache[domain] = result
             return result
 
@@ -103,15 +101,12 @@ class DNSSECEngine:
             result["chain_status"] = "unknown"
             result["risk_level"] = "UNKNOWN"
             result["findings"].append(
-                "One or more DNSSEC record queries failed; "
-                "no security verdict is available"
+                "One or more DNSSEC record queries failed; " "no security verdict is available"
             )
             self._cache[domain] = result
             return result
 
-        result["dnssec_enabled"] = all(
-            result[key] for key in ("has_dnskey", "has_rrsig", "has_ds")
-        )
+        result["dnssec_enabled"] = all(result[key] for key in ("has_dnskey", "has_rrsig", "has_ds"))
         result["chain_valid"] = None
         result["chain_status"] = "not_cryptographically_validated"
 
@@ -146,9 +141,7 @@ class DNSSECEngine:
             entropy = self._entropy(subdomain)
             if entropy > 3.5:
                 score += 0.3
-                findings.append(
-                    f"High entropy subdomain: {subdomain} (H={entropy:.2f})"
-                )
+                findings.append(f"High entropy subdomain: {subdomain} (H={entropy:.2f})")
         if any(len(query.split(".")[0]) > 40 for query in queries):
             score += 0.4
             findings.append("Long subdomain labels detected")
