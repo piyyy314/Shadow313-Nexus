@@ -141,9 +141,7 @@ class CertificateAuditor:
                 {
                     "check": "certificate_metadata",
                     "status": "not_performed",
-                    "reason": (
-                        "OpenSSL text fallback performs heuristic algorithm matching only"
-                    ),
+                    "reason": ("OpenSSL text fallback performs heuristic algorithm matching only"),
                 }
             ],
         }
