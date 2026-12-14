@@ -4,6 +4,7 @@ This module inspects DNSSEC record presence. It does not perform cryptographic
 chain-of-trust validation, and therefore never labels record presence as a
 validated DNSSEC chain.
 """
+
 from __future__ import annotations
 
 import hashlib
