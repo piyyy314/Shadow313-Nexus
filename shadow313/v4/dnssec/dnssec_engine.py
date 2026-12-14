@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import math
 from datetime import datetime, timezone
-from typing import Dict, List
+from typing import Any, Dict, List
 
 
 class DNSSECEngine:
@@ -26,11 +26,11 @@ class DNSSECEngine:
     }
 
     def __init__(self):
-        self._cache: Dict[str, Dict] = {}
+        self._cache: Dict[str, Dict[str, Any]] = {}
 
     def validate_domain(self, domain: str) -> Dict:
         """Inspect DNSSEC record presence with explicit unknown/error outcomes."""
-        result = {
+        result: Dict[str, Any] = {
             "domain": domain,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "status": "unknown",
@@ -159,7 +159,7 @@ class DNSSECEngine:
     def _entropy(self, value: str) -> float:
         if not value:
             return 0.0
-        frequencies = {}
+        frequencies: Dict[str, int] = {}
         for character in value:
             frequencies[character] = frequencies.get(character, 0) + 1
         return -sum(
