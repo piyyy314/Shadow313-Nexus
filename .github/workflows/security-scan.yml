@@ -190,6 +190,7 @@ jobs:
     name: Container Security Scan (Trivy)
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: read
       security-events: write
     steps:
@@ -348,6 +349,7 @@ jobs:
     name: Full NEXUS Container Security Scan (Trivy)
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: read
       security-events: write
     steps:
