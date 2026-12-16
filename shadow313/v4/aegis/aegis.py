@@ -403,7 +403,7 @@ class ThreatScorer:
     }
 
     def score_event(self, event_type: str, details: dict) -> float:
-        base = self.EVENT_SCORES.get(event_type, 20)
+        base: float = float(self.EVENT_SCORES.get(event_type, 20))
 
         # Modifiers
         if details.get("repeated", False):
@@ -626,9 +626,9 @@ class AegisModule:
                 self.out.info(f"  [{event.severity}] {etype} from {ip} → CADL L{event.cadl_level} (score={event.score})")
                 time.sleep(0.1)
 
-            stats = self.engine.stats()
-            self.out.result(stats, "Simulation Complete")
-            return {"simulation": results, "stats": stats}
+            simulation_stats = self.engine.stats()
+            self.out.result(simulation_stats, "Simulation Complete")
+            return {"simulation": results, "stats": simulation_stats}
 
         if ingest or source_ip != "127.0.0.1":
             event = self.engine.ingest_event(
@@ -650,7 +650,7 @@ class AegisModule:
             return asdict(event)
 
         # Default: show status
-        stats = self.engine.stats()
-        self.out.info(f"Aegis: {stats['total_events']} events, {stats['active_incidents']} active incidents")
-        self.out.info(f"Blocked IPs: {stats['blocked_ips']} | Honeypots: {stats['honeypots']}")
-        return stats
+        status_stats = self.engine.stats()
+        self.out.info(f"Aegis: {status_stats['total_events']} events, {status_stats['active_incidents']} active incidents")
+        self.out.info(f"Blocked IPs: {status_stats['blocked_ips']} | Honeypots: {status_stats['honeypots']}")
+        return status_stats
