@@ -491,7 +491,10 @@ class LedgerSyncEngine:
         """Force close current epoch (for testing/maintenance)."""
         with self._lock:
             self._close_epoch()
-            return self._checkpoints.get(self._current_epoch - 1)
+            checkpoint = self._checkpoints.get(self._current_epoch - 1)
+            if checkpoint is None:
+                raise RuntimeError("Epoch close completed without producing a checkpoint")
+            return checkpoint
 
     # ── Conflict resolution (§4.4) ────────────────────────────────────────────
 
@@ -805,11 +808,11 @@ class LedgerModule:
 
         if verify:
             # Verify a specific sequence number
-            entry = self.engine.get_entry(int(verify))
-            if not entry:
+            verified_entry = self.engine.get_entry(int(verify))
+            if verified_entry is None:
                 self.out.error(f"Entry {verify} not found")
                 return {"error": "not_found"}
-            result = self.engine.verify_merkle_inclusion(entry)
+            result = self.engine.verify_merkle_inclusion(verified_entry)
             self.out.result(result, f"Merkle Verification: seq={verify}")
             return result
 
