@@ -15,5 +15,5 @@ pytest-cov>=7.1.0
 
 # Match the versions used by GitHub Actions and pyproject.toml
 ruff==0.17.6
-black==26.10.1
+black==26.12.0
 mypy>=2.4.1

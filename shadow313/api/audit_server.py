@@ -143,6 +143,9 @@ def create_app(api_key: str | None = None) -> Any:
         title="Shadow313 NEXUS Audit Server",
         description="313-BIND audit chain, PQC code auditing, VSAT link budget",
         version="4.0.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
     )
 
     install_limits(app)

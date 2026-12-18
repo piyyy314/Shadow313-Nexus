@@ -95,9 +95,9 @@ class InstalledWheelChecks(unittest.TestCase):
 
         from shadow313.api.server import create_app
 
-        with TestClient(create_app(api_key="wheel-fixture")) as client:
+        with TestClient(create_app(api_key="wheel-fixture-key-0123456789abcdef")) as client:
             self.assertEqual(client.post("/api/scan/recon", json={}).status_code, 401)
-            headers = {"X-API-Key": "wheel-fixture"}
+            headers = {"X-API-Key": "wheel-fixture-key-0123456789abcdef"}
             unavailable = client.post("/api/scan/recon", json={}, headers=headers)
             self.assertEqual(unavailable.status_code, 200)
             self.assertEqual(unavailable.json()["status"], "unavailable")
