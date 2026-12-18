@@ -22,8 +22,16 @@ from shadow313.v4.ledger.ledger_engine import (
 )
 from shadow313.v4.temporal_binding.hardened_binding import MLDSATrustRegistry
 
-pqcrypto = pytest.importorskip(
-    "pqcrypto.sign.ml_dsa_65", reason="DW-1 real ML-DSA-65 needs pqcrypto"
+try:
+    from pqcrypto.sign import ml_dsa_65 as pqcrypto
+except ImportError:  # pragma: no cover - exercised only without the extra
+    pqcrypto = None
+
+# Real-signature tests need pqcrypto; fail-closed and simulated-label
+# tests must run regardless, so the skip is per-class/test, never
+# module-level.
+requires_pqcrypto = pytest.mark.skipif(
+    pqcrypto is None, reason="DW-1 real ML-DSA-65 needs pqcrypto"
 )
 
 
@@ -43,6 +51,7 @@ def _ml_dsa_engine(tmp_path, node="node-a", signer=None, **kwargs):
     )
 
 
+@requires_pqcrypto
 class TestLedgerMLDSA:
     def test_round_trip_labels_and_co_signature(self, tmp_path, monkeypatch):
         monkeypatch.delenv("SHADOW313_LEDGER_HMAC_KEY", raising=False)
@@ -204,9 +213,12 @@ class TestFailClosed:
             )
 
     def test_bad_trusted_peer_key_rejected(self, tmp_path):
+        stub_signer = types.SimpleNamespace(
+            public_key=b"x" * 1952, sign=lambda message: b"")
         with pytest.raises(LedgerSigningError, match="1952-byte"):
             _ml_dsa_engine(
-                tmp_path, trusted_peer_keys={"node-b": "abcd"})
+                tmp_path, signer=stub_signer,
+                trusted_peer_keys={"node-b": "abcd"})
 
     def test_signer_without_valid_public_key_rejected(self, tmp_path):
         class BadSigner:
@@ -234,6 +246,7 @@ class TestFailClosed:
 
 
 class TestTrustRegistryMLDSA:
+    @requires_pqcrypto
     def test_real_registry_round_trip_and_labels(self):
         reg = MLDSATrustRegistry(signer=_signer())
         reg.register_plugin("plugin-a", "key-a")
@@ -252,6 +265,7 @@ class TestTrustRegistryMLDSA:
         assert len(bytes.fromhex(reg.public_key)) == 1952
         assert len(bytes.fromhex(reg._registry_signature)) == 3309
 
+    @requires_pqcrypto
     def test_real_registry_tamper_detected(self):
         reg = MLDSATrustRegistry(signer=_signer())
         reg.register_plugin("plugin-a", "key-a")
