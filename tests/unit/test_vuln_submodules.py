@@ -107,8 +107,9 @@ def test_nvd_failure_leaves_existing_database_untouched(db, monkeypatch):
         ),
         (
             "package.json",
-            '{"dependencies":{"Widget":"1"},"devDependencies":{"Dev":"2"}}',
-            {"widget": "1", "dev": "2"},
+            '{"dependencies":{"Widget":"1"},"devDependencies":{"Dev":"2"},'
+            '"optionalDependencies":{"Optional":"3"},"peerDependencies":{"Peer":"4"}}',
+            {"widget": "1", "dev": "2", "optional": "3", "peer": "4"},
         ),
         ("go.mod", "require (\n example.invalid/team/Widget v1.2.3\n)\n", {"widget": "1.2.3"}),
         ("Gemfile.lock", "GEM\n  specs:\n    Widget (1.2.3)\n", {"widget": "1.2.3"}),
@@ -208,3 +209,42 @@ def test_exploit_lookup_failure_is_safe_and_cached(monkeypatch):
     assert checker.check("CVE-TEST-1") == {"cve": "CVE-TEST-1", "poc_count": 0, "pocs": []}
     assert checker.check("CVE-TEST-1")["poc_count"] == 0
     fetch.assert_called_once()
+
+
+
+@pytest.mark.parametrize(
+    ("filename", "contents"),
+    [
+        ("requirements.txt", "not a valid requirement line\n"),
+        ("go.mod", "module example.com/app\nrequire (\n  malformed\n)\n"),
+        ("Gemfile.lock", "GEM\n  specs:\n    Widget ???\n"),
+        ("Cargo.toml", "not = [valid TOML\n"),
+    ],
+)
+def test_malformed_dependency_manifests_fail_closed(tmp_path, filename, contents):
+    path = tmp_path / filename
+    path.write_text(contents, encoding="utf-8")
+    db = Mock()
+
+    with pytest.raises(ValueError):
+        DependencyAuditor(db).audit_file(str(path))
+
+    db.search_by_keyword.assert_not_called()
+
+
+def test_go_mod_accepts_valid_empty_manifest_and_replace_blocks():
+    auditor = DependencyAuditor(Mock())
+    text = (
+        "module example.com/app\n"
+        "go 1.23\n"
+        "replace (\n"
+        "  example.com/old v1.2.3 => example.com/new v1.2.4\n"
+        ")\n"
+    )
+    assert auditor._parse_go_mod(text) == {}
+
+
+def test_requirements_parser_rejects_unresolved_nested_files():
+    auditor = DependencyAuditor(Mock())
+    with pytest.raises(ValueError, match="Nested requirements/constraints"):
+        auditor._parse_requirements("-r common-requirements.txt\n")
