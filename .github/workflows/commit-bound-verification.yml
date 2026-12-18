@@ -108,6 +108,7 @@ jobs:
           set -o pipefail
           rm -rf build dist *.egg-info
           python -m build 2>&1 | tee verification-evidence/build.log
+          python scripts/check-wheel.py dist --write-manifest 2>&1 | tee verification-evidence/wheel-manifest.log
           python scripts/check-wheel.py dist 2>&1 | tee verification-evidence/wheel.log
           python -m pip check 2>&1 | tee verification-evidence/pip-check.log
 
