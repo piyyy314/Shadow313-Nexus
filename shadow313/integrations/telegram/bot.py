@@ -281,7 +281,7 @@ def _handle_update(update: dict) -> None:
                 raise RuntimeError("/models requires the Ollama backend")
             models = engine.list_models()
             listing = (
-                "\\n".join("• " + html.escape(name) for name in models)
+                "\n".join("• " + html.escape(name) for name in models)
                 or "No Ollama models found."
             )
             _send_command_reply(chat_id, f"<b>Ollama models</b>\n{listing}"[:3900])
@@ -352,11 +352,12 @@ def _handle_update(update: dict) -> None:
                     ),
                 },
             )
+            bind_id = html.escape(str(receipt.get("bind_id", "unknown")))
             algorithm = html.escape(str(receipt.get("signature_algorithm", "unknown")))
             _send_command_reply(
                 chat_id,
                 "<b>313-BIND demo receipt created</b>\n"
-                "Bind ID: <code>" + html.escape(str(receipt.get("bind_id", "unknown"))) + "</code>\n"
+                f"Bind ID: <code>{bind_id}</code>\\n"
                 f"Algorithm: <code>{algorithm}</code>\n"
                 "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
             )
