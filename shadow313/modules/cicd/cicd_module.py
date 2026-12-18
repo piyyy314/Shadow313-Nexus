@@ -71,6 +71,7 @@ shadow313-security:
 
 PRE_COMMIT_HOOK = """\
 #!/usr/bin/env bash
+set -euo pipefail
 echo "[Shadow313] Running pre-commit security checks..."
 DIFF=$(git diff --cached)
 if [ -n "$DIFF" ]; then
