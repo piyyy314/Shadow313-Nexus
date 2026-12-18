@@ -43,14 +43,15 @@ from pathlib import Path
 
 logger = logging.getLogger("shadow313.telegram")
 
-BOT_TOKEN       = os.getenv("TELEGRAM_BOT_TOKEN", "")
-CHAT_ID         = os.getenv("TELEGRAM_CHAT_ID", "")
-API_URL         = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
-OLLAMA_URL      = os.getenv("OLLAMA_URL", "http://ollama:11434")
-OLLAMA_MODEL    = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
-AI_BACKEND      = os.getenv("SHADOW313_AI_BACKEND", "ollama")
-AI_ENDPOINT     = os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
-AI_MODEL        = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
+BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+API_URL = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
+
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
+AI_BACKEND = os.getenv("SHADOW313_AI_BACKEND", "ollama")
+AI_ENDPOINT = os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
+AI_MODEL = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
 CHAT_SESSIONS: dict[str, str] = {}
@@ -61,18 +62,16 @@ STATE_PATH = Path(
     )
 ).expanduser()
 try:
-    INITIAL_LOOKBACK_SECONDS = max(
-        0, int(os.getenv("TELEGRAM_INITIAL_LOOKBACK_SECONDS", "900"))
-    )
+    INITIAL_LOOKBACK_SECONDS = max(0, int(os.getenv("TELEGRAM_INITIAL_LOOKBACK_SECONDS", "900")))
 except ValueError:
     INITIAL_LOOKBACK_SECONDS = 900
 EVENT_PROVIDER_WARNED = False
-MIN_SEVERITY    = os.getenv("TELEGRAM_MIN_SEVERITY", "HIGH").upper()
-POLL_INTERVAL   = int(os.getenv("TELEGRAM_POLL_INTERVAL", "2"))
+MIN_SEVERITY = os.getenv("TELEGRAM_MIN_SEVERITY", "HIGH").upper()
+POLL_INTERVAL = int(os.getenv("TELEGRAM_POLL_INTERVAL", "2"))
 
-SEVERITY_ORDER  = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
-SEVERITY_EMOJI  = {"LOW": "🔵", "MEDIUM": "🟡", "HIGH": "🟠", "CRITICAL": "🔴"}
-TELEGRAM_API    = f"https://api.telegram.org/bot{BOT_TOKEN}"
+SEVERITY_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
+SEVERITY_EMOJI = {"LOW": "🔵", "MEDIUM": "🟡", "HIGH": "🟠", "CRITICAL": "🔴"}
+TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 
 def _tg_request(method: str, payload: dict) -> dict | None:
@@ -81,9 +80,9 @@ def _tg_request(method: str, payload: dict) -> dict | None:
         return None
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
     data = json.dumps(payload).encode()
-    req = urllib.request.Request(url, data=data,
-                                  headers={"Content-Type": "application/json"},
-                                  method="POST")
+    req = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json"}, method="POST"
+    )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310  # nosec B310
             return json.loads(resp.read())
@@ -99,12 +98,14 @@ def _ai_engine():
     """Build the same configured AI engine used by the main Python API."""
     from shadow313.core.ai_engine import AIEngine
 
-    return AIEngine({
-        "backend": AI_BACKEND,
-        "model": AI_MODEL,
-        "endpoint": AI_ENDPOINT,
-        "timeout": 120,
-    })
+    return AIEngine(
+        {
+            "backend": AI_BACKEND,
+            "model": AI_MODEL,
+            "endpoint": AI_ENDPOINT,
+            "timeout": 120,
+        }
+    )
 
 
 def _ai_generate(prompt: str) -> str:
