@@ -133,8 +133,14 @@ def test_predeploy_container_security_gate_is_required_and_fails_closed_when_ski
         "  repository-completeness-audit:", 1
     )[0]
     assert "container-security-gate]" in validation_gate
-    assert '"container-security-gate:${{ needs.container-security-gate.result }}"' in validation_gate
-    assert 'elif [ "$result" = "skipped" ] && [ "$job" != "container-security-gate" ]; then' in validation_gate
+    assert (
+        '"container-security-gate:${{ needs.container-security-gate.result }}"'
+        in validation_gate
+    )
+    assert (
+        'elif [ "$result" = "skipped" ] && [ "$job" != "container-security-gate" ]; then'
+        in validation_gate
+    )
     assert "Required Wolfi container security scans" in security_gate
     assert "trivy-production.json" in security_gate
     assert "trivy-nexus.json" in security_gate

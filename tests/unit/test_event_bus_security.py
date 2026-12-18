@@ -6,8 +6,8 @@ from shadow313_platform import event_bus
 from shadow313_platform.event_bus import PlatformEvent
 from shadow313_platform.event_bus_security import (
     DEFAULT_DB_PATH,
-    SQLiteEventStore,
     SecureEventPublisher,
+    SQLiteEventStore,
 )
 
 

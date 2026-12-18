@@ -54,7 +54,18 @@ def test_encrypted_store_rejects_tampered_ciphertext(tmp_path):
         store.read_encrypted("secret.txt")
 
 
-@pytest.mark.parametrize("filename", ["../outside.txt", "nested/outside.txt", "/tmp/outside.txt", "..\\\\outside.txt", ".", "..", ""])
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "../outside.txt",
+        "nested/outside.txt",
+        "/tmp/outside.txt",  # noqa: S108 - malicious path fixture, never created
+        "..\\\\outside.txt",
+        ".",
+        "..",
+        "",
+    ],
+)
 def test_encrypted_store_rejects_path_traversal_and_non_component_names(tmp_path, filename):
     store = EncryptedSessionStore(tmp_path / "sessions", key_file=tmp_path / "session.key")
     with pytest.raises(ValueError, match="filename"):
