@@ -52,8 +52,21 @@ def test_main_api_event_routes_use_persistent_authenticated_store(
     assert stats.status_code == 200
     assert stats.json()["total_events"] == 1
     assert coverage.status_code == 200
-    assert coverage.json()["status"] == "unavailable"
-    assert coverage.json()["overall_pct"] is None
+    coverage_body = coverage.json()
+    # Figures derive from COVERAGE_MAP; headline and tactic table agree.
+    from shadow313.v4.attack.attack_coverage import coverage_summary
+
+    expected = coverage_summary()
+    assert coverage_body["status"] == "ok"
+    assert coverage_body["overall_pct"] == expected["overall_pct"]
+    assert coverage_body["techniques_covered"] == expected["techniques_covered"]
+    assert coverage_body["techniques_total"] == expected["techniques_total"]
+    assert coverage_body["techniques_covered"] == sum(
+        tactic["covered"] for tactic in coverage_body["tactics"].values()
+    )
+    assert coverage_body["techniques_total"] == sum(
+        tactic["total"] for tactic in coverage_body["tactics"].values()
+    )
     assert invalid_query.status_code == 422
     assert invalid_event_type.status_code == 422
     assert unknown_field.status_code == 422

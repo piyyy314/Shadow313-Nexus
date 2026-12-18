@@ -379,6 +379,112 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertNotIn(sample_metric, bundle_analytics)
         self.assertIn("SAMPLE DATA", bundle_analytics)
 
+    # ── Metric consistency gate ──────────────────────────────────────
+    # COVERAGE_MAP in shadow313/v4/attack/attack_coverage.py is the
+    # single source of truth for published ATT&CK coverage figures.
+    # The API endpoint and site pages must derive from it; hardcoded
+    # copies (the old 136/265 = 51.4% claim, whose own tactic table
+    # summed to 45/61) must not return.
+
+    def _coverage_stats(self):
+        sys.path.insert(0, str(ROOT))
+        from shadow313.v4.attack.attack_coverage import coverage_summary, get_stats
+        return get_stats(), coverage_summary()
+
+    def test_coverage_summary_headline_agrees_with_tactic_table(self):
+        stats, summary = self._coverage_stats()
+        self.assertEqual(summary['techniques_total'], stats['total'])
+        self.assertEqual(summary['techniques_covered'], stats['covered'])
+        self.assertEqual(
+            summary['techniques_covered'],
+            sum(c['covered'] for c in summary['tactics'].values()),
+        )
+        self.assertEqual(
+            summary['techniques_total'],
+            sum(c['total'] for c in summary['tactics'].values()),
+        )
+        self.assertEqual(
+            summary['overall_pct'],
+            round(summary['techniques_covered'] / summary['techniques_total'] * 100, 1),
+        )
+        self.assertEqual(
+            summary['detected'],
+            sum(c['detected'] for c in summary['tactics'].values()),
+        )
+
+    def test_api_coverage_endpoint_derives_from_coverage_map(self):
+        for relative in ('shadow313/api/server.py', 'shadow313/api/__init__.py'):
+            source = (ROOT / relative).read_text()
+            with self.subTest(source=relative):
+                self.assertIn('coverage_summary', source)
+                for stale in ('51.4', '136', '265'):
+                    self.assertNotIn(stale, source)
+
+    def test_site_coverage_figures_match_computed_stats(self):
+        stats, _ = self._coverage_stats()
+        graph = (ROOT / 'docs/attck-coverage-graph.html').read_text()
+        self.assertIn(f"{stats['detection_pct']:.1f}%", graph)
+        self.assertIn(f"{stats['coverage_pct']:.1f}%", graph)
+        self.assertIn(f"({stats['detected']}/{stats['total']})", graph)
+        self.assertIn(f"({stats['covered']}/{stats['total']})", graph)
+        entries = re.findall(
+            r'\{name:"([^"]+)",detected:(\d+),total:(\d+)', graph)
+        self.assertEqual(
+            {name: (int(d), int(tot)) for name, d, tot in entries},
+            {name: (c['detected'], c['total'])
+             for name, c in stats['by_tactic'].items()},
+        )
+
+        matrix = (ROOT / 'docs/coverage_matrix.html').read_text()
+        self.assertIn(f"{stats['covered']}/{stats['total']} COVERAGE-MAP RECORDS", matrix)
+        rows = {}
+        for row in re.findall(r'<tr[^>]*>(.*?)</tr>', matrix, re.S):
+            cells = [re.sub(r'<[^>]+>', '', c).strip()
+                     for c in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
+            if len(cells) == 4 and '/' in cells[2]:
+                rows[cells[0]] = cells[2]
+        self.assertEqual(
+            rows,
+            {name: f"{c['detected']}/{c['total']}"
+             for name, c in stats['by_tactic'].items()},
+        )
+
+        expected = (f"{stats['detected']}/{stats['total']} detected or blocked "
+                    f"({stats['detection_pct']:.1f}%)")
+        for relative in ('docs/shadow313-nexus-architecture.html',
+                         'local_bundle/architecture.html'):
+            with self.subTest(page=relative):
+                self.assertIn(expected, (ROOT / relative).read_text())
+
+    def test_stale_coverage_and_count_claims_stay_banned(self):
+        banned = (
+            '51.4', '136/265', '136 of 265', '2084', '2,084', '278+',
+            '29 active detectors', 'Active Detectors', '4,140',
+        )
+        roots = [ROOT / d for d in
+                 ('docs', 'local_bundle', 'marketplace', 'platform',
+                  'tools', 'about', 'blog', 'pricing', 'ollama')]
+        files = [p for r in roots for p in r.rglob('*')
+                 if p.is_file() and p.suffix in ('.html', '.md', '')]
+        files += [ROOT / 'index.html', ROOT / 'README.md']
+        for path in files:
+            if 'public-site' in path.parts:
+                continue
+            text = path.read_text(errors='ignore')
+            for claim in banned:
+                with self.subTest(page=str(path.relative_to(ROOT)), claim=claim):
+                    self.assertNotIn(claim, text)
+
+    def test_coverage_map_modules_exist(self):
+        sys.path.insert(0, str(ROOT))
+        from shadow313.v4.attack.attack_coverage import COVERAGE_MAP
+        module_files = {p.name for p in ROOT.rglob('*.py')
+                        if '.git' not in p.parts and 'public-site' not in p.parts}
+        for record in COVERAGE_MAP:
+            for token in re.findall(r'[\w./-]+\.py', record.module):
+                with self.subTest(technique=record.technique_id, module=token):
+                    self.assertIn(token.split('/')[-1], module_files)
+
     def test_launch_checklist_avoids_unverified_prices_and_unsafe_install_commands(self):
         checklist = (ROOT / "docs/launch-checklist.html").read_text()
         self.assertNotIn("€3.29/mo", checklist)
