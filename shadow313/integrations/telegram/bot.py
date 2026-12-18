@@ -303,13 +303,15 @@ def _handle_update(update: dict) -> None:
             _send_command_reply(chat_id, "Usage: /bind &lt;text to bind&gt;")
             return
         try:
-            session_id = CHAT_SESSIONS.get(str(chat_id))
+            active_session_id = CHAT_SESSIONS.get(str(chat_id))
             receipt = _api_post(
                 "/api/bind/create",
                 {
                     "payload": {"source": "telegram", "text": argument[:4000]},
                     "metadata": (
-                        {"session_id": session_id} if session_id else {"source": "telegram"}
+                        {"session_id": active_session_id}
+                        if active_session_id
+                        else {"source": "telegram"}
                     ),
                 },
             )
@@ -349,26 +351,26 @@ def _handle_update(update: dict) -> None:
                 raise ValueError("limit must be between 1 and 10")
             if command == "/alerts":
                 data = _api_get("/api/shiatoali/alerts", {"limit": limit, "order": "desc"})
-                result = _format_records(
+                rendered_records = _format_records(
                     "Recent alerts",
                     data.get("items", []),
                     ("severity", "title", "host", "technique", "created_at"),
                 )
             elif command == "/cases":
                 data = _api_get("/api/shiatoali/cases", {"limit": limit})
-                result = _format_records(
+                rendered_records = _format_records(
                     "Recent cases",
                     data.get("items", []),
                     ("status", "priority", "title", "case_id"),
                 )
             else:
                 data = _api_get("/api/shiatoali/events", {"limit": limit})
-                result = _format_records(
+                rendered_records = _format_records(
                     "Recent events",
                     data.get("items", []),
                     ("severity", "event_type", "host", "message", "timestamp"),
                 )
-            _send_command_reply(chat_id, result[:3900])
+            _send_command_reply(chat_id, rendered_records[:3900])
         except (ValueError, TypeError) as exc:
             _send_command_reply(chat_id, f"Usage: {command} [1-10] — {html.escape(str(exc))}")
         except Exception as exc:
