@@ -1,4 +1,5 @@
 """shadow313.modules.vuln.dep_audit — Dependency auditor for 5 package ecosystems."""
+
 from __future__ import annotations
 import json
 import re
@@ -10,10 +11,10 @@ from .cve_db import CVEDatabase
 class DependencyAuditor:
     PARSERS = {
         "requirements.txt": "_parse_requirements",
-        "package.json":     "_parse_package_json",
-        "go.mod":           "_parse_go_mod",
-        "Gemfile.lock":     "_parse_gemfile",
-        "Cargo.toml":       "_parse_cargo",
+        "package.json": "_parse_package_json",
+        "go.mod": "_parse_go_mod",
+        "Gemfile.lock": "_parse_gemfile",
+        "Cargo.toml": "_parse_cargo",
     }
 
     def __init__(self, db: CVEDatabase) -> None:
@@ -38,8 +39,8 @@ class DependencyAuditor:
         for pkg, ver in packages.items():
             hits = self.db.search_by_keyword(pkg, limit=5)
             for h in hits:
-                h["package"]    = pkg
-                h["version"]    = ver
+                h["package"] = pkg
+                h["version"] = ver
                 h["dep_source"] = p.name
                 findings.append(h)
         return sorted(findings, key=lambda x: x.get("cvss_v3", 0), reverse=True)
