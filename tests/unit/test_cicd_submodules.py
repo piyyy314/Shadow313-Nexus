@@ -73,16 +73,22 @@ def test_diff_ignores_removed_and_context_lines_and_redacts_keys():
     assert "************" in hits[0]["content"]
 
 
-def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
+def test_directory_skips_ignored_files_and_scans_size_boundary(tmp_path):
     content = "AKIA" + "A" * 16
     (tmp_path / "at_limit.txt").write_text(content)
-    (tmp_path / "too_large.txt").write_text(content + " ")
     (tmp_path / "image.PNG").write_text(content)
     hidden = tmp_path / "node_modules"
     hidden.mkdir()
     (hidden / "config.txt").write_text(content)
     hits = SecretScanner().scan_directory(str(tmp_path), max_file_size=len(content))
     assert [f["file"] for f in hits] == [str(tmp_path / "at_limit.txt")]
+
+
+def test_directory_rejects_oversized_eligible_files(tmp_path):
+    path = tmp_path / "too_large.txt"
+    path.write_text("AKIA" + "A" * 16 + " ")
+    with pytest.raises(RuntimeError, match="oversized file"):
+        SecretScanner().scan_directory(str(tmp_path), max_file_size=20)
 
 
 def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch):
