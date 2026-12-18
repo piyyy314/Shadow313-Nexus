@@ -131,10 +131,10 @@ class DependencyAuditor:
         return packages
 
     def _parse_go_mod(self, text: str) -> dict[str, str]:
-        """Parse Go module requirements and reject malformed require directives."""
+        """Parse Go module requirements and reject malformed directives/blocks."""
         packages: dict[str, str] = {}
         module_seen = False
-        in_require_block = False
+        block_directive: str | None = None
 
         def parse_requirement(value: str) -> tuple[str, str]:
             match = re.fullmatch(
@@ -145,19 +145,50 @@ class DependencyAuditor:
                 raise ValueError(f"Malformed go.mod require entry: {value}")
             return match.group(1).split("/")[-1].lower(), match.group(2)
 
+        def validate_auxiliary(directive: str, value: str) -> None:
+            value = value.strip()
+            if directive == "exclude":
+                tokens = value.split()
+                if len(tokens) != 2 or not tokens[1].startswith("v"):
+                    raise ValueError(f"Malformed go.mod exclude directive: {value}")
+            elif directive == "replace":
+                sides = value.split("=>")
+                if len(sides) != 2:
+                    raise ValueError(f"Malformed go.mod replace directive: {value}")
+                for side in sides:
+                    tokens = side.split()
+                    if len(tokens) not in {1, 2}:
+                        raise ValueError(f"Malformed go.mod replace target: {side}")
+                    if len(tokens) == 2 and not tokens[1].startswith("v"):
+                        raise ValueError(f"Malformed go.mod replace version: {side}")
+            elif directive == "retract":
+                if not re.fullmatch(
+                    r"(?:v[0-9][A-Za-z0-9.+-]*|\\[\\s*v[0-9][A-Za-z0-9.+-]*\\s*,\\s*v[0-9][A-Za-z0-9.+-]*\\s*\\])",
+                    value,
+                ):
+                    raise ValueError(f"Malformed go.mod retract directive: {value}")
+            elif directive == "godebug":
+                key, separator, setting = value.partition("=")
+                if not separator or not key.strip() or not setting.strip():
+                    raise ValueError(f"Malformed go.mod godebug directive: {value}")
+
         for raw_line in text.splitlines():
             line = raw_line.split("//", 1)[0].strip()
             if not line:
                 continue
-            if in_require_block:
+            if block_directive:
                 if line == ")":
-                    in_require_block = False
+                    block_directive = None
                     continue
-                name, version = parse_requirement(line)
-                packages[name] = version
+                if block_directive == "require":
+                    name, version = parse_requirement(line)
+                    packages[name] = version
+                else:
+                    validate_auxiliary(block_directive, line)
                 continue
-            if line == "require (":
-                in_require_block = True
+
+            if line in {"require (", "replace (", "exclude (", "retract (", "godebug ("}:
+                block_directive = line.split()[0]
                 continue
             if line.startswith("require "):
                 name, version = parse_requirement(line[len("require "):])
@@ -176,21 +207,15 @@ class DependencyAuditor:
                 if not re.fullmatch(r"toolchain\\s+go\\d+\\.\\d+(?:\\.\\d+)?", line):
                     raise ValueError(f"Malformed go.mod toolchain directive: {line}")
                 continue
-            if line.startswith(("replace ", "exclude ", "retract ", "godebug ")):
-                directive, _, value = line.partition(" ")
-                if not value.strip():
-                    raise ValueError(f"Malformed go.mod {directive} directive")
-                if directive == "replace" and "=>" not in value:
-                    raise ValueError(f"Malformed go.mod replace directive: {line}")
-                if directive == "exclude" and len(value.split()) != 2:
-                    raise ValueError(f"Malformed go.mod exclude directive: {line}")
-                if directive == "godebug" and "=" not in value:
-                    raise ValueError(f"Malformed go.mod godebug directive: {line}")
-                continue
-            raise ValueError(f"Unrecognized go.mod directive: {line}")
+            for directive in ("replace", "exclude", "retract", "godebug"):
+                if line.startswith(directive + " "):
+                    validate_auxiliary(directive, line[len(directive):])
+                    break
+            else:
+                raise ValueError(f"Unrecognized go.mod directive: {line}")
 
-        if in_require_block:
-            raise ValueError("go.mod has an unterminated require block")
+        if block_directive:
+            raise ValueError(f"go.mod has an unterminated {block_directive} block")
         if not module_seen:
             raise ValueError("go.mod is missing its module directive")
         return packages
