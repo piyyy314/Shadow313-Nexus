@@ -162,7 +162,7 @@ class PersistentHmacSigner:
                     "Ledger authentication key cannot be read securely") from exc
             if len(key) != 32:
                 raise LedgerSigningError(
-                    "Ledger authentication key must contain exactly 32 bytes")
+                    "Ledger authentication key must contain exactly 32 bytes") from None
             return key, "local_only"
         except OSError as exc:
             raise LedgerSigningError(
