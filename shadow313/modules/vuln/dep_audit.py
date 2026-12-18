@@ -281,9 +281,7 @@ class DependencyAuditor:
                 if indent != 2 or not re.fullmatch(r"[A-Za-z0-9_.-]+", stripped):
                     raise ValueError(f"Malformed Gemfile.lock platform: {stripped}")
             elif current_section == "DEPENDENCIES":
-                if indent != 2 or not re.fullmatch(
-                    r"[A-Za-z0-9_.-]+(?:\s+\([^()]+\))?", stripped
-                ):
+                if indent != 2 or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:\s+\([^()]+\))?", stripped):
                     raise ValueError(f"Malformed Gemfile.lock dependency: {stripped}")
             elif current_section == "BUNDLED WITH":
                 if indent != 2 or not re.fullmatch(r"\d+(?:\.\d+){1,3}[A-Za-z0-9.-]*", stripped):
