@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.modules.defense
 Defensive hardening — CIS benchmark audits, firewall analysis,
@@ -22,8 +23,7 @@ def _run(cmd: list[str], timeout: int = 15) -> tuple[str, str, int]:
     """Run a shell command safely. Returns (stdout, stderr, returncode)."""
     try:
         proc = subprocess.run(
-            cmd, capture_output=True, text=True,
-            timeout=timeout, errors="replace"
+            cmd, capture_output=True, text=True, timeout=timeout, errors="replace"
         )
         return proc.stdout, proc.stderr, proc.returncode
     except FileNotFoundError:
@@ -38,27 +38,33 @@ def _run(cmd: list[str], timeout: int = 15) -> tuple[str, str, int]:
 
 SEVERITY_WEIGHTS = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "INFO": 0}
 
+
 def _sev(critical=False, high=False, medium=False, low=False) -> str:
-    if critical: return "CRITICAL"
-    if high:     return "HIGH"
-    if medium:   return "MEDIUM"
-    if low:      return "LOW"
+    if critical:
+        return "CRITICAL"
+    if high:
+        return "HIGH"
+    if medium:
+        return "MEDIUM"
+    if low:
+        return "LOW"
     return "INFO"
 
 
 # ── System info collector ─────────────────────────────────────────────────────
+
 
 class SystemInfo:
     """Collect OS / kernel / package / service information."""
 
     def collect(self) -> dict:
         info: dict[str, Any] = {}
-        info["os"]            = self._os_info()
-        info["kernel"]        = self._kernel()
-        info["hostname"]      = self._hostname()
-        info["users"]         = self._users()
-        info["listening"]     = self._listening_services()
-        info["installed_pkgs"]= self._installed_packages()[:50]
+        info["os"] = self._os_info()
+        info["kernel"] = self._kernel()
+        info["hostname"] = self._hostname()
+        info["users"] = self._users()
+        info["listening"] = self._listening_services()
+        info["installed_pkgs"] = self._installed_packages()[:50]
         return info
 
     def _os_info(self) -> str:
@@ -83,13 +89,16 @@ class SystemInfo:
             parts = line.split(":")
             if len(parts) >= 7:
                 uid = int(parts[2]) if parts[2].isdigit() else -1
-                users.append({
-                    "username": parts[0],
-                    "uid":      uid,
-                    "shell":    parts[6],
-                    "home":     parts[5],
-                    "has_login": parts[6] not in ("/sbin/nologin", "/bin/false", "/usr/sbin/nologin"),
-                })
+                users.append(
+                    {
+                        "username": parts[0],
+                        "uid": uid,
+                        "shell": parts[6],
+                        "home": parts[5],
+                        "has_login": parts[6]
+                        not in ("/sbin/nologin", "/bin/false", "/usr/sbin/nologin"),
+                    }
+                )
         return users
 
     def _listening_services(self) -> list[dict]:
@@ -98,9 +107,9 @@ class SystemInfo:
         for line in out.splitlines()[1:]:
             parts = line.split()
             if len(parts) >= 5:
-                addr  = parts[3]
-                proc  = parts[6] if len(parts) > 6 else ""
-                port  = addr.split(":")[-1]
+                addr = parts[3]
+                proc = parts[6] if len(parts) > 6 else ""
+                port = addr.split(":")[-1]
                 services.append({"address": addr, "port": port, "process": proc})
         return services
 
@@ -108,13 +117,15 @@ class SystemInfo:
         for cmd in (["dpkg", "--list"], ["rpm", "-qa"], ["brew", "list"]):
             out, _, rc = _run(cmd, timeout=10)
             if rc == 0 and out:
-                pkgs = [line.split()[1] for line in out.splitlines()
-                        if line.startswith("ii")] or out.splitlines()
+                pkgs = [
+                    line.split()[1] for line in out.splitlines() if line.startswith("ii")
+                ] or out.splitlines()
                 return pkgs[:100]
         return []
 
 
 # ── CIS Benchmark checks ──────────────────────────────────────────────────────
+
 
 class CISBenchmark:
     """
@@ -156,21 +167,30 @@ class CISBenchmark:
                 if result:
                     results.append(result)
             except Exception as exc:
-                results.append({"check": check.__name__,
-                                "status": "ERROR", "detail": str(exc),
-                                "severity": "INFO"})
+                results.append(
+                    {
+                        "check": check.__name__,
+                        "status": "ERROR",
+                        "detail": str(exc),
+                        "severity": "INFO",
+                    }
+                )
         return results
 
     # ── Individual checks ──────────────────────────────────────────────────────
     def check_ssh_config(self) -> dict:
         sshd_path = Path("/etc/ssh/sshd_config")
         if not sshd_path.exists():
-            return {"check": "SSH Config", "status": "SKIP",
-                    "detail": "sshd_config not found", "severity": "INFO"}
+            return {
+                "check": "SSH Config",
+                "status": "SKIP",
+                "detail": "sshd_config not found",
+                "severity": "INFO",
+            }
         text = sshd_path.read_text(errors="replace")
 
-        findings = []
-        issues   = []
+        findings: list[dict[str, Any]] = []
+        issues: list[str] = []
 
         def _get_val(key: str) -> str:
             m = re.search(rf"^\s*{key}\s+(\S+)", text, re.MULTILINE | re.IGNORECASE)
@@ -189,20 +209,20 @@ class CISBenchmark:
         if not _get_val("LoginGraceTime"):
             issues.append("LoginGraceTime not set — recommend LoginGraceTime 60")
 
-        status   = "PASS" if not issues else "FAIL"
+        status = "PASS" if not issues else "FAIL"
         severity = _sev(high=len(issues) > 2, medium=0 < len(issues) <= 2)
         return {
-            "check":    "SSH Configuration",
-            "status":   status,
+            "check": "SSH Configuration",
+            "status": status,
             "severity": severity,
-            "detail":   "; ".join(issues) if issues else "SSH configuration looks hardened",
-            "issues":   issues,
-            "cis_id":   "5.2",
+            "detail": "; ".join(issues) if issues else "SSH configuration looks hardened",
+            "issues": issues,
+            "cis_id": "5.2",
         }
 
     def check_password_policy(self) -> dict:
         issues = []
-        pwqual  = Path("/etc/security/pwquality.conf")
+        pwqual = Path("/etc/security/pwquality.conf")
         logindf = Path("/etc/login.defs")
 
         if pwqual.exists():
@@ -216,20 +236,19 @@ class CISBenchmark:
 
         if logindf.exists():
             text = logindf.read_text(errors="replace")
-            for key, minval in [("PASS_MAX_DAYS", 90), ("PASS_MIN_DAYS", 7),
-                                 ("PASS_WARN_AGE", 14)]:
+            for key, minval in [("PASS_MAX_DAYS", 90), ("PASS_MIN_DAYS", 7), ("PASS_WARN_AGE", 14)]:
                 m = re.search(rf"^{key}\s+(\d+)", text, re.MULTILINE)
                 if not m or int(m.group(1)) > minval:
                     issues.append(f"{key} not set or exceeds recommended value ({minval})")
 
-        status   = "PASS" if not issues else "FAIL"
+        status = "PASS" if not issues else "FAIL"
         severity = _sev(medium=bool(issues))
         return {
-            "check":    "Password Policy",
-            "status":   status,
+            "check": "Password Policy",
+            "status": status,
             "severity": severity,
-            "detail":   "; ".join(issues) if issues else "Password policy configured",
-            "cis_id":   "5.4",
+            "detail": "; ".join(issues) if issues else "Password policy configured",
+            "cis_id": "5.4",
         }
 
     def check_firewall(self) -> dict:
@@ -242,150 +261,213 @@ class CISBenchmark:
             if rc == 0:
                 active = "active" in out.lower() or "running" in out.lower() or bool(out.strip())
                 return {
-                    "check":    "Firewall Status",
-                    "status":   "PASS" if active else "FAIL",
+                    "check": "Firewall Status",
+                    "status": "PASS" if active else "FAIL",
                     "severity": _sev(high=not active),
-                    "detail":   f"{name}: {'active' if active else 'INACTIVE — no firewall protection'}",
-                    "cis_id":   "3.6",
+                    "detail": f"{name}: {'active' if active else 'INACTIVE — no firewall protection'}",
+                    "cis_id": "3.6",
                 }
-        return {"check": "Firewall Status", "status": "FAIL",
-                "severity": "HIGH",
-                "detail": "No firewall tool found (ufw/firewalld/iptables)", "cis_id": "3.6"}
+        return {
+            "check": "Firewall Status",
+            "status": "FAIL",
+            "severity": "HIGH",
+            "detail": "No firewall tool found (ufw/firewalld/iptables)",
+            "cis_id": "3.6",
+        }
 
     def check_suid_sgid(self) -> dict:
-        out, _, _ = _run(["find", "/", "-perm", "-4000", "-o", "-perm", "-2000",
-                           "-not", "-path", "/proc/*", "-not", "-path", "/sys/*"],
-                         timeout=30)
+        out, _, _ = _run(
+            [
+                "find",
+                "/",
+                "-perm",
+                "-4000",
+                "-o",
+                "-perm",
+                "-2000",
+                "-not",
+                "-path",
+                "/proc/*",
+                "-not",
+                "-path",
+                "/sys/*",
+            ],
+            timeout=30,
+        )
         binaries = [l.strip() for l in out.splitlines() if l.strip()]
-        expected = {"/usr/bin/sudo", "/usr/bin/passwd", "/usr/bin/su",
-                    "/usr/bin/newgrp", "/usr/bin/gpasswd", "/usr/bin/chsh",
-                    "/usr/bin/chfn", "/bin/mount", "/bin/umount", "/bin/ping"}
+        expected = {
+            "/usr/bin/sudo",
+            "/usr/bin/passwd",
+            "/usr/bin/su",
+            "/usr/bin/newgrp",
+            "/usr/bin/gpasswd",
+            "/usr/bin/chsh",
+            "/usr/bin/chfn",
+            "/bin/mount",
+            "/bin/umount",
+            "/bin/ping",
+        }
         unexpected = [b for b in binaries if b not in expected]
-        status   = "PASS" if not unexpected else "WARN"
+        status = "PASS" if not unexpected else "WARN"
         severity = _sev(medium=len(unexpected) > 5, low=0 < len(unexpected) <= 5)
         return {
-            "check":      "SUID/SGID Binaries",
-            "status":     status,
-            "severity":   severity,
-            "detail":     f"{len(binaries)} total SUID/SGID files; {len(unexpected)} unexpected",
+            "check": "SUID/SGID Binaries",
+            "status": status,
+            "severity": severity,
+            "detail": f"{len(binaries)} total SUID/SGID files; {len(unexpected)} unexpected",
             "unexpected": unexpected[:20],
-            "cis_id":     "6.1.13",
+            "cis_id": "6.1.13",
         }
 
     def check_world_writable(self) -> dict:
         out, _, _ = _run(
-            ["find", "/", "-xdev", "-type", "f", "-perm", "-0002",
-             "-not", "-path", "/proc/*", "-not", "-path", "/sys/*"],
+            [
+                "find",
+                "/",
+                "-xdev",
+                "-type",
+                "f",
+                "-perm",
+                "-0002",
+                "-not",
+                "-path",
+                "/proc/*",
+                "-not",
+                "-path",
+                "/sys/*",
+            ],
             timeout=30,
         )
-        files    = [l.strip() for l in out.splitlines() if l.strip()]
-        status   = "PASS" if not files else "FAIL"
+        files = [l.strip() for l in out.splitlines() if l.strip()]
+        status = "PASS" if not files else "FAIL"
         severity = _sev(high=len(files) > 20, medium=0 < len(files) <= 20)
         return {
-            "check":    "World-Writable Files",
-            "status":   status,
+            "check": "World-Writable Files",
+            "status": status,
             "severity": severity,
-            "detail":   f"{len(files)} world-writable files found",
-            "files":    files[:20],
-            "cis_id":   "6.1.11",
+            "detail": f"{len(files)} world-writable files found",
+            "files": files[:20],
+            "cis_id": "6.1.11",
         }
 
     def check_no_empty_passwords(self) -> dict:
-        out, _, _ = _run(["awk", "-F:", "($2 == \"\" ) {print}", "/etc/shadow"])
+        out, _, _ = _run(["awk", "-F:", '($2 == "" ) {print}', "/etc/shadow"])
         empty = [l.strip() for l in out.splitlines() if l.strip()]
         return {
-            "check":    "Empty Passwords",
-            "status":   "PASS" if not empty else "FAIL",
+            "check": "Empty Passwords",
+            "status": "PASS" if not empty else "FAIL",
             "severity": _sev(critical=bool(empty)),
-            "detail":   f"Accounts with empty passwords: {empty}" if empty else "No empty passwords",
-            "cis_id":   "6.2.1",
+            "detail": f"Accounts with empty passwords: {empty}" if empty else "No empty passwords",
+            "cis_id": "6.2.1",
         }
 
     def check_root_path(self) -> dict:
         path_val = os.environ.get("PATH", "")
         dangerous = [p for p in path_val.split(":") if p in (".", "", "..")]
         return {
-            "check":    "Root PATH Integrity",
-            "status":   "PASS" if not dangerous else "FAIL",
+            "check": "Root PATH Integrity",
+            "status": "PASS" if not dangerous else "FAIL",
             "severity": _sev(high=bool(dangerous)),
-            "detail":   f"Dangerous PATH entries: {dangerous}" if dangerous else "PATH is clean",
-            "cis_id":   "6.2.6",
+            "detail": f"Dangerous PATH entries: {dangerous}" if dangerous else "PATH is clean",
+            "cis_id": "6.2.6",
         }
 
     def check_sticky_bit(self) -> dict:
         out, _, _ = _run(
-            ["find", "/tmp", "/var/tmp", "/dev/shm", "-type", "d",
-             "-not", "-perm", "-1000"],
+            [
+                "find",
+                "/tmp",
+                "/var/tmp",
+                "/dev/shm",
+                "-type",
+                "d",  # nosec B108 - intentional CIS scan of temp roots
+                "-not",
+                "-perm",
+                "-1000",
+            ],
             timeout=10,
         )
         dirs = [l.strip() for l in out.splitlines() if l.strip()]
         return {
-            "check":    "Sticky Bit on World-Writable Dirs",
-            "status":   "PASS" if not dirs else "FAIL",
+            "check": "Sticky Bit on World-Writable Dirs",
+            "status": "PASS" if not dirs else "FAIL",
             "severity": _sev(medium=bool(dirs)),
-            "detail":   f"Missing sticky bit: {dirs}" if dirs else "Sticky bit set on temp dirs",
-            "cis_id":   "1.1.18",
+            "detail": f"Missing sticky bit: {dirs}" if dirs else "Sticky bit set on temp dirs",
+            "cis_id": "1.1.18",
         }
 
     def check_cron_permissions(self) -> dict:
         issues = []
-        for path in ["/etc/crontab", "/etc/cron.d", "/etc/cron.hourly",
-                     "/etc/cron.daily", "/etc/cron.weekly", "/etc/cron.monthly"]:
+        for path in [
+            "/etc/crontab",
+            "/etc/cron.d",
+            "/etc/cron.hourly",
+            "/etc/cron.daily",
+            "/etc/cron.weekly",
+            "/etc/cron.monthly",
+        ]:
             p = Path(path)
             if p.exists():
                 mode = p.stat().st_mode
                 if mode & stat.S_IWGRP or mode & stat.S_IWOTH:
                     issues.append(f"{path} is group/world writable")
         return {
-            "check":    "Cron Permissions",
-            "status":   "PASS" if not issues else "FAIL",
+            "check": "Cron Permissions",
+            "status": "PASS" if not issues else "FAIL",
             "severity": _sev(medium=bool(issues)),
-            "detail":   "; ".join(issues) if issues else "Cron permissions secure",
-            "cis_id":   "5.1",
+            "detail": "; ".join(issues) if issues else "Cron permissions secure",
+            "cis_id": "5.1",
         }
 
     def check_core_dumps(self) -> dict:
         out, _, _ = _run(["ulimit", "-c"])
-        disabled  = out.strip() == "0"
+        disabled = out.strip() == "0"
         limits_file = Path("/etc/security/limits.conf")
         if limits_file.exists():
             text = limits_file.read_text(errors="replace")
             if "* hard core 0" in text or "* soft core 0" in text:
                 disabled = True
         return {
-            "check":    "Core Dumps Disabled",
-            "status":   "PASS" if disabled else "WARN",
+            "check": "Core Dumps Disabled",
+            "status": "PASS" if disabled else "WARN",
             "severity": _sev(low=not disabled),
-            "detail":   "Core dumps disabled" if disabled else
-                        "Core dumps enabled — may expose sensitive memory",
-            "cis_id":   "1.6.1",
+            "detail": (
+                "Core dumps disabled"
+                if disabled
+                else "Core dumps enabled — may expose sensitive memory"
+            ),
+            "cis_id": "1.6.1",
         }
 
     def check_yama_ptrace(self) -> dict:
         scope_file = Path("/proc/sys/kernel/yama/ptrace_scope")
         if not scope_file.exists():
-            return {"check": "Yama ptrace_scope", "status": "SKIP",
-                    "detail": "Yama LSM not available", "severity": "INFO"}
+            return {
+                "check": "Yama ptrace_scope",
+                "status": "SKIP",
+                "detail": "Yama LSM not available",
+                "severity": "INFO",
+            }
         val = scope_file.read_text().strip()
-        ok  = val in ("1", "2", "3")
+        ok = val in ("1", "2", "3")
         return {
-            "check":    "Yama ptrace_scope",
-            "status":   "PASS" if ok else "FAIL",
+            "check": "Yama ptrace_scope",
+            "status": "PASS" if ok else "FAIL",
             "severity": _sev(medium=not ok),
-            "detail":   f"ptrace_scope={val}" + ("" if ok else " — set to ≥1 to restrict ptrace"),
-            "cis_id":   "1.6.3",
+            "detail": f"ptrace_scope={val}" + ("" if ok else " — set to ≥1 to restrict ptrace"),
+            "cis_id": "1.6.3",
         }
 
     def check_randomize_va(self) -> dict:
         aslr_file = Path("/proc/sys/kernel/randomize_va_space")
         val = aslr_file.read_text().strip() if aslr_file.exists() else "0"
-        ok  = val == "2"
+        ok = val == "2"
         return {
-            "check":    "ASLR (randomize_va_space)",
-            "status":   "PASS" if ok else "FAIL",
+            "check": "ASLR (randomize_va_space)",
+            "status": "PASS" if ok else "FAIL",
             "severity": _sev(high=val == "0", medium=val == "1"),
-            "detail":   f"randomize_va_space={val}" + ("" if ok else " — should be 2 (full ASLR)"),
-            "cis_id":   "1.6.2",
+            "detail": f"randomize_va_space={val}" + ("" if ok else " — should be 2 (full ASLR)"),
+            "cis_id": "1.6.2",
         }
 
     def check_no_rsh_services(self) -> dict:
@@ -395,12 +477,15 @@ class CISBenchmark:
             if rc == 0 and "enabled" in out:
                 issues.append(svc)
         return {
-            "check":    "Legacy/Insecure Services",
-            "status":   "PASS" if not issues else "FAIL",
+            "check": "Legacy/Insecure Services",
+            "status": "PASS" if not issues else "FAIL",
             "severity": _sev(high=bool(issues)),
-            "detail":   f"Insecure services enabled: {issues}" if issues
-                        else "No legacy insecure services found",
-            "cis_id":   "2.1",
+            "detail": (
+                f"Insecure services enabled: {issues}"
+                if issues
+                else "No legacy insecure services found"
+            ),
+            "cis_id": "2.1",
         }
 
     def check_unused_filesystems(self) -> dict:
@@ -410,52 +495,60 @@ class CISBenchmark:
             if "install /bin/true" not in out and "not found" not in out.lower():
                 issues.append(fs)
         return {
-            "check":    "Unused Filesystem Modules",
-            "status":   "PASS" if not issues else "WARN",
+            "check": "Unused Filesystem Modules",
+            "status": "PASS" if not issues else "WARN",
             "severity": _sev(low=bool(issues)),
-            "detail":   f"Loadable unused filesystems: {issues}" if issues
-                        else "Unused filesystem modules disabled",
-            "cis_id":   "1.1",
+            "detail": (
+                f"Loadable unused filesystems: {issues}"
+                if issues
+                else "Unused filesystem modules disabled"
+            ),
+            "cis_id": "1.1",
         }
 
     def check_auditd(self) -> dict:
         out, _, rc = _run(["systemctl", "is-active", "auditd"])
         active = rc == 0 and "active" in out
         return {
-            "check":    "Auditd Service",
-            "status":   "PASS" if active else "FAIL",
+            "check": "Auditd Service",
+            "status": "PASS" if active else "FAIL",
             "severity": _sev(medium=not active),
-            "detail":   "auditd running" if active else "auditd not active — enable for audit logging",
-            "cis_id":   "4.1",
+            "detail": (
+                "auditd running" if active else "auditd not active — enable for audit logging"
+            ),
+            "cis_id": "4.1",
         }
 
     def check_apparmor_selinux(self) -> dict:
-        for mac, cmd in [("AppArmor", ["aa-status"]),
-                         ("SELinux",  ["sestatus"])]:
+        for mac, cmd in [("AppArmor", ["aa-status"]), ("SELinux", ["sestatus"])]:
             out, _, rc = _run(cmd, timeout=5)
             if rc == 0 and out:
                 enforcing = "enforcing" in out.lower() or "enabled" in out.lower()
                 return {
-                    "check":    f"MAC ({mac})",
-                    "status":   "PASS" if enforcing else "WARN",
+                    "check": f"MAC ({mac})",
+                    "status": "PASS" if enforcing else "WARN",
                     "severity": _sev(medium=not enforcing),
-                    "detail":   f"{mac} {'enforcing' if enforcing else 'not enforcing'}",
-                    "cis_id":   "1.7",
+                    "detail": f"{mac} {'enforcing' if enforcing else 'not enforcing'}",
+                    "cis_id": "1.7",
                 }
-        return {"check": "MAC (AppArmor/SELinux)", "status": "FAIL",
-                "severity": "MEDIUM",
-                "detail": "Neither AppArmor nor SELinux found active", "cis_id": "1.7"}
+        return {
+            "check": "MAC (AppArmor/SELinux)",
+            "status": "FAIL",
+            "severity": "MEDIUM",
+            "detail": "Neither AppArmor nor SELinux found active",
+            "cis_id": "1.7",
+        }
 
     def check_umask(self) -> dict:
         out, _, _ = _run(["umask"])
         mask = out.strip()
-        ok   = mask in ("0027", "0077", "027", "077")
+        ok = mask in ("0027", "0077", "027", "077")
         return {
-            "check":    "Default umask",
-            "status":   "PASS" if ok else "WARN",
+            "check": "Default umask",
+            "status": "PASS" if ok else "WARN",
             "severity": _sev(low=not ok),
-            "detail":   f"umask={mask}" + ("" if ok else " — recommend 0027 or 0077"),
-            "cis_id":   "5.4.4",
+            "detail": f"umask={mask}" + ("" if ok else " — recommend 0027 or 0077"),
+            "cis_id": "5.4.4",
         }
 
     def check_login_banners(self) -> dict:
@@ -464,15 +557,16 @@ class CISBenchmark:
             if not Path(f).exists() or not Path(f).read_text().strip():
                 issues.append(f"{f} is missing or empty")
         return {
-            "check":    "Login Banners",
-            "status":   "PASS" if not issues else "WARN",
+            "check": "Login Banners",
+            "status": "PASS" if not issues else "WARN",
             "severity": _sev(low=bool(issues)),
-            "detail":   "; ".join(issues) if issues else "Login banners configured",
-            "cis_id":   "1.9",
+            "detail": "; ".join(issues) if issues else "Login banners configured",
+            "cis_id": "1.9",
         }
 
 
 # ── Firewall analyser ─────────────────────────────────────────────────────────
+
 
 class FirewallAnalyser:
     def analyse_iptables(self) -> dict:
@@ -485,8 +579,8 @@ class FirewallAnalyser:
         if "policy ACCEPT" in out.lower():
             issues.append("Default chain policy is ACCEPT (recommend DROP/REJECT)")
         return {
-            "tool":   "iptables",
-            "rules":  out[:3000],
+            "tool": "iptables",
+            "rules": out[:3000],
             "issues": issues,
         }
 
@@ -510,6 +604,7 @@ class FirewallAnalyser:
 
 
 # ── Remediation generator ─────────────────────────────────────────────────────
+
 
 class RemediationGenerator:
     def bash_script(self, findings: list[dict]) -> str:
@@ -557,7 +652,10 @@ class RemediationGenerator:
                 lines.append(f"\n# ── Fix: {check} ──")
                 lines.extend(fix_map[check])
 
-        lines += ["", "echo 'Remediation complete. Review changes and re-run shadow313 defense --audit'"]
+        lines += [
+            "",
+            "echo 'Remediation complete. Review changes and re-run shadow313 defense --audit'",
+        ]
         return "\n".join(lines)
 
     def ansible_playbook(self, findings: list[dict]) -> str:
@@ -567,39 +665,49 @@ class RemediationGenerator:
                 continue
             check = f.get("check", "")
             if "SSH" in check:
-                tasks.append({
-                    "name": f"Harden SSH — {check}",
-                    "lineinfile": {
-                        "path": "/etc/ssh/sshd_config",
-                        "regexp": "^#?PermitRootLogin",
-                        "line": "PermitRootLogin no",
-                    },
-                })
+                tasks.append(
+                    {
+                        "name": f"Harden SSH — {check}",
+                        "lineinfile": {
+                            "path": "/etc/ssh/sshd_config",
+                            "regexp": "^#?PermitRootLogin",
+                            "line": "PermitRootLogin no",
+                        },
+                    }
+                )
             if "ASLR" in check:
-                tasks.append({
-                    "name": "Enable full ASLR",
-                    "sysctl": {"name": "kernel.randomize_va_space", "value": "2"},
-                })
+                tasks.append(
+                    {
+                        "name": "Enable full ASLR",
+                        "sysctl": {"name": "kernel.randomize_va_space", "value": "2"},
+                    }
+                )
             if "Firewall" in check:
-                tasks.append({
-                    "name": "Enable UFW firewall",
-                    "community.general.ufw": {"state": "enabled", "policy": "deny"},
-                })
+                tasks.append(
+                    {
+                        "name": "Enable UFW firewall",
+                        "community.general.ufw": {"state": "enabled", "policy": "deny"},
+                    }
+                )
 
-        play = [{
-            "name":  "Shadow313 Hardening Playbook",
-            "hosts": "all",
-            "become": True,
-            "tasks": tasks,
-        }]
+        play = [
+            {
+                "name": "Shadow313 Hardening Playbook",
+                "hosts": "all",
+                "become": True,
+                "tasks": tasks,
+            }
+        ]
         try:
             import yaml
+
             return yaml.dump(play, default_flow_style=False)
         except ImportError:
             return json.dumps(play, indent=2)
 
 
 # ── DefenseModule ─────────────────────────────────────────────────────────────
+
 
 class DefenseModule:
     """
@@ -608,34 +716,41 @@ class DefenseModule:
     """
 
     def __init__(self, kernel) -> None:
-        self.kernel  = kernel
-        self.config  = kernel.config.get("defense", default={})
-        self.out     = kernel.out
-        self.ai      = kernel.ai
+        self.kernel = kernel
+        self.config = kernel.config.get("defense", default={})
+        self.out = kernel.out
+        self.ai = kernel.ai
         self.session = kernel.session
 
     def register(self, kernel) -> None:
         kernel.register("defense", self.run)
 
-    def run(self, audit: bool = False, profile: str = "cis-level1",
-            firewall: bool = False, fw_tool: str = "auto",
-            remediate: bool = False, output_fmt: str = "bash",
-            apply_fixes: bool = False) -> dict:
+    def run(
+        self,
+        audit: bool = False,
+        profile: str = "cis-level1",
+        firewall: bool = False,
+        fw_tool: str = "auto",
+        remediate: bool = False,
+        output_fmt: str = "bash",
+        apply_fixes: bool = False,
+    ) -> dict:
         self.out.section("DEFENSIVE HARDENING AUDIT")
         self.session.audit("defense", "start", profile)
 
         result: dict[str, Any] = {
             "timestamp": _now(),
-            "profile":   profile,
-            "findings":  [],
+            "profile": profile,
+            "findings": [],
         }
 
         # System info
         self.out.info("Collecting system information …")
         sysinfo = SystemInfo().collect()
         result["system_info"] = sysinfo
-        self.out.success(f"OS: {sysinfo.get('os', 'Unknown')}  "
-                         f"Kernel: {sysinfo.get('kernel', '')}")
+        self.out.success(
+            f"OS: {sysinfo.get('os', 'Unknown')}  " f"Kernel: {sysinfo.get('kernel', '')}"
+        )
 
         # CIS Benchmark
         if audit:
@@ -649,19 +764,21 @@ class DefenseModule:
             fail_count = sum(1 for f in findings if f.get("status") == "FAIL")
             warn_count = sum(1 for f in findings if f.get("status") == "WARN")
 
-            self.out.info(
-                f"Results: {pass_count} PASS / {fail_count} FAIL / {warn_count} WARN"
-            )
+            self.out.info(f"Results: {pass_count} PASS / {fail_count} FAIL / {warn_count} WARN")
 
             # Print findings table
             rows = [
-                [f.get("check", ""), f.get("status", ""), f.get("severity", ""),
-                 f.get("detail", "")[:70], f.get("cis_id", "")]
+                [
+                    f.get("check", ""),
+                    f.get("status", ""),
+                    f.get("severity", ""),
+                    f.get("detail", "")[:70],
+                    f.get("cis_id", ""),
+                ]
                 for f in findings
             ]
             self.out.table(
-                ["Check", "Status", "Severity", "Detail", "CIS ID"],
-                rows, "CIS Benchmark Results"
+                ["Check", "Status", "Severity", "Detail", "CIS ID"], rows, "CIS Benchmark Results"
             )
 
             # Compliance score
@@ -681,16 +798,15 @@ class DefenseModule:
 
         # Remediation
         if remediate or result.get("findings"):
-            failed = [f for f in result.get("findings", [])
-                      if f.get("status") in ("FAIL", "WARN")]
+            failed = [f for f in result.get("findings", []) if f.get("status") in ("FAIL", "WARN")]
             if failed:
                 gen = RemediationGenerator()
                 if output_fmt == "ansible":
                     script = gen.ansible_playbook(failed)
-                    ext    = "yml"
+                    ext = "yml"
                 else:
                     script = gen.bash_script(failed)
-                    ext    = "sh"
+                    ext = "sh"
 
                 script_path = self.session.path(f"remediation.{ext}")
                 script_path.write_text(script)
@@ -712,13 +828,12 @@ class DefenseModule:
         return result
 
     def _ai_plan(self, data: dict) -> str:
-        failed = [f for f in data.get("findings", [])
-                  if f.get("status") in ("FAIL", "WARN")]
+        failed = [f for f in data.get("findings", []) if f.get("status") in ("FAIL", "WARN")]
         ctx = {
-            "os":              data.get("system_info", {}).get("os", ""),
-            "kernel":          data.get("system_info", {}).get("kernel", ""),
-            "failed_checks":   failed[:20],
-            "compliance_score":data.get("compliance_score", "N/A"),
+            "os": data.get("system_info", {}).get("os", ""),
+            "kernel": data.get("system_info", {}).get("kernel", ""),
+            "failed_checks": failed[:20],
+            "compliance_score": data.get("compliance_score", "N/A"),
             "firewall_issues": data.get("firewall", {}).get("issues", []),
         }
         return self.ai.chat(

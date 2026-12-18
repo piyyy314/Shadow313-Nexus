@@ -12,6 +12,7 @@ def test_distribution_name_and_entrypoint_are_distinct():
     assert config["project"]["scripts"] == {
         "shadow313": "shadow313.cli.main:main",
         "s313-cli": "shadow313.cli.main:main",
+        "shadow313-quantum": "shadow313.quantum_platform.cli:main",
     }
     assert config["project"]["version"] == "4.0.0"
     assert (ROOT / "shadow313/__init__.py").is_file()

@@ -254,11 +254,21 @@ COVERAGE_MAP: list[TechniqueCoverage] = [
 # ── Coverage statistics ───────────────────────────────────────────────────────
 
 def get_stats() -> dict:
+    """Compute coverage statistics from COVERAGE_MAP.
+
+    This is the single source of truth for every published ATT&CK
+    coverage figure (API endpoint, site pages, docs). "Covered" means
+    DETECTED, BLOCKED, or MONITORED; PARTIAL records are reported
+    separately and do not count as covered. The denominator is the
+    number of records in COVERAGE_MAP, not the full ATT&CK Enterprise
+    matrix.
+    """
     total     = len(COVERAGE_MAP)
     detected  = sum(1 for t in COVERAGE_MAP if t.coverage in ("DETECTED", "BLOCKED"))
     monitored = sum(1 for t in COVERAGE_MAP if t.coverage == "MONITORED")
     partial   = sum(1 for t in COVERAGE_MAP if t.coverage == "PARTIAL")
     gaps      = sum(1 for t in COVERAGE_MAP if t.coverage == "GAP")
+    covered   = detected + monitored
 
     by_tactic: dict[str, dict] = {}
     for t in COVERAGE_MAP:
@@ -268,6 +278,10 @@ def get_stats() -> dict:
         by_tactic[tac]["total"] += 1
         key = t.coverage.lower() if t.coverage != "BLOCKED" else "detected"
         by_tactic[tac][key] = by_tactic[tac].get(key, 0) + 1
+    for counts in by_tactic.values():
+        counts["covered"] = counts["detected"] + counts["monitored"]
+        counts["pct"] = round(counts["covered"] / counts["total"] * 100, 1)
+        counts["detection_pct"] = round(counts["detected"] / counts["total"] * 100, 1)
 
     return {
         "total":          total,
@@ -275,9 +289,38 @@ def get_stats() -> dict:
         "monitored":      monitored,
         "partial":        partial,
         "gaps":           gaps,
-        "coverage_pct":   round((detected + monitored) / total * 100, 1),
+        "covered":        covered,
+        "coverage_pct":   round(covered / total * 100, 1),
         "detection_pct":  round(detected / total * 100, 1),
         "by_tactic":      by_tactic,
+    }
+
+
+def coverage_summary() -> dict:
+    """API-ready coverage summary derived entirely from COVERAGE_MAP.
+
+    Headline figures and the per-tactic breakdown come from the same
+    get_stats() computation, so they agree by construction. Callers
+    must not hardcode coverage numbers; derive them from here.
+    """
+    stats = get_stats()
+    return {
+        "status":             "ok",
+        "source":             "shadow313.v4.attack.attack_coverage.COVERAGE_MAP",
+        "scope":              (
+            f"{stats['total']} technique records in COVERAGE_MAP; "
+            "not the full ATT&CK Enterprise matrix"
+        ),
+        "overall_pct":        stats["coverage_pct"],
+        "coverage_pct":       stats["coverage_pct"],
+        "detection_pct":      stats["detection_pct"],
+        "techniques_covered": stats["covered"],
+        "techniques_total":   stats["total"],
+        "detected":           stats["detected"],
+        "monitored":          stats["monitored"],
+        "partial":            stats["partial"],
+        "gaps":               stats["gaps"],
+        "tactics":            stats["by_tactic"],
     }
 
 

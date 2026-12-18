@@ -201,14 +201,14 @@ tr:hover td{background:rgba(34,197,94,.03)}
 <tr><td><span class="sev-critical">P1</span></td><td>AT-1, AT-2, AT-3</td><td>Create security awareness training program + records</td><td>Q4 2026</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-critical">P1</span></td><td>PS-1 through PS-8</td><td>Draft personnel security policy + access agreements</td><td>Q4 2026</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-critical">P1</span></td><td>IR-1, IR-2, IR-8</td><td>Formalize IR Plan document; schedule tabletop exercise</td><td>Q4 2026</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
-<tr><td><span class="sev-critical">P1</span></td><td>DW-1: liboqs ML-DSA</td><td>Replace HMAC-SHA3-256 proxy with real ML-DSA-65 via liboqs</td><td>Q4 2026</td><td>High</td><td><span class="status-planned">Planned</span></td></tr>
+<tr><td><span class="sev-critical">P1</span></td><td>DW-1: ML-DSA-65</td><td>Real ML-DSA-65 via pqcrypto in ledger + trust registry (DW-1 done); HMAC retained as labelled co-signature</td><td>Q4 2026</td><td>High</td><td><span class="status-pass">Done</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>PL-1, PL-4, PL-8</td><td>Rules of Behavior doc + system security architecture</td><td>Q1 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>SA-1, SA-9</td><td>External system service agreements; SA policy</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>MA-1, MA-2, MA-4</td><td>Maintenance policy + controlled maintenance procedures</td><td>Q1 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>MP-1 through MP-7</td><td>Media protection policy + sanitization procedures</td><td>Q1 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>SR-1, SR-2, SR-3</td><td>Supply chain risk plan (Vercel, Azure, pyspx, IPFS)</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>CP-1, CP-2, CP-4</td><td>Contingency plan document + test (BCP/DR)</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
-<tr><td><span class="sev-high">P2</span></td><td>DW-2: HSM key storage</td><td>Migrate in-memory keys to Azure Key Vault HSM</td><td>Q1 2027</td><td>High</td><td><span class="status-planned">Planned</span></td></tr>
+<tr><td><span class="sev-high">P2</span></td><td>DW-2: HSM key storage</td><td>HSM custody (DW-2 open; currently OS-keychain-wrapped keys)</td><td>Q1 2027</td><td>High</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-medium">P3</span></td><td>AU-1, AU-4–AU-8, AU-12</td><td>Audit policy + log management enhancements</td><td>Q2 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-medium">P3</span></td><td>CM-1, CM-3, CM-4</td><td>Change control process; configuration mgmt policy</td><td>Q2 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-medium">P3</span></td><td>SA-11 (3PAO pentest)</td><td>Third-party penetration test engagement</td><td>Q1 2027</td><td>High</td><td><span class="status-planned">Planned</span></td></tr>
@@ -248,7 +248,7 @@ tr:hover td{background:rgba(34,197,94,.03)}
 <svg viewbox="0 0 120 120"><circle cx="60" cy="60" fill="none" r="50" stroke="#1a2e1a" stroke-width="12"></circle><circle cx="60" cy="60" fill="none" r="50" stroke="#22c55e" stroke-dasharray="0 314" stroke-dashoffset="62" stroke-linecap="round" stroke-width="12"></circle><text fill="#e2e8f0" font-size="18" font-weight="700" text-anchor="middle" x="60" y="55">DEMO</text><text fill="#64748b" font-size="9" text-anchor="middle" x="60" y="70">CRQC closed</text></svg>
 <div class="ring-label">CRQC Migration</div>
 <div class="ring-pct green">Not assessed</div>
-<div style="font-size:10px;color:var(--muted)">2 planned (DW-1, DW-2)</div>
+<div style="font-size:10px;color:var(--muted)">DW-1 done · DW-2 planned</div>
 </div>
 <div class="ring-card">
 <svg viewbox="0 0 120 120"><circle cx="60" cy="60" fill="none" r="50" stroke="#1a2e1a" stroke-width="12"></circle><circle cx="60" cy="60" fill="none" r="50" stroke="#a78bfa" stroke-dasharray="0 314" stroke-dashoffset="62" stroke-linecap="round" stroke-width="12"></circle><text fill="#e2e8f0" font-size="18" font-weight="700" text-anchor="middle" x="60" y="55">FIPS</text><text fill="#64748b" font-size="9" text-anchor="middle" x="60" y="70">203/204/205</text></svg>
@@ -282,20 +282,21 @@ tr:hover td{background:rgba(34,197,94,.03)}
 <table>
 <thead><tr><th>ID</th><th>Algorithm</th><th>Standard</th><th>Purpose</th><th>Key Size</th><th>Quantum Safe</th><th>HNDL Window</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>CS-001</td><td class="algo-safe">SLH-DSA-SHAKE-128f</td><td>FIPS 205</td><td>Signing (313-BIND)</td><td>256-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
-<tr><td>CS-002</td><td class="algo-safe">ML-DSA-65 (proxy→liboqs)</td><td>FIPS 204</td><td>Plugin/Ledger signing</td><td>256-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
+<tr><td>CS-001</td><td class="algo-safe">SLH-DSA · simulated only</td><td>FIPS 205 · reference only</td><td>Demo receipt; no verified SLH-DSA receipts</td><td>—</td><td class="amber">Simulated</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
+<tr><td>CS-002</td><td class="algo-safe">ML-DSA-65 (real, DW-1 done)</td><td>FIPS 204</td><td>Plugin/Ledger signing</td><td>256-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CS-003</td><td class="algo-safe">AES-256-GCM</td><td>FIPS 140-3</td><td>Session encryption</td><td>256-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CS-004</td><td class="algo-safe">Argon2id</td><td>RFC 9106</td><td>Key derivation</td><td>256-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CS-005</td><td class="algo-safe">SHA3-256</td><td>FIPS 202</td><td>Hashing (all paths)</td><td>256-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CS-006</td><td class="algo-safe">SHA3-512</td><td>FIPS 202</td><td>Chain hashing</td><td>512-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CS-007</td><td class="algo-safe">HMAC-SHA256</td><td>FIPS 198-1</td><td>Ephemeral MACs</td><td>256-bit</td><td class="green">✅ Yes (sym)</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CS-008</td><td class="algo-risk">ECDSA P-256 (cosign)</td><td>FIPS 186-5</td><td>Plugin signing (legacy)</td><td>256-bit</td><td class="red">❌ No</td><td>2030–2033</td><td><span class="status-partial">DEPRECATED</span></td></tr>
-<tr><td>CS-009</td><td class="algo-safe">ML-KEM-1024</td><td>FIPS 203</td><td>Key encapsulation</td><td>1024-bit</td><td class="green">✅ Yes</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
+<tr><td>CS-009</td><td class="algo-safe">ML-KEM · not implemented</td><td>FIPS 203 · reference only</td><td>No key establishment implemented</td><td>—</td><td class="amber">Not implemented</td><td>N/A</td><td><span class="status-partial">Not assessed</span></td></tr>
 </tbody>
 </table>
 </div>
 <div class="card">
-<h3>CRQC Migration Workstream — Not Assessed</h3>
+<h3>CRQC Migration Status (NIST IR 8547 — final 2026-10-27; deprecate after 2030, disallow after 2035)</h3>
+<p role="note" style="margin:10px 0 14px;padding:10px 12px;border:1px solid #a16207;border-radius:6px;background:#251b0b;color:#fde68a;font-size:12px;line-height:1.5"><strong>SELF-ASSESSED / SIMULATED.</strong> No FedRAMP authorization, agency sponsor, or 3PAO/C3PAO assessment exists. DW-1 real ML-DSA-65 (via pqcrypto, not a FIPS-validated module) signs ledger/trust-registry entries; SLH-DSA is simulated/planned only with no verified SLH-DSA receipts; there is no real ML-KEM key establishment; DW-2 HSM custody is open (OS-keychain-wrapped keys, not an HSM).</p>
 <table>
 <thead><tr><th>Item</th><th>Vulnerability</th><th>Algorithm</th><th>Implementation evidence</th><th>Status</th></tr></thead>
 <tbody>
@@ -305,8 +306,8 @@ tr:hover td{background:rgba(34,197,94,.03)}
 <tr><td>CRQC-004–008</td><td>SHA-256 various paths</td><td>SHA-256 → SHA3-256</td><td>Not assessed</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CRQC-007</td><td>PBKDF2-SHA256 session keys</td><td>PBKDF2 → Argon2id</td><td>Not assessed</td><td><span class="status-partial">Not assessed</span></td></tr>
 <tr><td>CRQC-012</td><td>HMAC fallback (air-gapped)</td><td>HMAC → SLH-DSA</td><td>Not assessed</td><td><span class="status-partial">Not assessed</span></td></tr>
-<tr><td>DW-1</td><td>HMAC proxy for ML-DSA-65</td><td>HMAC-SHA3 → liboqs</td><td>Requires C build env (Q4 2026)</td><td><span class="status-planned">🔄 Planned</span></td></tr>
-<tr><td>DW-2</td><td>In-memory key material</td><td>Memory → HSM</td><td>Azure Key Vault HSM (Q1 2027)</td><td><span class="status-planned">🔄 Planned</span></td></tr>
+<tr><td>DW-1</td><td>HMAC proxy for ML-DSA-65</td><td>Real ML-DSA-65 via pqcrypto</td><td>Ledger + trust registry (Q4 2026)</td><td><span class="status-pass">✅ Done</span></td></tr>
+<tr><td>DW-2</td><td>In-memory key material</td><td>Memory → HSM</td><td>HSM custody planned, vendor not selected/deployed (DW-2 open)</td><td><span class="status-planned">🔄 Planned</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -461,5 +462,6 @@ function filterControls() {
 
 renderControls(controls);
 </script>
+<div class="shadow313-contact" style="padding:0.75rem 1rem;text-align:center;font-size:0.875rem;">Contact: <a href="mailto:pitty313@proton.me" aria-label="Email Shadow313 at pitty313@proton.me">pitty313@proton.me</a></div>
 </body>
 </html>

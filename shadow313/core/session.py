@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.core.session  — v4
 UUID-scoped session management with optional AES-256-GCM encryption.
@@ -37,24 +38,25 @@ class Session:
         sessions_dir: str = "~/.shadow313/sessions",
         session_id: str | None = None,
         encrypt: bool = False,
+        key_file: str | Path | None = None,
     ) -> None:
         self.sessions_dir = Path(sessions_dir).expanduser()
         self.id: str = session_id or str(uuid.uuid4())
         self.session_dir: Path = self.sessions_dir / self.id
-        self.session_dir.mkdir(parents=True, exist_ok=True)
-        self._meta: dict[str, Any] = self._load_meta()
-        self._audit_log: list[dict] = []
+        self.session_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name == "posix":
+            self.session_dir.chmod(0o700)
         self._encrypt = encrypt
         self._store = None
         if encrypt:
-            try:
-                from .crypto_store import EncryptedSessionStore
-                self._store = EncryptedSessionStore(self.session_dir)
-            except ImportError as exc:
-                raise RuntimeError(
-                    "encrypt=True requires the 'cryptography' package. "
-                    "Install it with: pip install cryptography"
-                ) from exc
+            from .crypto_store import EncryptedSessionStore
+
+            self._store = EncryptedSessionStore(
+                self.session_dir,
+                key_file=Path(key_file).expanduser() if key_file else None,
+            )
+        self._meta: dict[str, Any] = self._load_meta()
+        self._audit_log: list[dict] = self._load_audit_log()
 
     # ── Meta ──────────────────────────────────────────────────────────────────
     @property
@@ -71,43 +73,35 @@ class Session:
 
     # ── File helpers ──────────────────────────────────────────────────────────
     def write(self, filename: str, data: Any, mode: str = "json") -> Path:
-        # FIX: sanitize filename to prevent path traversal
-        safe_filename = Path(filename).name  # strips any directory components
-        if not safe_filename or safe_filename.startswith('.'):
-            raise ValueError(f"Invalid filename: {filename!r}")
-        path = self.session_dir / safe_filename
-        if self._store and mode == "json":
-            self._store.write_encrypted(safe_filename, json.dumps(data, indent=2, default=str))
+        path = self.path(filename)
+        safe_filename = path.name
+        content = json.dumps(data, indent=2, default=str) if mode == "json" else str(data)
+        if self._store:
+            self._store.write_encrypted(safe_filename, content)
             return path
-        with open(path, "w", encoding='utf-8') as fh:
-            if mode == "json":
-                json.dump(data, fh, indent=2, default=str)
-            else:
-                fh.write(str(data))
+        path.write_text(content, encoding="utf-8")
         return path
 
     def read(self, filename: str) -> Any:
-        # FIX: sanitize filename to prevent path traversal
-        safe_filename = Path(filename).name
-        path = self.session_dir / safe_filename
+        path = self.path(filename)
+        safe_filename = path.name
         if not path.exists():
             return None
         if self._store:
             raw = self._store.read_encrypted(safe_filename)
-            if raw:
-                try:
-                    return json.loads(raw)
-                except json.JSONDecodeError:
-                    return raw
-        # Read as binary first to handle both text and encrypted/binary files
+            if raw is None:
+                return None
+            try:
+                return json.loads(raw)
+            except json.JSONDecodeError:
+                return raw
         try:
             raw_bytes = path.read_bytes()
         except OSError:
             return None
         try:
-            text = raw_bytes.decode('utf-8')
+            text = raw_bytes.decode("utf-8")
         except UnicodeDecodeError:
-            # Binary content — not a valid plaintext session file
             return None
         try:
             return json.loads(text)
@@ -115,29 +109,38 @@ class Session:
             return text
 
     def path(self, filename: str) -> Path:
-        """Return safe path within session directory. Raises ValueError on traversal."""
-        safe = Path(filename).name
-        if not safe or safe.startswith('.'):
+        """Return a sanitized path that is always a direct child of the session directory."""
+        raw_name = str(filename)
+        if "\\" in raw_name:
             raise ValueError(f"Invalid filename: {filename!r}")
-        resolved = (self.session_dir / safe).resolve()
-        if not str(resolved).startswith(str(self.session_dir.resolve())):
+        safe = Path(raw_name).name
+        if not safe or safe in {".", ".."} or safe.startswith("."):
+            raise ValueError(f"Invalid filename: {filename!r}")
+        base = self.session_dir.resolve()
+        resolved = (base / safe).resolve()
+        if resolved.parent != base:
             raise ValueError(f"Path traversal detected: {filename!r}")
         return resolved
 
     # ── Audit log ─────────────────────────────────────────────────────────────
     def audit(self, module: str, action: str, detail: str = "") -> None:
         entry = {
-            "ts":     datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(timezone.utc).isoformat(),
             "module": module,
             "action": action,
             "detail": detail,
-            "pid":    os.getpid(),
+            "pid": os.getpid(),
         }
         self._audit_log.append(entry)
-        # FIX: ensure parent exists before opening audit log
+        if self._store:
+            self._store.write_encrypted(
+                "audit.json",
+                json.dumps(self._audit_log, indent=2, default=str),
+            )
+            return
         audit_path = self.session_dir / "audit.log"
         audit_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(audit_path, "a", encoding='utf-8') as fh:
+        with open(audit_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")
 
     def get_audit_log(self) -> list[dict]:
@@ -150,62 +153,125 @@ class Session:
         except OSError:
             files = []
         return {
-            "session_id":  self.id,
-            "created_at":  self.created_at,
-            "target":      self.target,
+            "session_id": self.id,
+            "created_at": self.created_at,
+            "target": self.target,
             "session_dir": str(self.session_dir),
-            "files":       files,
-            "encrypted":   self._encrypt,
+            "files": files,
+            "encrypted": self._encrypt,
         }
 
     # ── Internals ─────────────────────────────────────────────────────────────
     def _load_meta(self) -> dict:
         meta_path = self.session_dir / "meta.json"
-        if meta_path.exists():
+        if self._store:
+            raw = self._store.read_encrypted("meta.json")
+            if raw is not None:
+                try:
+                    return json.loads(raw)
+                except json.JSONDecodeError as exc:
+                    raise ValueError("Encrypted session metadata is not valid JSON") from exc
+        elif meta_path.exists():
             try:
-                with open(meta_path, encoding='utf-8') as fh:
-                    return json.load(fh)
-            except (json.JSONDecodeError, OSError):
-                pass
+                return json.loads(meta_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise ValueError(
+                    "Session metadata is encrypted or corrupted; refusing plaintext overwrite. "
+                    "Resume encrypted sessions with encrypt=True."
+                ) from exc
+            except OSError as exc:
+                raise RuntimeError("Unable to read session metadata") from exc
         meta = {
             "session_id": self.id,
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "target":     "",
-            "version":    _VERSION,  # FIX: was hardcoded "1.0.0"
+            "target": "",
+            "version": _VERSION,
         }
-        with open(meta_path, "w", encoding='utf-8') as fh:
-            json.dump(meta, fh, indent=2)
+        self._save_meta_value(meta)
         return meta
 
+    def _save_meta_value(self, meta: dict[str, Any]) -> None:
+        content = json.dumps(meta, indent=2, default=str)
+        if self._store:
+            self._store.write_encrypted("meta.json", content)
+        else:
+            (self.session_dir / "meta.json").write_text(content, encoding="utf-8")
+
     def _save_meta(self) -> None:
-        with open(self.session_dir / "meta.json", "w", encoding='utf-8') as fh:
-            json.dump(self._meta, fh, indent=2)
+        self._save_meta_value(self._meta)
+
+    def _load_audit_log(self) -> list[dict]:
+        if self._store:
+            raw = self._store.read_encrypted("audit.json")
+            if raw is None:
+                return []
+            records = json.loads(raw)
+            if not isinstance(records, list):
+                raise ValueError("Encrypted audit log must contain a JSON array")
+            return records
+        audit_path = self.session_dir / "audit.log"
+        if not audit_path.exists():
+            return []
+        records = []
+        for line in audit_path.read_text(encoding="utf-8").splitlines():
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(record, dict):
+                records.append(record)
+        return records
 
     # ── Class methods ─────────────────────────────────────────────────────────
     @classmethod
     def list_sessions(cls, sessions_dir: str = "~/.shadow313/sessions") -> list[dict]:
+        """List plaintext metadata and safely summarize encrypted sessions.
+
+        Encrypted metadata is intentionally not decrypted here: listing must not
+        require access to a user's key material or expose private session fields.
+        """
         base = Path(sessions_dir).expanduser()
         if not base.exists():
             return []
-        sessions = []
+        sessions: list[dict] = []
         try:
-            # FIX: wrap stat() in try/except — fails on broken symlinks
             entries = sorted(
                 base.iterdir(),
-                key=lambda p: p.stat().st_mtime if p.exists() else 0,
+                key=lambda path: path.stat().st_mtime if path.exists() else 0,
                 reverse=True,
             )
         except OSError:
             return []
-        for d in entries:
-            if d.is_dir():
-                meta_path = d / "meta.json"
-                if meta_path.exists():
-                    try:
-                        with open(meta_path, encoding='utf-8') as fh:
-                            sessions.append(json.load(fh))
-                    except (json.JSONDecodeError, OSError):
-                        pass
+        for directory in entries:
+            try:
+                if not directory.is_dir():
+                    continue
+                meta_path = directory / "meta.json"
+                if not meta_path.is_file():
+                    continue
+                raw = meta_path.read_bytes()
+                try:
+                    metadata = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    # Ciphertext is not UTF-8 JSON. Preserve discoverability
+                    # without attempting decryption or leaking private fields.
+                    stat_result = meta_path.stat()
+                    metadata = {
+                        "session_id": directory.name,
+                        "created_at": datetime.fromtimestamp(
+                            stat_result.st_mtime, timezone.utc
+                        ).isoformat(),
+                        "target": "",
+                        "version": _VERSION,
+                        "encrypted": True,
+                        "metadata_status": "encrypted_or_unreadable",
+                    }
+                if isinstance(metadata, dict):
+                    sessions.append(metadata)
+            except OSError:
+                # A concurrently removed or unreadable session must not hide
+                # other valid sessions from the listing.
+                continue
         return sessions
 
     @classmethod
@@ -214,15 +280,22 @@ class Session:
         session_id: str,
         sessions_dir: str = "~/.shadow313/sessions",
         encrypt: bool = False,
+        key_file: str | Path | None = None,
     ) -> "Session":
         # FIX: validate UUID format before attempting resume
         if not _UUID_RE.match(session_id):
             raise ValueError(f"Invalid session ID format: {session_id!r}")
-        return cls(sessions_dir=sessions_dir, session_id=session_id, encrypt=encrypt)
+        return cls(
+            sessions_dir=sessions_dir,
+            session_id=session_id,
+            encrypt=encrypt,
+            key_file=key_file,
+        )
 
     @classmethod
     def delete(cls, session_id: str, sessions_dir: str = "~/.shadow313/sessions") -> bool:
         import shutil
+
         base = Path(sessions_dir).expanduser()
         target = base / session_id
         if target.exists() and target.is_dir():
@@ -234,6 +307,7 @@ class Session:
     def attach_receipt(self, receipt_id: str, module: str, metadata: dict | None = None) -> dict:
         """Attach a 313-BIND receipt to the session."""
         from datetime import datetime, timezone
+
         receipt = {
             "receipt_id": receipt_id,
             "module": module,
@@ -249,4 +323,3 @@ class Session:
     def get_receipts(self) -> list:
         """Return all 313-BIND receipts attached to this session."""
         return list(getattr(self, "_receipts", []))
-

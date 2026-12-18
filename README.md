@@ -60,10 +60,10 @@ The `www` hostnames are configured to redirect to their respective apex
 hostnames. Both domains are connected to the Vercel website project; this is
 not a cross-domain redirect from `.com` to `.dev`.
 
-GitHub Pages is a secondary delivery-artifact portal, not a second copy of the
-public website. The sole publisher is `.github/workflows/deliver.yml`, which
-publishes generated files from `dist/` only. It must never publish the repository
-root; Vercel remains the canonical public website host.
+Delivery artifacts are retained as GitHub Actions artifacts; the repository
+does not publish a GitHub Pages site. The `.github/workflows/deliver.yml`
+workflow builds versioned files in `dist/` and stores them as CI artifacts.
+Vercel remains the canonical public website host. Delivery artifacts are accessible from their workflow runs and expire according to the configured artifact retention period; no public Pages endpoint is created, and delivery artifacts remain private to authorized workflow access. The delivery workflow is not a website publisher. All repository changes are validated through pull-request checks before integration. Feature-branch validation is PR-driven; push-triggered full scans are reserved for the default branch and scheduled runs.
 
 **Render, Netlify, and Railway are not part of the intended hosting
 architecture.** Do not add a second frontend host or temporary backend provider
@@ -291,6 +291,41 @@ running; a bootstrap script is not proof of a finished production deployment.
 For release and integration decisions, see
 [`docs/PLATFORM_INTEGRATION_STATUS.md`](docs/PLATFORM_INTEGRATION_STATUS.md)
 and the [GitHub Actions history](https://github.com/piyyy314/Shadow313-Nexus/actions).
+
+### Quantum Thought Engine CLI
+
+After installing `pip install -e ".[quantum]"`, the local-first QTE commands are available:
+
+```bash
+shadow313 qte status
+shadow313 qte plan "prepare an entangled Bell pair"
+shadow313 agent "generate 8 quantum random bits" --shots 512
+shadow313 run "prepare an entangled Bell pair" --shots 1024
+shadow313 chat
+shadow313 bind payload.json --output binding.json
+shadow313 verify binding.json --trusted-public-key trusted-public-key.txt
+shadow313 history --limit 50
+shadow313 config
+```
+
+The positional `shadow313 agent "goal"` form invokes the quantum agent; the existing cybersecurity agent remains available through `shadow313 agent --plan quick_vuln`. Unsupported algorithms such as Shor are rejected rather than simulated with fabricated results. See the [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md).
+
+## Quantum platform subsystem
+
+NEXUS now contains an isolated, opt-in quantum-computing subsystem under `shadow313/quantum_platform/`. It does not replace the security engineering toolkit.
+
+Install its local simulator and post-quantum signature dependencies with:
+
+```bash
+pip install -e ".[quantum]"
+shadow313-quantum status
+shadow313-quantum plan "prepare an entangled Bell pair"
+shadow313-quantum run "prepare an entangled Bell pair"
+```
+
+The initial implementation supports Bell-state preparation and simulator-based QRNG circuits on Qiskit Aer, plus SHA3-256 / ML-DSA-65 provenance and optional local IPFS anchoring. Aer output is simulated, not physical quantum hardware output or certified randomness. Shor, Grover, VQE, QAOA, remote providers and the broader algorithm catalogue remain explicitly staged until their implementations and validation gates are complete. Telemetry is disabled by default.
+
+See [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md) and [313 Temporal Binding specification](docs/quantum/313-temporal-binding.md).
 
 ## Contributing
 

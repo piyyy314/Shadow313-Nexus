@@ -288,6 +288,9 @@ class SecureEventPublisher(EventPublisher):
             title="Shadow313 NEXUS Persistent Event Bus",
             description="Authenticated SQLite-backed platform event service",
             version="4.0.0",
+            docs_url=None,
+            redoc_url=None,
+            openapi_url=None,
         )
         from shadow313.api.access import install_limits
 

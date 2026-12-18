@@ -1,2 +1,14 @@
 # Current repository owner. Add maintainers here as responsibilities expand.
 * @piyyy314
+
+# Security-sensitive code and CI
+/.github/ @piyyy314
+/shadow313/core/ @piyyy314
+/shadow313/api/ @piyyy314
+/shadow313/v4/pqc_js/ @piyyy314
+/nexus_toolkit/soar/ @piyyy314
+
+# Product surfaces and documentation
+/sentinelos/ @piyyy314
+/docs/ @piyyy314
+/tests/ @piyyy314

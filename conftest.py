@@ -15,10 +15,18 @@ if ROOT not in sys.path:
 
 
 def pytest_sessionstart(session):
-    """Prevent developer shell secrets and model overrides leaking into tests."""
+    """Prevent developer shell secrets and model overrides leaking into tests.
+
+    Tests run as explicit local development: SHADOW313_ENV defaults to
+    "development" here because unset now means production (fail-closed)
+    in the API. Tests for production/default behaviour override or
+    delete it with monkeypatch. The insecure-local-dev opt-in is always
+    cleared so it can never leak in from a developer shell.
+    """
     for name in (
         "SHADOW313_API_KEY",
         "SHADOW313_AI_MODEL",
-        "SHADOW313_ENV",
+        "SHADOW313_ALLOW_INSECURE_LOCAL_DEV",
     ):
         os.environ.pop(name, None)
+    os.environ.setdefault("SHADOW313_ENV", "development")

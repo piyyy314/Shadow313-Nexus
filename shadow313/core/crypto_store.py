@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.core.crypto_store  — v4
 AES-256-GCM encrypted session store with 4-tier key resolution.
@@ -8,16 +9,16 @@ Cipher spec:
   Key size:   256 bits (32 bytes)
   Nonce size: 96 bits (12 bytes) — random per operation
   Wire format: nonce(12) || ciphertext+tag (variable)
-  PBKDF2:     480,000 iterations, SHA-256 (NIST SP 800-132)
+  Passphrase KDF: Argon2id (time_cost=3, memory_cost=64 MiB, parallelism=4)
 
 Key resolution hierarchy:
   1. OS Keychain (keyring library)
   2. Key file (~/.shadow313/session.key)
-  3. PBKDF2 from passphrase
+  3. Argon2id from passphrase
   4. Auto-generated key (stored in keychain if available)
 """
-import os
 import json
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -25,7 +26,6 @@ from typing import Optional
 _KEY_FILE = Path("~/.shadow313/session.key").expanduser()
 _KEYRING_SERVICE = "shadow313"
 _KEYRING_USERNAME = "session_key"
-_PBKDF2_ITERATIONS = 480_000
 
 
 class KeyManager:
@@ -38,26 +38,18 @@ class KeyManager:
     def get_key(self, passphrase: str | None = None) -> bytes:
         if self._cached_key:
             return self._cached_key
-
-        # Tier 1: OS Keychain
         key = self._from_keychain()
         if key:
             self._cached_key = key
             return key
-
-        # Tier 2: Key file
         key = self._from_key_file()
         if key:
             self._cached_key = key
             return key
-
-        # Tier 3: PBKDF2 from passphrase
         if passphrase:
             key = self._from_passphrase(passphrase)
             self._cached_key = key
             return key
-
-        # Tier 4: Auto-generate
         key = os.urandom(32)
         self._store_key(key)
         self._cached_key = key
@@ -68,7 +60,10 @@ class KeyManager:
             import keyring
             val = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
             if val:
-                return bytes.fromhex(val)
+                key = bytes.fromhex(val)
+                if len(key) != 32:
+                    raise ValueError("Keychain session key has an invalid length")
+                return key
         except Exception as _e:
             import logging
             logging.getLogger("shadow313.crypto").debug(f"Keychain unavailable: {_e}")
@@ -78,60 +73,54 @@ class KeyManager:
         if self._key_file.exists():
             try:
                 data = self._key_file.read_bytes()
-                if len(data) == 32:
-                    return data
-            except OSError:
-                pass
+            except OSError as exc:
+                raise RuntimeError("Existing session key file cannot be read") from exc
+            if len(data) != 32:
+                raise RuntimeError(
+                    "Existing session key file has an invalid length; refusing key replacement"
+                )
+            if os.name == "posix":
+                self._key_file.parent.chmod(0o700)
+                self._key_file.chmod(0o600)
+            return data
         return None
 
     def _from_passphrase(self, passphrase: str) -> bytes:
-        """
-        CRQC-007 fix: Argon2id replaces PBKDF2-SHA256.
-        Argon2id is memory-hard — Grover's algorithm provides at most √2 speedup
-        against the key search, but the memory cost makes quantum brute-force
-        infeasible even with a CRQC. Falls back to PBKDF2-SHA256 if argon2-cffi
-        is not installed (e.g., air-gapped environments without the package).
-        """
+        """Derive a 256-bit key with Argon2id; no weaker KDF fallback is permitted."""
         salt_file = self._key_file.parent / "session.salt"
         if salt_file.exists():
             salt = salt_file.read_bytes()
+            if os.name == "posix":
+                salt_file.parent.chmod(0o700)
+                salt_file.chmod(0o600)
         else:
             salt = os.urandom(32)
-            salt_file.parent.mkdir(parents=True, exist_ok=True)
+            salt_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if os.name == "posix":
+                salt_file.parent.chmod(0o700)
             salt_file.write_bytes(salt)
-            salt_file.chmod(0o600)
-
+            if os.name == "posix":
+                salt_file.chmod(0o600)
+        if len(salt) != 32:
+            raise RuntimeError("Session passphrase salt is invalid; refusing KDF downgrade")
         try:
             from argon2.low_level import hash_secret_raw, Type
-            # Argon2id parameters: time_cost=3, memory_cost=65536 (64MB), parallelism=4
-            # 64MB memory cost makes quantum brute-force infeasible (CRQC-007 fix)
-            key = hash_secret_raw(
-                secret=passphrase.encode(),
-                salt=salt,
-                time_cost=3,
-                memory_cost=65536,
-                parallelism=4,
-                hash_len=32,
-                type=Type.ID,
-            )
-        except ImportError:
-            import hashlib
-            import logging
-            logging.getLogger("shadow313.crypto").warning(
-                "argon2-cffi not installed — falling back to PBKDF2-SHA256 (CRQC-007 unmitigated). "
-                "Install with: pip install argon2-cffi"
-            )
-            key = hashlib.pbkdf2_hmac(
-                "sha256",
-                passphrase.encode(),
-                salt,
-                _PBKDF2_ITERATIONS,
-                dklen=32,
-            )
-        return key
+        except ImportError as exc:
+            raise RuntimeError(
+                "Passphrase-protected sessions require argon2-cffi; "
+                "no weaker KDF fallback is allowed"
+            ) from exc
+        return hash_secret_raw(
+            secret=passphrase.encode(),
+            salt=salt,
+            time_cost=3,
+            memory_cost=65536,
+            parallelism=4,
+            hash_len=32,
+            type=Type.ID,
+        )
 
     def _store_key(self, key: bytes) -> None:
-        # Try keychain first
         try:
             import keyring
             keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key.hex())
@@ -139,13 +128,15 @@ class KeyManager:
         except Exception as _e:
             import logging
             logging.getLogger("shadow313.crypto").debug(f"Keychain store failed: {_e}")
-        # Fall back to key file
         try:
-            self._key_file.parent.mkdir(parents=True, exist_ok=True)
+            self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if os.name == "posix":
+                self._key_file.parent.chmod(0o700)
             self._key_file.write_bytes(key)
-            self._key_file.chmod(0o600)
-        except OSError:
-            pass
+            if os.name == "posix":
+                self._key_file.chmod(0o600)
+        except OSError as exc:
+            raise RuntimeError("Unable to persist the session encryption key securely") from exc
 
     def rotate_key(self) -> bytes:
         """Generate and store a new key, invalidating the old one."""
@@ -170,68 +161,101 @@ class AESGCMCipher:
         if isinstance(plaintext, str):
             plaintext = plaintext.encode()
         nonce = os.urandom(12)
-        aesgcm = AESGCM(self._key)
-        ct = aesgcm.encrypt(nonce, plaintext, None)
-        return nonce + ct
+        return nonce + AESGCM(self._key).encrypt(nonce, plaintext, None)
 
     def decrypt(self, ciphertext: bytes) -> str:
         """Expects nonce(12) || ciphertext+tag. Returns plaintext string."""
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         if len(ciphertext) < 13:
             raise ValueError("Ciphertext too short")
-        nonce = ciphertext[:12]
-        ct    = ciphertext[12:]
-        aesgcm = AESGCM(self._key)
-        plaintext = aesgcm.decrypt(nonce, ct, None)
+        plaintext = AESGCM(self._key).decrypt(ciphertext[:12], ciphertext[12:], None)
         return plaintext.decode()
 
 
 class EncryptedSessionStore:
-    """
-    Drop-in replacement for plain file I/O.
-    Transparently encrypts writes and decrypts reads.
-    Falls back to plain I/O if cryptography library is unavailable.
-    """
+    """Fail-closed AES-256-GCM session storage; never falls back to plaintext."""
 
     def __init__(
         self,
         session_dir: Path,
         passphrase: str | None = None,
+        key_file: Path | None = None,
     ) -> None:
-        self._dir = session_dir
-        self._cipher: Optional[AESGCMCipher] = None
+        self._dir = Path(session_dir)
+        self._dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name == "posix":
+            self._dir.chmod(0o700)
         try:
-            km  = KeyManager()
-            key = km.get_key(passphrase)
-            self._cipher = AESGCMCipher(key)
-        except ImportError:
-            pass  # cryptography not installed — plain I/O fallback
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM as _AESGCM
+        except ImportError as exc:
+            raise RuntimeError(
+                "Encrypted session storage requires cryptography; "
+                "plaintext fallback is disabled"
+            ) from exc
+        if _AESGCM is None:
+            raise RuntimeError("AES-GCM support is unavailable")
+        key_manager = KeyManager(key_file or _KEY_FILE)
+        self._cipher = AESGCMCipher(key_manager.get_key(passphrase))
+
+    @staticmethod
+    def _safe_filename(filename: str) -> str:
+        raw_name = str(filename)
+        if "\\" in raw_name:
+            raise ValueError("Encrypted session filename must not contain Windows path separators")
+        candidate = Path(raw_name)
+        # Accept exactly one plain filename component. Do not silently basename()
+        # a traversal or nested path into a different, apparently-safe filename.
+        if (
+            candidate.is_absolute()
+            or candidate.name != raw_name
+            or raw_name in {"", ".", ".."}
+            or raw_name.startswith(".")
+        ):
+            raise ValueError(
+                "Encrypted session filename must be a single safe path component"
+            )
+        return raw_name
 
     def write_encrypted(self, filename: str, content: str) -> None:
-        path = self._dir / filename
-        if self._cipher:
-            path.write_bytes(self._cipher.encrypt(content))
-        else:
-            path.write_text(content)
+        """Encrypt and atomically persist one session file with owner-only permissions."""
+        safe_name = self._safe_filename(filename)
+        encrypted = self._cipher.encrypt(content)
+        target = self._dir / safe_name
+        if target.is_symlink():
+            raise ValueError("Encrypted session files must not be symlinks")
+        temporary = target.with_name(f".{safe_name}.{os.urandom(8).hex()}.tmp")
+        try:
+            with open(temporary, "xb") as stream:
+                stream.write(encrypted)
+            if os.name == "posix":
+                temporary.chmod(0o600)
+            os.replace(temporary, target)
+            if os.name == "posix":
+                target.chmod(0o600)
+        finally:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def read_encrypted(self, filename: str) -> Optional[str]:
-        path = self._dir / filename
-        if not path.exists():
+        """Decrypt a session file; authentication failures never fall back to plaintext."""
+        safe_name = self._safe_filename(filename)
+        target = self._dir / safe_name
+        if target.is_symlink():
+            raise ValueError("Encrypted session files must not be symlinks")
+        if not target.exists():
             return None
-        if self._cipher:
-            try:
-                return self._cipher.decrypt(path.read_bytes())
-            except Exception:
-                # Fallback: try plain read (file may not be encrypted)
-                try:
-                    return path.read_text()
-                except Exception:
-                    return None
-        return path.read_text()
+        try:
+            return self._cipher.decrypt(target.read_bytes())
+        except Exception as exc:
+            raise ValueError(
+                f"Encrypted session file {safe_name!r} failed authentication or decryption"
+            ) from exc
 
     @property
     def is_encrypted(self) -> bool:
-        return self._cipher is not None
+        return True
 
 
 # ── SLHDSASigner — pyspx signatures with an explicit symmetric fallback ──────
@@ -266,10 +290,10 @@ class SLHDSASigner:
             else:
                 if len(private_key) != backend.crypto_sign_SECRETKEYBYTES:
                     raise ValueError(
-                        f"SPHINCS+ private key must be {backend.crypto_sign_SECRETKEYBYTES} bytes"
+                        f"SPHINCS+ private key must be "
+                        f"{backend.crypto_sign_SECRETKEYBYTES} bytes"
                     )
                 self._private_key = private_key
-                # pyspx secret keys contain SK_SEED || SK_PRF || PUB_SEED || root.
                 self._public_key = private_key[-backend.crypto_sign_PUBLICKEYBYTES:]
             self.ALGORITHM = "SPHINCS+-SHAKE-128f"
         self.algorithm_name = self.ALGORITHM
@@ -289,7 +313,6 @@ class SLHDSASigner:
 
     def sign(self, message: bytes) -> bytes:
         if self._backend is not None:
-            # Backend/key failures must not silently downgrade a signature to HMAC.
             return self._backend.sign(message, self._private_key)
         return _hmac.new(self._private_key, message, _hashlib.sha3_256).digest()
 
@@ -304,6 +327,9 @@ class SLHDSASigner:
     def sign_receipt(self, receipt_data: dict) -> dict:
         payload = json.dumps(receipt_data, sort_keys=True).encode()
         sig = self.sign(payload)
-        return {**receipt_data, "signature": sig.hex(),
-                "algorithm": self.ALGORITHM,
-                "public_key": self._public_key.hex() if self._public_key is not None else None}
+        return {
+            **receipt_data,
+            "signature": sig.hex(),
+            "algorithm": self.ALGORITHM,
+            "public_key": self._public_key.hex() if self._public_key is not None else None,
+        }

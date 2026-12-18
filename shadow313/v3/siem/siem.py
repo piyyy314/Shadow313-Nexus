@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v3.siem.siem  — v4
 SIEM integration: Splunk HEC · Elasticsearch · Wazuh.
@@ -15,6 +16,8 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib import request as urlreq
 
+from shadow313.core.safe_http import validate_http_url
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -23,21 +26,22 @@ def _now_iso() -> str:
 def _format_event(source: str, event_type: str, data: dict) -> dict:
     """FIX: use default=str to handle non-serializable objects."""
     return {
-        "timestamp":  _now_iso(),
-        "source":     "shadow313",
-        "source_type":source,
+        "timestamp": _now_iso(),
+        "source": "shadow313",
+        "source_type": source,
         "event_type": event_type,
-        "data":       json.loads(json.dumps(data, default=str)),
+        "data": json.loads(json.dumps(data, default=str)),
     }
 
 
 # ── Splunk HEC ────────────────────────────────────────────────────────────────
 
+
 class SplunkHECSender:
     """Sends events to Splunk HTTP Event Collector."""
 
     def __init__(self, hec_url: str, token: str, index: str = "shadow313") -> None:
-        self._url   = hec_url.rstrip("/") + "/services/collector/event"
+        self._url = hec_url.rstrip("/") + "/services/collector/event"
         self._token = token
         self._index = index
 
@@ -49,17 +53,20 @@ class SplunkHECSender:
             json.dumps({"event": e, "index": self._index, "sourcetype": "shadow313"}, default=str)
             for e in events
         )
+        validate_http_url(self._url, allow_private=True)
         req = urlreq.Request(
             self._url,
             data=payload.encode(),
             headers={
                 "Authorization": f"Splunk {self._token}",
-                "Content-Type":  "application/json",  # FIX
+                "Content-Type": "application/json",  # FIX
             },
             method="POST",
         )
         try:
-            with urlreq.urlopen(req, timeout=30) as resp:
+            with urlreq.urlopen(
+                req, timeout=30
+            ) as resp:  # nosec B310 - configured SIEM endpoint validated above
                 body = json.loads(resp.read())
                 return {"sent": len(events), "response": body}
         except Exception as exc:
@@ -68,12 +75,13 @@ class SplunkHECSender:
 
 # ── Elasticsearch ─────────────────────────────────────────────────────────────
 
+
 class ElasticsearchSender:
     """Sends events to Elasticsearch via bulk API."""
 
     def __init__(self, url: str, index: str = "shadow313", api_key: str = "") -> None:
-        self._url     = url.rstrip("/")
-        self._index   = index
+        self._url = url.rstrip("/")
+        self._index = index
         self._api_key = api_key
 
     def send(self, events: list[dict]) -> dict:
@@ -83,7 +91,7 @@ class ElasticsearchSender:
         lines = []
         for event in events:
             action = json.dumps({"index": {"_index": self._index}})
-            doc    = json.dumps(event, default=str)
+            doc = json.dumps(event, default=str)
             lines.append(action)
             lines.append(doc)
         # FIX: trailing newline required by Elasticsearch bulk API
@@ -93,6 +101,7 @@ class ElasticsearchSender:
         if self._api_key:
             headers["Authorization"] = f"ApiKey {self._api_key}"
 
+        validate_http_url(self._url, allow_private=True)
         req = urlreq.Request(
             f"{self._url}/_bulk",
             data=payload.encode(),
@@ -110,25 +119,30 @@ class ElasticsearchSender:
 
 # ── Wazuh ─────────────────────────────────────────────────────────────────────
 
+
 class WazuhSender:
     """Sends events to Wazuh via REST API."""
 
     def __init__(self, url: str, username: str = "wazuh", password: str = "") -> None:
-        self._url      = url.rstrip("/")
+        self._url = url.rstrip("/")
         self._username = username
         self._password = password
-        self._token    = ""
+        self._token = ""
 
     def _authenticate(self) -> bool:
         import base64
+
         creds = base64.b64encode(f"{self._username}:{self._password}".encode()).decode()
-        req   = urlreq.Request(
+        validate_http_url(self._url, allow_private=True)
+        req = urlreq.Request(
             f"{self._url}/security/user/authenticate",
             headers={"Authorization": f"Basic {creds}"},
             method="POST",
         )
         try:
-            with urlreq.urlopen(req, timeout=10) as resp:
+            with urlreq.urlopen(
+                req, timeout=10
+            ) as resp:  # nosec B310 - configured SIEM endpoint validated above
                 data = json.loads(resp.read())
                 self._token = data.get("data", {}).get("token", "")
                 return bool(self._token)
@@ -141,12 +155,13 @@ class WazuhSender:
         sent = 0
         for event in events:
             payload = json.dumps(event, default=str).encode()
+            validate_http_url(self._url, allow_private=True)
             req = urlreq.Request(
                 f"{self._url}/events",
                 data=payload,
                 headers={
                     "Authorization": f"Bearer {self._token}",
-                    "Content-Type":  "application/json",
+                    "Content-Type": "application/json",
                 },
                 method="POST",
             )
@@ -160,6 +175,7 @@ class WazuhSender:
 
 # ── SIEM Router ───────────────────────────────────────────────────────────────
 
+
 class SIEMRouter:
     """Routes events to configured SIEM backends."""
 
@@ -168,25 +184,31 @@ class SIEMRouter:
         backend = config.get("backend", "disabled")
 
         if backend == "splunk":
-            self._backends.append(SplunkHECSender(
-                config.get("splunk_hec_url", ""),
-                config.get("splunk_token", ""),
-            ))
+            self._backends.append(
+                SplunkHECSender(
+                    config.get("splunk_hec_url", ""),
+                    config.get("splunk_token", ""),
+                )
+            )
         elif backend == "elasticsearch":
-            self._backends.append(ElasticsearchSender(
-                config.get("elastic_url", ""),
-                api_key=config.get("elastic_api_key", ""),
-            ))
+            self._backends.append(
+                ElasticsearchSender(
+                    config.get("elastic_url", ""),
+                    api_key=config.get("elastic_api_key", ""),
+                )
+            )
         elif backend == "wazuh":
-            self._backends.append(WazuhSender(
-                config.get("wazuh_url", ""),
-                password=config.get("wazuh_password", ""),
-            ))
+            self._backends.append(
+                WazuhSender(
+                    config.get("wazuh_url", ""),
+                    config.get("wazuh_password", ""),
+                )
+            )
         elif backend == "all":
             if config.get("splunk_hec_url"):
-                self._backends.append(SplunkHECSender(
-                    config["splunk_hec_url"], config.get("splunk_token", "")
-                ))
+                self._backends.append(
+                    SplunkHECSender(config["splunk_hec_url"], config.get("splunk_token", ""))
+                )
             if config.get("elastic_url"):
                 self._backends.append(ElasticsearchSender(config["elastic_url"]))
             if config.get("wazuh_url"):
@@ -208,15 +230,16 @@ class SIEMRouter:
 
 # ── SIEMModule ────────────────────────────────────────────────────────────────
 
+
 class SIEMModule:
     """shadow313.v3.siem — SIEM integration. Registered: siem"""
 
     def __init__(self, kernel) -> None:
-        self.kernel  = kernel
-        self.out     = kernel.out
+        self.kernel = kernel
+        self.out = kernel.out
         self.session = kernel.session
-        cfg          = kernel.config.get("siem", default={})
-        self.router  = SIEMRouter(cfg)
+        cfg = kernel.config.get("siem", default={})
+        self.router = SIEMRouter(cfg)
 
     def register(self, kernel) -> None:
         kernel.register("siem", self.run)
@@ -236,14 +259,21 @@ class SIEMModule:
         events: list[dict] = []
 
         if test:
-            events.append(_format_event("test", "connectivity_test", {
-                "message": "Shadow313 SIEM connectivity test",
-                "version": "4.0.0",
-            }))
+            events.append(
+                _format_event(
+                    "test",
+                    "connectivity_test",
+                    {
+                        "message": "Shadow313 SIEM connectivity test",
+                        "version": "4.0.0",
+                    },
+                )
+            )
 
         if forward_findings or forward_session:
             session_id = forward_session or self.session.id
             from shadow313.core.session import Session
+
             s = Session.resume(session_id) if forward_session else self.session
             findings = (s.read("findings.json") or {}).get("findings", [])
             for f in findings:

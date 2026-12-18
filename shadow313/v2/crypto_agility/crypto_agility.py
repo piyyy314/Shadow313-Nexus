@@ -48,7 +48,7 @@ private_key = rsa.generate_private_key(  # nosec — migration guide example
 )""",
         "after": """# QUANTUM-SAFE: ML-KEM-768 (FIPS 203)
 # pip install pqcrypto
-from pqcrypto.kem.kyber768 import generate_keypair, encrypt, decrypt
+from pqcrypto.kem.ml_kem_768 import generate_keypair, encrypt, decrypt
 public_key, secret_key = generate_keypair()
 # For key exchange:
 ciphertext, shared_secret = encrypt(public_key)
@@ -70,7 +70,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 private_key = ec.generate_private_key(ec.SECP256R1())  # nosec — migration guide example
 signature = private_key.sign(message, ec.ECDSA(hashes.SHA256()))""",
         "after": """# QUANTUM-SAFE: ML-DSA-65 (FIPS 204)
-from pqcrypto.sign.dilithium3 import generate_keypair, sign, verify
+from pqcrypto.sign.ml_dsa_65 import generate_keypair, sign, verify
 public_key, secret_key = generate_keypair()
 signature = sign(secret_key, message)
 verify(public_key, message, signature)  # raises on failure""",

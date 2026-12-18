@@ -21,23 +21,24 @@
 </nav>
 
 <div class="hero"><h1>SHA-3 Chain <span class="accent">Bypass Attack</span></h1>
-<p>How Shadow313 discovered that SHA-3-512 chained audit logs can be bypassed in 0.2199ms — and how 313-BIND closes this gap permanently.</p>
-<div class="badges"><span class="badge br">CVE RESEARCH</span><span class="badge bg">313-BIND FIX</span><span class="badge bc">2026-07-09</span><span class="badge ba">MTTD: 0.2199ms</span></div></div>
+<p>Why an unkeyed SHA-3-512 hash chain does not stop an insider with write access from recomputing it (illustrative 0.2199ms example) — and how ML-DSA-65 signing (DW-1) is designed to address that gap.</p>
+<div class="badges"><span class="badge br">UNVERIFIED RESEARCH NOTE</span><span class="badge bg">313-BIND DESIGN</span><span class="badge bc">2026-07-09</span><span class="badge ba">MTTD: 0.2199ms</span></div></div>
+<aside role="note" aria-label="Research status notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>UNVERIFIED RESEARCH NOTE / DEMO.</strong> This post describes a well-known property of unkeyed hash chains (anyone with write access can recompute them) with an illustrative timing example. It is not a confirmed CVE, not a verified vulnerability in any named product, and the PoC has not been triaged with any vendor. SLH-DSA is simulated/planned only — there are no verified SLH-DSA receipts; DW-1 real ML-DSA-65 signs ledger/trust-registry entries; no HSM is deployed (DW-2 open); IPFS anchoring is planned, not verified.</aside>
 <div class="sec con">
 <div class="g2" style="margin-bottom:28px">
 <div class="card">
 <div class="sec-title">🔓 The Vulnerability</div>
-<p style="font-size:12px;color:var(--muted);line-height:1.8">SHA-3-512 chained audit logs — as used by Burp Suite Enterprise and many SIEM platforms — can be recomputed by an insider attacker in <strong style="color:var(--red)">0.2199 milliseconds</strong> on commodity hardware.</p>
+<p style="font-size:12px;color:var(--muted);line-height:1.8">An unkeyed SHA-3-512 chained audit log can be recomputed by an insider attacker with write access; the <strong style="color:var(--red)">0.2199 milliseconds</strong> figure is an illustrative local timing example, not a measured result against any named product. No product (including any SIEM) is claimed vulnerable here.</p>
 <br><p style="font-size:12px;color:var(--muted);line-height:1.8">An attacker with write access to the audit log can delete or modify any entry, recompute the entire chain forward from that point, and leave no detectable trace — because SHA-3 is a fast, deterministic function with no secret key.</p>
 </div>
 <div class="card">
 <div class="sec-title">🛡️ The 313-BIND Fix</div>
-<p style="font-size:12px;color:var(--muted);line-height:1.8">313-BIND adds three layers that make chain recomputation impossible:</p>
+<p style="font-size:12px;color:var(--muted);line-height:1.8">313-BIND is designed to add layers that make undetected chain recomputation harder (design intent, not a proof):</p>
 <br>
 <div style="font-size:11px;color:var(--muted);line-height:2">
-<strong style="color:var(--green)">1. SLH-DSA Signature (FIPS 205)</strong><br>Each entry is signed with a stateless hash-based signature. Recomputing the chain requires the private key — which lives in an HSM.<br><br>
-<strong style="color:var(--cyan)">2. Nanosecond Timestamp ending in ...313</strong><br>The timestamp entropy is seeded from hardware clock nanoseconds. An attacker cannot predict or reproduce the exact timestamp.<br><br>
-<strong style="color:var(--amber)">3. IPFS Anchor</strong><br>The chain hash is anchored to IPFS. Any modification creates a detectable divergence from the public anchor.
+<strong style="color:var(--green)">1. ML-DSA-65 Signature (FIPS 204)</strong><br>Ledger and trust-registry entries are signed with real ML-DSA-65 (DW-1, via pqcrypto); the secret key is AES-256-GCM-wrapped with the wrapping key in the OS keychain. SLH-DSA is simulated only, and no HSM is deployed yet (DW-2 open).<br><br>
+<strong style="color:var(--cyan)">2. Nanosecond Timestamp ending in ...313</strong><br>Timestamps are a binding input only; a timestamp alone is not a trusted time source or proof of uniqueness.<br><br>
+<strong style="color:var(--amber)">3. IPFS Anchor (planned)</strong><br>Anchoring the chain hash to IPFS is a design goal, not a verified deployment; no public anchor should be assumed.
 </div>
 </div>
 </div>
@@ -47,13 +48,13 @@
 <span style="color:var(--red)">for entry in tampered_log:</span>
 <span style="color:var(--red)">    prev = hashlib.sha3_512(entry + prev).digest()  # 0.2199ms total</span>
 
-<span style="color:#475569"># 313-BIND — recomputation requires HSM private key</span>
+<span style="color:#475569"># 313-BIND — recomputation requires the ML-DSA-65 private key (no HSM yet; DW-2 open)</span>
 <span style="color:var(--green)">from shadow313.core.binding_sdk.binder import Binder313</span>
-<span style="color:var(--green)">binder = Binder313(identity=app_identity)  # HSM-backed</span>
-<span style="color:var(--green)">receipt = binder.bind(payload=event_data)  # SLH-DSA signed</span>
-<span style="color:var(--green)"># receipt.chain_hash anchored to IPFS — tamper-evident</span></div>
+<span style="color:var(--green)">binder = Binder313(identity=app_identity)  # illustrative; binder keys are ephemeral</span>
+<span style="color:var(--green)">receipt = binder.bind(payload=event_data)  # illustrative receipt; SLH-DSA simulated</span>
+<span style="color:var(--green)"># receipt.chain_hash — IPFS anchoring planned, not verified</span></div>
 <div style="text-align:center;margin-top:28px">
-<a href="/dashboard" class="btn btn-green">See 313-BIND in Action →</a>
+<a href="/dashboard" class="btn btn-green">See the 313-BIND demo →</a>
 </div></div>
 <footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)">github.com/piyyy314/Shadow313-Nexus</a> &nbsp;·&nbsp; MIT License</footer>
 </body></html>

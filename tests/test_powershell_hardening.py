@@ -12,6 +12,12 @@ ROOT = Path(__file__).parents[1]
 SCAN = ROOT / "LaptopScan_Full.ps1"
 FIX = ROOT / "shadow313-fix-all-now.ps1"
 
+# The fix-all script is a local maintenance helper that is not tracked in git.
+# Tests that inspect it are skipped when it is absent (e.g. in CI).
+requires_fix_script = pytest.mark.skipif(
+    not FIX.exists(), reason="shadow313-fix-all-now.ps1 is not tracked in this checkout"
+)
+
 
 def _pwsh_probe(script: str) -> subprocess.CompletedProcess[str]:
     pwsh = shutil.which("pwsh")
@@ -47,6 +53,7 @@ try {
     assert result.returncode == 0, result.stderr or result.stdout
 
 
+@requires_fix_script
 def test_mutation_guards_are_atomic_and_failure_checked() -> None:
     fix = FIX.read_text(encoding="utf-8")
     assert "Write-TextAtomic" in fix
@@ -57,6 +64,7 @@ def test_mutation_guards_are_atomic_and_failure_checked() -> None:
     assert "gitleaks/gitleaks-action@v2" in fix
 
 
+@requires_fix_script
 def test_atomic_yaml_helpers_are_executable_and_validate_before_write() -> None:
     probe = r"""
 $tokens=$null; $errors=$null

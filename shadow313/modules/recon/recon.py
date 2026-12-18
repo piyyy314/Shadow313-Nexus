@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.modules.recon
 Passive + active reconnaissance — DNS, subdomain, port scan, WHOIS,
@@ -14,8 +15,10 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib import request as urlreq, error as urlerr
 
+from shadow313.core.safe_http import validate_http_url
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -24,13 +27,16 @@ def _now() -> str:
 def _http_get(url: str, timeout: int = 10, headers: dict | None = None) -> dict:
     """Simple HTTP GET; returns {status, body, headers}."""
     try:
-        req = urlreq.Request(url, headers=headers or {
-            "User-Agent": "shadow313/1.0 (security-research)"
-        })
-        with urlreq.urlopen(req, timeout=timeout) as resp:
+        validate_http_url(url, allow_private=True)
+        req = urlreq.Request(
+            url, headers=headers or {"User-Agent": "shadow313/1.0 (security-research)"}
+        )
+        with urlreq.urlopen(
+            req, timeout=timeout
+        ) as resp:  # nosec B310 - scoped target URL validated above
             return {
-                "status":  resp.status,
-                "body":    resp.read().decode("utf-8", errors="replace"),
+                "status": resp.status,
+                "body": resp.read().decode("utf-8", errors="replace"),
                 "headers": dict(resp.headers),
             }
     except Exception as exc:
@@ -38,6 +44,7 @@ def _http_get(url: str, timeout: int = 10, headers: dict | None = None) -> dict:
 
 
 # ── DNS resolver ──────────────────────────────────────────────────────────────
+
 
 class DNSEnumerator:
     RECORD_TYPES = ["A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA"]
@@ -58,18 +65,19 @@ class DNSEnumerator:
         if rtype == "A":
             try:
                 info = socket.getaddrinfo(self.domain, None, socket.AF_INET)
-                return list({i[4][0] for i in info})
+                return list({str(i[4][0]) for i in info})
             except Exception:
                 return []
         if rtype == "AAAA":
             try:
                 info = socket.getaddrinfo(self.domain, None, socket.AF_INET6)
-                return list({i[4][0] for i in info})
+                return list({str(i[4][0]) for i in info})
             except Exception:
                 return []
         # For MX/NS/TXT/etc. — attempt via dns.resolver if dnspython installed
         try:
             import dns.resolver
+
             answers = dns.resolver.resolve(self.domain, rtype, lifetime=5)
             return [r.to_text() for r in answers]
         except ImportError:
@@ -80,21 +88,40 @@ class DNSEnumerator:
 
 # ── Subdomain discovery ───────────────────────────────────────────────────────
 
+
 class SubdomainScanner:
     CT_LOG_URL = "https://crt.sh/?q={domain}&output=json"
     DEFAULT_WORDLIST = [
-        "www", "mail", "ftp", "api", "dev", "staging", "test",
-        "admin", "vpn", "remote", "portal", "static", "cdn",
-        "app", "beta", "secure", "login", "dashboard", "internal",
+        "www",
+        "mail",
+        "ftp",
+        "api",
+        "dev",
+        "staging",
+        "test",
+        "admin",
+        "vpn",
+        "remote",
+        "portal",
+        "static",
+        "cdn",
+        "app",
+        "beta",
+        "secure",
+        "login",
+        "dashboard",
+        "internal",
     ]
 
-    def __init__(self, domain: str, wordlist: list[str] | None = None,
-                 stealth: bool = False) -> None:
+    def __init__(
+        self, domain: str, wordlist: list[str] | None = None, stealth: bool = False
+    ) -> None:
         import threading
+
         self._lock = threading.RLock()
-        self.domain    = domain
-        self.wordlist  = wordlist or self.DEFAULT_WORDLIST
-        self.stealth   = stealth
+        self.domain = domain
+        self.wordlist = wordlist or self.DEFAULT_WORDLIST
+        self.stealth = stealth
         self.found: list[str] = []
 
     def from_ct_logs(self) -> list[str]:
@@ -135,8 +162,8 @@ class SubdomainScanner:
         return found
 
     def scan(self) -> list[str]:
-        ct     = self.from_ct_logs()
-        wl     = self.from_wordlist()
+        ct = self.from_ct_logs()
+        wl = self.from_wordlist()
         unique = list({*ct, *wl})
         self.found = unique
         return unique
@@ -144,16 +171,37 @@ class SubdomainScanner:
 
 # ── Port scanner ──────────────────────────────────────────────────────────────
 
+
 class PortScanner:
     COMMON_PORTS = [
-        21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143,
-        443, 445, 993, 995, 1723, 3306, 3389, 5900, 8080, 8443,
+        21,
+        22,
+        23,
+        25,
+        53,
+        80,
+        110,
+        111,
+        135,
+        139,
+        143,
+        443,
+        445,
+        993,
+        995,
+        1723,
+        3306,
+        3389,
+        5900,
+        8080,
+        8443,
     ]
 
-    def __init__(self, host: str, ports: list[int] | None = None,
-                 timeout: float = 1.0, stealth: bool = False) -> None:
-        self.host    = host
-        self.ports   = ports or self.COMMON_PORTS
+    def __init__(
+        self, host: str, ports: list[int] | None = None, timeout: float = 1.0, stealth: bool = False
+    ) -> None:
+        self.host = host
+        self.ports = ports or self.COMMON_PORTS
         self.timeout = timeout
         self.stealth = stealth
 
@@ -187,8 +235,8 @@ class PortScanner:
                     results.append(r)
                 await asyncio.sleep(0.3)
             return results
-        tasks   = [self._probe(p) for p in self.ports]
-        raw     = await asyncio.gather(*tasks, return_exceptions=True)
+        tasks = [self._probe(p) for p in self.ports]
+        raw = await asyncio.gather(*tasks, return_exceptions=True)
         return [r for r in raw if isinstance(r, dict)]
 
     def scan(self) -> list[dict]:
@@ -196,6 +244,7 @@ class PortScanner:
             loop = asyncio.get_event_loop()
             if loop.is_running():
                 import concurrent.futures
+
                 with concurrent.futures.ThreadPoolExecutor() as pool:
                     future = pool.submit(asyncio.run, self.scan_async())
                     return future.result()
@@ -206,22 +255,23 @@ class PortScanner:
 
 # ── Web fingerprinter ─────────────────────────────────────────────────────────
 
+
 class WebFingerprinter:
     TECH_SIGS: dict[str, list[str]] = {
-        "WordPress":  ["wp-content", "wp-includes", "WordPress"],
-        "Drupal":     ["Drupal.settings", "drupal.org"],
-        "Joomla":     ["/components/com_", "Joomla!"],
-        "Django":     ["csrfmiddlewaretoken", "__admin_media_prefix__"],
-        "React":      ["react.development.js", "react.production.min.js", "__reactFiber"],
-        "Angular":    ["ng-version", "angular.min.js"],
-        "Vue":        ["vue.min.js", "__vue__"],
-        "jQuery":     ["jquery.min.js", "jQuery v"],
-        "Bootstrap":  ["bootstrap.min.css", "bootstrap.min.js"],
-        "Nginx":      ["nginx"],
-        "Apache":     ["Apache"],
-        "IIS":        ["IIS", "X-Powered-By: ASP.NET"],
-        "PHP":        ["X-Powered-By: PHP", ".php"],
-        "Node.js":    ["X-Powered-By: Express"],
+        "WordPress": ["wp-content", "wp-includes", "WordPress"],
+        "Drupal": ["Drupal.settings", "drupal.org"],
+        "Joomla": ["/components/com_", "Joomla!"],
+        "Django": ["csrfmiddlewaretoken", "__admin_media_prefix__"],
+        "React": ["react.development.js", "react.production.min.js", "__reactFiber"],
+        "Angular": ["ng-version", "angular.min.js"],
+        "Vue": ["vue.min.js", "__vue__"],
+        "jQuery": ["jquery.min.js", "jQuery v"],
+        "Bootstrap": ["bootstrap.min.css", "bootstrap.min.js"],
+        "Nginx": ["nginx"],
+        "Apache": ["Apache"],
+        "IIS": ["IIS", "X-Powered-By: ASP.NET"],
+        "PHP": ["X-Powered-By: PHP", ".php"],
+        "Node.js": ["X-Powered-By: Express"],
         "Cloudflare": ["cf-ray", "cloudflare"],
     }
 
@@ -233,22 +283,20 @@ class WebFingerprinter:
         if not res.get("body") and not res.get("headers"):
             return {"url": self.url, "error": res.get("error", "unreachable"), "tech": []}
 
-        combined = res["body"][:50000] + " ".join(
-            f"{k}: {v}" for k, v in res["headers"].items()
-        )
+        combined = res["body"][:50000] + " ".join(f"{k}: {v}" for k, v in res["headers"].items())
         detected = []
         for tech, sigs in self.TECH_SIGS.items():
             if any(sig.lower() in combined.lower() for sig in sigs):
                 detected.append(tech)
 
         return {
-            "url":         self.url,
+            "url": self.url,
             "status_code": res["status"],
-            "server":      res["headers"].get("Server", ""),
-            "x_powered":   res["headers"].get("X-Powered-By", ""),
-            "content_type":res["headers"].get("Content-Type", ""),
-            "tech":        detected,
-            "headers":     dict(list(res["headers"].items())[:20]),
+            "server": res["headers"].get("Server", ""),
+            "x_powered": res["headers"].get("X-Powered-By", ""),
+            "content_type": res["headers"].get("Content-Type", ""),
+            "tech": detected,
+            "headers": dict(list(res["headers"].items())[:20]),
         }
 
     def check_security_headers(self) -> dict[str, str]:
@@ -267,6 +315,7 @@ class WebFingerprinter:
 
 # ── WHOIS ─────────────────────────────────────────────────────────────────────
 
+
 class WHOISLookup:
     WHOIS_SERVER = ("whois.iana.org", 43)
 
@@ -276,17 +325,18 @@ class WHOISLookup:
     def lookup(self) -> dict:
         try:
             import whois as python_whois  # python-whois package
+
             w = python_whois.whois(self.target)
             return {
-                "domain":     self.target,
-                "registrar":  str(w.registrar or ""),
-                "created":    str(w.creation_date or ""),
-                "expires":    str(w.expiration_date or ""),
-                "updated":    str(w.updated_date or ""),
+                "domain": self.target,
+                "registrar": str(w.registrar or ""),
+                "created": str(w.creation_date or ""),
+                "expires": str(w.expiration_date or ""),
+                "updated": str(w.updated_date or ""),
                 "name_servers": w.name_servers or [],
-                "status":     w.status or [],
-                "emails":     w.emails or [],
-                "org":        str(w.org or ""),
+                "status": w.status or [],
+                "emails": w.emails or [],
+                "org": str(w.org or ""),
             }
         except ImportError:
             return self._raw_whois()
@@ -314,6 +364,7 @@ class WHOISLookup:
 
 # ── GeoIP & ASN ───────────────────────────────────────────────────────────────
 
+
 def geoip_lookup(ip: str) -> dict:
     """Free GeoIP lookup via ip-api.com (no key required)."""
     url = f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city,isp,org,as,query"
@@ -328,6 +379,7 @@ def geoip_lookup(ip: str) -> dict:
 
 # ── Main ReconModule ──────────────────────────────────────────────────────────
 
+
 class ReconModule:
     """
     shadow313.recon — Passive + active reconnaissance.
@@ -335,29 +387,35 @@ class ReconModule:
     """
 
     def __init__(self, kernel) -> None:
-        self.kernel  = kernel
-        self.config  = kernel.config.get("recon", default={})
-        self.out     = kernel.out
-        self.ai      = kernel.ai
+        self.kernel = kernel
+        self.config = kernel.config.get("recon", default={})
+        self.out = kernel.out
+        self.ai = kernel.ai
         self.session = kernel.session
 
     def register(self, kernel) -> None:
         kernel.register("recon", self.run)
 
     # ── Entry point ───────────────────────────────────────────────────────────
-    def run(self, target: str, mode: str = "full", ports: str = "",
-            stealth: bool = False, output: str = "rich",
-            wordlist: list[str] | None = None) -> dict:
+    def run(
+        self,
+        target: str,
+        mode: str = "full",
+        ports: str = "",
+        stealth: bool = False,
+        output: str = "rich",
+        wordlist: list[str] | None = None,
+    ) -> dict:
         self.out.section(f"RECON  ▸  {target}")
         self.session.audit("recon", "start", target)
         self.session.set_target(target)
 
-        host   = self._parse_host(target)
+        host = self._parse_host(target)
         result: dict[str, Any] = {
-            "target":     target,
-            "host":       host,
-            "timestamp":  _now(),
-            "mode":       mode,
+            "target": target,
+            "host": host,
+            "timestamp": _now(),
+            "mode": mode,
         }
 
         # 1. WHOIS
@@ -371,16 +429,13 @@ class ReconModule:
         # 3. Subdomains
         if mode in ("full", "passive"):
             self.out.info("Discovering subdomains via CT logs + wordlist …")
-            result["subdomains"] = SubdomainScanner(
-                host, wordlist=wordlist, stealth=stealth
-            ).scan()
+            result["subdomains"] = SubdomainScanner(host, wordlist=wordlist, stealth=stealth).scan()
 
         # 4. Port scan (full mode only)
         if mode in ("full", "active"):
             self.out.info("Scanning ports …")
             port_list = self._parse_ports(ports)
-            result["ports"] = PortScanner(host, ports=port_list,
-                                          stealth=stealth).scan()
+            result["ports"] = PortScanner(host, ports=port_list, stealth=stealth).scan()
             self._print_ports(result["ports"])
 
         # 5. Web fingerprint (if HTTP/S target or port 80/443 open)
@@ -420,7 +475,7 @@ class ReconModule:
     def _parse_ports(ports_str: str) -> list[int]:
         if not ports_str:
             return PortScanner.COMMON_PORTS
-        result = []
+        result: list[int] = []
         for part in ports_str.split(","):
             part = part.strip()
             if "-" in part:
@@ -439,12 +494,12 @@ class ReconModule:
 
     def _ai_profile(self, data: dict) -> str:
         ctx = {
-            "target":     data.get("target"),
-            "dns":        data.get("dns"),
+            "target": data.get("target"),
+            "dns": data.get("dns"),
             "subdomains": (data.get("subdomains") or [])[:20],
             "open_ports": data.get("ports", []),
-            "web_tech":   data.get("web", {}).get("tech", []),
-            "geoip":      data.get("geoip", {}),
+            "web_tech": data.get("web", {}).get("tech", []),
+            "geoip": data.get("geoip", {}),
         }
         return self.ai.chat(
             "Analyse this reconnaissance data and generate a structured target profile. "

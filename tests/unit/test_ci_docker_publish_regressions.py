@@ -16,24 +16,22 @@ def test_publish_jobs_stage_only_python_distributions() -> None:
     assert "twine check dist/*.whl dist/*.tar.gz" in workflow
 
 
-def test_docker_base_images_match_supported_python_matrix() -> None:
+def test_default_dockerfile_is_digest_pinned_wolfi_and_debian_is_reference_only() -> None:
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    python_images = [
-        line.split()[1]
-        for line in dockerfile.splitlines()
-        if line.startswith("FROM python:")
-    ]
+    legacy = (ROOT / "Dockerfile.debian").read_text(encoding="utf-8")
 
-    assert len(python_images) == 2
-    assert python_images == [
-        "python:3.12-slim-trixie",
-        "python:3.12-slim-trixie",
-    ]
+    assert "FROM cgr.dev/chainguard/wolfi-base@sha256:" in dockerfile
+    assert "FROM python:" not in dockerfile
+    assert "FROM nexus AS default" in dockerfile
+    assert "FROM python:3.12-slim-trixie" in legacy
+    assert "LEGACY DEBIAN TRIXIE BASELINE" in legacy
 
 
 def test_buildx_uses_supported_no_cache_filters_input() -> None:
     workflow = (ROOT / ".github/workflows/shadow313-ci.yml").read_text(encoding="utf-8")
     assert "no-cache-filters:" in workflow
+    assert "builder,nexus-builder,nmap-builder,nexus" in workflow
+    assert "production-base,production" not in workflow
     assert "no-cache-filter:" not in workflow
 
 

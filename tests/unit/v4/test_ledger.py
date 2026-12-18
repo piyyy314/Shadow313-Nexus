@@ -1,4 +1,5 @@
 """Unit tests — shadow313.v4.ledger.ledger_engine"""
+import hashlib
 import json
 import pytest
 from shadow313.v4.ledger.ledger_engine import (
@@ -7,6 +8,7 @@ from shadow313.v4.ledger.ledger_engine import (
     LedgerEntry,
     EpochCheckpoint,
     LedgerSyncEngine,
+    LedgerSigningError,
 )
 
 
@@ -158,6 +160,7 @@ class TestLedgerSyncEngine:
             node_id    = "test-node",
             peer_nodes = ["peer-1", "peer-2"],
             ledger_dir = str(tmp_path / "ledger"),
+            signing_mode = "hmac",  # legacy semantics; DW-1 tested separately
         )
 
     def test_append_entry(self, tmp_path):
@@ -342,3 +345,158 @@ class TestLedgerSyncEngine:
         entry  = engine.append("key1", {"v": 1})
         assert "test-node" in entry.vector_clock
         assert entry.vector_clock["test-node"] >= 1
+
+# ── Issue #222: fail-closed signing ──────────────────────────────────────────
+
+class _StubKey:
+    """Deterministic signer with the HardenedKeyInfrastructure contract:
+    sign(message, use_hedged_mode=) -> (signature_hex, chain_value)."""
+
+    def __init__(self, fail=False):
+        self.fail = fail
+
+    def sign(self, message, use_hedged_mode=True):
+        if self.fail:
+            raise RuntimeError("stub signer exploded")
+        return hashlib.sha3_256(b"stub-key" + message).hexdigest(), "chain"
+
+    def verify(self, message, signature, use_hedged_mode=False):
+        expected = hashlib.sha3_256(b"stub-key" + message).hexdigest()
+        return signature == expected
+
+
+class TestFailClosedSigning:
+    """The six tests from the issue #222 packet."""
+
+    def _make_engine(self, tmp_path, **kwargs) -> LedgerSyncEngine:
+        kwargs.setdefault("signing_mode", "hmac")
+        return LedgerSyncEngine(
+            node_id    = "test-node",
+            peer_nodes = ["peer-1", "peer-2"],
+            ledger_dir = str(tmp_path / "ledger"),
+            **kwargs,
+        )
+
+    def test_stub_key_signed_correct_label_verifies(self, tmp_path):
+        engine = self._make_engine(tmp_path, signing_key=_StubKey())
+        entry = engine.append("key1", {"v": 1})
+        assert entry.signature_status == "SIGNED"
+        assert entry.signature_algorithm == "HMAC-SHA3-256"
+        assert "ML-DSA" not in entry.signature_algorithm
+        assert entry.signature != ""
+        verdict = engine.verify_entry(entry)
+        assert verdict["verified"] is True
+        assert verdict["signature_status"] == "SIGNED"
+        # State is exported, not hidden.
+        exported = entry.to_dict()
+        assert exported["signature_status"] == "SIGNED"
+        assert exported["signature_algorithm"] == "HMAC-SHA3-256"
+
+    def test_tampered_payload_or_signature_fails_verification(self, tmp_path):
+        engine = self._make_engine(tmp_path, signing_key=_StubKey())
+        entry = engine.append("key1", {"v": 1})
+        assert engine.verify_entry(entry)["verified"] is True
+
+        entry.payload_hash = hashlib.sha3_256(b"forged").hexdigest()
+        assert engine.verify_entry(entry)["verified"] is False
+
+        entry2 = engine.append("key2", {"v": 2})
+        entry2.signature = "0" * 64
+        assert engine.verify_entry(entry2)["verified"] is False
+
+    def test_sign_failure_raises_nothing_committed(self, tmp_path):
+        engine = self._make_engine(tmp_path, signing_key=_StubKey())
+        engine.append("key1", {"v": 1})
+        sequence_before = engine.stats()["sequence"]
+        entries_before = engine.stats()["total_entries"]
+        writes_before = engine.stats()["total_writes"]
+        clock_before = dict(engine._vclock._clock)
+
+        engine._signing_key = _StubKey(fail=True)
+        with pytest.raises(LedgerSigningError):
+            engine.append("key2", {"v": 2})
+
+        stats = engine.stats()
+        assert stats["sequence"] == sequence_before       # not consumed
+        assert stats["total_entries"] == entries_before   # not appended
+        assert stats["total_writes"] == writes_before     # not counted
+        assert engine._vclock._clock == clock_before      # tick rolled back
+        assert stats["signing"]["signing_failures"] == 1
+        # Nothing persisted for the failed sequence.
+        epoch_dir = tmp_path / "ledger" / "epoch_000001"
+        persisted = sorted(p.name for p in epoch_dir.glob("entry_*.json"))
+        assert persisted == ["entry_0000000001.json"]
+
+    def test_resync_rejects_legacy_and_unverifiable(self, tmp_path):
+        engine = self._make_engine(tmp_path, signing_key=_StubKey())
+        good = engine.append("key1", {"v": 1})
+
+        # Pre-fix style entry: plain SHA3-256 hash in the signature field,
+        # no status fields (as old to_dict exports looked).
+        legacy = LedgerEntry(
+            entry_id="legacy-1", sequence=90, epoch=1, key="old",
+            payload={"v": 0},
+            payload_hash=hashlib.sha3_256(b"{}").hexdigest(),
+            vector_clock={"test-node": 1}, node_id="test-node",
+            timestamp_ms=1,
+        )
+        legacy.signature = hashlib.sha3_256(
+            legacy.to_bytes() + b"test-node").hexdigest()
+        legacy_dict = legacy.to_dict()
+        del legacy_dict["signature_status"]
+        del legacy_dict["signature_algorithm"]
+
+        # Claims SIGNED but the signature does not verify.
+        forged = dict(good.to_dict())
+        forged["entry_id"] = "forged-1"
+        forged["signature"] = "f" * 64
+
+        result = engine.resync(
+            from_epoch=1,
+            source_entries=[good.to_dict(), legacy_dict, forged],
+        )
+        assert result["status"] == "OK"
+        assert result["imported"] == 1          # only the verifiable entry
+        assert result["rejected"] == 2
+        reasons = {r["entry_id"]: r["reason"] for r in result["rejections"]}
+        assert "LEGACY_HASH" in reasons["legacy-1"]
+        assert "does not verify" in reasons["forged-1"]
+        assert engine.stats()["signing"]["resync_rejected"] == 2
+
+    def test_key_failure_raises_at_init_allow_unsigned_is_unsigned(
+            self, tmp_path, monkeypatch):
+        import shadow313.v4.ledger.ledger_engine as le
+
+        def _boom(*args, **kwargs):
+            raise RuntimeError("key infra down")
+
+        monkeypatch.setattr(le, "PersistentHmacSigner", _boom)
+
+        with pytest.raises(LedgerSigningError):
+            self._make_engine(tmp_path)
+
+        engine = self._make_engine(tmp_path, allow_unsigned=True)
+        entry = engine.append("key1", {"v": 1})
+        assert entry.signature_status == "UNSIGNED"
+        assert entry.signature == ""
+        assert engine.verify_entry(entry)["verified"] is False
+        health = engine.health_check()
+        assert health["status"] == "degraded-unsigned"
+        assert health["signing"]["entries_by_status"]["UNSIGNED"] == 1
+        assert engine.stats()["signing"]["allow_unsigned"] is True
+
+    def test_no_hash_ever_presented_as_signature(self, tmp_path):
+        """Regression: a 64-hex signature must never be the plain hash of
+        the signed bytes, and never labelled ML-DSA-65."""
+        engine = self._make_engine(tmp_path)  # real PersistentHmacSigner
+        for i in range(3):
+            entry = engine.append(f"key{i}", {"v": i})
+            plain_hash = hashlib.sha3_256(
+                entry.to_bytes() + entry.node_id.encode()).hexdigest()
+            assert entry.signature != plain_hash
+            assert entry.signature_status == "SIGNED"
+            assert "ML-DSA" not in entry.signature_algorithm
+            assert engine.verify_entry(entry)["verified"] is True
+        signing = engine.stats()["signing"]
+        assert signing["entries_by_status"]["SIGNED"] == 3
+        assert signing["entries_by_status"]["LEGACY_HASH"] == 0
