@@ -61,7 +61,7 @@ Override with `TELEGRAM_OLLAMA_URL`, `TELEGRAM_AI_ENDPOINT`, and `TELEGRAM_AI_MO
    Invoke-RestMethod http://localhost:11434/api/tags
    ```
 
-5. Start the Telegram profile:
+4. Start the Telegram profile:
 
    ```bash
    docker compose --profile telegram up -d telegram-bot
