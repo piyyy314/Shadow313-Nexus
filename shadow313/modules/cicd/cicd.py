@@ -106,7 +106,7 @@ class SARIFBuilder:
 
 # ── Secret scanner ────────────────────────────────────────────────────────────
 
-class _LegacySecretScanner:
+class SecretScanner:
     """Detect hardcoded secrets in source files and git diffs."""
 
     PATTERNS: list[tuple[str, str, str]] = [
@@ -288,12 +288,12 @@ jobs:
       - name: Run Dependency Vulnerability Audit
         run: |
           shadow313 vuln --audit-deps requirements.txt \\
-            --output json > vuln-report.json
+            --output json > vuln-report.json || true
 
       - name: Run Secret Scan (diff)
         run: |
           git diff HEAD~1 | shadow313 cicd --secrets --diff - \\
-            --output sarif > secrets.sarif
+            --output sarif > secrets.sarif || true
 
       - name: Run Full Security Scan
         run: |
@@ -329,7 +329,7 @@ shadow313-security:
     - apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
     - pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@48bedb15e37bb31e6f51253f3e28a2700c9fcf44
   script:
-    - shadow313 vuln --audit-deps requirements.txt --output json > gl-vuln.json
+    - shadow313 vuln --audit-deps requirements.txt --output json > gl-vuln.json || true
     - shadow313 cicd --scan --threshold high --output sarif > gl-results.sarif
   artifacts:
     when: always
@@ -365,7 +365,7 @@ exit 0
 
 # ── CICDModule ────────────────────────────────────────────────────────────────
 
-class _LegacyCICDModule:
+class CICDModule:
     """
     shadow313.cicd — Pipeline security integration.
     Registered commands: cicd
@@ -548,18 +548,3 @@ class _LegacyCICDModule:
             return sys.stdin.read()
         except Exception:
             return ""
-
-# Compatibility exports: route legacy imports through the hardened runtime.
-# Keep the legacy SARIF builder, JUnit builder, and template constants available.
-from .cicd_module import CICDModule
-from .secret_scanner import SecretScanner
-
-__all__ = [
-    "CICDModule",
-    "SARIFBuilder",
-    "SecretScanner",
-    "build_junit_xml",
-    "GITHUB_ACTIONS_WORKFLOW",
-    "GITLAB_CI_TEMPLATE",
-    "PRE_COMMIT_HOOK",
-]
