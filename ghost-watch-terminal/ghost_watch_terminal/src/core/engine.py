@@ -5,11 +5,12 @@ PQC + ACTS + CADL simulation engine.
 Hardware binding: HB-9982-AX-2026
 LoRa mesh: 915.0 MHz out-of-band channel
 
-Integrates:
-  - ML-KEM-768 (FIPS 203) key encapsulation
-  - ML-DSA-65 (FIPS 204) signatures
-  - SLH-DSA (FIPS 205) root of trust
-  - AES-256-GCM symmetric layer
+Crypto reality (see crypto/PQC audit 2026-12-18):
+  - ML-KEM-768 / ML-DSA-65: SIMULATED placeholders only (os.urandom keys,
+    HMAC derivation) — no real key establishment or PQC signatures here
+  - Signing: SPHINCS+-SHAKE-128f via pyspx if installed (pre-standard,
+    not FIPS 205 SLH-DSA), otherwise labelled HMAC-SHA3-256
+  - AES-256-GCM symmetric layer (real; fails closed without `cryptography`)
   - ACTS/WE-FORGE canary trap system
   - CADL 5-tier escalation engine
 """
@@ -71,8 +72,15 @@ class HardwareBinding:
 
 class PQCLayer:
     """
-    Post-Quantum Cryptographic layer.
-    ML-KEM-768 + ML-DSA-65 + SLH-DSA + AES-256-GCM hybrid.
+    Simulated PQC layer for the Ghost-Watch terminal.
+
+    ML-KEM-768 and ML-DSA-65 are placeholders (os.urandom keys, HMAC
+    derivation) — this class performs NO real post-quantum key
+    establishment or signing. Signing is SPHINCS+-SHAKE-128f via pyspx
+    when installed (pre-standard, not FIPS 205 SLH-DSA), otherwise
+    HMAC-SHA3-256. AES-256-GCM encryption is real and fails closed if
+    the `cryptography` package is unavailable. status() reports this
+    honestly via the *_simulated flags.
     """
 
     def __init__(self) -> None:
@@ -80,10 +88,10 @@ class PQCLayer:
         self._dsa_key    = os.urandom(32)   # ML-DSA-65 proxy
         self._slh_key    = os.urandom(48)   # SLH-DSA seed
         self._aes_key    = os.urandom(32)   # AES-256-GCM
-        self._algo_kem   = "ML-KEM-768 (FIPS 203)"
-        self._algo_dsa   = "ML-DSA-65 (FIPS 204)"
-        self._algo_slh   = "SLH-DSA (FIPS 205)"
-        self._algo_sym   = "AES-256-GCM (Hybrid)"
+        self._algo_kem   = "SIMULATED ML-KEM-768 placeholder (os.urandom; no key establishment)"
+        self._algo_dsa   = "SIMULATED ML-DSA-65 placeholder (signing is HMAC-SHA3-256 or pyspx SPHINCS+)"
+        self._algo_slh   = "HMAC-SHA3-256 proxy (no SLH-DSA; pyspx not installed)"
+        self._algo_sym   = "AES-256-GCM"
         self._initialized = False
         self._init_pqc()
 
@@ -93,38 +101,49 @@ class PQCLayer:
             import pyspx.shake_128f as slh
             self._slh_pk, self._slh_sk = slh.generate_keypair(self._slh_key)
             self._pyspx = slh
-            self._algo_slh = "SLH-DSA-SHAKE-128f (FIPS 205, pyspx)"
+            self._algo_slh = "SPHINCS+-SHAKE-128f (pyspx; pre-standard, not FIPS 205 SLH-DSA)"
         except ImportError:
             self._pyspx = None
         self._initialized = True
         logger.info(f"PQC initialized: {self._algo_kem} | {self._algo_dsa} | {self._algo_slh}")
 
     def sign(self, message: bytes) -> str:
-        """Sign with SLH-DSA (pyspx) or HMAC-SHA3-256 fallback."""
+        """Sign with SPHINCS+-SHAKE-128f (pyspx) or HMAC-SHA3-256.
+
+        Fail-closed: if pyspx is installed but signing fails, raise
+        instead of silently downgrading to HMAC.
+        """
         if self._pyspx:
-            try:
-                return self._pyspx.sign(message, self._slh_sk).hex()
-            except Exception as _exc:
-                import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
+            return self._pyspx.sign(message, self._slh_sk).hex()
         return hmac.new(self._dsa_key, message, hashlib.sha3_256).hexdigest()
 
     def encapsulate(self, public_key: bytes) -> tuple[bytes, bytes]:
-        """ML-KEM-768 key encapsulation (HMAC proxy)."""
+        """SIMULATED encapsulation — HMAC derivation, NOT ML-KEM-768.
+
+        No peer can decapsulate this; it exists only so simulation code
+        has the KEM shape. Never use the result as a shared secret.
+        """
         shared_secret = hmac.new(self._kem_key, public_key, hashlib.sha3_256).digest()
         ciphertext    = hmac.new(shared_secret, public_key, hashlib.sha3_512).digest()
         return ciphertext, shared_secret
 
     def encrypt(self, plaintext: bytes) -> bytes:
-        """AES-256-GCM encryption."""
+        """AES-256-GCM encryption. Fails closed without `cryptography`.
+
+        There is deliberately no fallback cipher: a silent downgrade to
+        a repeating-key XOR keystream (the previous behaviour) provides
+        no confidentiality or integrity while looking encrypted.
+        """
         try:
             from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-            nonce = os.urandom(12)
-            ct    = AESGCM(self._aes_key).encrypt(nonce, plaintext, None)
-            return nonce + ct
-        except ImportError:
-            # XOR fallback for environments without cryptography
-            key_stream = hashlib.sha3_256(self._aes_key).digest() * (len(plaintext) // 32 + 1)
-            return bytes(a ^ b for a, b in zip(plaintext, key_stream[:len(plaintext)]))
+        except ImportError as exc:
+            raise RuntimeError(
+                "AES-256-GCM unavailable: `cryptography` package is not "
+                "installed; refusing to encrypt with a weaker fallback"
+            ) from exc
+        nonce = os.urandom(12)
+        ct    = AESGCM(self._aes_key).encrypt(nonce, plaintext, None)
+        return nonce + ct
 
     def status(self) -> dict:
         return {
@@ -134,6 +153,11 @@ class PQCLayer:
             "slh":  self._algo_slh,
             "sym":  self._algo_sym,
             "pyspx_active": self._pyspx is not None,
+            "kem_simulated": True,
+            "dsa_simulated": True,
+            "slh_simulated": self._pyspx is None,
+            "real_pqc_signing": False,
+            "real_key_establishment": False,
         }
 
 

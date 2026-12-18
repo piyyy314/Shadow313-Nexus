@@ -6,9 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_automatic_git_deployments_are_enabled():
+def test_automatic_git_deployments_are_disabled():
+    # Vercel is paused/blocked and Cloudflare Pages is the deploy target;
+    # the repo declares no Git-integration auto-deploys. Manual deploys
+    # (workflow_dispatch deploy.yml, `vercel deploy`) are unaffected.
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert "git" not in config or config["git"].get("deploymentEnabled") is not False
+    assert config["git"]["deploymentEnabled"] is False
 
 
 def test_api_nested_paths_reach_the_handler():
