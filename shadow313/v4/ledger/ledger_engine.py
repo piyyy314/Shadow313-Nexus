@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v4.ledger.ledger_engine  — NEXUS Complete
 Distributed append-only ledger with Merkle checkpointing.
@@ -150,8 +151,7 @@ class PersistentHmacSigner:
                 with os.fdopen(descriptor, "rb") as key_file:
                     metadata = os.fstat(key_file.fileno())
                     if not stat.S_ISREG(metadata.st_mode):
-                        raise LedgerSigningError(
-                            "Ledger authentication key is not a regular file")
+                        raise LedgerSigningError("Ledger authentication key is not a regular file")
                     if os.name == "posix" and stat.S_IMODE(metadata.st_mode) & 0o077:
                         os.fchmod(key_file.fileno(), 0o600)
                     key = key_file.read()
@@ -159,14 +159,17 @@ class PersistentHmacSigner:
                 raise
             except OSError as exc:
                 raise LedgerSigningError(
-                    "Ledger authentication key cannot be read securely") from exc
+                    "Ledger authentication key cannot be read securely"
+                ) from exc
             if len(key) != 32:
                 raise LedgerSigningError(
-                    "Ledger authentication key must contain exactly 32 bytes") from None
+                    "Ledger authentication key must contain exactly 32 bytes"
+                ) from None
             return key, "local_only"
         except OSError as exc:
             raise LedgerSigningError(
-                "Ledger authentication key cannot be created securely") from exc
+                "Ledger authentication key cannot be created securely"
+            ) from exc
 
         key = secrets.token_bytes(32)
         try:
@@ -179,8 +182,7 @@ class PersistentHmacSigner:
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
-            raise LedgerSigningError(
-                "Ledger authentication key could not be persisted") from exc
+            raise LedgerSigningError("Ledger authentication key could not be persisted") from exc
         return key, "local_only"
 
     def sign(self, message: bytes) -> tuple[str, str]:
@@ -194,6 +196,7 @@ class PersistentHmacSigner:
 
 # ── Vector Clock ──────────────────────────────────────────────────────────────
 
+
 class VectorClock:
     """
     Lamport vector clock for distributed ordering.
@@ -202,7 +205,7 @@ class VectorClock:
 
     def __init__(self, node_id: str, nodes: list[str]) -> None:
         self.node_id = node_id
-        self._clock  = {n: 0 for n in nodes}
+        self._clock = {n: 0 for n in nodes}
         self._clock[node_id] = 0
 
     def tick(self) -> dict:
@@ -216,8 +219,10 @@ class VectorClock:
 
     def dominates(self, other: dict) -> bool:
         """Returns True if self strictly dominates other (all ≥, at least one >)."""
-        all_gte = all(self._clock.get(n, 0) >= other.get(n, 0) for n in set(self._clock) | set(other))
-        any_gt  = any(self._clock.get(n, 0) >  other.get(n, 0) for n in set(self._clock) | set(other))
+        all_gte = all(
+            self._clock.get(n, 0) >= other.get(n, 0) for n in set(self._clock) | set(other)
+        )
+        any_gt = any(self._clock.get(n, 0) > other.get(n, 0) for n in set(self._clock) | set(other))
         return all_gte and any_gt
 
     def concurrent_with(self, other: dict) -> bool:
@@ -227,7 +232,7 @@ class VectorClock:
     @staticmethod
     def _dict_dominates(a: dict, b: dict) -> bool:
         all_gte = all(a.get(n, 0) >= b.get(n, 0) for n in set(a) | set(b))
-        any_gt  = any(a.get(n, 0) >  b.get(n, 0) for n in set(a) | set(b))
+        any_gt = any(a.get(n, 0) > b.get(n, 0) for n in set(a) | set(b))
         return all_gte and any_gt
 
     def snapshot(self) -> dict:
@@ -235,6 +240,7 @@ class VectorClock:
 
 
 # ── Merkle Tree ───────────────────────────────────────────────────────────────
+
 
 class MerkleTree:
     """
@@ -244,7 +250,7 @@ class MerkleTree:
 
     def __init__(self, entries: list[bytes]) -> None:
         self._leaves = [hashlib.sha3_256(e).digest() for e in entries]
-        self._tree   = self._build(self._leaves)
+        self._tree = self._build(self._leaves)
 
     def _build(self, leaves: list[bytes]) -> list[list[bytes]]:
         if not leaves:
@@ -256,7 +262,7 @@ class MerkleTree:
                 current = current + [current[-1]]  # Duplicate last leaf
             next_level = []
             for i in range(0, len(current), 2):
-                combined = current[i] + current[i+1]
+                combined = current[i] + current[i + 1]
                 next_level.append(hashlib.sha3_256(combined).digest())
             tree.append(next_level)
             current = next_level
@@ -266,6 +272,7 @@ class MerkleTree:
     def root(self) -> str:
         if not self._tree:
             import hashlib
+
             return hashlib.sha3_256(b"empty").hexdigest()
         return self._tree[-1][0].hex()
 
@@ -278,15 +285,18 @@ class MerkleTree:
             padded = level if len(level) % 2 == 0 else level + [level[-1]]
             sibling_idx = current_index ^ 1
             if sibling_idx < len(padded):
-                proof.append({
-                    "hash": padded[sibling_idx].hex(),
-                    "position": "right" if current_index % 2 == 0 else "left",
-                })
+                proof.append(
+                    {
+                        "hash": padded[sibling_idx].hex(),
+                        "position": "right" if current_index % 2 == 0 else "left",
+                    }
+                )
             current_index //= 2
         return proof
 
     def verify(self, leaf_data: bytes, index: int, proof: list) -> bool:
         import hashlib
+
         current = hashlib.sha3_256(leaf_data).digest()
         current_index = index
         for step in proof:
