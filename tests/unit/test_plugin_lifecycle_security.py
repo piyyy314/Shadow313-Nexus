@@ -296,9 +296,6 @@ def test_plugin_runner_bounds_stdout_and_stderr(tmp_path):
     assert stderr["status"] == "rejected"
 
 
-<<<<<<< HEAD
-@pytest.mark.skipif(os.name != "posix", reason="bubblewrap execution is Linux-only")
-=======
 def test_plugin_runner_rejects_hook_missing_from_verified_snapshot(tmp_path):
     plugin_path = _plugin(tmp_path / "plugin")
     signer = PluginArtifactSigner(tmp_path / "signing.key")
@@ -320,7 +317,8 @@ def test_plugin_runner_rejects_hook_missing_from_verified_snapshot(tmp_path):
     assert "Verified plugin snapshot" in result["reason"]
 
 
->>>>>>> origin/master
+
+@pytest.mark.skipif(os.name != "posix", reason="bubblewrap execution is Linux-only")
 def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
     from shadow313.modules.plugins.runner import PluginRunner
 
