@@ -228,7 +228,7 @@ def _handle_update(update: dict) -> None:
         _send_command_reply(chat_id, "Unknown command. Use /help.")
 
 
-_COMMAND_TASKS: set[asyncio.Task] = set()
+_COMMAND_TASKS: set[asyncio.Task[None]] = set()
 _MAX_COMMAND_TASKS = 4
 
 
