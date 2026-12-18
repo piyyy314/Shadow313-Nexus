@@ -294,3 +294,41 @@ def test_bot_commands_validate_record_limit(monkeypatch):
     bot._handle_update({"message": {"chat": {"id": 42}, "text": "/events 11"}})
 
     assert "Usage" in replies[0]
+
+
+
+def test_telegram_ollama_endpoint_is_backend_specific():
+    host_ollama = "http://host.docker.internal:11434"
+    local_default = "http://ollama:11434"
+
+    assert bot._resolve_ai_endpoint("ollama", local_default, host_ollama) == host_ollama
+    assert bot._resolve_ai_endpoint("gateway", local_default, host_ollama) == local_default
+    assert bot._resolve_ai_endpoint("gateway", "https://gateway.example/v1", host_ollama) == (
+        "https://gateway.example/v1"
+    )
+    assert bot._resolve_ai_endpoint("disabled", "", host_ollama) == ""
+
+
+def test_slow_telegram_command_runs_off_polling_loop(monkeypatch):
+    import asyncio
+    import threading
+    import time
+
+    finished = threading.Event()
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    monkeypatch.setattr(bot, "_COMMAND_TASKS", set())
+
+    def slow_handler(update):
+        time.sleep(0.15)
+        finished.set()
+
+    monkeypatch.setattr(bot, "_handle_update", slow_handler)
+
+    async def scenario():
+        started = time.monotonic()
+        await bot._dispatch_update({"message": {"chat": {"id": "42"}}})
+        assert time.monotonic() - started < 0.05
+        await asyncio.sleep(0.2)
+
+    asyncio.run(scenario())
+    assert finished.is_set()
