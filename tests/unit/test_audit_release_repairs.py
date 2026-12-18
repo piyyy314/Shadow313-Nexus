@@ -144,9 +144,12 @@ def test_mobile_api_token_applies_to_every_route():
         assert c.get(path, headers={"Authorization": "Bearer fixture-token"}).status_code == 200
 
 
-def test_audit_numeric_validation_and_remote_auth():
+def test_audit_numeric_validation_and_remote_auth(monkeypatch):
     from shadow313.api.audit_server import create_app
 
+    # Explicit insecure-local-dev opt-in preserves the loopback validation
+    # path; without it (and without a key) loopback alone is denied.
+    monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
     c = TestClient(create_app(), client=("127.0.0.1", 123))
     for body in ({"distance_km": 0}, {"frequency_ghz": -1}, {"bandwidth_mhz": 0}):
         assert c.post("/api/link-budget", json=body).status_code == 422
