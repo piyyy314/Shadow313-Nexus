@@ -317,7 +317,10 @@ class HardenedKeyInfrastructure:
             "rate_per_minute":   len(self._sign_timestamps),
             "alert_count":       len(self._alerts),
             "security_level":    5,
-            "parameter_set":     "HMAC-SHA3-256 proxy (simulated SLH-DSA-SHAKE-256s Level 5; no real SLH-DSA)",
+            "parameter_set":     (
+                "HMAC-SHA3-256 proxy (simulated SLH-DSA-SHAKE-256s Level 5; "
+                "no real SLH-DSA)"
+            ),
             "simulated":         True,
             "real_pqc_signing":  False,
             "rowhammer_hardened":True,
@@ -588,7 +591,10 @@ class HardenedReceipt:
     security_level:      int = 5   # SLH-DSA Level 5 minimum
     rowhammer_hardened:  bool = True
     hndl_protected:      bool = False  # HMAC proxy: no public verifiability / HNDL protection
-    parameter_set:       str = "HMAC-SHA3-256 proxy (simulated SLH-DSA-SHAKE-256s Level 5; no real SLH-DSA)"
+    parameter_set:       str = (
+        "HMAC-SHA3-256 proxy (simulated SLH-DSA-SHAKE-256s Level 5; "
+        "no real SLH-DSA)"
+    )
     simulated:           bool = True
     cid_algorithm:       str = "sha3-256 (quantum-resistant CIDv1)"
 
