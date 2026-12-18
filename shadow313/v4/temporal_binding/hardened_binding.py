@@ -458,9 +458,7 @@ class MLDSATrustRegistry:
         signer = self._signer
         if signer is None:
             return False
-        return bool(
-            signer.verify(registry_bytes, signature, bytes.fromhex(self._ml_dsa_public))
-        )
+        return bool(signer.verify(registry_bytes, signature, bytes.fromhex(self._ml_dsa_public)))
 
     def is_trusted(self, plugin_name: str, claimed_key: str) -> dict:
         """Check if a plugin's key is in the trusted registry."""
