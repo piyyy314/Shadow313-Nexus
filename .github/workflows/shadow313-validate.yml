@@ -278,14 +278,26 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get install -y shellcheck -q
-      - run: |
+      - name: Validate Hetzner bootstrap syntax
+        run: bash -n infra/hetzner/bootstrap.sh
+      - name: Validate shell scripts with ShellCheck
+        run: |
           errors=0
           while IFS= read -r s; do
             if [ -f "$s" ]; then
               shellcheck --severity=error "$s" && echo "  OK $s" || { echo "  FAIL $s"; errors=$((errors+1)); }
             fi
-          done < <(git ls-files | grep "\.sh$")
+          done < <(git ls-files | grep "\\.sh$")
           [ $errors -eq 0 ] || exit 1
+      - name: Validate Hetzner Compose profile
+        env:
+          POSTGRES_DB: shadow313
+          POSTGRES_USER: shadow313
+          POSTGRES_PASSWORD: validation-only-not-a-secret
+          SHADOW313_API_KEY: validation-only-not-a-secret
+          DATABASE_URL: postgresql://shadow313:validation-only-not-a-secret@postgresql:5432/shadow313
+          SHADOW313_CORS_ORIGINS: https://shadow313.dev,https://shadow313.com
+        run: docker compose --file infra/hetzner/docker-compose.yml config --quiet
 
   container-security-gate:
     name: Required Wolfi Container Security Gate
