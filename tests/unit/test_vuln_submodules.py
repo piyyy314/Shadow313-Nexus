@@ -237,7 +237,12 @@ def test_malformed_dependency_manifests_fail_closed(tmp_path, filename, contents
     db.search_by_keyword.assert_not_called()
 
 
-def test_go_mod_accepts_valid_empty_manifest_and_replace_blocks():
+def test_go_mod_accepts_valid_empty_manifest():
+    auditor = DependencyAuditor(Mock())
+    assert auditor._parse_go_mod("module example.com/app\ngo 1.23\n") == {}
+
+
+def test_go_mod_replace_blocks_fail_closed():
     auditor = DependencyAuditor(Mock())
     text = (
         "module example.com/app\n"
@@ -246,7 +251,43 @@ def test_go_mod_accepts_valid_empty_manifest_and_replace_blocks():
         "  example.com/old v1.2.3 => example.com/new v1.2.4\n"
         ")\n"
     )
-    assert auditor._parse_go_mod(text) == {}
+    with pytest.raises(ValueError, match="replace directives are not audited"):
+        auditor._parse_go_mod(text)
+
+
+def test_go_mod_single_replace_directive_fails_closed():
+    auditor = DependencyAuditor(Mock())
+    text = (
+        "module example.com/app\n"
+        "go 1.23\n"
+        "replace example.com/old => ../local/old\n"
+    )
+    with pytest.raises(ValueError, match="replace directives are not audited"):
+        auditor._parse_go_mod(text)
+
+
+def test_cargo_patch_overrides_fail_closed():
+    auditor = DependencyAuditor(Mock())
+    manifest = (
+        "[dependencies]\n"
+        'widget = "1.2.3"\n'
+        "[patch.crates-io]\n"
+        'widget = { path = "../widget" }\n'
+    )
+    with pytest.raises(ValueError, match=r"Cargo.toml \[patch\] overrides are not audited"):
+        auditor._parse_cargo(manifest)
+
+
+def test_cargo_replace_overrides_fail_closed():
+    auditor = DependencyAuditor(Mock())
+    manifest = (
+        "[dependencies]\n"
+        'widget = "1.2.3"\n'
+        "[replace]\n"
+        '"widget:1.2.3" = { path = "../widget" }\n'
+    )
+    with pytest.raises(ValueError, match=r"Cargo.toml \[replace\] overrides are not audited"):
+        auditor._parse_cargo(manifest)
 
 
 def test_requirements_parser_rejects_unresolved_nested_files():
