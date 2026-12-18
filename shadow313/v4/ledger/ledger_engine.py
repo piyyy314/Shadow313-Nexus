@@ -313,27 +313,26 @@ class MerkleTree:
 @dataclass
 class LedgerEntry:
     """An immutable ledger entry."""
-    entry_id:       str
-    sequence:       int
-    epoch:          int
-    key:            str
-    payload:        Any
-    payload_hash:   str
-    vector_clock:   dict
-    node_id:        str
-    timestamp_ms:   int
-    signature:      str = ""
+
+    entry_id: str
+    sequence: int
+    epoch: int
+    key: str
+    payload: Any
+    payload_hash: str
+    vector_clock: dict
+    node_id: str
+    timestamp_ms: int
+    signature: str = ""
     # Explicit signing state (issue #222). Exported via to_dict(); excluded
     # from to_bytes() so the signed bytes never contain their own signature.
     # Defaults are the honest ones: an entry nobody signed is UNSIGNED.
     signature_algorithm: str = ALGO_NONE
-    signature_status:    str = STATUS_UNSIGNED
+    signature_status: str = STATUS_UNSIGNED
     # DW-1: hex ML-DSA-65 public key of the signer (public material,
     # safe to export) and the HMAC co-signature. Both excluded from
     # to_bytes(); the public key is checked against the explicit
     # trusted-key registry at verification time.
-    signer_public_key:   str = ""
-    hmac_signature:      str = ""
     hmac_algorithm:      str = ""
     prev_hash:      str = ""
 
