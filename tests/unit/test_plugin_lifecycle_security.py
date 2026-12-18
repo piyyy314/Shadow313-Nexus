@@ -279,6 +279,7 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
         )
 
 
+@pytest.mark.skipif(os.name != "posix", reason="resource-limited subprocess setup is POSIX-only")
 def test_plugin_runner_bounds_stdout_and_stderr(tmp_path):
     from shadow313.modules.plugins.runner import PluginRunner
 
@@ -316,6 +317,8 @@ def test_plugin_runner_rejects_hook_missing_from_verified_snapshot(tmp_path):
     assert "Verified plugin snapshot" in result["reason"]
 
 
+
+@pytest.mark.skipif(os.name != "posix", reason="bubblewrap execution is Linux-only")
 def test_plugin_runner_executes_a_verified_snapshot(tmp_path, monkeypatch):
     from shadow313.modules.plugins.runner import PluginRunner
 
