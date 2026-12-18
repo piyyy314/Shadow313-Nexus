@@ -460,6 +460,12 @@ class SiteNavigationTests(unittest.TestCase):
         banned = (
             '51.4', '136/265', '136 of 265', '2084', '2,084', '278+',
             '29 active detectors', 'Active Detectors', '4,140',
+            # HTML residual claims corrected 2026-12-18: stale counts,
+            # unqualified PQC/HSM claims, pre-DW-1 wording, Vercel refs.
+            '29 detectors', '100+ techniques', 'post-quantum secured',
+            'zero data exfiltration', 'lives in an HSM', 'DW-1 liboqs',
+            'proxy → liboqs', 'proxy→liboqs', 'Live Threat Data',
+            '/_vercel/', '23% coverage',
         )
         roots = [ROOT / d for d in
                  ('docs', 'local_bundle', 'marketplace', 'platform',
@@ -474,6 +480,47 @@ class SiteNavigationTests(unittest.TestCase):
             for claim in banned:
                 with self.subTest(page=str(path.relative_to(ROOT)), claim=claim):
                     self.assertNotIn(claim, text)
+
+    def test_html_residual_crypto_claims_match_reality(self):
+        # Post-DW-1 reality: real ML-DSA-65 in ledger/trust registry/
+        # temporal binding; SLH-DSA simulated; no HSM (DW-2 open).
+        blog = (ROOT / 'blog/sha3-bypass.html').read_text()
+        self.assertIn('ML-DSA-65 Signature (FIPS 204)', blog)
+        self.assertIn('no HSM is deployed yet (DW-2 open)', blog)
+        self.assertNotIn('SLH-DSA signed', blog)
+        self.assertNotIn('HSM-backed', blog)
+        blog_index = (ROOT / 'blog/index.html').read_text()
+        self.assertIn('SLH-DSA remains simulated', blog_index)
+
+        shield = (ROOT / 'tools/sovereign-shield.html').read_text()
+        self.assertIn('FIPS 203 ML-KEM · SIMULATED', shield)
+        self.assertIn('FIPS 204 ML-DSA · REAL', shield)
+        self.assertIn('FIPS 205 SLH-DSA · SIMULATED', shield)
+        self.assertNotIn('Root of trust for 313-BIND receipts', shield)
+
+        for stub in ('blue-team-soc', 'ghost-watch', 'identity-platform',
+                     'plugin-studio', 'purple-team', 'quantum-lab',
+                     'red-team', 'soar-builder', 'threat-predictor'):
+            text = (ROOT / f'tools/{stub}.html').read_text()
+            with self.subTest(stub=stub):
+                self.assertIn('Reference / demo page', text)
+                self.assertIn('SLH-DSA is simulated', text)
+                self.assertNotIn('SLH-DSA + SHA3-512 + IPFS anchoring', text)
+
+        for relative in ('docs/S313-Nexus-Dashboard-v3.html',
+                         'docs/S313-SSP-Dashboard.html',
+                         'docs/case-studies.html',
+                         'docs/pqc-migration-graph.html'):
+            text = (ROOT / relative).read_text()
+            with self.subTest(page=relative):
+                self.assertIn('DW-1', text)
+                self.assertNotIn('liboqs', text)
+
+    def test_demo_notice_injected_into_all_shipped_html(self):
+        build = (ROOT / 'scripts/build-public-site.cjs').read_text()
+        self.assertIn("relative.endsWith('.html')", build)
+        self.assertNotIn("relative.startsWith('docs/')", build)
+        self.assertIn("relative !== 'docs/shiatoali-console.html'", build)
 
     def test_coverage_map_modules_exist(self):
         sys.path.insert(0, str(ROOT))
