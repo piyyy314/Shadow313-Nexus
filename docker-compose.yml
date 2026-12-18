@@ -83,13 +83,13 @@ services:
     - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
     - TELEGRAM_OLLAMA_URL=${TELEGRAM_OLLAMA_URL:-http://host.docker.internal:11434}
-    - TELEGRAM_AI_ENDPOINT=${TELEGRAM_AI_ENDPOINT:-http://host.docker.internal:11434}
+    - TELEGRAM_AI_ENDPOINT=${TELEGRAM_AI_ENDPOINT:-}
     - TELEGRAM_AI_MODEL=${TELEGRAM_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
     - OLLAMA_URL=${TELEGRAM_OLLAMA_URL:-http://host.docker.internal:11434}
     - OLLAMA_MODEL=${TELEGRAM_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
-    - SHADOW313_AI_BACKEND=${TELEGRAM_AI_BACKEND:-ollama}
-    - SHADOW313_AI_ENDPOINT=${TELEGRAM_AI_ENDPOINT:-http://host.docker.internal:11434}
-    - SHADOW313_AI_MODEL=${TELEGRAM_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
+    - SHADOW313_AI_BACKEND=${TELEGRAM_AI_BACKEND:-${SHADOW313_AI_BACKEND:-ollama}}
+    - SHADOW313_AI_ENDPOINT=${TELEGRAM_AI_ENDPOINT:-${SHADOW313_AI_ENDPOINT:-}}
+    - SHADOW313_AI_MODEL=${TELEGRAM_AI_MODEL:-${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
@@ -261,9 +261,8 @@ services:
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     - SHADOW313_API_KEY=${SHADOW313_API_KEY:?SHADOW313_API_KEY must be set}
     - SHADOW313_ENV=production
-    depends_on:
-      ollama-init:
-        condition: service_completed_successfully
+    # API startup is independent of local Ollama model pulls. External backends
+    # and Telegram's Windows-host Ollama must remain usable when ollama-init fails.
     networks:
     - shadow313_internal
     - shadow313_external
