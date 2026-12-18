@@ -160,6 +160,7 @@ class TestLedgerSyncEngine:
             node_id    = "test-node",
             peer_nodes = ["peer-1", "peer-2"],
             ledger_dir = str(tmp_path / "ledger"),
+            signing_mode = "hmac",  # legacy semantics; DW-1 tested separately
         )
 
     def test_append_entry(self, tmp_path):
@@ -368,6 +369,7 @@ class TestFailClosedSigning:
     """The six tests from the issue #222 packet."""
 
     def _make_engine(self, tmp_path, **kwargs) -> LedgerSyncEngine:
+        kwargs.setdefault("signing_mode", "hmac")
         return LedgerSyncEngine(
             node_id    = "test-node",
             peer_nodes = ["peer-1", "peer-2"],

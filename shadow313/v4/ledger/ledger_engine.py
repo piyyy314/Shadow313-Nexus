@@ -21,14 +21,23 @@ Signing policy (issue #222 — fail closed):
   field, and nothing unsigned is ever presented as signed. Every entry
   carries an explicit signature_algorithm and signature_status
   (SIGNED / FAILED / UNSIGNED / LEGACY_HASH), exported in to_dict() and
-  excluded from the signed bytes. The signer is persistent
-  HMAC-SHA3-256 shared-secret authentication (PR #242): a cluster key
-  from SHADOW313_LEDGER_HMAC_KEY, or a local key file
-  (<ledger_dir>/.ledger-auth.key, mode 0600). It is symmetric
-  authentication — labelled as such, never as ML-DSA-65, and it cannot
-  provide public verification or non-repudiation. Production
-  distributed mode refuses to start without the shared cluster key.
-  Real ML-DSA-65 (liboqs) is separate work. Entries written before this fix carry a SHA3-256 hash
+  excluded from the signed bytes.
+
+DW-1 (real ML-DSA-65): the default signing_mode="ml-dsa-65" signs every
+  entry with a real FIPS 204 ML-DSA-65 key (pqcrypto, the same signer as
+  quantum_platform/binding.py). The secret key is AES-256-GCM-wrapped at
+  rest (<ledger_dir>/.ledger-ml-dsa-65.json, mode 0600) with the wrapping
+  key in the OS keychain — never plaintext on disk. The persistent
+  HMAC-SHA3-256 shared-secret authentication (PR #242) is retained as an
+  explicitly labelled co-signature (defence in depth) and to verify
+  legacy HMAC entries. If pqcrypto/keyring/cryptography or the key
+  material is unavailable, construction fails closed — there is NO
+  silent fallback to HMAC labelled as ML-DSA. signing_mode="hmac" is
+  the explicit legacy/simulation mode and labels entries HMAC-SHA3-256.
+  Peer ML-DSA entries verify only against public keys provisioned
+  explicitly via trusted_peer_keys (no silent TOFU). Production
+  distributed mode still refuses to start without the shared HMAC
+  cluster key. Entries written before the #222 fix carry a SHA3-256 hash
   in the signature field; they are classified LEGACY_HASH on import and
   rejected by resync() — never retroactively relabelled as signed.
   The only unsigned mode is the explicit dev-only allow_unsigned flag,
@@ -65,6 +74,7 @@ def _now_ms() -> int:
 logger = logging.getLogger(__name__)
 
 # Signature algorithms — labelled honestly. HMAC is NOT ML-DSA-65.
+ALGO_ML_DSA = "ML-DSA-65"
 ALGO_HMAC = "HMAC-SHA3-256"
 # Label used by the earlier ephemeral-proxy signer (PR #255); entries
 # carrying it are still verified under the same HMAC scheme.
@@ -308,6 +318,13 @@ class LedgerEntry:
     # Defaults are the honest ones: an entry nobody signed is UNSIGNED.
     signature_algorithm: str = ALGO_NONE
     signature_status:    str = STATUS_UNSIGNED
+    # DW-1: hex ML-DSA-65 public key of the signer (public material,
+    # safe to export) and the HMAC co-signature. Both excluded from
+    # to_bytes(); the public key is checked against the explicit
+    # trusted-key registry at verification time.
+    signer_public_key:   str = ""
+    hmac_signature:      str = ""
+    hmac_algorithm:      str = ""
     prev_hash:      str = ""
 
     def to_bytes(self) -> bytes:
@@ -395,17 +412,55 @@ class LedgerSyncEngine:
         merkle_workers:int = 4,
         allow_unsigned: bool = False,
         signing_key:  Any = None,
+        signing_mode: str = "ml-dsa-65",
+        ml_dsa_signer: Any = None,
+        trusted_peer_keys: Optional[dict] = None,
+        ml_dsa_key_path: Optional[str] = None,
     ) -> None:
         """
-        allow_unsigned: dev-only escape hatch. When True and no signing key
-            is available, entries are committed explicitly UNSIGNED (never
-            presented as signed) and health_check() reports degraded.
-            When False (default), a signing-key failure raises
-            LedgerSigningError at construction — fail closed.
-        signing_key: injectable signer with sign(message)
-            -> (signature_hex, chain_value) and verify(message, signature).
-            Defaults to PersistentHmacSigner (PR #242).
+        signing_mode: "ml-dsa-65" (default, DW-1) signs with a real
+            FIPS 204 ML-DSA-65 key via pqcrypto plus an HMAC co-signature;
+            construction fails closed if pqcrypto/keyring/cryptography
+            or key material is unavailable — never a silent HMAC
+            fallback. "hmac" is the explicit legacy/simulation mode
+            (HMAC-SHA3-256 only, labelled as such).
+        ml_dsa_signer: injectable MLDSA65Signer-compatible signer
+            (sign(bytes)->bytes, verify(bytes, bytes, bytes|None)->bool,
+            public_key: bytes). Defaults to a persistent keypair loaded
+            via MLDSA65Signer.load_or_create (AES-256-GCM-wrapped secret
+            key, wrapping key in the OS keychain).
+        trusted_peer_keys: explicit registry node_id -> ML-DSA-65 public
+            key (hex str or bytes) for verifying peer entries. No TOFU:
+            peer entries from unregistered nodes do not verify.
+        allow_unsigned: dev-only escape hatch for signing_mode="hmac".
+            When True and no HMAC key is available, entries are committed
+            explicitly UNSIGNED and health_check() reports degraded.
+        signing_key: injectable legacy HMAC signer with
+            sign(message) -> (signature_hex, chain_value) and
+            verify(message, signature). Implies signing_mode="hmac"
+            unless ml_dsa_signer is also given (co-signature).
         """
+        if signing_mode not in ("ml-dsa-65", "hmac"):
+            raise LedgerSigningError(
+                f"Unknown signing_mode {signing_mode!r}; "
+                "expected 'ml-dsa-65' or 'hmac'")
+        if signing_key is not None and ml_dsa_signer is None:
+            signing_mode = "hmac"
+        self.signing_mode = signing_mode
+        self._trusted_peer_keys: dict[str, bytes] = {}
+        for peer_id, peer_key in (trusted_peer_keys or {}).items():
+            try:
+                key_bytes = (bytes.fromhex(peer_key)
+                             if isinstance(peer_key, str) else bytes(peer_key))
+            except (TypeError, ValueError) as exc:
+                raise LedgerSigningError(
+                    f"trusted_peer_keys[{peer_id!r}] is not valid hex/bytes"
+                ) from exc
+            if len(key_bytes) != 1952:  # ML-DSA-65 public key size (FIPS 204)
+                raise LedgerSigningError(
+                    f"trusted_peer_keys[{peer_id!r}] must be a 1952-byte "
+                    "ML-DSA-65 public key")
+            self._trusted_peer_keys[str(peer_id)] = key_bytes
         self.node_id        = node_id
         self.peer_nodes     = peer_nodes
         self.epoch_sec      = epoch_sec
@@ -431,12 +486,12 @@ class LedgerSyncEngine:
         # Quorum size (majority)
         self._quorum_size = len(all_nodes) // 2 + 1
 
-        # Signing key (issue #222 + PR #242): persistent HMAC-SHA3-256
-        # shared secret, labelled honestly — this is not ML-DSA-65.
-        # Key failure is fatal unless the caller explicitly opted into
-        # dev-only unsigned mode; an invalid configured cluster key or
-        # production-without-cluster-key always fails closed. There is
-        # no silent hash fallback anywhere in this module.
+        # HMAC co-signature / legacy authentication (issue #222 + PR
+        # #242): persistent HMAC-SHA3-256 shared secret, labelled
+        # honestly. Key failure is fatal unless the caller explicitly
+        # opted into dev-only unsigned mode; an invalid configured
+        # cluster key or production-without-cluster-key always fails
+        # closed. There is no silent hash fallback anywhere here.
         self._authentication_scope = "injected" if signing_key is not None else "none"
         if signing_key is not None:
             self._signing_key = signing_key
@@ -464,6 +519,43 @@ class LedgerSyncEngine:
                     "signing key unavailable (%s)", type(exc).__name__)
                 self._signing_key = None
                 self._signing_algo = ALGO_NONE
+
+        # DW-1: real ML-DSA-65 primary signer. Fail closed: missing
+        # pqcrypto/keyring/cryptography or bad key material raises —
+        # never silently downgrade to HMAC-only while claiming ML-DSA.
+        self._ml_dsa_signer = None
+        if self.signing_mode == "ml-dsa-65":
+            if ml_dsa_signer is not None:
+                self._ml_dsa_signer = ml_dsa_signer
+            else:
+                # Key custody requires an owner-only directory (0700);
+                # tighten the ledger dir before loading key material.
+                if os.name == "posix":
+                    try:
+                        self._dir.chmod(0o700)
+                    except OSError:
+                        pass
+                try:
+                    from shadow313.quantum_platform.binding import MLDSA65Signer
+                    self._ml_dsa_signer = MLDSA65Signer.load_or_create(
+                        key_name="ledger-ml-dsa-65-wrapping-key",
+                        key_path=ml_dsa_key_path or (self._dir / ".ledger-ml-dsa-65.json"),
+                    )
+                except Exception as exc:
+                    raise LedgerSigningError(
+                        "ML-DSA-65 signing unavailable "
+                        f"({type(exc).__name__}: {exc}); refusing to start "
+                        "a ledger that cannot produce real ML-DSA-65 "
+                        "signatures. Install the 'quantum' extra "
+                        "(pqcrypto, keyring, cryptography) or pass "
+                        "signing_mode='hmac' explicitly for legacy/"
+                        "simulation operation."
+                    ) from exc
+            public_key = getattr(self._ml_dsa_signer, "public_key", None)
+            if not isinstance(public_key, (bytes, bytearray)) or len(public_key) != 1952:
+                raise LedgerSigningError(
+                    "ML-DSA-65 signer does not expose a 1952-byte public key")
+            self._signing_algo = ALGO_ML_DSA
 
         # Metrics
         self._write_count   = 0
@@ -543,14 +635,32 @@ class LedgerSyncEngine:
     def _sign_input(self, entry: LedgerEntry) -> bytes:
         return entry.to_bytes() + entry.node_id.encode()
 
+    def _hmac_sign(self, sign_input: bytes) -> str:
+        sign = self._signing_key.sign
+        # Deterministic, non-hedged: hedged signatures cannot be
+        # verified later. Pass the flag only if the signer accepts it.
+        if "use_hedged_mode" in inspect.signature(sign).parameters:
+            result = sign(sign_input, use_hedged_mode=False)
+        else:
+            result = sign(sign_input)
+        signature, _chain_value = result
+        if not isinstance(signature, str) or not signature:
+            raise TypeError(
+                f"signer returned a non-string/empty signature "
+                f"({type(signature).__name__})")
+        return signature
+
     def _sign_entry(self, entry: LedgerEntry) -> None:
         """Sign an entry in place, or raise LedgerSigningError.
 
         Fail closed (issue #222): on any signing failure the entry is
         marked FAILED and the error propagates — append() then commits
         nothing. A hash is never written into the signature field.
+        DW-1: in ml-dsa-65 mode the primary signature is real ML-DSA-65
+        and the HMAC tag is an explicitly labelled co-signature; both
+        must succeed or nothing is committed.
         """
-        if self._signing_key is None:
+        if self._signing_key is None and self._ml_dsa_signer is None:
             # Reachable only under explicit allow_unsigned=True (the
             # constructor raises otherwise). Honest state, empty signature.
             entry.signature = ""
@@ -560,23 +670,33 @@ class LedgerSyncEngine:
 
         sign_input = self._sign_input(entry)
         try:
-            sign = self._signing_key.sign
-            # Deterministic, non-hedged: hedged signatures cannot be
-            # verified later. Pass the flag only if the signer accepts it.
-            if "use_hedged_mode" in inspect.signature(sign).parameters:
-                result = sign(sign_input, use_hedged_mode=False)
+            hmac_signature = ""
+            if self._signing_key is not None:
+                hmac_signature = self._hmac_sign(sign_input)
+            if self._ml_dsa_signer is not None:
+                raw_signature = self._ml_dsa_signer.sign(sign_input)
+                if not isinstance(raw_signature, (bytes, bytearray)) or not raw_signature:
+                    raise TypeError("ML-DSA signer returned an empty signature")
+                entry.signature = bytes(raw_signature).hex()
+                entry.signature_algorithm = ALGO_ML_DSA
+                entry.signer_public_key = bytes(
+                    self._ml_dsa_signer.public_key).hex()
+                entry.hmac_signature = hmac_signature
+                entry.hmac_algorithm = ALGO_HMAC if hmac_signature else ""
             else:
-                result = sign(sign_input)
-            signature, _chain_value = result
-            if not isinstance(signature, str) or not signature:
-                raise TypeError(
-                    f"signer returned a non-string/empty signature "
-                    f"({type(signature).__name__})")
+                entry.signature = hmac_signature
+                entry.signature_algorithm = ALGO_HMAC
+                entry.signer_public_key = ""
+                entry.hmac_signature = ""
+                entry.hmac_algorithm = ""
         except Exception as exc:
             self._signing_failure_count += 1
             entry.signature = ""
             entry.signature_algorithm = ALGO_NONE
             entry.signature_status = STATUS_FAILED
+            entry.signer_public_key = ""
+            entry.hmac_signature = ""
+            entry.hmac_algorithm = ""
             # Log the exception type only — never key material or payloads.
             logger.error("Ledger signing failed (%s); entry not committed",
                          type(exc).__name__)
@@ -585,8 +705,6 @@ class LedgerSyncEngine:
                 f"nothing was appended, persisted, or counted."
             ) from exc
 
-        entry.signature = signature
-        entry.signature_algorithm = self._signing_algo
         entry.signature_status = STATUS_SIGNED
 
     def _classify_entry(self, entry: LedgerEntry) -> str:
@@ -599,10 +717,65 @@ class LedgerSyncEngine:
             return STATUS_LEGACY_HASH
         return entry.signature_status or STATUS_UNSIGNED
 
+    def _trusted_key_for(self, entry: LedgerEntry) -> Optional[bytes]:
+        """Explicit trust registry lookup — no silent TOFU."""
+        if entry.node_id == self.node_id and self._ml_dsa_signer is not None:
+            return bytes(self._ml_dsa_signer.public_key)
+        return self._trusted_peer_keys.get(entry.node_id)
+
+    def _verify_ml_dsa(self, entry: LedgerEntry, result: dict) -> dict:
+        trusted_key = self._trusted_key_for(entry)
+        if trusted_key is None:
+            result["reason"] = (
+                f"no trusted ML-DSA-65 public key registered for node "
+                f"{entry.node_id!r} (explicit trusted_peer_keys required)")
+            return result
+        if entry.signer_public_key:
+            try:
+                claimed = bytes.fromhex(entry.signer_public_key)
+            except ValueError:
+                result["reason"] = "signer_public_key is not valid hex"
+                return result
+            if not hmac.compare_digest(claimed, trusted_key):
+                result["reason"] = "signer_public_key does not match trusted key"
+                return result
+        try:
+            signature = bytes.fromhex(entry.signature)
+        except ValueError:
+            result["reason"] = "signature is not valid hex"
+            return result
+        try:
+            from pqcrypto.sign.ml_dsa_65 import verify as _ml_dsa_verify
+        except ImportError:
+            result["reason"] = "pqcrypto unavailable; cannot verify ML-DSA-65"
+            return result
+        try:
+            _ml_dsa_verify(trusted_key, self._sign_input(entry), signature)
+        except Exception:
+            result["reason"] = "ML-DSA-65 signature mismatch"
+            return result
+        # HMAC co-signature: reported always; gating only when the
+        # cluster key is shared (a peer's local-only key cannot verify
+        # here by design, and ML-DSA is the authoritative signature).
+        result["hmac_verified"] = None
+        if entry.hmac_signature:
+            result["hmac_verified"] = bool(
+                self._signing_key is not None
+                and self._signing_key.verify(
+                    self._sign_input(entry), entry.hmac_signature))
+            if (self._authentication_scope == "cluster_shared"
+                    and not result["hmac_verified"]):
+                result["reason"] = "HMAC co-signature mismatch"
+                return result
+        result["verified"] = True
+        result["reason"] = "ML-DSA-65 signature valid"
+        return result
+
     def verify_entry(self, entry: LedgerEntry) -> dict:
-        """Verify an entry's signature. Only SIGNED entries whose
-        signature checks out under this node's key verify; UNSIGNED,
-        FAILED, and LEGACY_HASH entries never do."""
+        """Verify an entry's signature. ML-DSA-65 entries verify against
+        the explicit trusted-key registry; legacy HMAC entries verify
+        under the shared secret; UNSIGNED, FAILED, and LEGACY_HASH
+        entries never verify."""
         status = self._classify_entry(entry)
         result = {
             "verified": False,
@@ -612,6 +785,13 @@ class LedgerSyncEngine:
         }
         if status != STATUS_SIGNED:
             result["reason"] = f"entry is {status}, not SIGNED"
+            return result
+        if entry.signature_algorithm == ALGO_ML_DSA:
+            return self._verify_ml_dsa(entry, result)
+        if entry.signature_algorithm not in SUPPORTED_HMAC_ALGOS:
+            result["reason"] = (
+                f"unsupported signature algorithm "
+                f"{entry.signature_algorithm!r}")
             return result
         if self._signing_key is None:
             result["reason"] = "no signing key available to verify with"
@@ -627,12 +807,26 @@ class LedgerSyncEngine:
         return result
 
     def verify_entry_authentication(self, entry: LedgerEntry) -> dict:
-        """PR #242 interface: verify HMAC authentication explicitly.
-
-        Never reports symmetric authentication as a public-key
-        signature. Legacy/unsigned entries return verified=None with
-        status "unsupported" — not verified, not failed.
+        """Verify entry authentication explicitly, distinguishing real
+        ML-DSA-65 public-key signatures from symmetric HMAC
+        authentication. Legacy/unsigned entries return verified=None
+        with status "unsupported" — not verified, not failed.
         """
+        if entry.signature_algorithm == ALGO_ML_DSA and entry.signature:
+            verdict = self.verify_entry(
+                entry if entry.signature_status == STATUS_SIGNED else
+                LedgerEntry(**{**entry.__dict__,
+                               "signature_status": STATUS_SIGNED}))
+            verified = verdict["verified"]
+            return {
+                "verified": verified,
+                "status": "verified" if verified else "failed",
+                "algorithm": ALGO_ML_DSA,
+                "authentication_type": "public_key_signature",
+                "real_pqc_signing": True,
+                "hmac_co_signature_verified": verdict.get("hmac_verified"),
+                "reason": verdict["reason"],
+            }
         if (
             entry.signature_status not in (STATUS_SIGNED, "authenticated_shared_secret")
             or entry.signature_algorithm not in SUPPORTED_HMAC_ALGOS
@@ -641,7 +835,7 @@ class LedgerSyncEngine:
             return {
                 "verified": None,
                 "status": "unsupported",
-                "reason": "Entry is not authenticated with the supported shared-secret scheme",
+                "reason": "Entry is not authenticated with a supported scheme",
             }
         verdict = self.verify_entry(
             entry if entry.signature_status == STATUS_SIGNED else
@@ -653,6 +847,7 @@ class LedgerSyncEngine:
             "status": "verified" if verified else "failed",
             "algorithm": ALGO_HMAC,
             "authentication_type": "symmetric_shared_secret",
+            "real_pqc_signing": False,
             "authentication_scope": self._authentication_scope,
         }
 
@@ -664,12 +859,26 @@ class LedgerSyncEngine:
                 counts.get(self._classify_entry(e), 0) + 1
         return {
             "algorithm": self._signing_algo,
+            "signing_mode": self.signing_mode,
+            "real_pqc_signing": self._ml_dsa_signer is not None,
+            "signer_public_key_fingerprint": (
+                hashlib.sha3_256(
+                    bytes(self._ml_dsa_signer.public_key)).hexdigest()[:16]
+                if self._ml_dsa_signer is not None else None),
+            "trusted_peer_count": len(self._trusted_peer_keys),
             "authentication_scope": self._authentication_scope,
             "allow_unsigned": self.allow_unsigned,
             "entries_by_status": counts,
             "signing_failures": self._signing_failure_count,
             "resync_rejected": self._resync_rejected_count,
         }
+
+    def ml_dsa_public_key_hex(self) -> Optional[str]:
+        """This node's ML-DSA-65 public key (hex) for provisioning into
+        peers' trusted_peer_keys registries. Public material only."""
+        if self._ml_dsa_signer is None:
+            return None
+        return bytes(self._ml_dsa_signer.public_key).hex()
 
     def get_entry(self, sequence: int) -> Optional[LedgerEntry]:
         with self._lock:
