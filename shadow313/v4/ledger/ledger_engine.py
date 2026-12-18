@@ -13,9 +13,27 @@ Implements §4 of the Architecture Reference:
 
 Performance targets (5-node cluster):
   p50: 22ms, p95: 49ms, p99: 105ms
+
+Signing policy (issue #222 — fail closed):
+  Signing is mandatory. There is no silent fallback: if an entry cannot be
+  signed, append() raises LedgerSigningError and nothing is appended,
+  persisted, or counted. A plain hash is never stored in the signature
+  field, and nothing unsigned is ever presented as signed. Every entry
+  carries an explicit signature_algorithm and signature_status
+  (SIGNED / FAILED / UNSIGNED / LEGACY_HASH), exported in to_dict() and
+  excluded from the signed bytes. The current signer is
+  HardenedKeyInfrastructure, an HMAC-SHA3-256 proxy — it is labelled as
+  such, never as ML-DSA-65. Real ML-DSA-65 (liboqs, persistent node keys)
+  is separate work. Entries written before this fix carry a SHA3-256 hash
+  in the signature field; they are classified LEGACY_HASH on import and
+  rejected by resync() — never retroactively relabelled as signed.
+  The only unsigned mode is the explicit dev-only allow_unsigned flag,
+  under which every entry is UNSIGNED and health_check() says so.
 """
 import hashlib
+import inspect
 import json
+import logging
 import threading
 import time
 import uuid
@@ -32,6 +50,27 @@ def _now_iso() -> str:
 
 def _now_ms() -> int:
     return int(time.time() * 1000)
+
+
+# ── Signing (issue #222: fail closed, explicit state) ────────────────────────
+
+logger = logging.getLogger(__name__)
+
+# Signature algorithms — labelled honestly. The HMAC proxy is NOT ML-DSA-65.
+ALGO_HMAC_PROXY = "HMAC-SHA3-256-proxy"
+ALGO_LEGACY_HASH = "SHA3-256-HASH-NOT-A-SIGNATURE"
+ALGO_NONE = "NONE"
+
+# Signature statuses.
+STATUS_SIGNED = "SIGNED"
+STATUS_FAILED = "FAILED"
+STATUS_UNSIGNED = "UNSIGNED"
+STATUS_LEGACY_HASH = "LEGACY_HASH"
+
+
+class LedgerSigningError(RuntimeError):
+    """Raised when an entry cannot be signed. Fail closed: nothing is
+    appended, persisted, or counted when this is raised."""
 
 
 # ── Vector Clock ──────────────────────────────────────────────────────────────
@@ -154,7 +193,12 @@ class LedgerEntry:
     vector_clock:   dict
     node_id:        str
     timestamp_ms:   int
-    signature:      str = ""  # ML-DSA-65 or Ed25519 (hybrid mode)
+    signature:      str = ""
+    # Explicit signing state (issue #222). Exported via to_dict(); excluded
+    # from to_bytes() so the signed bytes never contain their own signature.
+    # Defaults are the honest ones: an entry nobody signed is UNSIGNED.
+    signature_algorithm: str = ALGO_NONE
+    signature_status:    str = STATUS_UNSIGNED
     prev_hash:      str = ""
 
     def to_bytes(self) -> bytes:
@@ -240,11 +284,24 @@ class LedgerSyncEngine:
         ledger_dir:   str = "~/.shadow313/ledger",
         epoch_sec:    int = 60,
         merkle_workers:int = 4,
+        allow_unsigned: bool = False,
+        signing_key:  Any = None,
     ) -> None:
+        """
+        allow_unsigned: dev-only escape hatch. When True and no signing key
+            is available, entries are committed explicitly UNSIGNED (never
+            presented as signed) and health_check() reports degraded.
+            When False (default), a signing-key failure raises
+            LedgerSigningError at construction — fail closed.
+        signing_key: injectable signer with sign(message, use_hedged_mode=)
+            -> (signature_hex, chain_value) and verify(message, signature).
+            Defaults to HardenedKeyInfrastructure (HMAC-SHA3-256 proxy).
+        """
         self.node_id        = node_id
         self.peer_nodes     = peer_nodes
         self.epoch_sec      = epoch_sec
         self.merkle_workers = merkle_workers
+        self.allow_unsigned = allow_unsigned
 
         self._dir           = Path(ledger_dir).expanduser()
         self._dir.mkdir(parents=True, exist_ok=True)
@@ -265,21 +322,39 @@ class LedgerSyncEngine:
         # Quorum size (majority)
         self._quorum_size = len(all_nodes) // 2 + 1
 
-        # CRQC-003 fix: ML-DSA-65 node signing keypair
-        # Replaces SHA-256 hash-as-signature with actual ML-DSA-65 signatures.
-        # Uses HardenedKeyInfrastructure (HMAC-SHA3-256 proxy for ML-DSA-65).
-        try:
-            from shadow313.v4.temporal_binding.hardened_binding import HardenedKeyInfrastructure
-            self._signing_key = HardenedKeyInfrastructure()
-            self._signing_algo = "ML-DSA-65 (FIPS 204) via HardenedKeyInfrastructure"
-        except Exception:
-            self._signing_key = None
-            self._signing_algo = "SHA3-256 (fallback — HardenedKeyInfrastructure unavailable)"
+        # Signing key (issue #222): HMAC-SHA3-256 proxy via
+        # HardenedKeyInfrastructure, labelled honestly — this is not
+        # ML-DSA-65. Construction failure is fatal unless the caller
+        # explicitly opted into dev-only unsigned mode. There is no
+        # silent hash fallback anywhere in this module.
+        if signing_key is not None:
+            self._signing_key = signing_key
+            self._signing_algo = ALGO_HMAC_PROXY
+        else:
+            try:
+                from shadow313.v4.temporal_binding.hardened_binding import HardenedKeyInfrastructure
+                self._signing_key = HardenedKeyInfrastructure()
+                self._signing_algo = ALGO_HMAC_PROXY
+            except Exception as exc:
+                if not allow_unsigned:
+                    raise LedgerSigningError(
+                        f"Signing key infrastructure unavailable "
+                        f"({type(exc).__name__}); refusing to start a ledger "
+                        f"that cannot sign. Pass allow_unsigned=True only "
+                        f"for explicit dev-only unsigned operation."
+                    ) from exc
+                logger.warning(
+                    "Ledger starting UNSIGNED (allow_unsigned=True): "
+                    "signing key unavailable (%s)", type(exc).__name__)
+                self._signing_key = None
+                self._signing_algo = ALGO_NONE
 
         # Metrics
         self._write_count   = 0
         self._conflict_count= 0
         self._resync_count  = 0
+        self._signing_failure_count = 0
+        self._resync_rejected_count = 0
 
     # ── Write operations ──────────────────────────────────────────────────────
 
@@ -299,16 +374,19 @@ class LedgerSyncEngine:
             payload_str  = json.dumps(payload, default=str, sort_keys=True)
             payload_hash = hashlib.sha3_256(payload_str.encode()).hexdigest()
 
-            # Tick vector clock
+            # Tick vector clock (restored if signing fails, so a failed
+            # append consumes nothing)
+            clock_before = dict(self._vclock._clock)
             vc_snapshot = self._vclock.tick()
 
             # Previous entry hash (chain integrity)
             prev_hash = self._entries[-1].compute_hash() if self._entries else ""
 
-            self._sequence += 1
+            # Build with the next sequence but do not consume it yet:
+            # signing happens before the sequence is committed (issue #222).
             entry = LedgerEntry(
                 entry_id     = str(uuid.uuid4()),
-                sequence     = self._sequence,
+                sequence     = self._sequence + 1,
                 epoch        = self._current_epoch,
                 key          = key,
                 payload      = payload,
@@ -319,20 +397,13 @@ class LedgerSyncEngine:
                 prev_hash    = prev_hash,
             )
 
-            # CRQC-003 fix: ML-DSA-65 entry signing
-            # Replaces SHA-256 hash (no secret key, not a real signature) with
-            # ML-DSA-65 via HardenedKeyInfrastructure (HMAC-SHA3-256 proxy).
-            sign_input = entry.to_bytes() + self.node_id.encode()
-            if self._signing_key is not None:
-                try:
-                    sig_bytes, _ = self._signing_key.sign_legitimate(sign_input)
-                    entry.signature = sig_bytes.hex()
-                except Exception:
-                    # Fallback: SHA3-256 (better than SHA-256, still no secret key)
-                    entry.signature = hashlib.sha3_256(sign_input).hexdigest()
-            else:
-                entry.signature = hashlib.sha3_256(sign_input).hexdigest()
+            try:
+                self._sign_entry(entry)
+            except LedgerSigningError:
+                self._vclock._clock = clock_before
+                raise
 
+            self._sequence = entry.sequence
             self._entries.append(entry)
             self._write_count += 1
 
@@ -340,6 +411,108 @@ class LedgerSyncEngine:
             self._persist_entry(entry)
 
             return entry
+
+    # ── Signing ───────────────────────────────────────────────────────────────
+
+    def _sign_input(self, entry: LedgerEntry) -> bytes:
+        return entry.to_bytes() + entry.node_id.encode()
+
+    def _sign_entry(self, entry: LedgerEntry) -> None:
+        """Sign an entry in place, or raise LedgerSigningError.
+
+        Fail closed (issue #222): on any signing failure the entry is
+        marked FAILED and the error propagates — append() then commits
+        nothing. A hash is never written into the signature field.
+        """
+        if self._signing_key is None:
+            # Reachable only under explicit allow_unsigned=True (the
+            # constructor raises otherwise). Honest state, empty signature.
+            entry.signature = ""
+            entry.signature_algorithm = ALGO_NONE
+            entry.signature_status = STATUS_UNSIGNED
+            return
+
+        sign_input = self._sign_input(entry)
+        try:
+            sign = self._signing_key.sign
+            # Deterministic, non-hedged: hedged signatures cannot be
+            # verified later. Pass the flag only if the signer accepts it.
+            if "use_hedged_mode" in inspect.signature(sign).parameters:
+                result = sign(sign_input, use_hedged_mode=False)
+            else:
+                result = sign(sign_input)
+            signature, _chain_value = result
+            if not isinstance(signature, str) or not signature:
+                raise TypeError(
+                    f"signer returned a non-string/empty signature "
+                    f"({type(signature).__name__})")
+        except Exception as exc:
+            self._signing_failure_count += 1
+            entry.signature = ""
+            entry.signature_algorithm = ALGO_NONE
+            entry.signature_status = STATUS_FAILED
+            # Log the exception type only — never key material or payloads.
+            logger.error("Ledger signing failed (%s); entry not committed",
+                         type(exc).__name__)
+            raise LedgerSigningError(
+                f"Entry signing failed ({type(exc).__name__}); "
+                f"nothing was appended, persisted, or counted."
+            ) from exc
+
+        entry.signature = signature
+        entry.signature_algorithm = self._signing_algo
+        entry.signature_status = STATUS_SIGNED
+
+    def _classify_entry(self, entry: LedgerEntry) -> str:
+        """Effective signature status of an entry, detecting pre-fix
+        entries whose signature field holds a plain SHA3-256 hash."""
+        if entry.signature_status == STATUS_SIGNED:
+            return STATUS_SIGNED
+        if entry.signature and entry.signature == hashlib.sha3_256(
+                self._sign_input(entry)).hexdigest():
+            return STATUS_LEGACY_HASH
+        return entry.signature_status or STATUS_UNSIGNED
+
+    def verify_entry(self, entry: LedgerEntry) -> dict:
+        """Verify an entry's signature. Only SIGNED entries whose
+        signature checks out under this node's key verify; UNSIGNED,
+        FAILED, and LEGACY_HASH entries never do."""
+        status = self._classify_entry(entry)
+        result = {
+            "verified": False,
+            "signature_status": status,
+            "signature_algorithm": entry.signature_algorithm,
+            "reason": "",
+        }
+        if status != STATUS_SIGNED:
+            result["reason"] = f"entry is {status}, not SIGNED"
+            return result
+        if self._signing_key is None:
+            result["reason"] = "no signing key available to verify with"
+            return result
+        try:
+            ok = bool(self._signing_key.verify(
+                self._sign_input(entry), entry.signature))
+        except Exception as exc:
+            result["reason"] = f"verification error ({type(exc).__name__})"
+            return result
+        result["verified"] = ok
+        result["reason"] = "signature valid" if ok else "signature mismatch"
+        return result
+
+    def _signing_summary(self) -> dict:
+        counts = {STATUS_SIGNED: 0, STATUS_FAILED: 0,
+                  STATUS_UNSIGNED: 0, STATUS_LEGACY_HASH: 0}
+        for e in self._entries:
+            counts[self._classify_entry(e)] = \
+                counts.get(self._classify_entry(e), 0) + 1
+        return {
+            "algorithm": self._signing_algo,
+            "allow_unsigned": self.allow_unsigned,
+            "entries_by_status": counts,
+            "signing_failures": self._signing_failure_count,
+            "resync_rejected": self._resync_rejected_count,
+        }
 
     def get_entry(self, sequence: int) -> Optional[LedgerEntry]:
         with self._lock:
@@ -474,6 +647,7 @@ class LedgerSyncEngine:
                     "last":  self._entries[-1].sequence if self._entries else 0,
                 },
                 "conflict_count":   self._conflict_count,
+                "signing":          self._signing_summary(),
             }
 
     def resync(self, from_epoch: int, source_entries: list[dict]) -> dict:
@@ -494,22 +668,59 @@ class LedgerSyncEngine:
             self._entries = [e for e in self._entries if e.epoch < from_epoch]
             self._checkpoints = {k: v for k, v in self._checkpoints.items() if k < from_epoch}
 
-            # Re-apply source entries
+            # Re-apply source entries — fail closed (issue #222): only
+            # entries that verify as SIGNED are imported (or explicitly
+            # UNSIGNED ones under dev-only allow_unsigned). Legacy
+            # hash-in-signature entries and unverifiable claims are
+            # rejected/quarantined and counted, never relabelled.
             imported = 0
+            rejections = []
             for entry_dict in source_entries:
                 try:
                     entry = LedgerEntry(**{k: v for k, v in entry_dict.items()
                                           if k in LedgerEntry.__dataclass_fields__})
-                    self._entries.append(entry)
-                    imported += 1
-                except Exception as _exc:  # S01-fixed
-                    import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
-                    pass
+                except Exception as exc:
+                    rejections.append({
+                        "entry_id": entry_dict.get("entry_id", ""),
+                        "reason": f"malformed entry ({type(exc).__name__})",
+                    })
+                    continue
+                status = self._classify_entry(entry)
+                if status == STATUS_SIGNED:
+                    verdict = self.verify_entry(entry)
+                    if not verdict["verified"]:
+                        rejections.append({
+                            "entry_id": entry.entry_id,
+                            "reason": f"SIGNED claim does not verify: "
+                                      f"{verdict['reason']}",
+                        })
+                        continue
+                elif status == STATUS_UNSIGNED and self.allow_unsigned:
+                    pass  # explicit dev-only unsigned mode
+                else:
+                    rejections.append({
+                        "entry_id": entry.entry_id,
+                        "reason": f"entry is {status}, not verified SIGNED",
+                    })
+                    continue
+                entry.signature_status = status
+                if status == STATUS_LEGACY_HASH:
+                    entry.signature_algorithm = ALGO_LEGACY_HASH
+                self._entries.append(entry)
+                imported += 1
 
+            self._resync_rejected_count += len(rejections)
+            if rejections:
+                logger.warning(
+                    "resync rejected %d of %d source entries "
+                    "(unverified/legacy signatures)",
+                    len(rejections), len(source_entries))
             self._resync_count += 1
             return {
                 "status":   "OK",
                 "imported": imported,
+                "rejected": len(rejections),
+                "rejections": rejections,
                 "from_epoch":from_epoch,
                 "divergence":divergence,
             }
@@ -602,15 +813,24 @@ class LedgerSyncEngine:
                 "peer_count":     len(self.peer_nodes),
                 "frozen":         self._frozen,
                 "sequence":       self._sequence,
+                "signing":        self._signing_summary(),
             }
 
     def health_check(self) -> dict:
         stats = self.stats()
+        if self._frozen:
+            status = "frozen"
+        elif self.allow_unsigned and self._signing_key is None:
+            # Never report plain "healthy" while running unsigned.
+            status = "degraded-unsigned"
+        else:
+            status = "healthy"
         return {
-            "status":       "healthy" if not self._frozen else "frozen",
+            "status":       status,
             "epoch":        stats["current_epoch"],
             "quorum":       True,  # Simplified — in production: actual quorum check
             "sync_lag_ms":  0,     # Simplified
+            "signing":      stats["signing"],
         }
 
 
