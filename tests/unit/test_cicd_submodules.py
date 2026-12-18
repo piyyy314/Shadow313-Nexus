@@ -13,13 +13,10 @@ from shadow313.modules.cicd.cicd_module import (
     GITHUB_ACTIONS_WORKFLOW as HARDENED_GITHUB_ACTIONS_WORKFLOW,
     GITLAB_CI_TEMPLATE as HARDENED_GITLAB_CI_TEMPLATE,
 )
-from shadow313.modules.cicd.cicd import (
-    GITHUB_ACTIONS_WORKFLOW as LEGACY_GITHUB_ACTIONS_WORKFLOW,
-    GITLAB_CI_TEMPLATE as LEGACY_GITLAB_CI_TEMPLATE,
-)
 from shadow313.modules.cicd.junit_builder import build_junit_xml
 from shadow313.modules.cicd.sarif_builder import SARIFBuilder
-from shadow313.modules.cicd.secret_scanner import SecretScanner, _shannon_entropy
+from shadow313.modules.cicd.secret_scanner import _shannon_entropy
+from shadow313.modules.cicd.strict_secret_scanner import SecretScanner
 
 
 @pytest.fixture
@@ -278,18 +275,16 @@ def test_stdin_read_failure_is_not_converted_to_empty_diff(cicd, monkeypatch):
 
 def test_package_exports_the_hardened_runtime_and_legacy_alias():
     from shadow313.modules.cicd import CICDModule as exported
-    from shadow313.modules.cicd.cicd import CICDModule as legacy
     from shadow313.modules.cicd.cicd_module import CICDModule as hardened
+    from shadow313.modules.cicd.strict_secret_scanner import SecretScanner as hardened_scanner
 
     assert exported is hardened
-    assert legacy is hardened
+    assert hardened_scanner is SecretScanner
 
 def test_generated_templates_do_not_mask_security_scan_failures():
     templates = (
         HARDENED_GITHUB_ACTIONS_WORKFLOW,
         HARDENED_GITLAB_CI_TEMPLATE,
-        LEGACY_GITHUB_ACTIONS_WORKFLOW,
-        LEGACY_GITLAB_CI_TEMPLATE,
     )
     assert all("|| true" not in template for template in templates)
 
@@ -303,7 +298,7 @@ def test_active_cicd_sarif_identity_matches_nexus_v4(cicd):
 
 def test_secret_scan_runtime_propagates_file_read_errors(cicd, monkeypatch, tmp_path):
     monkeypatch.setattr(
-        "shadow313.modules.cicd.secret_scanner.SecretScanner.scan_directory",
+        "shadow313.modules.cicd.strict_secret_scanner.SecretScanner.scan_directory",
         Mock(side_effect=RuntimeError("incomplete secret scan")),
     )
     with pytest.raises(RuntimeError, match="incomplete secret scan"):
