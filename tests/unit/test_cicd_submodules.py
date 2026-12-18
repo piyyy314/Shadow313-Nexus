@@ -1,6 +1,7 @@
 """Behavioral coverage for the CI submodules introduced in PR #86."""
 
 import json
+from pathlib import Path
 from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -100,7 +101,7 @@ def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch)
 
 def test_secret_scan_rejects_a_file_as_the_scan_root(tmp_path):
     path = tmp_path / "source.py"
-    path.write_text("print('safe')\\n")
+    path.write_text("print('safe')\n")
     with pytest.raises(NotADirectoryError, match="not a directory"):
         SecretScanner().scan_directory(str(path))
 
@@ -284,6 +285,7 @@ def test_package_exports_the_hardened_runtime():
     assert exported_scanner is hardened_scanner
     assert hardened_scanner is SecretScanner
 
+
 def test_generated_templates_do_not_mask_security_scan_failures():
     templates = (
         HARDENED_GITHUB_ACTIONS_WORKFLOW,
@@ -309,8 +311,9 @@ def test_secret_scan_runtime_propagates_file_read_errors(cicd, monkeypatch, tmp_
     with pytest.raises(RuntimeError, match="incomplete secret scan"):
         cicd.run(scan_secrets=str(tmp_path), quiet=True)
 
+
 def test_dependency_scan_uses_dep_audit_results(cicd, tmp_path):
-    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\\n")
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
     scanner = Mock()
     scanner.run.return_value = {
         "findings": [],
@@ -342,7 +345,7 @@ def test_dependency_scan_discovers_all_supported_manifest_types(cicd, tmp_path):
         "Cargo.toml",
     )
     for name in manifest_names:
-        (tmp_path / name).write_text("placeholder\\n")
+        (tmp_path / name).write_text("placeholder\n")
     scanner = Mock()
     scanner.run.return_value = {"dep_audit": []}
     cicd.kernel.get_module = Mock(return_value=scanner)
@@ -364,7 +367,7 @@ def test_dependency_scan_rejects_error_records(cicd, tmp_path):
 
 def test_secret_scan_rejects_invalid_utf8(tmp_path):
     path = tmp_path / "invalid.py"
-    path.write_bytes(b"\\xff\\xfe\\xfa")
+    path.write_bytes(b"\xff\xfe\xfa")
     with pytest.raises(RuntimeError, match="Secret scan could not read"):
         SecretScanner().scan_file(str(path))
 
