@@ -67,7 +67,7 @@ class DependencyAuditor:
             line = raw_line.strip()
             if not line or line.startswith("#"):
                 continue
-            if line.endswith("\\"):
+            if line.endswith("\"):
                 continued += line[:-1].rstrip() + " "
                 continue
             line = continued + line
@@ -82,18 +82,18 @@ class DependencyAuditor:
                     raise ValueError(f"Unsupported editable requirement: {line}")
                 packages[egg.group(1).lower()] = "editable"
                 continue
-            line = re.sub(r"\\s+#.*$", "", line)
-            line = re.sub(r"\\s+--hash=\\S+", "", line).strip()
+            line = re.sub(r"\s+#.*$", "", line)
+            line = re.sub(r"\s+--hash=\S+", "", line).strip()
             match = re.match(
-                r"^([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\\[[A-Za-z0-9_,.-]+\\])?"
-                r"\\s*(===|==|~=|!=|<=|>=|<|>)\\s*([^\\s;]+)(?:\\s*;.*)?$",
+                r"^([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\[[A-Za-z0-9_,.-]+\])?"
+                r"\s*(===|==|~=|!=|<=|>=|<|>)\s*([^\s;]+)(?:\s*;.*)?$",
                 line,
             )
             if match:
                 packages[match.group(1).lower()] = match.group(3)
                 continue
             direct = re.match(
-                r"^([A-Za-z0-9][A-Za-z0-9_.-]*)\\s*@\\s*\\S+(?:\\s*;.*)?$",
+                r"^([A-Za-z0-9][A-Za-z0-9_.-]*)\s*@\s*\S+(?:\s*;.*)?$",
                 line,
             )
             if direct:
@@ -138,7 +138,7 @@ class DependencyAuditor:
 
         def parse_requirement(value: str) -> tuple[str, str]:
             match = re.fullmatch(
-                r"(\\S+)\\s+(v[0-9][A-Za-z0-9.+-]*)(?:\\s+//\\s*indirect)?",
+                r"(\S+)\s+(v[0-9][A-Za-z0-9.+-]*)(?:\s+//\s*indirect)?",
                 value.strip(),
             )
             if not match:
@@ -163,7 +163,7 @@ class DependencyAuditor:
                         raise ValueError(f"Malformed go.mod replace version: {side}")
             elif directive == "retract":
                 if not re.fullmatch(
-                    r"(?:v[0-9][A-Za-z0-9.+-]*|\\[\\s*v[0-9][A-Za-z0-9.+-]*\\s*,\\s*v[0-9][A-Za-z0-9.+-]*\\s*\\])",
+                    r"(?:v[0-9][A-Za-z0-9.+-]*|\[\s*v[0-9][A-Za-z0-9.+-]*\s*,\s*v[0-9][A-Za-z0-9.+-]*\s*\])",
                     value,
                 ):
                     raise ValueError(f"Malformed go.mod retract directive: {value}")
@@ -200,11 +200,11 @@ class DependencyAuditor:
                 module_seen = True
                 continue
             if line.startswith("go "):
-                if not re.fullmatch(r"go\\s+\\d+\\.\\d+(?:\\.\\d+)?", line):
+                if not re.fullmatch(r"go\s+\d+\.\d+(?:\.\d+)?", line):
                     raise ValueError(f"Malformed go.mod go directive: {line}")
                 continue
             if line.startswith("toolchain "):
-                if not re.fullmatch(r"toolchain\\s+go\\d+\\.\\d+(?:\\.\\d+)?", line):
+                if not re.fullmatch(r"toolchain\s+go\d+\.\d+(?:\.\d+)?", line):
                     raise ValueError(f"Malformed go.mod toolchain directive: {line}")
                 continue
             for directive in ("replace", "exclude", "retract", "godebug"):
@@ -257,12 +257,12 @@ class DependencyAuditor:
             indent = len(raw_line) - len(raw_line.lstrip(" "))
             if in_specs:
                 if indent == 4:
-                    match = re.fullmatch(r"([A-Za-z0-9_.-]+)\\s+\\(([^()]+)\\)", stripped)
+                    match = re.fullmatch(r"([A-Za-z0-9_.-]+)\s+\(([^()]+)\)", stripped)
                     if not match:
                         raise ValueError(f"Malformed Gemfile.lock spec entry: {stripped}")
                     packages[match.group(1).lower()] = match.group(2)
                 elif indent >= 6:
-                    if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:\\s+\\([^()]*\\))?", stripped):
+                    if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:\s+\([^()]*\))?", stripped):
                         raise ValueError(f"Malformed Gemfile.lock dependency entry: {stripped}")
                 else:
                     raise ValueError(f"Malformed Gemfile.lock specs indentation: {raw_line}")
@@ -270,7 +270,7 @@ class DependencyAuditor:
 
             if current_section in {"GEM", "GIT", "PATH", "PLUGIN SOURCE"}:
                 if indent != 2 or not re.fullmatch(
-                    r"(?:remote|revision|branch|tag|ref|glob|path|source):\\s*\\S+",
+                    r"(?:remote|revision|branch|tag|ref|glob|path|source):\s*\S+",
                     stripped,
                 ):
                     raise ValueError(f"Malformed Gemfile.lock {current_section} metadata: {stripped}")
@@ -279,18 +279,18 @@ class DependencyAuditor:
                     raise ValueError(f"Malformed Gemfile.lock platform: {stripped}")
             elif current_section == "DEPENDENCIES":
                 if indent != 2 or not re.fullmatch(
-                    r"[A-Za-z0-9_.-]+(?:\\s+\\([^()]+\\))?", stripped
+                    r"[A-Za-z0-9_.-]+(?:\s+\([^()]+\))?", stripped
                 ):
                     raise ValueError(f"Malformed Gemfile.lock dependency: {stripped}")
             elif current_section == "BUNDLED WITH":
-                if indent != 2 or not re.fullmatch(r"\\d+(?:\\.\\d+){1,3}[A-Za-z0-9.-]*", stripped):
+                if indent != 2 or not re.fullmatch(r"\d+(?:\.\d+){1,3}[A-Za-z0-9.-]*", stripped):
                     raise ValueError(f"Malformed Gemfile.lock Bundler version: {stripped}")
             elif current_section == "RUBY VERSION":
-                if indent != 2 or not re.fullmatch(r"ruby\\s+\\S+", stripped):
+                if indent != 2 or not re.fullmatch(r"ruby\s+\S+", stripped):
                     raise ValueError(f"Malformed Gemfile.lock Ruby version: {stripped}")
             elif current_section == "CHECKSUMS":
                 if indent != 2 or not re.fullmatch(
-                    r"[A-Za-z0-9_.-]+\\s+\\([^()]+\\)\\s+sha256=[0-9a-fA-F]+",
+                    r"[A-Za-z0-9_.-]+\s+\([^()]+\)\s+sha256=[0-9a-fA-F]+",
                     stripped,
                 ):
                     raise ValueError(f"Malformed Gemfile.lock checksum: {stripped}")
