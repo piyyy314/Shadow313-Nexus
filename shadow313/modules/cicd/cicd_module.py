@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .sarif_builder import SARIFBuilder
-from .secret_scanner import SecretScanner
+from .strict_secret_scanner import SecretScanner
 from .junit_builder import build_junit_xml
 
 GITHUB_ACTIONS_WORKFLOW = """\
@@ -288,7 +288,11 @@ class CICDModule:
                 line=int(f.get("line", 0)),
                 cve=f.get("cve", ""),
             )
-        return builder.build()
+        report = builder.build()
+        driver = report["runs"][0]["tool"]["driver"]
+        driver["version"] = "4.0.0"
+        driver["informationUri"] = "https://github.com/piyyy314/Shadow313-Nexus"
+        return report
 
     def _generate_template(self, target: str) -> None:
         """Write the selected CI template, creating parents and replacing any file.
