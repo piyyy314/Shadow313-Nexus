@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import collections.abc
+import http.client
 import json
 import os
 import socket
@@ -195,7 +196,10 @@ class AIEngine:
         """Fetch model tags from the configured Ollama endpoint."""
         req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
         with urllib.request.urlopen(req, timeout=min(self.timeout, 10)) as resp:
-            data = json.loads(resp.read())
+            body = resp.read(1_048_577)
+        if len(body) > 1_048_576:
+            raise ValueError("Ollama /api/tags response exceeds the 1 MiB limit")
+        data = json.loads(body)
         if not isinstance(data, dict) or not isinstance(data.get("models"), list):
             raise ValueError("Ollama /api/tags response has an invalid structure")
         return [
@@ -243,7 +247,7 @@ class AIEngine:
                     "reason": reason,
                     "error_type": type(exc.reason).__name__,
                 }
-            except (OSError, ValueError) as exc:
+            except (OSError, ValueError, http.client.HTTPException) as exc:
                 return {
                     "available": False,
                     "reason": "invalid_tags_response",
@@ -331,7 +335,9 @@ class AIEngine:
             return f"[AI error — Ollama HTTP {exc.code}]"
         except TimeoutError:
             return "[AI error — Ollama generation timed out]"
-        except urllib.error.URLError:
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                return "[AI error — Ollama generation timed out]"
             return "[AI error — Ollama endpoint unreachable]"
         except Exception as exc:
             return f"[AI error — Ollama request failed ({type(exc).__name__})]"
@@ -381,10 +387,15 @@ class AIEngine:
                             break
                     except json.JSONDecodeError:
                         continue
+        except urllib.error.HTTPError as exc:
+            yield f"[AI stream error — Ollama HTTP {exc.code}]"
         except TimeoutError:
             yield "[AI stream error — Ollama generation timed out]"
-        except urllib.error.URLError:
-            yield "[AI stream error — Ollama endpoint unreachable]"
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                yield "[AI stream error — Ollama generation timed out]"
+            else:
+                yield "[AI stream error — Ollama endpoint unreachable]"
         except Exception as exc:
             yield f"[AI stream error — {type(exc).__name__}]"
 
