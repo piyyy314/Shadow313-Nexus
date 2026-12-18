@@ -357,7 +357,7 @@ def _handle_update(update: dict) -> None:
             _send_command_reply(
                 chat_id,
                 "<b>313-BIND demo receipt created</b>\n"
-                f"Bind ID: <code>{bind_id}</code>\\n"
+                f"Bind ID: <code>{bind_id}</code>\n"
                 f"Algorithm: <code>{algorithm}</code>\n"
                 "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
             )
