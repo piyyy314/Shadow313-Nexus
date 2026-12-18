@@ -29,7 +29,21 @@ class SQLiteEventStore:
             if db_path is not None
             else os.environ.get("SHADOW313_EVENT_STORE_PATH") or DEFAULT_DB_PATH
         )
-        requested_path = Path(os.path.abspath(Path(configured_path).expanduser()))
+        configured_text = os.fspath(configured_path)
+        if configured_text == DEFAULT_DB_PATH and os.environ.get("HOME"):
+            configured_text = os.path.join(
+                os.environ["HOME"], ".shadow313", "platform-events.sqlite3"
+            )
+        else:
+            expanded = Path(configured_text).expanduser()
+            if configured_text.startswith("~") and os.environ.get("HOME"):
+                expanded = Path(
+                    os.path.expandvars(
+                        configured_text.replace("~", os.environ["HOME"], 1)
+                    )
+                )
+            configured_text = os.fspath(expanded)
+        requested_path = Path(os.path.abspath(configured_text))
         if requested_path.is_symlink():
             raise ValueError("Event database path must not be a symlink")
         parent_existed = requested_path.parent.exists()
@@ -140,22 +154,35 @@ class SQLiteEventStore:
     ) -> list[PlatformEvent]:
         """Filter and limit in SQLite before decoding event payloads."""
         bounded_limit = max(1, min(int(limit), 1000))
-        clauses = []
-        parameters: list[str | int] = []
-        if event_type:
-            clauses.append("event_type = ?")
-            parameters.append(event_type)
-        if severity:
-            clauses.append("severity = ?")
-            parameters.append(severity)
-        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        parameters.append(bounded_limit)
+        if event_type and severity:
+            query = (
+                "SELECT event_json FROM platform_events "
+                "WHERE event_type = ? AND severity = ? "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters: tuple[str | int, ...] = (
+                event_type, severity, bounded_limit
+            )
+        elif event_type:
+            query = (
+                "SELECT event_json FROM platform_events WHERE event_type = ? "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (event_type, bounded_limit)
+        elif severity:
+            query = (
+                "SELECT event_json FROM platform_events WHERE severity = ? "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (severity, bounded_limit)
+        else:
+            query = (
+                "SELECT event_json FROM platform_events "
+                "ORDER BY rowid DESC LIMIT ?"
+            )
+            parameters = (bounded_limit,)
         with self._connection() as connection:
-            rows = connection.execute(
-                f"SELECT event_json FROM platform_events {where} "
-                "ORDER BY rowid DESC LIMIT ?",
-                parameters,
-            ).fetchall()
+            rows = connection.execute(query, parameters).fetchall()
         return list(reversed(self._decode(rows)))
 
     def aggregate_stats(self) -> dict[str, Any]:
