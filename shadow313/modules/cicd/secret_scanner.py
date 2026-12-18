@@ -49,9 +49,9 @@ class SecretScanner:
     def scan_directory(self, path: str, max_file_size: int = 1_000_000) -> list[dict]:
         """Scan eligible files recursively; filesystem failures raise explicitly.
 
-        Ignored directories, extensions, and oversized files are skipped.
-        A missing root, traversal error, stat failure, or unreadable file raises
-        instead of returning a partial or apparently clean result.
+        Ignored directories and extensions are skipped. Oversized eligible files,
+        symlinked directories, traversal errors, stat failures, and unreadable
+        files raise instead of returning a partial or apparently clean result.
         """
         base = Path(path).expanduser()
         try:
@@ -71,14 +71,29 @@ class SecretScanner:
         for current_root, directories, filenames in os.walk(
             base, topdown=True, onerror=raise_walk_error, followlinks=False
         ):
-            directories[:] = [name for name in directories if name not in self.IGNORE_DIRS]
+            retained_directories = []
+            for name in directories:
+                if name in self.IGNORE_DIRS:
+                    continue
+                directory = Path(current_root) / name
+                if directory.is_symlink():
+                    raise RuntimeError(
+                        f"Secret scan cannot follow symlinked directory: {directory}"
+                    )
+                retained_directories.append(name)
+            directories[:] = retained_directories
             for filename in filenames:
                 fpath = Path(current_root) / filename
                 if any(fpath.name.lower().endswith(ext) for ext in self.IGNORE_EXTENSIONS):
                     continue
                 metadata = fpath.stat()
-                if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > max_file_size:
+                if not stat.S_ISREG(metadata.st_mode):
                     continue
+                if metadata.st_size > max_file_size:
+                    raise RuntimeError(
+                        f"Secret scan refused oversized file {fpath} "
+                        f"({metadata.st_size} bytes; limit {max_file_size})."
+                    )
                 findings.extend(self._scan_file(fpath))
         return findings
 
