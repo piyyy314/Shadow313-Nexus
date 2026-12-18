@@ -43,9 +43,10 @@ class AIEngine:
 
     def __init__(self, config: dict) -> None:
         self.backend: str = str(config.get("backend", "ollama")).strip().lower()
-        self.model: str = str(config.get("model", "mistral:7b")).strip()
+        self.model: str = str(config.get("model", "matarmohamad313/shadow313-nexus:latest")).strip()
         if not self.model:
             raise ValueError("AI model must be a non-empty string")
+        self._resolved_model: str | None = None
 
         try:
             self.timeout = int(config.get("timeout", 120))
@@ -190,29 +191,99 @@ class AIEngine:
             # FIX: pass system_prompt correctly for non-ollama backends
             yield self.chat(user_prompt, system_prompt=system_prompt)
 
-    def is_available(self) -> bool:
-        """Check local Ollama connectivity or cloud-provider credential configuration."""
+    def _fetch_ollama_models(self) -> list[str]:
+        """Fetch model tags from the configured Ollama endpoint."""
+        req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
+        with urllib.request.urlopen(req, timeout=min(self.timeout, 10)) as resp:
+            data = json.loads(resp.read())
+        if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+            raise ValueError("Ollama /api/tags response has an invalid structure")
+        return [
+            item["name"]
+            for item in data["models"]
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        ]
+
+    def _resolve_ollama_model(self, models: list[str]) -> str | None:
+        """Resolve the configured model to an exact installed Ollama tag."""
+        configured = self.model.strip()
+        candidates = [configured]
+        last_segment = configured.rsplit("/", 1)[-1]
+        if ":" not in last_segment:
+            candidates.append(f"{configured}:latest")
+        elif configured.endswith(":latest"):
+            candidates.append(configured[:-7])
+        return next((candidate for candidate in candidates if candidate in models), None)
+
+    def availability_status(self) -> dict:
+        """Return explicit endpoint, model, and credential availability state."""
         if self.backend == "disabled":
-            return False
-        try:
-            if self.backend == "ollama":
-                req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
-                with urllib.request.urlopen(req, timeout=5):  # nosec B310
-                    return True
-            # For openai-compatible, just check the key is set
-            return bool(self._api_key)
-        except Exception:
-            return False
+            return {"available": False, "reason": "backend_disabled"}
+
+        if self.backend == "ollama":
+            self._resolved_model = None
+            try:
+                models = self._fetch_ollama_models()
+            except urllib.error.HTTPError as exc:
+                return {
+                    "available": False,
+                    "reason": "endpoint_http_error",
+                    "http_status": exc.code,
+                }
+            except TimeoutError:
+                return {"available": False, "reason": "endpoint_timeout"}
+            except urllib.error.URLError as exc:
+                reason = (
+                    "endpoint_timeout"
+                    if isinstance(exc.reason, TimeoutError)
+                    else "endpoint_unavailable"
+                )
+                return {
+                    "available": False,
+                    "reason": reason,
+                    "error_type": type(exc.reason).__name__,
+                }
+            except (OSError, ValueError) as exc:
+                return {
+                    "available": False,
+                    "reason": "invalid_tags_response",
+                    "error_type": type(exc).__name__,
+                }
+
+            resolved_model = self._resolve_ollama_model(models)
+            if resolved_model is None:
+                return {
+                    "available": False,
+                    "reason": "model_unavailable",
+                    "configured_model": self.model,
+                    "available_models": models,
+                }
+
+            self._resolved_model = resolved_model
+            return {
+                "available": True,
+                "reason": "ready",
+                "resolved_model": resolved_model,
+                "available_models": models,
+            }
+
+        if self.backend in {"openai", "gateway"}:
+            if self._api_key:
+                return {"available": True, "reason": "credentials_configured"}
+            return {"available": False, "reason": "credentials_missing"}
+
+        return {"available": False, "reason": "unknown_backend"}
+
+    def is_available(self) -> bool:
+        """Check provider readiness, including the exact Ollama model tag."""
+        return bool(self.availability_status()["available"])
 
     def list_models(self) -> list[str]:
-        """Return available model names (Ollama only)."""
+        """Return available Ollama model tags; an empty list means lookup failed."""
         if self.backend != "ollama":
             return []
         try:
-            req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
-            with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310
-                data = json.loads(resp.read())
-                return [m["name"] for m in data.get("models", [])]
+            return self._fetch_ollama_models()
         except Exception:
             return []
 
@@ -229,8 +300,13 @@ class AIEngine:
 
     # ── Ollama backend ────────────────────────────────────────────────────────
     def _ollama_chat(self, system: str, user: str) -> str:
+        if self._resolved_model is None:
+            status = self.availability_status()
+            if not status["available"]:
+                return f"[AI error — {status['reason']}]"
+
         payload = {
-            "model": self.model,
+            "model": self._resolved_model or self.model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -249,14 +325,26 @@ class AIEngine:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
                 data = json.loads(resp.read())
                 return data.get("message", {}).get("content", "").strip()
-        except urllib.error.URLError as exc:
-            return f"[AI error — Ollama unreachable: {exc.reason}]"
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return "[AI error — configured Ollama model or route not found]"
+            return f"[AI error — Ollama HTTP {exc.code}]"
+        except TimeoutError:
+            return "[AI error — Ollama generation timed out]"
+        except urllib.error.URLError:
+            return "[AI error — Ollama endpoint unreachable]"
         except Exception as exc:
-            return f"[AI error: {exc}]"
+            return f"[AI error — Ollama request failed ({type(exc).__name__})]"
 
     def _ollama_stream(self, system: str, user: str) -> collections.abc.Generator[str, None, None]:
+        if self._resolved_model is None:
+            status = self.availability_status()
+            if not status["available"]:
+                yield f"[AI stream error — {status['reason']}]"
+                return
+
         payload = {
-            "model": self.model,
+            "model": self._resolved_model or self.model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -293,8 +381,12 @@ class AIEngine:
                             break
                     except json.JSONDecodeError:
                         continue
+        except TimeoutError:
+            yield "[AI stream error — Ollama generation timed out]"
+        except urllib.error.URLError:
+            yield "[AI stream error — Ollama endpoint unreachable]"
         except Exception as exc:
-            yield f"[AI stream error: {exc}]"
+            yield f"[AI stream error — {type(exc).__name__}]"
 
     # ── OpenAI-compatible backend ─────────────────────────────────────────────
     def _openai_chat(self, system: str, user: str) -> str:

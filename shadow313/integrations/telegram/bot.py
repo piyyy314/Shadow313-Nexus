@@ -45,11 +45,23 @@ logger = logging.getLogger("shadow313.telegram")
 BOT_TOKEN       = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID         = os.getenv("TELEGRAM_CHAT_ID", "")
 API_URL         = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
-OLLAMA_URL      = os.getenv("OLLAMA_URL", "http://ollama:11434")
-OLLAMA_MODEL    = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
-AI_BACKEND      = os.getenv("SHADOW313_AI_BACKEND", "ollama")
-AI_ENDPOINT     = os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
-AI_MODEL        = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
+OLLAMA_URL = os.getenv(
+    "TELEGRAM_OLLAMA_URL",
+    os.getenv("OLLAMA_URL", "http://host.docker.internal:11434"),
+)
+OLLAMA_MODEL = os.getenv(
+    "TELEGRAM_AI_MODEL",
+    os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus:latest"),
+)
+AI_BACKEND = os.getenv(
+    "TELEGRAM_AI_BACKEND", os.getenv("SHADOW313_AI_BACKEND", "ollama")
+)
+AI_ENDPOINT = os.getenv(
+    "TELEGRAM_AI_ENDPOINT", os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
+)
+AI_MODEL = os.getenv(
+    "TELEGRAM_AI_MODEL", os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
+)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
 STATE_PATH = Path(
@@ -107,8 +119,15 @@ def _ai_engine():
 
 def _ai_generate(prompt: str) -> str:
     engine = _ai_engine()
-    if not engine.is_available():
-        raise RuntimeError(f"{engine.backend} is unavailable or missing provider credentials")
+    status = engine.availability_status()
+    if not status["available"]:
+        reason = status.get("reason", "unavailable")
+        if reason == "model_unavailable":
+            raise RuntimeError(
+                "Configured Ollama model is not installed: "
+                f"{status.get('configured_model')}"
+            )
+        raise RuntimeError(f"{engine.backend} provider is not ready: {reason}")
     answer = engine.chat(
         prompt,
         system_prompt=(
@@ -117,7 +136,7 @@ def _ai_generate(prompt: str) -> str:
         ),
     )
     if answer.startswith("[AI error"):
-        raise RuntimeError("Configured AI provider request failed")
+        raise RuntimeError(answer)
     return answer
 
 
@@ -149,11 +168,15 @@ def _handle_update(update: dict) -> None:
     elif text == "/status":
         try:
             engine = _ai_engine()
-            if not engine.is_available():
-                raise RuntimeError("backend is unavailable or provider credentials are missing")
+            status = engine.availability_status()
+            if not status["available"]:
+                raise RuntimeError(
+                    f"{engine.backend} provider is not ready: "
+                    f"{status.get('reason', 'unavailable')}"
+                )
             if engine.backend == "ollama":
-                models = ", ".join(engine.list_models()) or "none"
-                detail = f"Ollama online. Models: {html.escape(models)}"
+                model = html.escape(status.get("resolved_model", engine.model))
+                detail = f"Ollama online at {html.escape(AI_ENDPOINT)}. Resolved model: {model}"
             else:
                 detail = (
                     f"{html.escape(engine.backend)} credentials configured. "

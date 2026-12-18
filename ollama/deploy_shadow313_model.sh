@@ -13,7 +13,7 @@ PURPLE='\033[0;35m'
 NC='\033[0m' # No Color
 BOLD='\033[1m'
 
-MODEL_NAME="matarmohamad313/shadow313-nexus"
+MODEL_NAME="matarmohamad313/shadow313-nexus:latest"
 BASE_MODEL="$(awk 'toupper($1) == "FROM" {print $2; exit}' ollama/Modelfile)"
 [ -n "$BASE_MODEL" ] || { echo "Modelfile FROM missing" >&2; exit 1; }
 MODELFILE_PATH="ollama/Modelfile"

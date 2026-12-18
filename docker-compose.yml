@@ -71,10 +71,10 @@ services:
           memory: 64M
     restart: unless-stopped
     depends_on:
-      ollama-init:
-        condition: service_completed_successfully
       shadow313-api:
         condition: service_healthy
+    extra_hosts:
+    - "host.docker.internal:host-gateway"
     volumes:
     - shadow313_data:/home/shadow313/.shadow313:rw
     environment:
@@ -82,11 +82,14 @@ services:
     - TELEGRAM_INITIAL_LOOKBACK_SECONDS=${TELEGRAM_INITIAL_LOOKBACK_SECONDS:-900}
     - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
-    - OLLAMA_URL=http://ollama:11434
-    - OLLAMA_MODEL=${OLLAMA_MODEL:-${OLLAMA_DEFAULT_MODEL:-matarmohamad313/shadow313-nexus}}
-    - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
-    - SHADOW313_AI_ENDPOINT=${SHADOW313_AI_ENDPOINT:-http://ollama:11434}
-    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
+    - TELEGRAM_OLLAMA_URL=${TELEGRAM_OLLAMA_URL:-http://host.docker.internal:11434}
+    - TELEGRAM_AI_ENDPOINT=${TELEGRAM_AI_ENDPOINT:-http://host.docker.internal:11434}
+    - TELEGRAM_AI_MODEL=${TELEGRAM_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
+    - OLLAMA_URL=${TELEGRAM_OLLAMA_URL:-http://host.docker.internal:11434}
+    - OLLAMA_MODEL=${TELEGRAM_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
+    - SHADOW313_AI_BACKEND=${TELEGRAM_AI_BACKEND:-ollama}
+    - SHADOW313_AI_ENDPOINT=${TELEGRAM_AI_ENDPOINT:-http://host.docker.internal:11434}
+    - SHADOW313_AI_MODEL=${TELEGRAM_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
@@ -125,8 +128,8 @@ services:
     environment:
     - OLLAMA_HOST=http://ollama:11434
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
-    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
-    - OLLAMA_DEFAULT_MODEL=${OLLAMA_DEFAULT_MODEL:-${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}}
+    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
+    - OLLAMA_DEFAULT_MODEL=${OLLAMA_DEFAULT_MODEL:-${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}}
     - OLLAMA_EXTRA_MODELS=${OLLAMA_EXTRA_MODELS:-mistral:7b nomic-embed-text:latest}
     networks:
     - shadow313_internal
@@ -151,7 +154,7 @@ services:
     - WEBUI_AUTH=true
     - WEBUI_NAME=Shadow313 NEXUS AI
     - WEBUI_URL=${WEBUI_URL:-http://localhost:8080}
-    - DEFAULT_MODELS=${OLLAMA_DEFAULT_MODEL:-matarmohamad313/shadow313-nexus}
+    - DEFAULT_MODELS=${OLLAMA_DEFAULT_MODEL:-matarmohamad313/shadow313-nexus:latest}
     - OPENAI_API_BASE_URLS=${OPENWEBUI_OPENAI_API_BASE_URLS:-${AI_GATEWAY_ENDPOINT:-}}
     - OPENAI_API_KEYS=${OPENWEBUI_OPENAI_API_KEYS:-${AI_GATEWAY_API_KEY:-}}
     - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?WEBUI_SECRET_KEY must be set}
@@ -202,7 +205,7 @@ services:
     environment:
     - SHADOW313_AI_ENDPOINT=${SHADOW313_AI_ENDPOINT:-http://ollama:11434}
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
-    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
+    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
@@ -252,7 +255,7 @@ services:
     environment:
     - SHADOW313_AI_ENDPOINT=${SHADOW313_AI_ENDPOINT:-http://ollama:11434}
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
-    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
+    - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus:latest}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}

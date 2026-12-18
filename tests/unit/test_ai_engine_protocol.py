@@ -94,7 +94,10 @@ def test_empty_model_is_rejected():
 
 
 def test_ollama_chat_serializes_system_context_and_options(monkeypatch):
-    fetch = Mock(return_value=BytesIO(b'{"message":{"content":"  answer  "}}'))
+    fetch = Mock(side_effect=[
+        BytesIO(b'{"models":[{"name":"test-model"}]}'),
+        BytesIO(b'{"message":{"content":"  answer  "}}'),
+    ])
     monkeypatch.setattr(urlrequest, "urlopen", fetch)
     engine = AIEngine(
         {
@@ -130,7 +133,10 @@ def test_stream_ignores_blank_and_malformed_chunks_and_stops_at_done(monkeypatch
         b'{"message":{"content":"world"},"done":true}\n'
         b'{"message":{"content":"must not appear"}}\n'
     )
-    fetch = Mock(return_value=BytesIO(chunks))
+    fetch = Mock(side_effect=[
+        BytesIO(b'{"models":[{"name":"matarmohamad313/shadow313-nexus:latest"}]}'),
+        BytesIO(chunks),
+    ])
     monkeypatch.setattr(urlrequest, "urlopen", fetch)
     assert list(AIEngine({}).stream("question", "system")) == ["hello ", "world"]
     payload = json.loads(fetch.call_args.args[0].data)
@@ -139,8 +145,10 @@ def test_stream_ignores_blank_and_malformed_chunks_and_stops_at_done(monkeypatch
 
 
 def test_stream_connection_error_yields_error_token(monkeypatch):
-    monkeypatch.setattr(urlrequest, "urlopen", Mock(side_effect=OSError("offline")))
-    assert list(AIEngine({}).stream("question")) == ["[AI stream error: offline]"]
+    monkeypatch.setattr(urlrequest, "urlopen", Mock(side_effect=URLError("offline")))
+    engine = AIEngine({})
+    engine._resolved_model = engine.model
+    assert list(engine.stream("question")) == ["[AI stream error — Ollama endpoint unreachable]"]
 
 
 def test_openai_compatible_payload_and_nonollama_stream_fallback(monkeypatch):
@@ -177,7 +185,7 @@ def test_disabled_and_missing_api_key_never_make_requests(monkeypatch):
 def test_model_listing_and_availability_have_bounded_probe_timeouts(monkeypatch):
     fetch = Mock(
         side_effect=[
-            BytesIO(b""),
+            BytesIO(b'{"models":[{"name":"matarmohamad313/shadow313-nexus:latest"}]}'),
             BytesIO(b'{"models":[{"name":"one"},{"name":"two"}]}'),
             OSError("offline"),
             OSError("offline"),
@@ -189,4 +197,4 @@ def test_model_listing_and_availability_have_bounded_probe_timeouts(monkeypatch)
     assert engine.list_models() == ["one", "two"]
     assert engine.is_available() is False
     assert engine.list_models() == []
-    assert [call.kwargs["timeout"] for call in fetch.call_args_list] == [5, 10, 5, 10]
+    assert [call.kwargs["timeout"] for call in fetch.call_args_list] == [10, 10, 10, 10]

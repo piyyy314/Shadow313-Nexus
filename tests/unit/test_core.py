@@ -18,7 +18,7 @@ class TestConfig:
     def test_defaults_loaded(self, tmp_path):
         cfg = Config(config_path=str(tmp_path / "config.yaml"))
         assert cfg.get("ai", "backend") == "ollama"
-        assert cfg.get("ai", "model") == "mistral:7b"
+        assert cfg.get("ai", "model") == "matarmohamad313/shadow313-nexus:latest"
         assert cfg.get("output", "format") == "rich"
 
     def test_deep_merge(self, tmp_path):
