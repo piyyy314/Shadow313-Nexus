@@ -1,5 +1,8 @@
 """Tests for durable event persistence and API authentication."""
 
+import os
+import stat
+
 from fastapi.testclient import TestClient
 
 from shadow313_platform import event_bus
@@ -186,14 +189,13 @@ def test_event_api_rejects_unknown_fields_and_invalid_query_values(
 
 
 def test_sqlite_event_store_uses_private_files_and_bounded_retention(tmp_path):
-    import stat
-
     database = tmp_path / "events.sqlite3"
     database.write_text("", encoding="utf-8")
     database.chmod(0o644)
     store = SQLiteEventStore(database, max_events=3)
 
-    assert stat.S_IMODE(database.stat().st_mode) == 0o600
+    if os.name == "posix":
+        assert stat.S_IMODE(database.stat().st_mode) == 0o600
     for index in range(10):
         store.append(PlatformEvent(event_type=f"event.{index}"))
 
