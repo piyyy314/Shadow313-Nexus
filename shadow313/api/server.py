@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from shadow313 import __version__
-from shadow313.api.access import authorize, install_limits, insecure_local_dev_enabled
+from shadow313.api.access import authorize, insecure_local_dev_enabled, install_limits
 
 HAS_FASTAPI = True
 logger = logging.getLogger(__name__)
@@ -372,7 +372,10 @@ def main():
     print(f"Shadow313 NEXUS API v{__version__}")
     logger.debug(f"  Listening: http://{args.host}:{args.port}")
     logger.debug(f"  Docs:      http://{args.host}:{args.port}/api/docs")
-    logger.debug(f"  Auth:      {'API key required' if api_key else 'No API key (fail-closed; insecure local dev opt-in only)'}")
+    logger.debug(
+        "  Auth:      %s",
+        "API key required" if api_key else "No API key (fail-closed; insecure local dev opt-in only)",
+    )
 
     uvicorn.run(
         app,
