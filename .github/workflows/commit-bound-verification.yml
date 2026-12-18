@@ -100,7 +100,8 @@ jobs:
           set -o pipefail
           python scripts/check-secrets.py 2>&1 | tee verification-evidence/secrets.log
           python -m pip_audit 2>&1 | tee verification-evidence/pip-audit.log
-          python -m bandit -q -r shadow313 shadow313_sdk shadow313_platform nexus_toolkit 2>&1 | tee verification-evidence/bandit.log
+          python -m bandit -q -f json -o verification-evidence/bandit.json -r shadow313 shadow313_sdk shadow313_platform nexus_toolkit --exit-zero
+          python scripts/security/bandit_gate.py verification-evidence/bandit.json 2>&1 | tee verification-evidence/bandit-gate.log
 
       - name: Build and verify packages
         run: |
