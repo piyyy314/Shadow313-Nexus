@@ -68,7 +68,7 @@ class DependencyAuditor:
             line = raw_line.strip()
             if not line or line.startswith("#"):
                 continue
-            if line.endswith("\"):
+            if line.endswith("\\"):
                 continued += line[:-1].rstrip() + " "
                 continue
             line = continued + line
@@ -274,7 +274,9 @@ class DependencyAuditor:
                     r"(?:remote|revision|branch|tag|ref|glob|path|source):\s*\S+",
                     stripped,
                 ):
-                    raise ValueError(f"Malformed Gemfile.lock {current_section} metadata: {stripped}")
+                    raise ValueError(
+                        f"Malformed Gemfile.lock {current_section} metadata: {stripped}"
+                    )
             elif current_section == "PLATFORMS":
                 if indent != 2 or not re.fullmatch(r"[A-Za-z0-9_.-]+", stripped):
                     raise ValueError(f"Malformed Gemfile.lock platform: {stripped}")
