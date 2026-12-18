@@ -1,8 +1,8 @@
 """Behavioral coverage for the CI submodules introduced in PR #86."""
 
 import json
-from pathlib import Path
 from io import StringIO
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 from xml.etree import ElementTree
@@ -356,7 +356,7 @@ def test_dependency_scan_discovers_all_supported_manifest_types(cicd, tmp_path):
 
 
 def test_dependency_scan_rejects_error_records(cicd, tmp_path):
-    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\\n")
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
     scanner = Mock()
     scanner.run.return_value = {"dep_audit": [{"error": "malformed manifest"}]}
     cicd.kernel.get_module = Mock(return_value=scanner)
@@ -374,7 +374,7 @@ def test_secret_scan_rejects_invalid_utf8(tmp_path):
 
 def test_secret_scan_rejects_symlinked_files(tmp_path):
     target = tmp_path / "target.py"
-    target.write_text("print('safe')\\n")
+    target.write_text("print('safe')\n")
     link = tmp_path / "linked.py"
     try:
         link.symlink_to(target)
@@ -390,3 +390,28 @@ def test_secret_scan_includes_text_bearing_extensions(tmp_path, extension):
     path.write_text("AKIA" + "A" * 16)
     findings = SecretScanner().scan_directory(str(tmp_path))
     assert any(finding["rule_id"] == "SECRET-AWS-KEY" for finding in findings)
+
+
+def test_dependency_scan_normalizes_cvss_none_to_info(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0")
+    scanner = Mock()
+    scanner.run.return_value = {
+        "dep_audit": [{"cve": "CVE-2026-0002", "severity": "NONE", "cvss_v3": 0.0}]
+    }
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    findings = cicd._run_vuln_scan(str(tmp_path))
+
+    assert findings[0]["severity"] == "info"
+
+
+def test_secret_scan_rejects_symlinked_directories(tmp_path):
+    target = tmp_path / "outside"
+    target.mkdir()
+    linked = tmp_path / "linked"
+    try:
+        linked.symlink_to(target, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked directory"):
+        SecretScanner().scan_directory(str(tmp_path))
