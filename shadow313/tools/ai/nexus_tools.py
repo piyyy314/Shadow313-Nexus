@@ -17,7 +17,7 @@ Run: python3 nexus_tools.py
 """
 
 from __future__ import annotations
-import math, random, statistics, time, json, hashlib, struct
+import math, random, secrets, statistics, time, json, hashlib, struct
 from dataclasses import dataclass, field
 from collections import defaultdict, deque
 from typing import Callable, Optional
@@ -794,13 +794,13 @@ class VoidWalker:
 
     def generate_keypair(self) -> dict:
         """Generate Schnorr keypair."""
-        secret = random.randint(2, self.p - 2)
+        secret = secrets.randbelow(self.p - 3) + 2
         public = self._mod_exp(self.g, secret, self.p)
         return {"secret": secret, "public": public}
 
     def prove(self, secret: int, challenge: int) -> dict:
         """Generate Schnorr proof."""
-        r = random.randint(2, self.p - 2)
+        r = secrets.randbelow(self.p - 3) + 2
         commitment = self._mod_exp(self.g, r, self.p)
         response   = (r - secret * challenge) % (self.p - 1)
         return {
@@ -824,10 +824,10 @@ class VoidWalker:
         replay_success = 0
         for _ in range(n_trials):
             kp = self.generate_keypair()
-            challenge = random.randint(1, self.p - 1)
+            challenge = secrets.randbelow(self.p - 2) + 1
             proof = self.prove(kp["secret"], challenge)
             # Replay: reuse same proof with different challenge
-            new_challenge = random.randint(1, self.p - 1)
+            new_challenge = secrets.randbelow(self.p - 2) + 1
             replayed_proof = {**proof, "challenge": new_challenge}
             if self.verify(kp["public"], replayed_proof):
                 replay_success += 1
@@ -840,7 +840,7 @@ class VoidWalker:
         forge_success = 0
         for _ in range(n_trials):
             kp = self.generate_keypair()
-            challenge = random.randint(1, self.p - 1)
+            challenge = secrets.randbelow(self.p - 2) + 1
             # Forge: random response without knowing secret
             fake_response   = random.randint(2, self.p - 2)
             fake_commitment = random.randint(2, self.p - 2)
@@ -867,7 +867,7 @@ class VoidWalker:
             challenge = (ep_seed + random.randint(0, 1000)) % (self.p - 1)
 
             # Attacker tries to predict challenge without EP access
-            predicted_challenge = random.randint(1, self.p - 1)
+            predicted_challenge = secrets.randbelow(self.p - 2) + 1
             if predicted_challenge == challenge:
                 ep_bypass_success += 1
 
