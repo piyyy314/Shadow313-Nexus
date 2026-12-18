@@ -548,3 +548,9 @@ class CICDModule:
             return sys.stdin.read()
         except Exception:
             return ""
+
+# Compatibility exports: route legacy imports through the hardened runtime.
+# Keep the legacy SARIF builder and template constants available to callers.
+from .cicd_module import CICDModule as CICDModule
+from .secret_scanner import SecretScanner as SecretScanner
+from .junit_builder import build_junit_xml as build_junit_xml
