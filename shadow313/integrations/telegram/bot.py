@@ -45,6 +45,37 @@ logger = logging.getLogger("shadow313.telegram")
 BOT_TOKEN       = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID         = os.getenv("TELEGRAM_CHAT_ID", "")
 API_URL         = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
+def _ai_configuration() -> dict:
+    """Resolve Telegram-specific AI settings without leaking Ollama defaults to cloud backends."""
+    backend = (
+        os.getenv("TELEGRAM_AI_BACKEND")
+        or os.getenv("SHADOW313_AI_BACKEND", "ollama")
+    ).strip().lower()
+    model = (
+        os.getenv("TELEGRAM_AI_MODEL")
+        or os.getenv("SHADOW313_AI_MODEL")
+        or os.getenv("OLLAMA_MODEL")
+        or "matarmohamad313/shadow313-nexus:latest"
+    ).strip()
+    explicit_telegram_endpoint = os.getenv("TELEGRAM_AI_ENDPOINT", "").strip()
+    shared_endpoint = os.getenv("SHADOW313_AI_ENDPOINT", "").strip()
+    ollama_endpoint = (
+        os.getenv("TELEGRAM_OLLAMA_URL")
+        or os.getenv("OLLAMA_URL")
+        or "http://host.docker.internal:11434"
+    ).strip()
+    endpoint = explicit_telegram_endpoint or (
+        ollama_endpoint if backend == "ollama" else shared_endpoint
+    )
+    return {
+        "backend": backend,
+        "model": model,
+        "endpoint": endpoint,
+        "timeout": 120,
+    }
+
+
+_AI_DEFAULTS = _ai_configuration()
 OLLAMA_URL = os.getenv(
     "TELEGRAM_OLLAMA_URL",
     os.getenv("OLLAMA_URL", "http://host.docker.internal:11434"),
@@ -53,15 +84,9 @@ OLLAMA_MODEL = os.getenv(
     "TELEGRAM_AI_MODEL",
     os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus:latest"),
 )
-AI_BACKEND = os.getenv(
-    "TELEGRAM_AI_BACKEND", os.getenv("SHADOW313_AI_BACKEND", "ollama")
-)
-AI_ENDPOINT = os.getenv(
-    "TELEGRAM_AI_ENDPOINT", os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
-)
-AI_MODEL = os.getenv(
-    "TELEGRAM_AI_MODEL", os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
-)
+AI_BACKEND = _AI_DEFAULTS["backend"]
+AI_ENDPOINT = _AI_DEFAULTS["endpoint"]
+AI_MODEL = _AI_DEFAULTS["model"]
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
 STATE_PATH = Path(
@@ -109,12 +134,7 @@ def _ai_engine():
     """Build the same configured AI engine used by the main Python API."""
     from shadow313.core.ai_engine import AIEngine
 
-    return AIEngine({
-        "backend": AI_BACKEND,
-        "model": AI_MODEL,
-        "endpoint": AI_ENDPOINT,
-        "timeout": 120,
-    })
+    return AIEngine(_ai_configuration())
 
 
 def _ai_generate(prompt: str) -> str:
@@ -176,7 +196,7 @@ def _handle_update(update: dict) -> None:
                 )
             if engine.backend == "ollama":
                 model = html.escape(status.get("resolved_model", engine.model))
-                detail = f"Ollama online at {html.escape(AI_ENDPOINT)}. Resolved model: {model}"
+                detail = f"Ollama online at {html.escape(engine.endpoint)}. Resolved model: {model}"
             else:
                 detail = (
                     f"{html.escape(engine.backend)} credentials configured. "
@@ -206,6 +226,24 @@ def _handle_update(update: dict) -> None:
             )
     elif text.startswith("/"):
         _send_command_reply(chat_id, "Unknown command. Use /help.")
+
+
+_COMMAND_TASKS: set[asyncio.Task] = set()
+_MAX_COMMAND_TASKS = 4
+
+
+async def _dispatch_update(update: dict) -> None:
+    """Run provider commands off-loop so slow model checks cannot stall alert polling."""
+    message = update.get("message") or update.get("edited_message") or {}
+    chat_id = (message.get("chat") or {}).get("id")
+    if not _authorized(chat_id):
+        return
+    if len(_COMMAND_TASKS) >= _MAX_COMMAND_TASKS:
+        logger.warning("Dropping Telegram command: command worker limit reached")
+        return
+    task = asyncio.create_task(asyncio.to_thread(_handle_update, update))
+    _COMMAND_TASKS.add(task)
+    task.add_done_callback(_COMMAND_TASKS.discard)
 
 
 def _fetch_updates(offset: int) -> list[dict]:
@@ -446,7 +484,7 @@ async def run_bot() -> None:
         try:
             for update in _fetch_updates(update_offset):
                 update_offset = max(update_offset, int(update.get("update_id", 0)) + 1)
-                _handle_update(update)
+                await _dispatch_update(update)
             events = _fetch_events(since_ts) if API_URL else []
             batch_failed = False
             for event in events:
