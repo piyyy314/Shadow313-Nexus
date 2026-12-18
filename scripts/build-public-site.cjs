@@ -13,8 +13,12 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
 
   fs.rmSync(output, {recursive:true, force:true});
   for (const relative of files) {
+    // Cloudflare Pages routing files have no extension; allow those two exact
+    // names through the extension filter or they never reach the build output.
+    const isPagesRoutingFile = relative === '_redirects' || relative === '_headers';
     if (path.isAbsolute(relative) || relative.split('/').includes('..') ||
-        !/\.(html|js|css|json|xml|txt|yaml|yml)$/.test(relative)) throw new Error(`Invalid public file ${relative}`);
+        (!isPagesRoutingFile &&
+         !/\.(html|js|css|json|xml|txt|yaml|yml)$/.test(relative))) throw new Error(`Invalid public file ${relative}`);
     const file = path.join(root, relative);
     if (!fs.statSync(file).isFile() || fs.lstatSync(file).isSymbolicLink()) throw new Error(`Not a regular file: ${relative}`);
     const dest = path.join(output, relative);

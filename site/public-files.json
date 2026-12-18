@@ -1,7 +1,8 @@
 [
   "404.html",
+  "_headers",
+  "_redirects",
   "about/index.html",
-  "api/index.js",
   "assets/site-nav.css",
   "assets/site-theme.css",
   "blog/index.html",
