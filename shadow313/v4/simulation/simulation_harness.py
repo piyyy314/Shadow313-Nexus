@@ -459,6 +459,7 @@ class LedgerPartitionSimulation:
             node_id="sim-node-1",
             peer_nodes=["sim-node-2", "sim-node-3"],
             ledger_dir=tempfile.mkdtemp(prefix="shadow313_sim_ledger_"),
+            signing_mode="hmac",  # simulation: no ML-DSA key custody
         )
 
         # Phase 1: Normal operation

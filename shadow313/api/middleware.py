@@ -24,7 +24,12 @@ Environment variables:
     SHADOW313_JWT_SECRET   — JWT signing secret (HS256)
     SHADOW313_JWT_ISSUER   — JWT issuer claim (default: shadow313-nexus)
     SHADOW313_RATE_LIMIT   — requests per minute (default: 60)
-    SHADOW313_ENV          — production | development (default: development)
+    SHADOW313_ENV          — production | development (default: production)
+    SHADOW313_ALLOW_INSECURE_LOCAL_DEV
+                           — explicit opt-in (1/true/yes) permitting
+                             unauthenticated access for local development
+                             only. Never set on a reachable deployment.
+                             Without it, auth fails closed in every env.
 """
 
 import hashlib
@@ -76,20 +81,30 @@ JWT_ISSUER     = os.getenv("SHADOW313_JWT_ISSUER", "shadow313-nexus")
 JWT_ALGORITHM  = "HS256"
 JWT_EXPIRE_MIN = int(os.getenv("SHADOW313_JWT_EXPIRE_MIN", "60"))
 RATE_LIMIT     = os.getenv("SHADOW313_RATE_LIMIT", "60/minute")
-ENV            = os.getenv("SHADOW313_ENV", "development")
-IS_PROD        = ENV == "production"
+# Fail closed: unset/unknown env is production-like, never development.
+ENV            = os.getenv("SHADOW313_ENV", "production")
+IS_PROD        = ENV.strip().lower() != "development"
 
-# Public endpoints that don't require auth
+
+def _env() -> str:
+    return os.getenv("SHADOW313_ENV", "production").strip().lower()
+
+
+def _api_key() -> str:
+    return os.getenv("SHADOW313_API_KEY", "")
+
+
+def _insecure_dev_opt_in() -> bool:
+    from shadow313.api.access import insecure_local_dev_enabled
+
+    return insecure_local_dev_enabled()
+
+# Public endpoints that don't require auth (informational; route-level
+# dependencies are authoritative). Docs/OpenAPI are disabled unless the
+# insecure-local-dev opt-in is set, so they are not public by default.
 PUBLIC_PATHS = {
     "/health",
     "/api/status",
-    "/api/docs",
-    "/api/redoc",
-    "/api/openapi.json",
-    "/api/bind/verify",      # Public receipt verification
-    "/api/attck/coverage",   # Public ATT&CK badge
-    "/api/ioc/feed",         # Public STIX feed
-    "/api/changelog",        # Public changelog
 }
 
 # ── Rate Limiter ──────────────────────────────────────────────────────────────
@@ -176,13 +191,19 @@ def get_current_user(
 
     # ── Fall back to API key ──────────────────────────────────────────────────
     if x_api_key:
-        if not API_KEY:
-            # No key configured — accept any key in dev mode
-            if not IS_PROD:
+        configured_key = _api_key()
+        if not configured_key:
+            # No key configured: fail closed unless explicit dev opt-in.
+            if _insecure_dev_opt_in():
+                logger.warning(
+                    "INSECURE LOCAL DEV: accepting arbitrary API key because "
+                    "SHADOW313_ALLOW_INSECURE_LOCAL_DEV is set and no "
+                    "SHADOW313_API_KEY is configured."
+                )
                 return {"sub": x_api_key[:8] + "...", "scopes": ["read", "write"], "auth_method": "api_key"}
             raise HTTPException(status_code=503, detail="API key auth not configured")
         # Constant-time comparison to prevent timing attacks
-        if not secrets.compare_digest(x_api_key.encode(), API_KEY.encode()):
+        if not secrets.compare_digest(x_api_key.encode(), configured_key.encode()):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid API key",
@@ -191,15 +212,19 @@ def get_current_user(
         return {"sub": "api_key_user", "scopes": ["read", "write"], "auth_method": "api_key"}
 
     # ── No auth provided ──────────────────────────────────────────────────────
-    if IS_PROD:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required. Provide Bearer token or X-API-Key header.",
-            headers={"WWW-Authenticate": "Bearer"},
+    # Fail closed in every environment. SHADOW313_ENV=development alone
+    # grants nothing; only the explicit insecure-local-dev opt-in does.
+    if _insecure_dev_opt_in():
+        logger.warning(
+            "INSECURE LOCAL DEV: unauthenticated request allowed because "
+            "SHADOW313_ALLOW_INSECURE_LOCAL_DEV is set."
         )
-    # Development mode: allow unauthenticated access with warning
-    logger.warning("Unauthenticated request in development mode")
-    return {"sub": "anonymous", "scopes": ["read"], "auth_method": "none"}
+        return {"sub": "anonymous", "scopes": ["read"], "auth_method": "none"}
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required. Provide Bearer token or X-API-Key header.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def require_scope(required_scope: str):
