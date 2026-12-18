@@ -244,9 +244,9 @@ def _handle_update(update: dict) -> None:
             if engine.backend != "ollama":
                 raise RuntimeError("/models requires the Ollama backend")
             models = engine.list_models()
-            listing = "\n".join(
-                "• " + html.escape(name) for name in models
-            ) or "No Ollama models found."
+            listing = (
+                "\n".join("• " + html.escape(name) for name in models) or "No Ollama models found."
+            )
             _send_command_reply(chat_id, f"<b>Ollama models</b>\n{listing}"[:3900])
         except Exception as exc:
             _send_command_reply(
@@ -309,9 +309,7 @@ def _handle_update(update: dict) -> None:
                 {
                     "payload": {"source": "telegram", "text": argument[:4000]},
                     "metadata": (
-                        {"session_id": session_id}
-                        if session_id
-                        else {"source": "telegram"}
+                        {"session_id": session_id} if session_id else {"source": "telegram"}
                     ),
                 },
             )
@@ -351,16 +349,25 @@ def _handle_update(update: dict) -> None:
                 raise ValueError("limit must be between 1 and 10")
             if command == "/alerts":
                 data = _api_get("/api/shiatoali/alerts", {"limit": limit, "order": "desc"})
-                result = _format_records("Recent alerts", data.get("items", []),
-                                         ("severity", "title", "host", "technique", "created_at"))
+                result = _format_records(
+                    "Recent alerts",
+                    data.get("items", []),
+                    ("severity", "title", "host", "technique", "created_at"),
+                )
             elif command == "/cases":
                 data = _api_get("/api/shiatoali/cases", {"limit": limit})
-                result = _format_records("Recent cases", data.get("items", []),
-                                         ("status", "priority", "title", "case_id"))
+                result = _format_records(
+                    "Recent cases",
+                    data.get("items", []),
+                    ("status", "priority", "title", "case_id"),
+                )
             else:
                 data = _api_get("/api/shiatoali/events", {"limit": limit})
-                result = _format_records("Recent events", data.get("items", []),
-                                         ("severity", "event_type", "host", "message", "timestamp"))
+                result = _format_records(
+                    "Recent events",
+                    data.get("items", []),
+                    ("severity", "event_type", "host", "message", "timestamp"),
+                )
             _send_command_reply(chat_id, result[:3900])
         except (ValueError, TypeError) as exc:
             _send_command_reply(chat_id, f"Usage: {command} [1-10] — {html.escape(str(exc))}")
@@ -379,28 +386,29 @@ def _fetch_updates(offset: int) -> list[dict]:
         {"offset": offset, "timeout": 1, "allowed_updates": ["message"]},
     )
     return result.get("result", []) if result and result.get("ok") else []
-def send_message(
-    text: str, parse_mode: str = "HTML", chat_id: object = None
-) -> dict | None:
+def send_message(text: str, parse_mode: str = "HTML", chat_id: object = None) -> dict | None:
     destination = CHAT_ID if chat_id is None else chat_id
     if not destination:
         logger.warning("Telegram chat ID not set")
         return None
-    return _tg_request("sendMessage", {
-        "chat_id": destination,
-        "text": text,
-        "parse_mode": parse_mode,
-        "disable_web_page_preview": True,
-    })
+    return _tg_request(
+        "sendMessage",
+        {
+            "chat_id": destination,
+            "text": text,
+            "parse_mode": parse_mode,
+            "disable_web_page_preview": True,
+        },
+    )
 
 
 def send_alert(event: dict) -> bool:
-    severity  = str(event.get("severity", "UNKNOWN")).upper()
-    emoji     = SEVERITY_EMOJI.get(severity, "⚪")
-    source    = event.get("source", event.get("module", "NEXUS"))
-    message   = event.get("message", event.get("msg", str(event)))
-    ts        = event.get("timestamp", datetime.datetime.now(datetime.UTC).isoformat())
-    bind_id   = event.get("bind_id", "")
+    severity = str(event.get("severity", "UNKNOWN")).upper()
+    emoji = SEVERITY_EMOJI.get(severity, "⚪")
+    source = event.get("source", event.get("module", "NEXUS"))
+    message = event.get("message", event.get("msg", str(event)))
+    ts = event.get("timestamp", datetime.datetime.now(datetime.UTC).isoformat())
+    bind_id = event.get("bind_id", "")
     technique = event.get("technique", event.get("tid", ""))
 
     lines = [
@@ -445,12 +453,14 @@ def _fetch_events(since_ts: float) -> list[dict]:
     try:
         for page in range(max_pages):
             cursor = datetime.datetime.fromtimestamp(since_ts, datetime.UTC).isoformat()
-            query = urllib.parse.urlencode({
-                "limit": page_size,
-                "offset": page * page_size,
-                "since": cursor,
-                "order": "asc",
-            })
+            query = urllib.parse.urlencode(
+                {
+                    "limit": page_size,
+                    "offset": page * page_size,
+                    "since": cursor,
+                    "order": "asc",
+                }
+            )
             url = f"{API_URL.rstrip('/')}/api/shiatoali/alerts?{query}"
             req = urllib.request.Request(
                 url,
@@ -493,17 +503,19 @@ def _fetch_events(since_ts: float) -> list[dict]:
                 continue
             host = str(alert.get("host") or "unknown host")
             title = str(alert.get("title") or "Security alert")
-            events.append({
-                "id": alert_id,
-                "alert_id": alert_id,
-                "severity": str(alert.get("severity", "LOW")).upper(),
-                "source": "ShiatoAli SOC",
-                "message": f"{title} on {host} (risk {alert.get('risk_score', 'n/a')})",
-                "timestamp": created_at,
-                "timestamp_unix": created_unix,
-                "technique": alert.get("technique", ""),
-                "host": host,
-            })
+            events.append(
+                {
+                    "id": alert_id,
+                    "alert_id": alert_id,
+                    "severity": str(alert.get("severity", "LOW")).upper(),
+                    "source": "ShiatoAli SOC",
+                    "message": f"{title} on {host} (risk {alert.get('risk_score', 'n/a')})",
+                    "timestamp": created_at,
+                    "timestamp_unix": created_unix,
+                    "technique": alert.get("technique", ""),
+                    "host": host,
+                }
+            )
         events.sort(key=lambda event: (event["timestamp_unix"], event["alert_id"]))
         return events
     except Exception as exc:
@@ -540,9 +552,7 @@ def _load_delivery_state() -> tuple[float, set[str], dict[str, float]]:
             for alert_id, timestamp in state.get("processed_alert_timestamps", {}).items()
         }
         processed_ids = {
-            str(alert_id)
-            for alert_id in state.get("processed_alert_ids", [])
-            if alert_id
+            str(alert_id) for alert_id in state.get("processed_alert_ids", []) if alert_id
         }
         processed_ids.update(timestamps)
         return since_ts, processed_ids, timestamps
@@ -585,8 +595,7 @@ def send_startup_message() -> None:
 
 async def run_bot() -> None:
     logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
     if not BOT_TOKEN:
         logger.error("TELEGRAM_BOT_TOKEN is not set. Set it in .env or docker-compose.yml")
@@ -595,8 +604,9 @@ async def run_bot() -> None:
         logger.error("TELEGRAM_CHAT_ID is not set. Set it in .env or docker-compose.yml")
         return
 
-    logger.info("Shadow313 Telegram Bot starting — min_severity=%s poll=%ss",
-                MIN_SEVERITY, POLL_INTERVAL)
+    logger.info(
+        "Shadow313 Telegram Bot starting — min_severity=%s poll=%ss", MIN_SEVERITY, POLL_INTERVAL
+    )
     send_startup_message()
     since_ts, saved_ids, saved_timestamps = _load_delivery_state()
     PROCESSED_ALERT_IDS.update(saved_ids)
