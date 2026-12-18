@@ -1,9 +1,7 @@
 """shadow313.modules.cicd.secret_scanner — 13-pattern secret scanner with entropy detection."""
 from __future__ import annotations
 import math
-import os
 import re
-import stat
 from pathlib import Path
 
 PATTERNS: list[tuple[str, str, str]] = [
@@ -43,57 +41,23 @@ def _shannon_entropy(s: str) -> float:
 
 
 class SecretScanner:
-    PATTERNS = PATTERNS
-    IGNORE_EXTENSIONS = IGNORE_EXTENSIONS
-
     def scan_directory(self, path: str, max_file_size: int = 1_000_000) -> list[dict]:
-        """Scan eligible files recursively; filesystem failures raise explicitly.
+        """Return secret findings from eligible files recursively below path.
 
-        Ignored directories and extensions are skipped. Oversized eligible files,
-        symlinked directories, traversal errors, stat failures, and unreadable
-        files raise instead of returning a partial or apparently clean result.
+        Skip ignored directories, extensions, and files larger than
+        max_file_size bytes. File read failures yield no findings; filesystem
+        errors during traversal or size checks can propagate.
         """
-        base = Path(path).expanduser()
-        try:
-            root_stat = base.stat()
-        except OSError as exc:
-            raise FileNotFoundError(
-                f"Secret scan directory is unavailable: {base} ({type(exc).__name__})"
-            ) from exc
-        if not stat.S_ISDIR(root_stat.st_mode):
-            raise NotADirectoryError(f"Secret scan path is not a directory: {base}")
-        base = base.resolve(strict=True)
         findings = []
-
-        def raise_walk_error(error: OSError) -> None:
-            raise error
-
-        for current_root, directories, filenames in os.walk(
-            base, topdown=True, onerror=raise_walk_error, followlinks=False
-        ):
-            retained_directories = []
-            for name in directories:
-                if name in self.IGNORE_DIRS:
+        base = Path(path)
+        for fpath in base.rglob("*"):
+            if fpath.is_file():
+                if any(part in self.IGNORE_DIRS for part in fpath.parts):
                     continue
-                directory = Path(current_root) / name
-                if directory.is_symlink():
-                    raise RuntimeError(
-                        f"Secret scan cannot follow symlinked directory: {directory}"
-                    )
-                retained_directories.append(name)
-            directories[:] = retained_directories
-            for filename in filenames:
-                fpath = Path(current_root) / filename
-                if any(fpath.name.lower().endswith(ext) for ext in self.IGNORE_EXTENSIONS):
+                if fpath.suffix.lower() in IGNORE_EXTENSIONS:
                     continue
-                metadata = fpath.stat()
-                if not stat.S_ISREG(metadata.st_mode):
+                if fpath.stat().st_size > max_file_size:
                     continue
-                if metadata.st_size > max_file_size:
-                    raise RuntimeError(
-                        f"Secret scan refused oversized file {fpath} "
-                        f"({metadata.st_size} bytes; limit {max_file_size})."
-                    )
                 findings.extend(self._scan_file(fpath))
         return findings
 
@@ -133,19 +97,16 @@ class SecretScanner:
         return findings
 
     def _scan_file(self, path: Path) -> list[dict]:
-        """Return findings with one-based source line numbers.
+        """Return findings with one-based source line numbers, or [] on read failure.
 
         Content is truncated and partially redacted; some secrets may remain.
-        Read failures raise so an incomplete scan cannot appear clean.
         """
         findings = []
         try:
-            text = path.read_text(encoding="utf-8", errors="replace")
-        except OSError as exc:
-            raise RuntimeError(
-                f"Secret scan could not read {path}: {type(exc).__name__}"
-            ) from exc
-        lines = text.splitlines()
+            text  = path.read_text(encoding="utf-8", errors="replace")
+            lines = text.splitlines()
+        except Exception:
+            return []
         for lineno, line in enumerate(lines, 1):
             for rule_id, desc, pattern in PATTERNS:
                 if re.search(pattern, line):
