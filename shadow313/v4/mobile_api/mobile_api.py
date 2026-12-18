@@ -42,6 +42,7 @@ class MobileAPIModule:
 
         verify_token.__annotations__["request"] = Request
         app = FastAPI(title="Shadow313 Mobile API", version="4.0.0",
+                      docs_url=None, redoc_url=None, openapi_url=None,
                       dependencies=[Depends(verify_token)])
         install_limits(app)
         kernel = self.kernel
