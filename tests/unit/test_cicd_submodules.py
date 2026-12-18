@@ -260,7 +260,7 @@ def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
     scanner.run.return_value = {"status": "success"}
     cicd.kernel.get_module = Mock(return_value=scanner)
 
-    with pytest.raises(RuntimeError, match="invalid result"):
+    with pytest.raises(RuntimeError, match="omitted dep_audit results"):
         cicd._run_vuln_scan(str(tmp_path))
 
 
@@ -308,3 +308,82 @@ def test_secret_scan_runtime_propagates_file_read_errors(cicd, monkeypatch, tmp_
     )
     with pytest.raises(RuntimeError, match="incomplete secret scan"):
         cicd.run(scan_secrets=str(tmp_path), quiet=True)
+
+def test_dependency_scan_uses_dep_audit_results(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\\n")
+    scanner = Mock()
+    scanner.run.return_value = {
+        "findings": [],
+        "dep_audit": [
+            {
+                "cve": "CVE-2026-0001",
+                "package": "example-package",
+                "severity": "HIGH",
+                "cvss_v3": 8.1,
+            }
+        ],
+    }
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    findings = cicd._run_vuln_scan(str(tmp_path))
+
+    assert len(findings) == 1
+    assert findings[0]["cve"] == "CVE-2026-0001"
+    assert findings[0]["severity"] == "high"
+    assert findings[0]["source"].endswith("requirements.txt")
+
+
+def test_dependency_scan_discovers_all_supported_manifest_types(cicd, tmp_path):
+    manifest_names = (
+        "requirements.txt",
+        "package.json",
+        "go.mod",
+        "Gemfile.lock",
+        "Cargo.toml",
+    )
+    for name in manifest_names:
+        (tmp_path / name).write_text("placeholder\\n")
+    scanner = Mock()
+    scanner.run.return_value = {"dep_audit": []}
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    assert cicd._run_vuln_scan(str(tmp_path)) == []
+    scanned = {Path(call.kwargs["audit_deps"]).name for call in scanner.run.call_args_list}
+    assert scanned == set(manifest_names)
+
+
+def test_dependency_scan_rejects_error_records(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\\n")
+    scanner = Mock()
+    scanner.run.return_value = {"dep_audit": [{"error": "malformed manifest"}]}
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    with pytest.raises(RuntimeError, match="Dependency audit failed"):
+        cicd._run_vuln_scan(str(tmp_path))
+
+
+def test_secret_scan_rejects_invalid_utf8(tmp_path):
+    path = tmp_path / "invalid.py"
+    path.write_bytes(b"\\xff\\xfe\\xfa")
+    with pytest.raises(RuntimeError, match="Secret scan could not read"):
+        SecretScanner().scan_file(str(path))
+
+
+def test_secret_scan_rejects_symlinked_files(tmp_path):
+    target = tmp_path / "target.py"
+    target.write_text("print('safe')\\n")
+    link = tmp_path / "linked.py"
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked file"):
+        SecretScanner().scan_directory(str(tmp_path))
+
+
+@pytest.mark.parametrize("extension", [".lock", ".svg", ".min.js", ".min.css", ".map"])
+def test_secret_scan_includes_text_bearing_extensions(tmp_path, extension):
+    path = tmp_path / f"credential{extension}"
+    path.write_text("AKIA" + "A" * 16)
+    findings = SecretScanner().scan_directory(str(tmp_path))
+    assert any(finding["rule_id"] == "SECRET-AWS-KEY" for finding in findings)
