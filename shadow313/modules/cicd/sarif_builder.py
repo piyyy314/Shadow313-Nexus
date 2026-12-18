@@ -18,7 +18,7 @@ def _now() -> str:
 
 
 class SARIFBuilder:
-    def __init__(self, tool_name: str = "shadow313", tool_version: str = "4.0.0") -> None:
+    def __init__(self, tool_name: str = "shadow313", tool_version: str = "2.0.0") -> None:
         """Initialize an empty report with the given tool identity."""
         self.tool_name    = tool_name
         self.tool_version = tool_version
@@ -67,7 +67,7 @@ class SARIFBuilder:
                 "tool": {"driver": {
                     "name":           self.tool_name,
                     "version":        self.tool_version,
-                    "informationUri": "https://github.com/piyyy314/Shadow313-Nexus",
+                    "informationUri": "https://github.com/shadow313/shadow313",
                     "rules":          self._rules,
                 }},
                 "results":     self._results,
