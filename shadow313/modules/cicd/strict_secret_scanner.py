@@ -22,7 +22,9 @@ class SecretScanner(BaseSecretScanner):
 
     PATTERNS = PATTERNS
     IGNORE_DIRS = IGNORE_DIRS
-    IGNORE_EXTENSIONS = IGNORE_EXTENSIONS
+    IGNORE_EXTENSIONS = IGNORE_EXTENSIONS.difference(
+        {".lock", ".svg", ".min.js", ".min.css", ".map"}
+    )
 
     def scan_directory(
         self, path: str, max_file_size: int = 1_000_000
@@ -68,6 +70,10 @@ class SecretScanner(BaseSecretScanner):
 
             for filename in filenames:
                 file_path = Path(current_root) / filename
+                if file_path.is_symlink():
+                    raise RuntimeError(
+                        f"Secret scan cannot follow symlinked file: {file_path}"
+                    )
                 if any(
                     file_path.name.lower().endswith(extension)
                     for extension in self.IGNORE_EXTENSIONS
@@ -94,6 +100,8 @@ class SecretScanner(BaseSecretScanner):
     ) -> list[dict]:
         """Scan one file; missing, unreadable, or oversized files raise."""
         path = Path(file_path).expanduser()
+        if path.is_symlink():
+            raise RuntimeError(f"Secret scan cannot follow symlinked file: {path}")
         try:
             metadata = path.stat()
         except FileNotFoundError as exc:
@@ -114,8 +122,8 @@ class SecretScanner(BaseSecretScanner):
     def _scan_file(self, path: Path) -> list[dict]:
         """Return findings; unreadable files raise instead of yielding empty results."""
         try:
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError as exc:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError) as exc:
             raise RuntimeError(
                 f"Secret scan could not read {path}: {type(exc).__name__}"
             ) from exc
