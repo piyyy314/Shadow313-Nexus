@@ -106,8 +106,8 @@ jobs:
           print("\n=== GROUP 1: Health & Status ===")
           test("health",       "GET", "/health",          auth=False, schema={"status":str})
           test("api/status",   "GET", "/api/status",      auth=False, schema={"status":str,"version":str,"service":str,"timestamp":str,"modules":dict})
-          test("openapi.json", "GET", "/api/openapi.json",auth=False, schema={"openapi":str,"info":dict,"paths":dict})
-          test("docs page",    "GET", "/api/docs",        auth=False, expected_ct="text/html")
+          test("openapi.json", "GET", "/api/openapi.json", auth=False, expected_status=404)
+          test("docs page",    "GET", "/api/docs",        auth=False, expected_status=404, expected_ct="application/json")
 
           print("\n=== GROUP 2: Auth Enforcement ===")
           test("modules no auth",   "GET", "/api/modules", auth=False, expected_status=401)
@@ -116,7 +116,7 @@ jobs:
 
           print("\n=== GROUP 3: Authenticated GETs ===")
           test("modules",        "GET", "/api/modules",       schema={"modules":list})
-          test("attck/coverage", "GET", "/api/attck/coverage",schema={"status":str,"overall_pct":"any","techniques_covered":"any","techniques_total":"any","tactics":dict,"source":str,"message":str})
+          test("attck/coverage", "GET", "/api/attck/coverage",schema={"status":str,"overall_pct":"any","coverage_pct":"any","detection_pct":"any","techniques_covered":"any","techniques_total":"any","tactics":dict,"source":str,"scope":str})
           test("bind list",      "GET", "/api/bind",          schema={"count":int,"receipts":list})
 
           print("\n=== GROUP 4: POST Endpoints ===")
