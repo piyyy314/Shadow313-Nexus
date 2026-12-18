@@ -85,7 +85,7 @@ class TestAIEngineConfig:
     def test_default_config(self):
         engine = AIEngine({})
         assert engine.backend  == "ollama"
-        assert engine.model    == "mistral:7b"
+        assert engine.model    == "matarmohamad313/shadow313-nexus:latest"
         assert engine.timeout  == 120
         assert engine.ctx_win  == 8192
 
