@@ -48,7 +48,7 @@ services:
       resources:
         limits:
           memory: 8G
-          cpus: '4.0'
+          cpus: '2.0'
         reservations:
           memory: 2G
   telegram-bot:
@@ -71,10 +71,10 @@ services:
           memory: 64M
     restart: unless-stopped
     depends_on:
-      ollama-init:
-        condition: service_completed_successfully
       shadow313-api:
         condition: service_healthy
+    extra_hosts:
+    - host.docker.internal:host-gateway
     volumes:
     - shadow313_data:/home/shadow313/.shadow313:rw
     environment:
@@ -82,10 +82,10 @@ services:
     - TELEGRAM_INITIAL_LOOKBACK_SECONDS=${TELEGRAM_INITIAL_LOOKBACK_SECONDS:-900}
     - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
-    - OLLAMA_URL=http://ollama:11434
+    - OLLAMA_URL=${HOST_OLLAMA_URL:-http://host.docker.internal:11434}
     - OLLAMA_MODEL=${OLLAMA_MODEL:-${OLLAMA_DEFAULT_MODEL:-matarmohamad313/shadow313-nexus}}
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
-    - SHADOW313_AI_ENDPOINT=${SHADOW313_AI_ENDPOINT:-http://ollama:11434}
+    - SHADOW313_AI_ENDPOINT=${HOST_OLLAMA_URL:-http://host.docker.internal:11434}
     - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
@@ -139,7 +139,7 @@ services:
     - no-new-privileges:true
     cap_drop: *id001
     cap_add: *id002
-    image: ghcr.io/open-webui/open-webui:main
+    image: ghcr.io/open-webui/open-webui:v0.13.4
     container_name: shadow313-open-webui
     restart: unless-stopped
     expose:
@@ -150,7 +150,8 @@ services:
     - OLLAMA_BASE_URL=http://ollama:11434
     - WEBUI_AUTH=true
     - WEBUI_NAME=Shadow313 NEXUS AI
-    - WEBUI_URL=${WEBUI_URL:-http://localhost:8080}
+    - WEBUI_URL=${WEBUI_URL:-https://127.0.0.1}
+    - CORS_ALLOW_ORIGIN=${WEBUI_CORS_ALLOW_ORIGINS:-https://127.0.0.1;https://localhost;https://shadow313.local;http://127.0.0.1:8080;http://localhost:8080;http://localhost:3000}
     - DEFAULT_MODELS=${OLLAMA_DEFAULT_MODEL:-matarmohamad313/shadow313-nexus}
     - OPENAI_API_BASE_URLS=${OPENWEBUI_OPENAI_API_BASE_URLS:-${AI_GATEWAY_ENDPOINT:-}}
     - OPENAI_API_KEYS=${OPENWEBUI_OPENAI_API_KEYS:-${AI_GATEWAY_API_KEY:-}}
@@ -238,9 +239,9 @@ services:
     tmpfs:
     - /tmp:size=100m,mode=1777
     command:
-    - python
-    - -m
-    - shadow313.api.server
+    - uvicorn
+    - shadow313.api:create_app
+    - --factory
     - --host
     - 0.0.0.0
     - --port
@@ -302,9 +303,10 @@ services:
     healthcheck:
       test:
       - CMD
-      - curl
-      - -sf
-      - http://localhost:8000/api/v1/heartbeat
+      - perl
+      - -MIO::Socket::INET
+      - -e
+      - 'exit(IO::Socket::INET->new(PeerAddr=>"127.0.0.1",PeerPort=>8000,Proto=>"tcp",Timeout=>5) ? 0 : 1)'
       interval: 30s
       timeout: 10s
       retries: 3
@@ -350,8 +352,8 @@ services:
     user: nginx
     read_only: true
     tmpfs:
-    - /var/cache/nginx:size=100m
-    - /var/run:size=10m
+    - /var/cache/nginx:size=100m,mode=1777
+    - /var/run:size=10m,mode=1777
     - /tmp:size=50m
     ports:
     - 127.0.0.1:80:80

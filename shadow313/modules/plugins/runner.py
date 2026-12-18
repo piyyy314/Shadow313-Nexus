@@ -236,15 +236,12 @@ class PluginRunner:
     @staticmethod
     def _run_bounded(command: list[str], input_text: str) -> dict:
         """Drain both output pipes concurrently and terminate on bounded-output breach."""
-        process = subprocess.Popen(
-            command,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            bufsize=0,
-            start_new_session=True,
-            preexec_fn=PluginRunner._set_resource_limits,
-            env={
+        popen_options = {
+            "stdin": subprocess.PIPE,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "bufsize": 0,
+            "env": {
                 "HOME": "/plugin-tmp",
                 "LANG": "C.UTF-8",
                 "PATH": "/usr/bin:/bin",
@@ -253,7 +250,13 @@ class PluginRunner:
                 "SHADOW313_PLUGIN_MODE": "1",
                 "TMPDIR": "/plugin-tmp",
             },
-        )
+        }
+        if os.name == "posix":
+            popen_options["start_new_session"] = True
+            popen_options["preexec_fn"] = PluginRunner._set_resource_limits
+        elif hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
+            popen_options["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        process = subprocess.Popen(command, **popen_options)
         stdout_buffer = bytearray()
         stderr_buffer = bytearray()
         overflow = threading.Event()
