@@ -162,6 +162,9 @@ class DependencyAuditor:
                         raise ValueError(f"Malformed go.mod replace target: {side}")
                     if len(tokens) == 2 and not tokens[1].startswith("v"):
                         raise ValueError(f"Malformed go.mod replace version: {side}")
+                raise ValueError(
+                    "go.mod replace directives are not audited; refusing an incomplete inventory"
+                )
             elif directive == "retract":
                 if not re.fullmatch(
                     r"(?:v[0-9][A-Za-z0-9.+-]*|\[\s*v[0-9][A-Za-z0-9.+-]*\s*,\s*v[0-9][A-Za-z0-9.+-]*\s*\])",
@@ -307,6 +310,15 @@ class DependencyAuditor:
         data = tomllib.loads(text)
         if not isinstance(data, dict):
             raise ValueError("Cargo.toml must contain a TOML table")
+        for override_section in ("patch", "replace"):
+            overrides = data.get(override_section, {})
+            if not isinstance(overrides, dict):
+                raise ValueError(f"Cargo.toml [{override_section}] must be a table")
+            if overrides:
+                raise ValueError(
+                    f"Cargo.toml [{override_section}] overrides are not audited; "
+                    "refusing an incomplete inventory"
+                )
 
         packages: dict[str, str] = {}
         dependency_sections = ("dependencies", "dev-dependencies", "build-dependencies")
