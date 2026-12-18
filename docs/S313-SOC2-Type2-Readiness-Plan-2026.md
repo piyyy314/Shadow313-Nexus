@@ -1,5 +1,7 @@
-SHADOW313 NEXUS — SOC 2 Type II Readiness Plan
-Prepared: 2026-07-11 | Ottawa, ON, Canada Target Certification: Q1 2028 (12-month observation + 6-month buffer)
+SHADOW313 NEXUS — SOC 2 Type II Readiness Plan (aspirational)
+Prepared: 2026-07-11 | Ottawa, ON, Canada
+
+> **Status sync 2026-12-18:** Shadow313 NEXUS has **no SOC 2 report (Type I or Type II), no CPA auditor engaged, and no observation period running**. SOC 2 is not a certification and its auditor is a licensed CPA firm, not a 3PAO. Dates/costs below are the original July 2026 planning estimates, not commitments, and the observation clock has not started. Do not tell customers a report is "in progress" or available on any date until an auditor is engaged and the period is actually running. Crypto note: DW-1 real ML-DSA-65 ledger signing; SLH-DSA simulated; no ML-KEM; DW-2 HSM open. NIST IR 8547 (final 2026-10-27) deprecates covered classical algorithms after 2030 and disallows them after 2035.
 
 WHAT SOC 2 TYPE II ACTUALLY IS
 SOC 2 Type II is an audit conducted by a licensed CPA firm that verifies your security controls were operating effectively over a continuous observation period (minimum 6 months, typically 12 months).
@@ -55,7 +57,7 @@ Encryption (CC6.7)
 
  All data in transit: TLS 1.2+ (your landing page already does this via Vercel)
  All data at rest: encrypted (document that your hosting provider does this)
- Document your key management (the SLH-DSA chain you built counts here)
+ Document your key management (ML-DSA-65 ledger keys are OS-keychain-wrapped; SLH-DSA is simulated and DW-2 HSM custody is open — document that honestly)
  No secrets in code repositories (run git-secrets or truffleHog)
 Logging & Monitoring (CC7)
 
@@ -136,7 +138,7 @@ Cost:
 –
 5,000–20,000
 PHASE 3: AUDIT (Months 16–18)
-Selecting an Auditor (3PAO)
+Selecting an Auditor (licensed CPA firm — not a 3PAO)
 Tier 1 (Big 4 — for Fortune 500 customers):
 
 Deloitte, KPMG, PwC, EY
@@ -279,7 +281,7 @@ List top 10 risks, likelihood, impact, controls, residual risk
 They'll tell you exactly what you need for your specific product
 No obligation, genuinely useful
 THE HONEST TIMELINE
-Jul 2026  ← YOU ARE HERE
+Jul 2026  ← plan written (observation clock NOT started; still not started at 2026-12-18 sync)
 │
 ├── Jul–Sep 2026: Build controls, write policies, enable MFA everywhere
 │
@@ -301,7 +303,7 @@ Shortcut option: SOC 2 Type I (point-in-time) can be issued in 3–4 months. Som
 WHAT ENTERPRISE CUSTOMERS ACTUALLY ASK FOR
 When a Fortune 500 security team evaluates Shadow313, they will send a vendor security questionnaire with 100–300 questions. Common ones:
 
-"Do you have SOC 2 Type II?" → You'll say "In progress, Type I available Q4 2026"
+"Do you have SOC 2 Type II?" → Say honestly: "No SOC 2 report yet; no auditor engaged and no observation period running" (update only when that changes)
 "Do you encrypt data at rest and in transit?" → Yes (document it)
 "Do you have a penetration test report?" → Schedule one for Month 6
 "What is your incident response SLA?" → 72-hour customer notification
