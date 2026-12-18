@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v4.temporal_binding.hardened_binding — NEXUS Complete
 Hardened 313-BIND implementation addressing SLasH-DSA and HNDL threats.
@@ -63,8 +64,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 import logging
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 
 def _now_iso() -> str:
@@ -94,6 +95,7 @@ RATE_WINDOW_SECONDS = 60
 # FIX 1: HARDENED KEY INFRASTRUCTURE
 # Addresses: SLasH-DSA Rowhammer attack on SK.seed
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 class HardenedKeyInfrastructure:
     """
@@ -146,18 +148,14 @@ class HardenedKeyInfrastructure:
 
         # Signing counter and hash chain
         self._sign_count: int = 0
-        self._counter_chain: bytes = hashlib.sha3_256(
-            b"313-BIND-COUNTER-CHAIN-INIT"
-        ).digest()
+        self._counter_chain: bytes = hashlib.sha3_256(b"313-BIND-COUNTER-CHAIN-INIT").digest()
 
         # Rate anomaly detection
         self._sign_timestamps: list[float] = []
 
         # Public key (SHA3-256 of SK.seed — simplified; production uses full hypertree)
         self._public_key: str = hashlib.sha3_256(self._sk_seed).hexdigest()
-        self._fingerprint: str = hashlib.sha3_256(
-            self._public_key.encode()
-        ).hexdigest()[:16]
+        self._fingerprint: str = hashlib.sha3_256(self._public_key.encode()).hexdigest()[:16]
 
         # Alerts
         self._alerts: list[dict] = []
@@ -189,15 +187,17 @@ class HardenedKeyInfrastructure:
         """
         current_hash = hashlib.sha3_256(self._sk_seed).digest()
         if not hmac.compare_digest(current_hash, self._seed_integrity_hash):
-            self._alerts.append({
-                "type":      "MEMORY_INTEGRITY_VIOLATION",
-                "severity":  "CRITICAL",
-                "timestamp": _now_iso(),
-                "detail":    "SK.seed integrity check failed. "
-                             "Possible Rowhammer attack detected. "
-                             "Signing halted. Incident response required.",
-                "reference": "arXiv:2509.13048 (SLasH-DSA)",
-            })
+            self._alerts.append(
+                {
+                    "type": "MEMORY_INTEGRITY_VIOLATION",
+                    "severity": "CRITICAL",
+                    "timestamp": _now_iso(),
+                    "detail": "SK.seed integrity check failed. "
+                    "Possible Rowhammer attack detected. "
+                    "Signing halted. Incident response required.",
+                    "reference": "arXiv:2509.13048 (SLasH-DSA)",
+                }
+            )
             raise MemoryIntegrityViolation(
                 "SK.seed integrity check failed — possible Rowhammer attack. "
                 "Signing halted. Replace key material immediately."
