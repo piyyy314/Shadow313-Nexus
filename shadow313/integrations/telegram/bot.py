@@ -46,10 +46,27 @@ logger = logging.getLogger("shadow313.telegram")
 BOT_TOKEN       = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID         = os.getenv("TELEGRAM_CHAT_ID", "")
 API_URL         = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
-OLLAMA_URL      = os.getenv("OLLAMA_URL", "http://ollama:11434")
+OLLAMA_URL      = os.getenv("OLLAMA_URL", "http://ollama:11434").strip()
 OLLAMA_MODEL    = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
-AI_BACKEND      = os.getenv("SHADOW313_AI_BACKEND", "ollama")
-AI_ENDPOINT     = os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
+AI_BACKEND      = os.getenv("SHADOW313_AI_BACKEND", "ollama").strip().lower()
+
+
+def _resolve_ai_endpoint(backend: str, shared_endpoint: str, ollama_url: str) -> str:
+    """Use the host Ollama URL only for Ollama; never leak it into cloud providers."""
+    shared = shared_endpoint.strip()
+    local_ollama_defaults = {"http://localhost:11434", "http://ollama:11434"}
+    if backend == "ollama" and (
+        not shared or shared.rstrip("/") in local_ollama_defaults
+    ):
+        return ollama_url
+    return shared
+
+
+AI_ENDPOINT = _resolve_ai_endpoint(
+    AI_BACKEND,
+    os.getenv("SHADOW313_AI_ENDPOINT", ""),
+    OLLAMA_URL,
+)
 AI_MODEL        = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
@@ -125,6 +142,26 @@ def _ai_generate(prompt: str) -> str:
 
 def _authorized(chat_id: object) -> bool:
     return str(chat_id) == str(CHAT_ID)
+
+
+_COMMAND_TASKS: set[asyncio.Task[None]] = set()
+_MAX_COMMAND_TASKS = 4
+
+
+async def _dispatch_update(update: dict) -> None:
+    """Keep slow AI/provider commands off the alert-polling event loop."""
+    message = update.get("message") or update.get("edited_message") or {}
+    chat_id = (message.get("chat") or {}).get("id")
+    if not _authorized(chat_id):
+        return
+    if len(_COMMAND_TASKS) >= _MAX_COMMAND_TASKS:
+        logger.warning("Dropping Telegram command: command worker limit reached")
+        return
+    task = asyncio.create_task(asyncio.to_thread(_handle_update, update))
+    _COMMAND_TASKS.add(task)
+    task.add_done_callback(_COMMAND_TASKS.discard)
+
+
 
 
 def _send_command_reply(chat_id: object, text: str) -> None:
@@ -243,10 +280,16 @@ def _handle_update(update: dict) -> None:
             if engine.backend != "ollama":
                 raise RuntimeError("/models requires the Ollama backend")
             models = engine.list_models()
-            listing = "\n".join("• " + html.escape(name) for name in models) or "No Ollama models found."
+            listing = (
+                "\n".join("• " + html.escape(name) for name in models)
+                or "No Ollama models found."
+            )
             _send_command_reply(chat_id, f"<b>Ollama models</b>\n{listing}"[:3900])
         except Exception as exc:
-            _send_command_reply(chat_id, f"Model list unavailable: <code>{html.escape(str(exc))}</code>")
+            _send_command_reply(
+                chat_id,
+                f"Model list unavailable: <code>{html.escape(str(exc))}</code>",
+            )
     elif command == "/scan":
         if not argument:
             _send_command_reply(chat_id, "Usage: /scan &lt;domain&gt; — passive DNS only")
@@ -267,7 +310,10 @@ def _handle_update(update: dict) -> None:
                     f"<b>{html.escape(kind)}:</b> {html.escape(', '.join(values))}"
                     for kind, values in records.items()
                 )
-            _send_command_reply(chat_id, f"<b>Passive DNS recon: {html.escape(target)}</b>\n{detail}"[:3900])
+            _send_command_reply(
+                chat_id,
+                f"<b>Passive DNS recon: {html.escape(target)}</b>\n{detail}"[:3900],
+            )
         except Exception as exc:
             _send_command_reply(chat_id, f"Recon failed: <code>{html.escape(str(exc))}</code>")
     elif command == "/detect":
@@ -280,9 +326,15 @@ def _handle_update(update: dict) -> None:
                 {"event": {"source": "telegram", "message": argument[:4000]}, "detectors": ["all"]},
             )
             rendered = html.escape(json.dumps(result, indent=2)[:3500])
-            _send_command_reply(chat_id, f"<b>Shadow313 detection results</b>\n<code>{rendered}</code>")
+            _send_command_reply(
+                chat_id,
+                f"<b>Shadow313 detection results</b>\n<code>{rendered}</code>",
+            )
         except Exception as exc:
-            _send_command_reply(chat_id, f"Detection unavailable: <code>{html.escape(str(exc))}</code>")
+            _send_command_reply(
+                chat_id,
+                f"Detection unavailable: <code>{html.escape(str(exc))}</code>",
+            )
     elif command == "/bind":
         if not argument:
             _send_command_reply(chat_id, "Usage: /bind &lt;text to bind&gt;")
@@ -293,18 +345,27 @@ def _handle_update(update: dict) -> None:
                 "/api/bind/create",
                 {
                     "payload": {"source": "telegram", "text": argument[:4000]},
-                    "metadata": {"session_id": session_id} if session_id else {"source": "telegram"},
+                    "metadata": (
+                        {"session_id": session_id}
+                        if session_id
+                        else {"source": "telegram"}
+                    ),
                 },
             )
+            bind_id = html.escape(str(receipt.get("bind_id", "unknown")))
+            algorithm = html.escape(str(receipt.get("signature_algorithm", "unknown")))
             _send_command_reply(
                 chat_id,
                 "<b>313-BIND demo receipt created</b>\n"
-                f"Bind ID: <code>{html.escape(str(receipt.get('bind_id', 'unknown')))}</code>\n"
-                f"Algorithm: <code>{html.escape(str(receipt.get('signature_algorithm', 'unknown')))}</code>\n"
+                f"Bind ID: <code>{bind_id}</code>\n"
+                f"Algorithm: <code>{algorithm}</code>\n"
                 "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
             )
         except Exception as exc:
-            _send_command_reply(chat_id, f"Receipt creation failed: <code>{html.escape(str(exc))}</code>")
+            _send_command_reply(
+                chat_id,
+                f"Receipt creation failed: <code>{html.escape(str(exc))}</code>",
+            )
     elif command == "/ask":
         if not argument:
             _send_command_reply(chat_id, "Usage: /ask &lt;question&gt;")
@@ -316,7 +377,10 @@ def _handle_update(update: dict) -> None:
             )
             _send_command_reply(chat_id, html.escape(answer[:3900]))
         except Exception as exc:
-            _send_command_reply(chat_id, f"Shadow313 AI request failed: <code>{html.escape(str(exc))}</code>")
+            _send_command_reply(
+                chat_id,
+                f"Shadow313 AI request failed: <code>{html.escape(str(exc))}</code>",
+            )
     elif command in {"/alerts", "/cases", "/events"}:
         try:
             limit = int(argument) if argument else 5
@@ -338,7 +402,10 @@ def _handle_update(update: dict) -> None:
         except (ValueError, TypeError) as exc:
             _send_command_reply(chat_id, f"Usage: {command} [1-10] — {html.escape(str(exc))}")
         except Exception as exc:
-            _send_command_reply(chat_id, f"Could not load data: <code>{html.escape(str(exc))}</code>")
+            _send_command_reply(
+                chat_id,
+                f"Could not load data: <code>{html.escape(str(exc))}</code>",
+            )
     elif command.startswith("/"):
         _send_command_reply(chat_id, "Unknown command. Use /help.")
 
@@ -510,9 +577,7 @@ def _load_delivery_state() -> tuple[float, set[str], dict[str, float]]:
             for alert_id, timestamp in state.get("processed_alert_timestamps", {}).items()
         }
         processed_ids = {
-            str(alert_id)
-            for alert_id in state.get("processed_alert_ids", [])
-            if alert_id
+            str(alert_id) for alert_id in state.get("processed_alert_ids", []) if alert_id
         }
         processed_ids.update(timestamps)
         return since_ts, processed_ids, timestamps
@@ -555,8 +620,7 @@ def send_startup_message() -> None:
 
 async def run_bot() -> None:
     logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
     if not BOT_TOKEN:
         logger.error("TELEGRAM_BOT_TOKEN is not set. Set it in .env or docker-compose.yml")
@@ -565,8 +629,9 @@ async def run_bot() -> None:
         logger.error("TELEGRAM_CHAT_ID is not set. Set it in .env or docker-compose.yml")
         return
 
-    logger.info("Shadow313 Telegram Bot starting — min_severity=%s poll=%ss",
-                MIN_SEVERITY, POLL_INTERVAL)
+    logger.info(
+        "Shadow313 Telegram Bot starting — min_severity=%s poll=%ss", MIN_SEVERITY, POLL_INTERVAL
+    )
     send_startup_message()
     since_ts, saved_ids, saved_timestamps = _load_delivery_state()
     PROCESSED_ALERT_IDS.update(saved_ids)
@@ -581,7 +646,7 @@ async def run_bot() -> None:
         try:
             for update in _fetch_updates(update_offset):
                 update_offset = max(update_offset, int(update.get("update_id", 0)) + 1)
-                _handle_update(update)
+                await _dispatch_update(update)
             events = _fetch_events(since_ts) if API_URL else []
             batch_failed = False
             for event in events:

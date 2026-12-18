@@ -15,7 +15,7 @@ def test_compose_effective_commands_and_egress():
     s = c["services"]
     assert s["shadow313-api"]["entrypoint"] == []
     assert s["shadow313-api"]["command"][:3] == [
-        "uvicorn", "shadow313.api.server:create_app", "--factory"
+        "uvicorn", "shadow313.api:create_app", "--factory"
     ]
     assert s["telegram-bot"]["entrypoint"] == []
     assert s["telegram-bot"]["command"][:3] == [
