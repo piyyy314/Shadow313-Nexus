@@ -522,6 +522,20 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn("relative.startsWith('docs/')", build)
         self.assertIn("relative !== 'docs/shiatoali-console.html'", build)
 
+    def test_sitemap_and_meta_generated_from_allowlist(self):
+        # Sitemap must cover every shipped page except 404, and the build
+        # must inject meta/OG/canonical + noopener so they cannot drift.
+        import json as _json
+        allowed = _json.loads((ROOT / 'site/public-files.json').read_text())
+        html_pages = [p for p in allowed if p.endswith('.html')]
+        sitemap = (ROOT / 'sitemap.xml').read_text()
+        self.assertEqual(sitemap.count('<url>'), len(html_pages) - 1)
+        self.assertNotIn('404', sitemap)
+        build = (ROOT / 'scripts/build-public-site.cjs').read_text()
+        for marker in ('sitemapXml', 'injectMeta', 'addNoopener',
+                       'og:title', 'rel="canonical"', 'noopener noreferrer'):
+            self.assertIn(marker, build)
+
     def test_coverage_map_modules_exist(self):
         sys.path.insert(0, str(ROOT))
         from shadow313.v4.attack.attack_coverage import COVERAGE_MAP
