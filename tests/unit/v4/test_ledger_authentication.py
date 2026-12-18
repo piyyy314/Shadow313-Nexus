@@ -9,10 +9,12 @@ from shadow313.v4.ledger.ledger_engine import LedgerEntry, LedgerSyncEngine
 
 
 def make_engine(path):
+    # HMAC authentication semantics; DW-1 ML-DSA in test_dw1_ml_dsa.py.
     return LedgerSyncEngine(
         node_id="ledger-node",
         peer_nodes=["peer-1", "peer-2"],
         ledger_dir=str(path),
+        signing_mode="hmac",
     )
 
 
@@ -132,7 +134,7 @@ def test_resync_across_nodes_with_shared_cluster_key(tmp_path, monkeypatch):
     node_a = make_engine(tmp_path / "node-a")
     node_b = LedgerSyncEngine(
         node_id="peer-1", peer_nodes=["ledger-node", "peer-2"],
-        ledger_dir=str(tmp_path / "node-b"))
+        ledger_dir=str(tmp_path / "node-b"), signing_mode="hmac")
     entry = node_a.append("security.event", {"kind": "cluster"})
 
     result = node_b.resync(from_epoch=1, source_entries=[entry.to_dict()])
@@ -147,7 +149,7 @@ def test_resync_quarantines_entries_from_different_local_key(tmp_path, monkeypat
     node_a = make_engine(tmp_path / "node-a")
     node_b = LedgerSyncEngine(
         node_id="peer-1", peer_nodes=["ledger-node", "peer-2"],
-        ledger_dir=str(tmp_path / "node-b"))
+        ledger_dir=str(tmp_path / "node-b"), signing_mode="hmac")
     entry = node_a.append("security.event", {"kind": "local"})
 
     result = node_b.resync(from_epoch=1, source_entries=[entry.to_dict()])
@@ -161,4 +163,5 @@ def test_invalid_cluster_key_fails_even_with_allow_unsigned(tmp_path, monkeypatc
     with pytest.raises(RuntimeError, match="64-character hex"):
         LedgerSyncEngine(
             node_id="ledger-node", peer_nodes=["peer-1"],
-            ledger_dir=str(tmp_path / "ledger"), allow_unsigned=True)
+            ledger_dir=str(tmp_path / "ledger"), allow_unsigned=True,
+            signing_mode="hmac")

@@ -111,7 +111,7 @@ Estimated coverage: **~38–45% of 110 required practices**.
 | AT-1, AT-2, AT-3 | Create security awareness training program + records | Medium |
 | PS-1 through PS-8 | Draft personnel security policy + access agreements | Medium |
 | IR-1, IR-2, IR-8 | Formalize IR Plan document; schedule tabletop (in POA&M) | Low |
-| DW-1: liboqs ML-DSA-65 | Replace HMAC proxy with real ML-DSA-65 via liboqs | High |
+| DW-1: ML-DSA-65 | DONE 2026-12-18 for ledger + trust registry via pqcrypto (FIPS 204; not liboqs, not a FIPS-validated module); KATs/ML-KEM/binder persistence remain | High |
 
 ### 🟡 Priority 2 — Q1 2027
 

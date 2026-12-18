@@ -88,7 +88,7 @@ class TestHardenedBindingHonesty:
             MLDSATrustRegistry,
         )
 
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)  # proxy labels under test
         reg.register_plugin("plugin-a", "key-a")
         status = reg.get_status()
         assert status["simulated"] is True
