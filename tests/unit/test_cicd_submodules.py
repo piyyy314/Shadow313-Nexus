@@ -13,6 +13,7 @@ from shadow313.modules.cicd.cicd_module import (
     GITHUB_ACTIONS_WORKFLOW as HARDENED_GITHUB_ACTIONS_WORKFLOW,
     GITLAB_CI_TEMPLATE as HARDENED_GITLAB_CI_TEMPLATE,
 )
+import shadow313.modules.cicd.cicd_module as cicd_module
 from shadow313.modules.cicd.junit_builder import build_junit_xml
 from shadow313.modules.cicd.sarif_builder import SARIFBuilder
 from shadow313.modules.cicd.secret_scanner import _shannon_entropy
@@ -273,12 +274,14 @@ def test_stdin_read_failure_is_not_converted_to_empty_diff(cicd, monkeypatch):
         cicd.run(scan_secrets="-", scan_diff="-", quiet=True)
 
 
-def test_package_exports_the_hardened_runtime_and_legacy_alias():
+def test_package_exports_the_hardened_runtime():
     from shadow313.modules.cicd import CICDModule as exported
+    from shadow313.modules.cicd import SecretScanner as exported_scanner
     from shadow313.modules.cicd.cicd_module import CICDModule as hardened
     from shadow313.modules.cicd.strict_secret_scanner import SecretScanner as hardened_scanner
 
     assert exported is hardened
+    assert exported_scanner is hardened_scanner
     assert hardened_scanner is SecretScanner
 
 def test_generated_templates_do_not_mask_security_scan_failures():
@@ -287,6 +290,8 @@ def test_generated_templates_do_not_mask_security_scan_failures():
         HARDENED_GITLAB_CI_TEMPLATE,
     )
     assert all("|| true" not in template for template in templates)
+    assert "set -o pipefail" in HARDENED_GITHUB_ACTIONS_WORKFLOW
+    assert "set -euo pipefail" in cicd_module.PRE_COMMIT_HOOK
 
 
 def test_active_cicd_sarif_identity_matches_nexus_v4(cicd):
