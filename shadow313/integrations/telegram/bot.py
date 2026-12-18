@@ -386,6 +386,8 @@ def _fetch_updates(offset: int) -> list[dict]:
         {"offset": offset, "timeout": 1, "allowed_updates": ["message"]},
     )
     return result.get("result", []) if result and result.get("ok") else []
+
+
 def send_message(text: str, parse_mode: str = "HTML", chat_id: object = None) -> dict | None:
     destination = CHAT_ID if chat_id is None else chat_id
     if not destination:
