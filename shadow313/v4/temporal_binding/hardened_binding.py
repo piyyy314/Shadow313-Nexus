@@ -62,7 +62,7 @@ import time
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 import logging
 
 logger = logging.getLogger(__name__)
@@ -368,7 +368,7 @@ class MLDSATrustRegistry:
 
     def __init__(self, signer=None, *, simulated: bool = False, key_path=None) -> None:
         self._simulated = simulated
-        self._signer = None
+        self._signer: Any | None = None
         self._ml_dsa_key: bytes = b""
         if simulated:
             # Dev/test proxy only — labelled simulated in every output.
@@ -433,7 +433,10 @@ class MLDSATrustRegistry:
                 self._ml_dsa_key, registry_bytes, hashlib.sha3_256
             ).hexdigest()
         else:
-            self._registry_signature = bytes(self._signer.sign(registry_bytes)).hex()
+            signer = self._signer
+            if signer is None:
+                raise RuntimeError("ML-DSA-65 registry signer unavailable; refusing to sign")
+            self._registry_signature = bytes(signer.sign(registry_bytes)).hex()
         self._registry_signed_at = _now_iso()
 
     def verify_registry_integrity(self) -> bool:
@@ -452,8 +455,11 @@ class MLDSATrustRegistry:
             signature = bytes.fromhex(self._registry_signature)
         except ValueError:
             return False
+        signer = self._signer
+        if signer is None:
+            return False
         return bool(
-            self._signer.verify(registry_bytes, signature, bytes.fromhex(self._ml_dsa_public))
+            signer.verify(registry_bytes, signature, bytes.fromhex(self._ml_dsa_public))
         )
 
     def is_trusted(self, plugin_name: str, claimed_key: str) -> dict:
@@ -691,7 +697,7 @@ class HardenedReceiptCreator:
 
     def verify_receipt(self, receipt: HardenedReceipt) -> dict:
         """Verify a hardened receipt against all 5 countermeasures."""
-        results = {
+        results: dict[str, Any] = {
             "valid": True,
             "l1_timestamp": False,
             "l2a_signature": False,
@@ -824,12 +830,12 @@ def demo_hardened_binding() -> None:
     print("\n[2] Verifying receipts...")
     for receipt in creator._receipts:
         result = creator.verify_receipt(receipt)
-        status = "✓ VALID" if result["valid"] else "✗ INVALID"
-        logger.debug("  Receipt {receipt.bind_index}: {status}")
+        receipt_status = "✓ VALID" if result["valid"] else "✗ INVALID"
+        logger.debug("  Receipt {receipt.bind_index}: {receipt_status}")
 
     print("\n[3] Security status...")
-    status = creator.get_security_status()
-    cm = status["countermeasures"]
+    security_status = creator.get_security_status()
+    cm = security_status["countermeasures"]
     logger.debug("  SK.seed integrity:    {'✓' if cm['fix1_rowhammer_sk_seed_integrity'] else '✗'}")
     logger.debug("  mlock():              {'✓' if cm['fix1_mlock'] else '⚠ (needs CAP_IPC_LOCK)'}")
     logger.debug("  Hedged mode:          {'✓' if cm['fix1_hedged_mode'] else '✗'}")
@@ -837,11 +843,11 @@ def demo_hardened_binding() -> None:
     logger.debug("  ML-DSA trust reg:     {'✓' if cm['fix3_ml_dsa_trust_registry'] else '✗'}")
     logger.debug("  SHA3-256 IPFS CIDs:   {'✓' if cm['fix4_sha3_256_ipfs_cids'] else '✗'}")
     logger.debug("  Level 5 param set:    {'✓' if cm['fix5_level5_parameter_set'] else '✗'}")
-    print(f"\n  SLasH-DSA:  {status['threat_model']['slashdsa_rowhammer']}")
-    logger.debug("  HNDL L2a:   {status['threat_model']['hndl_l2a']}")
-    logger.debug("  HNDL L3:    {status['threat_model']['hndl_l3']}")
-    logger.debug("  HNDL L4:    {status['threat_model']['hndl_l4']}")
-    logger.debug("  Gap:        {status['threat_model']['remaining_gap']}")
+    print(f"\n  SLasH-DSA:  {security_status['threat_model']['slashdsa_rowhammer']}")
+    logger.debug("  HNDL L2a:   {security_status['threat_model']['hndl_l2a']}")
+    logger.debug("  HNDL L3:    {security_status['threat_model']['hndl_l3']}")
+    logger.debug("  HNDL L4:    {security_status['threat_model']['hndl_l4']}")
+    logger.debug("  Gap:        {security_status['threat_model']['remaining_gap']}")
 
 
 if __name__ == "__main__":
