@@ -288,12 +288,12 @@ jobs:
       - name: Run Dependency Vulnerability Audit
         run: |
           shadow313 vuln --audit-deps requirements.txt \\
-            --output json > vuln-report.json || true
+            --output json > vuln-report.json
 
       - name: Run Secret Scan (diff)
         run: |
           git diff HEAD~1 | shadow313 cicd --secrets --diff - \\
-            --output sarif > secrets.sarif || true
+            --output sarif > secrets.sarif
 
       - name: Run Full Security Scan
         run: |
@@ -329,7 +329,7 @@ shadow313-security:
     - apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
     - pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@48bedb15e37bb31e6f51253f3e28a2700c9fcf44
   script:
-    - shadow313 vuln --audit-deps requirements.txt --output json > gl-vuln.json || true
+    - shadow313 vuln --audit-deps requirements.txt --output json > gl-vuln.json
     - shadow313 cicd --scan --threshold high --output sarif > gl-results.sarif
   artifacts:
     when: always
