@@ -77,11 +77,20 @@ def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
     assert [f["file"] for f in hits] == [str(tmp_path / "at_limit.txt")]
 
 
-def test_unreadable_file_and_absent_directory_are_safe(tmp_path, monkeypatch):
+def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch):
     path = tmp_path / "gone.txt"
     monkeypatch.setattr(type(path), "read_text", Mock(side_effect=PermissionError))
-    assert SecretScanner()._scan_file(path) == []
-    assert SecretScanner().scan_directory(str(tmp_path / "absent")) == []
+    with pytest.raises(RuntimeError, match="Secret scan could not read"):
+        SecretScanner()._scan_file(path)
+    with pytest.raises(FileNotFoundError, match="Secret scan directory is unavailable"):
+        SecretScanner().scan_directory(str(tmp_path / "absent"))
+
+
+def test_secret_scan_rejects_a_file_as_the_scan_root(tmp_path):
+    path = tmp_path / "source.py"
+    path.write_text("print('safe')\\n")
+    with pytest.raises(NotADirectoryError, match="not a directory"):
+        SecretScanner().scan_directory(str(path))
 
 
 def test_entropy_detects_one_alert_per_added_line():
@@ -242,3 +251,21 @@ def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
     with pytest.raises(RuntimeError, match="invalid result"):
         cicd._run_vuln_scan(str(tmp_path))
 
+
+def test_stdin_read_failure_is_not_converted_to_empty_diff(cicd, monkeypatch):
+    class BrokenStdin:
+        def read(self):
+            raise OSError("stdin unavailable")
+
+    monkeypatch.setattr("sys.stdin", BrokenStdin())
+    with pytest.raises(OSError, match="stdin unavailable"):
+        cicd.run(scan_secrets="-", scan_diff="-", quiet=True)
+
+
+def test_package_exports_the_hardened_runtime_and_legacy_alias():
+    from shadow313.modules.cicd import CICDModule as exported
+    from shadow313.modules.cicd.cicd import CICDModule as legacy
+    from shadow313.modules.cicd.cicd_module import CICDModule as hardened
+
+    assert exported is hardened
+    assert legacy is hardened
