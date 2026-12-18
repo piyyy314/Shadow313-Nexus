@@ -55,7 +55,7 @@ def test_failure_notification_does_not_claim_previous_version_is_live(patched_wo
 
 def test_patch_keeps_manual_only_deployment_gates(patched_workflow):
     triggers = patched_workflow.get("on", patched_workflow.get(True))
-    assert "push" in triggers and "pull_request" in triggers
+    assert "push" not in triggers and "pull_request" not in triggers
     for job in ("preview", "production"):
         gate = patched_workflow["jobs"][job]["if"]
         assert "github.event_name == 'workflow_dispatch'" in gate
