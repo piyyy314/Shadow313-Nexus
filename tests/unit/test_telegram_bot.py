@@ -88,8 +88,8 @@ def test_telegram_ai_uses_the_configured_gateway(monkeypatch):
             captured["config"] = config
             self.backend = config["backend"]
 
-        def is_available(self):
-            return True
+        def availability_status(self):
+            return {"available": True, "reason": "credentials_configured"}
 
         def chat(self, prompt, system_prompt=None):
             captured["prompt"] = prompt
