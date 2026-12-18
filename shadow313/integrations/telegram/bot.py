@@ -523,7 +523,6 @@ def _fetch_events(since_ts: float) -> list[dict]:
         return []
 
 
-
 def _advance_alert_cursor(since_ts: float) -> float:
     """Advance only after successful delivery, retaining IDs tied to the cursor."""
     global PROCESSED_ALERT_IDS, PROCESSED_ALERT_TIMESTAMPS
@@ -539,7 +538,6 @@ def _advance_alert_cursor(since_ts: float) -> float:
     }
     PROCESSED_ALERT_IDS = set(PROCESSED_ALERT_TIMESTAMPS)
     return latest
-
 
 
 def _load_delivery_state() -> tuple[float, set[str], dict[str, float]]:
