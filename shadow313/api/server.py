@@ -251,24 +251,12 @@ def create_app(api_key: str | None = None) -> FastAPI:
 
     @app.get("/api/attck/coverage")
     async def attck_coverage(_: str = Depends(verify_api_key)):
+        # Derived from the canonical COVERAGE_MAP; never hardcode
+        # coverage figures here (see attack_coverage.coverage_summary).
+        from shadow313.v4.attack.attack_coverage import coverage_summary
+
         return {
-            "overall_pct": 51.4,
-            "techniques_covered": 136,
-            "techniques_total":   265,
-            "tactics": {
-                "Initial Access":       {"covered": 4, "total": 5, "pct": 80.0},
-                "Execution":            {"covered": 5, "total": 5, "pct": 100.0},
-                "Persistence":          {"covered": 4, "total": 5, "pct": 80.0},
-                "Privilege Escalation": {"covered": 5, "total": 5, "pct": 100.0},
-                "Defense Evasion":      {"covered": 5, "total": 5, "pct": 100.0},
-                "Credential Access":    {"covered": 4, "total": 5, "pct": 80.0},
-                "Discovery":            {"covered": 2, "total": 5, "pct": 40.0},
-                "Lateral Movement":     {"covered": 2, "total": 5, "pct": 40.0},
-                "Command and Control":  {"covered": 5, "total": 5, "pct": 100.0},
-                "Impact":               {"covered": 6, "total": 6, "pct": 100.0},
-                "Reconnaissance":       {"covered": 2, "total": 5, "pct": 40.0},
-                "Collection":           {"covered": 1, "total": 5, "pct": 20.0},
-            },
+            **coverage_summary(),
             "timestamp": datetime.now(UTC).isoformat(),
         }
 
