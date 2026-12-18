@@ -218,6 +218,7 @@ def test_exploit_lookup_failure_is_safe_and_cached(monkeypatch):
         ("requirements.txt", "not a valid requirement line\n"),
         ("go.mod", "module example.com/app\nrequire (\n  malformed\n)\n"),
         ("Gemfile.lock", "GEM\n  specs:\n    Widget ???\n"),
+        ("Gemfile.lock", "GEM\n  unexpected: malformed\n  specs:\n    Widget (1.2.3)\n"),
         ("Cargo.toml", "not = [valid TOML\n"),
     ],
 )
@@ -248,3 +249,17 @@ def test_requirements_parser_rejects_unresolved_nested_files():
     auditor = DependencyAuditor(Mock())
     with pytest.raises(ValueError, match="Nested requirements/constraints"):
         auditor._parse_requirements("-r common-requirements.txt\n")
+
+
+def test_cargo_parser_uses_package_name_for_renamed_dependencies():
+    auditor = DependencyAuditor(Mock())
+    manifest = (
+        "[dependencies]\n"
+        "renamed = { package = \"actual-name\", version = \"1.2.3\" }\n"
+        "[target.'cfg(unix)'.dependencies]\n"
+        "unix-only = \"2.0\"\n"
+    )
+    assert auditor._parse_cargo(manifest) == {
+        "actual-name": "1.2.3",
+        "unix-only": "2.0",
+    }
