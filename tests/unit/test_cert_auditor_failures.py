@@ -1,8 +1,7 @@
 """Regression tests for explicit certificate audit failure states."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
-
 
 from shadow313.modules.quantum.cert_auditor import CertificateAuditor
 
@@ -14,8 +13,8 @@ class FakeRSAKey:
 class FakeCertificate:
     subject = SimpleNamespace(rfc4514_string=lambda: "CN=example.test")
     issuer = SimpleNamespace(rfc4514_string=lambda: "CN=example.test")
-    not_valid_before_utc = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    not_valid_after_utc = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    not_valid_before_utc = datetime(2026, 1, 1, tzinfo=UTC)
+    not_valid_after_utc = datetime(2027, 1, 1, tzinfo=UTC)
 
     def public_key(self):
         return FakeRSAKey()
