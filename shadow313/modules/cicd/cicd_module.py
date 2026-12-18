@@ -329,8 +329,5 @@ class CICDModule:
 
     @staticmethod
     def _read_stdin() -> str:
-        """Read stdin, returning an empty string if reading fails."""
-        try:
-            return sys.stdin.read()
-        except Exception:
-            return ""
+        """Read stdin; I/O failures propagate instead of becoming an empty diff."""
+        return sys.stdin.read()
