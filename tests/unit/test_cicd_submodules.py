@@ -334,6 +334,9 @@ def test_dependency_scan_uses_dep_audit_results(cicd, tmp_path):
     assert findings[0]["cve"] == "CVE-2026-0001"
     assert findings[0]["severity"] == "high"
     assert findings[0]["source"].endswith("requirements.txt")
+    with pytest.raises(SystemExit) as exc:
+        cicd.run(scan=True, scan_path=str(tmp_path), threshold="high", quiet=True)
+    assert exc.value.code == 1
 
 
 def test_dependency_scan_discovers_all_supported_manifest_types(cicd, tmp_path):
@@ -415,3 +418,9 @@ def test_secret_scan_rejects_symlinked_directories(tmp_path):
         pytest.skip(f"symlink creation is unavailable: {exc}")
     with pytest.raises(RuntimeError, match="symlinked directory"):
         SecretScanner().scan_directory(str(tmp_path))
+
+
+def test_missing_diff_file_does_not_become_a_clean_literal(cicd, tmp_path):
+    missing = tmp_path / "missing.patch"
+    with pytest.raises(FileNotFoundError, match="diff file does not exist"):
+        cicd.run(scan_secrets=str(tmp_path), scan_diff=str(missing), quiet=True)
