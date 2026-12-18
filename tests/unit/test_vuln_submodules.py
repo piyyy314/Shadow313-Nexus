@@ -138,7 +138,18 @@ def test_dependency_errors_and_invalid_json_do_not_query_database(tmp_path):
     assert auditor.audit_file(str(path)) == [{"error": "Unsupported file: unsupported.txt"}]
     path = tmp_path / "package.json"
     path.write_text("not json")
-    assert auditor.audit_file(str(path)) == []
+    with pytest.raises(json.JSONDecodeError):
+        auditor.audit_file(str(path))
+    db.search_by_keyword.assert_not_called()
+
+    path.write_text("[]")
+    with pytest.raises(ValueError, match="package.json must contain a JSON object"):
+        auditor.audit_file(str(path))
+    db.search_by_keyword.assert_not_called()
+
+    path.write_text('{"dependencies": []}')
+    with pytest.raises(ValueError, match="dependencies must be a JSON object"):
+        auditor.audit_file(str(path))
     db.search_by_keyword.assert_not_called()
 
 
