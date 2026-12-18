@@ -333,21 +333,24 @@ class LedgerEntry:
     # safe to export) and the HMAC co-signature. Both excluded from
     # to_bytes(); the public key is checked against the explicit
     # trusted-key registry at verification time.
-    hmac_algorithm:      str = ""
-    prev_hash:      str = ""
+    hmac_algorithm: str = ""
+    prev_hash: str = ""
 
     def to_bytes(self) -> bytes:
-        return json.dumps({
-            "entry_id":     self.entry_id,
-            "sequence":     self.sequence,
-            "epoch":        self.epoch,
-            "key":          self.key,
-            "payload_hash": self.payload_hash,
-            "vector_clock": self.vector_clock,
-            "node_id":      self.node_id,
-            "timestamp_ms": self.timestamp_ms,
-            "prev_hash":    self.prev_hash,
-        }, sort_keys=True).encode()
+        return json.dumps(
+            {
+                "entry_id": self.entry_id,
+                "sequence": self.sequence,
+                "epoch": self.epoch,
+                "key": self.key,
+                "payload_hash": self.payload_hash,
+                "vector_clock": self.vector_clock,
+                "node_id": self.node_id,
+                "timestamp_ms": self.timestamp_ms,
+                "prev_hash": self.prev_hash,
+            },
+            sort_keys=True,
+        ).encode()
 
     def compute_hash(self) -> str:
         return hashlib.sha3_256(self.to_bytes()).hexdigest()
@@ -360,16 +363,18 @@ class LedgerEntry:
 
 # ── Epoch Checkpoint ──────────────────────────────────────────────────────────
 
+
 @dataclass
 class EpochCheckpoint:
     """Merkle checkpoint at epoch boundary."""
-    epoch:          int
-    merkle_root:    str
-    entry_count:    int
+
+    epoch: int
+    merkle_root: str
+    entry_count: int
     first_sequence: int
-    last_sequence:  int
-    node_id:        str
-    timestamp_ms:   int
+    last_sequence: int
+    node_id: str
+    timestamp_ms: int
     cross_signatures: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -378,20 +383,23 @@ class EpochCheckpoint:
 
 # ── Conflict Log ──────────────────────────────────────────────────────────────
 
+
 @dataclass
 class ConflictRecord:
     """Record of a conflict resolution event."""
-    conflict_id:  str
-    key:          str
-    winner_id:    str
-    loser_id:     str
-    resolution:   str  # "timestamp_lww" | "vector_clock" | "node_id_tiebreak"
+
+    conflict_id: str
+    key: str
+    winner_id: str
+    loser_id: str
+    resolution: str  # "timestamp_lww" | "vector_clock" | "node_id_tiebreak"
     timestamp_ms: int
-    winner_ts:    int
-    loser_ts:     int
+    winner_ts: int
+    loser_ts: int
 
 
 # ── Ledger Sync Engine ────────────────────────────────────────────────────────
+
 
 class LedgerSyncEngine:
     """
@@ -409,18 +417,18 @@ class LedgerSyncEngine:
     """
 
     EPOCH_DURATION_SEC = 60
-    CLOCK_SKEW_ALERT_MS = 250   # Alert at 250ms (threshold: 500ms)
+    CLOCK_SKEW_ALERT_MS = 250  # Alert at 250ms (threshold: 500ms)
     MAX_AUTO_RESYNC_EPOCHS = 10  # LSE-EC-01: manual gate above this
 
     def __init__(
         self,
-        node_id:      str,
-        peer_nodes:   list[str],
-        ledger_dir:   str = "~/.shadow313/ledger",
-        epoch_sec:    int = 60,
-        merkle_workers:int = 4,
+        node_id: str,
+        peer_nodes: list[str],
+        ledger_dir: str = "~/.shadow313/ledger",
+        epoch_sec: int = 60,
+        merkle_workers: int = 4,
         allow_unsigned: bool = False,
-        signing_key:  Any = None,
+        signing_key: Any = None,
         signing_mode: str = "ml-dsa-65",
         ml_dsa_signer: Any = None,
         trusted_peer_keys: Optional[dict] = None,
@@ -451,42 +459,43 @@ class LedgerSyncEngine:
         """
         if signing_mode not in ("ml-dsa-65", "hmac"):
             raise LedgerSigningError(
-                f"Unknown signing_mode {signing_mode!r}; "
-                "expected 'ml-dsa-65' or 'hmac'")
+                f"Unknown signing_mode {signing_mode!r}; " "expected 'ml-dsa-65' or 'hmac'"
+            )
         if signing_key is not None and ml_dsa_signer is None:
             signing_mode = "hmac"
         self.signing_mode = signing_mode
         self._trusted_peer_keys: dict[str, bytes] = {}
         for peer_id, peer_key in (trusted_peer_keys or {}).items():
             try:
-                key_bytes = (bytes.fromhex(peer_key)
-                             if isinstance(peer_key, str) else bytes(peer_key))
+                key_bytes = (
+                    bytes.fromhex(peer_key) if isinstance(peer_key, str) else bytes(peer_key)
+                )
             except (TypeError, ValueError) as exc:
                 raise LedgerSigningError(
                     f"trusted_peer_keys[{peer_id!r}] is not valid hex/bytes"
                 ) from exc
             if len(key_bytes) != 1952:  # ML-DSA-65 public key size (FIPS 204)
                 raise LedgerSigningError(
-                    f"trusted_peer_keys[{peer_id!r}] must be a 1952-byte "
-                    "ML-DSA-65 public key")
+                    f"trusted_peer_keys[{peer_id!r}] must be a 1952-byte " "ML-DSA-65 public key"
+                )
             self._trusted_peer_keys[str(peer_id)] = key_bytes
-        self.node_id        = node_id
-        self.peer_nodes     = peer_nodes
-        self.epoch_sec      = epoch_sec
+        self.node_id = node_id
+        self.peer_nodes = peer_nodes
+        self.epoch_sec = epoch_sec
         self.merkle_workers = merkle_workers
         self.allow_unsigned = allow_unsigned
 
-        self._dir           = Path(ledger_dir).expanduser()
+        self._dir = Path(ledger_dir).expanduser()
         self._dir.mkdir(parents=True, exist_ok=True)
 
-        self._entries:      list[LedgerEntry]       = []
-        self._checkpoints:  dict[int, EpochCheckpoint] = {}
-        self._conflicts:    list[ConflictRecord]    = []
-        self._lock          = threading.RLock()
-        self._sequence      = 0
+        self._entries: list[LedgerEntry] = []
+        self._checkpoints: dict[int, EpochCheckpoint] = {}
+        self._conflicts: list[ConflictRecord] = []
+        self._lock = threading.RLock()
+        self._sequence = 0
         self._current_epoch = 1
-        self._epoch_start   = time.time()
-        self._frozen        = False
+        self._epoch_start = time.time()
+        self._frozen = False
 
         # Vector clock
         all_nodes = [node_id] + peer_nodes
@@ -525,7 +534,9 @@ class LedgerSyncEngine:
                     ) from exc
                 logger.warning(
                     "Ledger starting UNSIGNED (allow_unsigned=True): "
-                    "signing key unavailable (%s)", type(exc).__name__)
+                    "signing key unavailable (%s)",
+                    type(exc).__name__,
+                )
                 self._signing_key = None
                 self._signing_algo = ALGO_NONE
 
@@ -546,6 +557,7 @@ class LedgerSyncEngine:
                         pass
                 try:
                     from shadow313.quantum_platform.binding import MLDSA65Signer
+
                     self._ml_dsa_signer = MLDSA65Signer.load_or_create(
                         key_name="ledger-ml-dsa-65-wrapping-key",
                         key_path=ml_dsa_key_path or (self._dir / ".ledger-ml-dsa-65.json"),
@@ -562,14 +574,13 @@ class LedgerSyncEngine:
                     ) from exc
             public_key = getattr(self._ml_dsa_signer, "public_key", None)
             if not isinstance(public_key, (bytes, bytearray)) or len(public_key) != 1952:
-                raise LedgerSigningError(
-                    "ML-DSA-65 signer does not expose a 1952-byte public key")
+                raise LedgerSigningError("ML-DSA-65 signer does not expose a 1952-byte public key")
             self._signing_algo = ALGO_ML_DSA
 
         # Metrics
-        self._write_count   = 0
-        self._conflict_count= 0
-        self._resync_count  = 0
+        self._write_count = 0
+        self._conflict_count = 0
+        self._resync_count = 0
         self._signing_failure_count = 0
         self._resync_rejected_count = 0
 
@@ -588,7 +599,7 @@ class LedgerSyncEngine:
             self._maybe_close_epoch()
 
             # Compute payload hash
-            payload_str  = json.dumps(payload, default=str, sort_keys=True)
+            payload_str = json.dumps(payload, default=str, sort_keys=True)
             payload_hash = hashlib.sha3_256(payload_str.encode()).hexdigest()
 
             # Tick vector clock (restored if signing fails, so a failed
@@ -602,16 +613,16 @@ class LedgerSyncEngine:
             # Build with the next sequence but do not consume it yet:
             # signing happens before the sequence is committed (issue #222).
             entry = LedgerEntry(
-                entry_id     = str(uuid.uuid4()),
-                sequence     = self._sequence + 1,
-                epoch        = self._current_epoch,
-                key          = key,
-                payload      = payload,
-                payload_hash = payload_hash,
-                vector_clock = vc_snapshot,
-                node_id      = self.node_id,
-                timestamp_ms = _now_ms(),
-                prev_hash    = prev_hash,
+                entry_id=str(uuid.uuid4()),
+                sequence=self._sequence + 1,
+                epoch=self._current_epoch,
+                key=key,
+                payload=payload,
+                payload_hash=payload_hash,
+                vector_clock=vc_snapshot,
+                node_id=self.node_id,
+                timestamp_ms=_now_ms(),
+                prev_hash=prev_hash,
             )
 
             try:
@@ -655,8 +666,8 @@ class LedgerSyncEngine:
         signature, _chain_value = result
         if not isinstance(signature, str) or not signature:
             raise TypeError(
-                f"signer returned a non-string/empty signature "
-                f"({type(signature).__name__})")
+                f"signer returned a non-string/empty signature " f"({type(signature).__name__})"
+            )
         return signature
 
     def _sign_entry(self, entry: LedgerEntry) -> None:
@@ -688,8 +699,7 @@ class LedgerSyncEngine:
                     raise TypeError("ML-DSA signer returned an empty signature")
                 entry.signature = bytes(raw_signature).hex()
                 entry.signature_algorithm = ALGO_ML_DSA
-                entry.signer_public_key = bytes(
-                    self._ml_dsa_signer.public_key).hex()
+                entry.signer_public_key = bytes(self._ml_dsa_signer.public_key).hex()
                 entry.hmac_signature = hmac_signature
                 entry.hmac_algorithm = ALGO_HMAC if hmac_signature else ""
             else:
@@ -707,8 +717,7 @@ class LedgerSyncEngine:
             entry.hmac_signature = ""
             entry.hmac_algorithm = ""
             # Log the exception type only — never key material or payloads.
-            logger.error("Ledger signing failed (%s); entry not committed",
-                         type(exc).__name__)
+            logger.error("Ledger signing failed (%s); entry not committed", type(exc).__name__)
             raise LedgerSigningError(
                 f"Entry signing failed ({type(exc).__name__}); "
                 f"nothing was appended, persisted, or counted."
@@ -721,8 +730,10 @@ class LedgerSyncEngine:
         entries whose signature field holds a plain SHA3-256 hash."""
         if entry.signature_status == STATUS_SIGNED:
             return STATUS_SIGNED
-        if entry.signature and entry.signature == hashlib.sha3_256(
-                self._sign_input(entry)).hexdigest():
+        if (
+            entry.signature
+            and entry.signature == hashlib.sha3_256(self._sign_input(entry)).hexdigest()
+        ):
             return STATUS_LEGACY_HASH
         return entry.signature_status or STATUS_UNSIGNED
 
@@ -737,7 +748,8 @@ class LedgerSyncEngine:
         if trusted_key is None:
             result["reason"] = (
                 f"no trusted ML-DSA-65 public key registered for node "
-                f"{entry.node_id!r} (explicit trusted_peer_keys required)")
+                f"{entry.node_id!r} (explicit trusted_peer_keys required)"
+            )
             return result
         if entry.signer_public_key:
             try:
@@ -770,10 +782,9 @@ class LedgerSyncEngine:
         if entry.hmac_signature:
             result["hmac_verified"] = bool(
                 self._signing_key is not None
-                and self._signing_key.verify(
-                    self._sign_input(entry), entry.hmac_signature))
-            if (self._authentication_scope == "cluster_shared"
-                    and not result["hmac_verified"]):
+                and self._signing_key.verify(self._sign_input(entry), entry.hmac_signature)
+            )
+            if self._authentication_scope == "cluster_shared" and not result["hmac_verified"]:
                 result["reason"] = "HMAC co-signature mismatch"
                 return result
         result["verified"] = True
@@ -798,16 +809,13 @@ class LedgerSyncEngine:
         if entry.signature_algorithm == ALGO_ML_DSA:
             return self._verify_ml_dsa(entry, result)
         if entry.signature_algorithm not in SUPPORTED_HMAC_ALGOS:
-            result["reason"] = (
-                f"unsupported signature algorithm "
-                f"{entry.signature_algorithm!r}")
+            result["reason"] = f"unsupported signature algorithm " f"{entry.signature_algorithm!r}"
             return result
         if self._signing_key is None:
             result["reason"] = "no signing key available to verify with"
             return result
         try:
-            ok = bool(self._signing_key.verify(
-                self._sign_input(entry), entry.signature))
+            ok = bool(self._signing_key.verify(self._sign_input(entry), entry.signature))
         except Exception as exc:
             result["reason"] = f"verification error ({type(exc).__name__})"
             return result
@@ -823,9 +831,10 @@ class LedgerSyncEngine:
         """
         if entry.signature_algorithm == ALGO_ML_DSA and entry.signature:
             verdict = self.verify_entry(
-                entry if entry.signature_status == STATUS_SIGNED else
-                LedgerEntry(**{**entry.__dict__,
-                               "signature_status": STATUS_SIGNED}))
+                entry
+                if entry.signature_status == STATUS_SIGNED
+                else LedgerEntry(**{**entry.__dict__, "signature_status": STATUS_SIGNED})
+            )
             verified = verdict["verified"]
             return {
                 "verified": verified,
@@ -847,8 +856,9 @@ class LedgerSyncEngine:
                 "reason": "Entry is not authenticated with a supported scheme",
             }
         verdict = self.verify_entry(
-            entry if entry.signature_status == STATUS_SIGNED else
-            LedgerEntry(**{**entry.__dict__, "signature_status": STATUS_SIGNED})
+            entry
+            if entry.signature_status == STATUS_SIGNED
+            else LedgerEntry(**{**entry.__dict__, "signature_status": STATUS_SIGNED})
         )
         verified = verdict["verified"]
         return {
@@ -861,19 +871,18 @@ class LedgerSyncEngine:
         }
 
     def _signing_summary(self) -> dict:
-        counts = {STATUS_SIGNED: 0, STATUS_FAILED: 0,
-                  STATUS_UNSIGNED: 0, STATUS_LEGACY_HASH: 0}
+        counts = {STATUS_SIGNED: 0, STATUS_FAILED: 0, STATUS_UNSIGNED: 0, STATUS_LEGACY_HASH: 0}
         for e in self._entries:
-            counts[self._classify_entry(e)] = \
-                counts.get(self._classify_entry(e), 0) + 1
+            counts[self._classify_entry(e)] = counts.get(self._classify_entry(e), 0) + 1
         return {
             "algorithm": self._signing_algo,
             "signing_mode": self.signing_mode,
             "real_pqc_signing": self._ml_dsa_signer is not None,
             "signer_public_key_fingerprint": (
-                hashlib.sha3_256(
-                    bytes(self._ml_dsa_signer.public_key)).hexdigest()[:16]
-                if self._ml_dsa_signer is not None else None),
+                hashlib.sha3_256(bytes(self._ml_dsa_signer.public_key)).hexdigest()[:16]
+                if self._ml_dsa_signer is not None
+                else None
+            ),
             "trusted_peer_count": len(self._trusted_peer_keys),
             "authentication_scope": self._authentication_scope,
             "allow_unsigned": self.allow_unsigned,
@@ -902,7 +911,9 @@ class LedgerSyncEngine:
 
     def query(self, key: str, limit: int = 100) -> list[LedgerEntry]:
         with self._lock:
-            return [e for e in self._entries if e.key == key][-limit:]  # nosec S03 - ledger key lookup, not credential comparison
+            return [e for e in self._entries if e.key == key][
+                -limit:
+            ]  # nosec S03 - ledger key lookup, not credential comparison
 
     # ── Epoch management ──────────────────────────────────────────────────────
 
@@ -919,27 +930,27 @@ class LedgerSyncEngine:
         epoch_entries = [e for e in self._entries if e.epoch == self._current_epoch]
         if not epoch_entries:
             self._current_epoch += 1
-            self._epoch_start    = time.time()
+            self._epoch_start = time.time()
             return
 
         # Compute Merkle tree (parallelized for large epochs)
         entry_bytes = [e.to_bytes() for e in epoch_entries]
-        merkle      = MerkleTree(entry_bytes)
+        merkle = MerkleTree(entry_bytes)
 
         checkpoint = EpochCheckpoint(
-            epoch          = self._current_epoch,
-            merkle_root    = merkle.root,
-            entry_count    = len(epoch_entries),
-            first_sequence = epoch_entries[0].sequence,
-            last_sequence  = epoch_entries[-1].sequence,
-            node_id        = self.node_id,
-            timestamp_ms   = _now_ms(),
+            epoch=self._current_epoch,
+            merkle_root=merkle.root,
+            entry_count=len(epoch_entries),
+            first_sequence=epoch_entries[0].sequence,
+            last_sequence=epoch_entries[-1].sequence,
+            node_id=self.node_id,
+            timestamp_ms=_now_ms(),
         )
         self._checkpoints[self._current_epoch] = checkpoint
         self._persist_checkpoint(checkpoint)
 
         self._current_epoch += 1
-        self._epoch_start    = time.time()
+        self._epoch_start = time.time()
 
     def force_epoch_close(self) -> EpochCheckpoint:
         """Force close current epoch (for testing/maintenance)."""
@@ -958,8 +969,8 @@ class LedgerSyncEngine:
           3. If concurrent: lowest lexicographic node_id wins
         """
         resolution = "timestamp_lww"
-        winner     = entry_a
-        loser      = entry_b
+        winner = entry_a
+        loser = entry_b
 
         if entry_a.timestamp_ms != entry_b.timestamp_ms:
             # Step 1: LWW
@@ -970,12 +981,12 @@ class LedgerSyncEngine:
         elif VectorClock._dict_dominates(entry_a.vector_clock, entry_b.vector_clock):
             # Step 2a: A dominates B
             winner, loser = entry_a, entry_b
-            resolution    = "vector_clock"
+            resolution = "vector_clock"
 
         elif VectorClock._dict_dominates(entry_b.vector_clock, entry_a.vector_clock):
             # Step 2b: B dominates A
             winner, loser = entry_b, entry_a
-            resolution    = "vector_clock"
+            resolution = "vector_clock"
 
         else:
             # Step 3: True concurrency — lowest node_id wins
@@ -984,14 +995,14 @@ class LedgerSyncEngine:
             resolution = "node_id_tiebreak"
 
         conflict = ConflictRecord(
-            conflict_id  = str(uuid.uuid4()),
-            key          = entry_a.key,
-            winner_id    = winner.entry_id,
-            loser_id     = loser.entry_id,
-            resolution   = resolution,
-            timestamp_ms = _now_ms(),
-            winner_ts    = winner.timestamp_ms,
-            loser_ts     = loser.timestamp_ms,
+            conflict_id=str(uuid.uuid4()),
+            key=entry_a.key,
+            winner_id=winner.entry_id,
+            loser_id=loser.entry_id,
+            resolution=resolution,
+            timestamp_ms=_now_ms(),
+            winner_ts=winner.timestamp_ms,
+            loser_ts=loser.timestamp_ms,
         )
         self._conflicts.append(conflict)
         self._conflict_count += 1
@@ -1011,18 +1022,18 @@ class LedgerSyncEngine:
         with self._lock:
             checkpoints = sorted(self._checkpoints.values(), key=lambda c: c.epoch)
             return {
-                "node_id":          self.node_id,
-                "current_epoch":    self._current_epoch,
-                "total_entries":    len(self._entries),
-                "checkpoints":      len(checkpoints),
-                "latest_checkpoint":checkpoints[-1].to_dict() if checkpoints else None,
-                "latest_merkle_root":checkpoints[-1].merkle_root if checkpoints else None,
-                "sequence_range":   {
+                "node_id": self.node_id,
+                "current_epoch": self._current_epoch,
+                "total_entries": len(self._entries),
+                "checkpoints": len(checkpoints),
+                "latest_checkpoint": checkpoints[-1].to_dict() if checkpoints else None,
+                "latest_merkle_root": checkpoints[-1].merkle_root if checkpoints else None,
+                "sequence_range": {
                     "first": self._entries[0].sequence if self._entries else 0,
-                    "last":  self._entries[-1].sequence if self._entries else 0,
+                    "last": self._entries[-1].sequence if self._entries else 0,
                 },
-                "conflict_count":   self._conflict_count,
-                "signing":          self._signing_summary(),
+                "conflict_count": self._conflict_count,
+                "signing": self._signing_summary(),
             }
 
     def resync(self, from_epoch: int, source_entries: list[dict]) -> dict:
@@ -1033,8 +1044,8 @@ class LedgerSyncEngine:
         divergence = self._current_epoch - from_epoch
         if divergence > self.MAX_AUTO_RESYNC_EPOCHS:
             return {
-                "status":     "MANUAL_GATE",
-                "message":    f"Divergence of {divergence} epochs exceeds auto-resync limit ({self.MAX_AUTO_RESYNC_EPOCHS}). Run: nexusctl ledger resync --node={self.node_id} --from-epoch={from_epoch}",
+                "status": "MANUAL_GATE",
+                "message": f"Divergence of {divergence} epochs exceeds auto-resync limit ({self.MAX_AUTO_RESYNC_EPOCHS}). Run: nexusctl ledger resync --node={self.node_id} --from-epoch={from_epoch}",
                 "divergence": divergence,
             }
 
@@ -1052,31 +1063,41 @@ class LedgerSyncEngine:
             rejections = []
             for entry_dict in source_entries:
                 try:
-                    entry = LedgerEntry(**{k: v for k, v in entry_dict.items()
-                                          if k in LedgerEntry.__dataclass_fields__})
+                    entry = LedgerEntry(
+                        **{
+                            k: v
+                            for k, v in entry_dict.items()
+                            if k in LedgerEntry.__dataclass_fields__
+                        }
+                    )
                 except Exception as exc:
-                    rejections.append({
-                        "entry_id": entry_dict.get("entry_id", ""),
-                        "reason": f"malformed entry ({type(exc).__name__})",
-                    })
+                    rejections.append(
+                        {
+                            "entry_id": entry_dict.get("entry_id", ""),
+                            "reason": f"malformed entry ({type(exc).__name__})",
+                        }
+                    )
                     continue
                 status = self._classify_entry(entry)
                 if status == STATUS_SIGNED:
                     verdict = self.verify_entry(entry)
                     if not verdict["verified"]:
-                        rejections.append({
-                            "entry_id": entry.entry_id,
-                            "reason": f"SIGNED claim does not verify: "
-                                      f"{verdict['reason']}",
-                        })
+                        rejections.append(
+                            {
+                                "entry_id": entry.entry_id,
+                                "reason": f"SIGNED claim does not verify: " f"{verdict['reason']}",
+                            }
+                        )
                         continue
                 elif status == STATUS_UNSIGNED and self.allow_unsigned:
                     pass  # explicit dev-only unsigned mode
                 else:
-                    rejections.append({
-                        "entry_id": entry.entry_id,
-                        "reason": f"entry is {status}, not verified SIGNED",
-                    })
+                    rejections.append(
+                        {
+                            "entry_id": entry.entry_id,
+                            "reason": f"entry is {status}, not verified SIGNED",
+                        }
+                    )
                     continue
                 entry.signature_status = status
                 if status == STATUS_LEGACY_HASH:
@@ -1087,17 +1108,18 @@ class LedgerSyncEngine:
             self._resync_rejected_count += len(rejections)
             if rejections:
                 logger.warning(
-                    "resync rejected %d of %d source entries "
-                    "(unverified/legacy signatures)",
-                    len(rejections), len(source_entries))
+                    "resync rejected %d of %d source entries " "(unverified/legacy signatures)",
+                    len(rejections),
+                    len(source_entries),
+                )
             self._resync_count += 1
             return {
-                "status":   "OK",
+                "status": "OK",
                 "imported": imported,
                 "rejected": len(rejections),
                 "rejections": rejections,
-                "from_epoch":from_epoch,
-                "divergence":divergence,
+                "from_epoch": from_epoch,
+                "divergence": divergence,
             }
 
     def validate_snapshot_restore(self, snapshot_max_sequence: int) -> bool:
@@ -1119,10 +1141,12 @@ class LedgerSyncEngine:
     def freeze(self, duration_sec: int = 120) -> None:
         """Freeze writes for maintenance (§4.5 runbook step 3)."""
         self._frozen = True
+
         # Auto-unfreeze after duration
         def _unfreeze():
             time.sleep(duration_sec)
             self._frozen = False
+
         threading.Thread(target=_unfreeze, daemon=True).start()
 
     def unfreeze(self) -> None:
@@ -1135,8 +1159,8 @@ class LedgerSyncEngine:
             return {"verified": False, "reason": "No checkpoint for epoch"}
 
         epoch_entries = self.get_entries_in_epoch(entry.epoch)
-        entry_bytes   = [e.to_bytes() for e in epoch_entries]
-        tree          = MerkleTree(entry_bytes)
+        entry_bytes = [e.to_bytes() for e in epoch_entries]
+        tree = MerkleTree(entry_bytes)
 
         # Find entry index
         try:
@@ -1144,11 +1168,11 @@ class LedgerSyncEngine:
         except StopIteration:
             return {"verified": False, "reason": "Entry not found in epoch"}
 
-        proof    = tree.proof(idx)
+        proof = tree.proof(idx)
         verified = tree.verify(entry.to_bytes(), idx, proof)
 
         return {
-            "verified":    verified,
+            "verified": verified,
             "merkle_root": tree.root,
             "checkpoint_root": checkpoint.merkle_root,
             "roots_match": tree.root == checkpoint.merkle_root,
@@ -1169,7 +1193,7 @@ class LedgerSyncEngine:
 
     def _persist_conflict(self, conflict: ConflictRecord) -> None:
         conflict_log = self._dir / "ledger-conflicts.jsonl"
-        with open(conflict_log, "a", encoding='utf-8') as fh:
+        with open(conflict_log, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(asdict(conflict)) + "\n")
 
     # ── Metrics ───────────────────────────────────────────────────────────────
@@ -1177,18 +1201,18 @@ class LedgerSyncEngine:
     def stats(self) -> dict:
         with self._lock:
             return {
-                "node_id":        self.node_id,
-                "current_epoch":  self._current_epoch,
-                "total_entries":  len(self._entries),
-                "total_writes":   self._write_count,
+                "node_id": self.node_id,
+                "current_epoch": self._current_epoch,
+                "total_entries": len(self._entries),
+                "total_writes": self._write_count,
                 "conflict_count": self._conflict_count,
-                "resync_count":   self._resync_count,
-                "checkpoints":    len(self._checkpoints),
-                "quorum_size":    self._quorum_size,
-                "peer_count":     len(self.peer_nodes),
-                "frozen":         self._frozen,
-                "sequence":       self._sequence,
-                "signing":        self._signing_summary(),
+                "resync_count": self._resync_count,
+                "checkpoints": len(self._checkpoints),
+                "quorum_size": self._quorum_size,
+                "peer_count": len(self.peer_nodes),
+                "frozen": self._frozen,
+                "sequence": self._sequence,
+                "signing": self._signing_summary(),
             }
 
     def health_check(self) -> dict:
@@ -1201,25 +1225,26 @@ class LedgerSyncEngine:
         else:
             status = "healthy"
         return {
-            "status":       status,
-            "epoch":        stats["current_epoch"],
-            "quorum":       True,  # Simplified — in production: actual quorum check
-            "sync_lag_ms":  0,     # Simplified
-            "signing":      stats["signing"],
+            "status": status,
+            "epoch": stats["current_epoch"],
+            "quorum": True,  # Simplified — in production: actual quorum check
+            "sync_lag_ms": 0,  # Simplified
+            "signing": stats["signing"],
         }
 
 
 # ── LedgerModule ──────────────────────────────────────────────────────────────
+
 
 class LedgerModule:
     """shadow313.v4.ledger — Ledger Sync Engine. Registered: ledger"""
 
     def __init__(self, kernel) -> None:
         self.kernel = kernel
-        self.out    = kernel.out
+        self.out = kernel.out
         self.engine = LedgerSyncEngine(
-            node_id    = "shadow313-primary",
-            peer_nodes = ["shadow313-node-2", "shadow313-node-3"],
+            node_id="shadow313-primary",
+            peer_nodes=["shadow313-node-2", "shadow313-node-3"],
         )
 
     def register(self, kernel) -> None:
@@ -1227,14 +1252,14 @@ class LedgerModule:
 
     def run(
         self,
-        append:   str = "",
-        key:      str = "default",
-        query:    str = "",
+        append: str = "",
+        key: str = "default",
+        query: str = "",
         diagnose: bool = False,
-        stats:    bool = False,
-        health:   bool = False,
-        verify:   str = "",
-        freeze:   int = 0,
+        stats: bool = False,
+        health: bool = False,
+        verify: str = "",
+        freeze: int = 0,
         epoch_close: bool = False,
     ) -> dict:
         self.out.section("LEDGER SYNC ENGINE")
@@ -1278,9 +1303,11 @@ class LedgerModule:
 
         if query:
             entries = self.engine.query(query)
-            rows = [[e.sequence, e.epoch, e.key, e.timestamp_ms, e.compute_hash()[:12]+"…"]
-                    for e in entries[-20:]]
-            self.out.table(["Seq","Epoch","Key","Timestamp","Hash"], rows, f"Query: {query}")
+            rows = [
+                [e.sequence, e.epoch, e.key, e.timestamp_ms, e.compute_hash()[:12] + "…"]
+                for e in entries[-20:]
+            ]
+            self.out.table(["Seq", "Epoch", "Key", "Timestamp", "Hash"], rows, f"Query: {query}")
             return {"entries": [e.to_dict() for e in entries]}
 
         if verify:
