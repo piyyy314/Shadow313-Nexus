@@ -57,15 +57,23 @@ class DependencyAuditor:
         return pkgs
 
     def _parse_package_json(self, text: str) -> dict[str, str]:
-        """Extract dependencies and devDependencies by lowercase name, or {} on parsing failure."""
-        try:
-            data = json.loads(text)
-            pkgs = {}
-            for section in ("dependencies", "devDependencies"):
-                pkgs.update({k.lower(): v for k, v in data.get(section, {}).items()})
-            return pkgs
-        except Exception:
-            return {}
+        """Extract dependency maps; malformed manifests raise instead of looking clean."""
+        data = json.loads(text)
+        if not isinstance(data, dict):
+            raise ValueError("package.json must contain a JSON object")
+
+        pkgs: dict[str, str] = {}
+        for section in ("dependencies", "devDependencies"):
+            entries = data.get(section, {})
+            if not isinstance(entries, dict):
+                raise ValueError(f"package.json {section} must be a JSON object")
+            for name, version in entries.items():
+                if not isinstance(name, str) or not isinstance(version, str):
+                    raise ValueError(
+                        f"package.json {section} entries must map string names to string versions"
+                    )
+                pkgs[name.lower()] = version
+        return pkgs
 
     def _parse_go_mod(self, text: str) -> dict[str, str]:
         """Extract final package path components and versions from indented Go module lines."""
