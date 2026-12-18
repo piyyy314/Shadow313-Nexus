@@ -11,7 +11,7 @@ def test_workflow_deploys_only_on_explicit_manual_request():
     # YAML 1.1 interprets the GitHub Actions `on` key as boolean True.
     workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     triggers = workflow.get("on", workflow.get(True))
-    assert "push" in triggers and "pull_request" in triggers
+    assert "push" not in triggers and "pull_request" not in triggers
     assert triggers["workflow_dispatch"]["inputs"]["target"]["default"] == "preview"
     for job in ("preview", "production"):
         gate = workflow["jobs"][job]["if"]
