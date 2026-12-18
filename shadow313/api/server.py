@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from shadow313 import __version__
-from shadow313.api.access import authorize, install_limits
+from shadow313.api.access import authorize, install_limits, insecure_local_dev_enabled
 
 HAS_FASTAPI = True
 logger = logging.getLogger(__name__)
@@ -64,7 +64,11 @@ def create_app(api_key: str | None = None) -> FastAPI:
     api_key = api_key or os.environ.get("SHADOW313_API_KEY")
     if api_key is not None:
         api_key = api_key.strip()
-    if os.environ.get("SHADOW313_ENV", "development") == "production":
+    # Fail closed: unset/unknown SHADOW313_ENV is production-like. Only an
+    # explicit SHADOW313_ENV=development relaxes key-strength validation,
+    # and even then unauthenticated access needs the separate
+    # SHADOW313_ALLOW_INSECURE_LOCAL_DEV opt-in (see api/access.py).
+    if os.environ.get("SHADOW313_ENV", "production").strip().lower() != "development":
         placeholder_keys = {
             "replace-with-a-random-api-key",
             "change-me",
@@ -73,16 +77,22 @@ def create_app(api_key: str | None = None) -> FastAPI:
         if not api_key or api_key.strip().lower() in placeholder_keys or len(api_key) < 32:
             raise RuntimeError(
                 "SHADOW313_API_KEY must be a non-placeholder value "
-                "of at least 32 characters in production"
+                "of at least 32 characters in production "
+                "(SHADOW313_ENV unset defaults to production; set "
+                "SHADOW313_ENV=development only for local development)"
             )
 
+    # Interactive docs/OpenAPI schema are exposed only under the explicit
+    # insecure-local-dev opt-in; otherwise they disclose the full API
+    # surface to unauthenticated callers.
+    _docs_enabled = insecure_local_dev_enabled()
     app = FastAPI(
         title="Shadow313 NEXUS API",
         description="Local-First AI-Powered Security Intelligence — REST Interface",
         version=__version__,
-        docs_url="/api/docs",
-        redoc_url="/api/redoc",
-        openapi_url="/api/openapi.json",
+        docs_url="/api/docs" if _docs_enabled else None,
+        redoc_url="/api/redoc" if _docs_enabled else None,
+        openapi_url="/api/openapi.json" if _docs_enabled else None,
     )
 
     # CORS — allow Open WebUI and local dashboard
@@ -109,7 +119,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
         authorize(request, api_key)
         # A shared API key authenticates the service credential, not a human.
         # Case activity must never trust analyst identity from request payloads.
-        return "api-key" if api_key else "local-anonymous"
+        return "api-key" if api_key else "insecure-local-dev"
 
     # ShiatoAli SOC vertical slice: durable events + defensive alert generation.
     from shadow313.v4.shiatoali.router import build_router as build_shiatoali_router
@@ -362,7 +372,7 @@ def main():
     print(f"Shadow313 NEXUS API v{__version__}")
     logger.debug(f"  Listening: http://{args.host}:{args.port}")
     logger.debug(f"  Docs:      http://{args.host}:{args.port}/api/docs")
-    logger.debug(f"  Auth:      {'API key required' if api_key else 'No auth (dev mode)'}")
+    logger.debug(f"  Auth:      {'API key required' if api_key else 'No API key (fail-closed; insecure local dev opt-in only)'}")
 
     uvicorn.run(
         app,

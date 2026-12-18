@@ -171,7 +171,7 @@ class TestAuditServerApp:
         """Create a FastAPI test client."""
         try:
             from fastapi.testclient import TestClient
-            app = create_app()
+            app = create_app(api_key="test-api-key-for-unit-tests")
             return TestClient(app, client=("127.0.0.1", 123))
         except ImportError:
             pytest.skip("FastAPI/httpx not available")
