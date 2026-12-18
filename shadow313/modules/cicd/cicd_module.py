@@ -38,7 +38,9 @@ jobs:
       - name: Install Shadow313
         run: pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@48bedb15e37bb31e6f51253f3e28a2700c9fcf44
       - name: Run Secret Scan
-        run: git diff HEAD~1 | shadow313 cicd --scan-secrets - --output-sarif secrets.sarif
+        run: |
+          set -o pipefail
+          git diff HEAD~1 | shadow313 cicd --scan-secrets - --output-sarif secrets.sarif
       - name: Run Full Security Scan
         run: shadow313 cicd --scan-secrets ./ --severity-threshold high --output-sarif shadow313.sarif
       - name: Upload SARIF
