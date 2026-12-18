@@ -23,19 +23,50 @@ Override with `TELEGRAM_OLLAMA_URL`, `TELEGRAM_AI_ENDPOINT`, and `TELEGRAM_AI_MO
 
    If this is a locally built model, create it from the repository's Ollama Modelfile and verify that `ollama list` shows the exact configured tag.
 
-2. Ollama must listen on an interface reachable from Docker Desktop, not only the Windows loopback interface. Configure the Ollama service with:
+2. Before widening the listener, identify the Docker Desktop/WSL2 source subnet and add a Windows Defender Firewall allow rule restricted to that subnet and the Private profile. Do not use a broad `Any` remote address. Inspect the actual adapter/subnet on this machine; Docker Desktop network ranges can change:
+
+   ```powershell
+   Get-NetIPAddress -AddressFamily IPv4 |
+     Where-Object { $_.InterfaceAlias -match 'WSL|Docker' } |
+     Format-Table InterfaceAlias,IPAddress,PrefixLength
+   ```
+
+   Set `$dockerSubnet` to the verified Docker Desktop source CIDR, then create the rule:
+
+   ```powershell
+   $dockerSubnet = "REPLACE-WITH-VERIFIED-DOCKER-DESKTOP-CIDR"
+   New-NetFirewallRule -DisplayName "Shadow313 Ollama from Docker Desktop" `
+     -Direction Inbound -Action Allow -Protocol TCP -LocalPort 11434 `
+     -RemoteAddress $dockerSubnet -Profile Private
+   ```
+
+   Do not continue until the rule is scoped to the verified Docker subnet. Keep the Public profile blocked; Ollama has no built-in authentication on this listener.
+
+3. Configure the listener only after the firewall restriction is in place. For the interactive Ollama app, persist the setting for the Windows user and then fully exit/relaunch Ollama:
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable("OLLAMA_HOST", "0.0.0.0:11434", "User")
+   ```
+
+   If Ollama runs as a Windows service under another account, configure the variable for that service account instead. Alternatively, run `ollama serve` from the same PowerShell session after setting:
 
    ```powershell
    $env:OLLAMA_HOST = "0.0.0.0:11434"
+   ollama serve
    ```
 
-   Restart Ollama after changing its service environment. Confirm the host API responds:
+   Confirm the host API responds:
 
    ```powershell
    Invoke-RestMethod http://localhost:11434/api/tags
    ```
 
-3. Restrict Windows Defender Firewall access to the Docker Desktop/private network. Do not expose unauthenticated Ollama port 11434 to public networks.
+5. Start the Telegram profile:
+
+   ```bash
+   docker compose --profile telegram up -d telegram-bot
+   docker compose logs --tail=100 telegram-bot
+   ```
 
 4. Start the Telegram profile:
 
