@@ -169,3 +169,81 @@ def test_cloud_backend_replaces_compose_local_ollama_default():
 
     assert gateway.endpoint == "https://ai-gateway.vercel.sh/v1"
 
+
+
+
+def test_ollama_readiness_handles_incomplete_http_body(monkeypatch):
+    import http.client
+    from shadow313.core import ai_engine
+
+    class IncompleteResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, size=-1):
+            raise http.client.IncompleteRead(b'{"models":', 10)
+
+    monkeypatch.setattr(
+        ai_engine.urllib.request, "urlopen", lambda request, timeout: IncompleteResponse()
+    )
+    engine = AIEngine({"backend": "ollama", "endpoint": "http://ollama:11434", "model": "test"})
+    status = engine.availability_status()
+
+    assert status["available"] is False
+    assert status["reason"] == "invalid_tags_response"
+    assert status["error_type"] == "IncompleteRead"
+
+
+def test_ollama_chat_maps_wrapped_timeout_to_timeout(monkeypatch):
+    import urllib.error
+    from shadow313.core import ai_engine
+
+    monkeypatch.setattr(
+        ai_engine.urllib.request,
+        "urlopen",
+        lambda request, timeout: (_ for _ in ()).throw(
+            urllib.error.URLError(TimeoutError("timed out"))
+        ),
+    )
+    engine = AIEngine({"backend": "ollama", "endpoint": "http://ollama:11434", "model": "test"})
+    engine._resolved_model = "test"
+
+    assert "timed out" in engine._ollama_chat("system", "hello")
+
+
+def test_ollama_stream_preserves_http_error_status(monkeypatch):
+    import urllib.error
+    from shadow313.core import ai_engine
+
+    def fail(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 503, "unavailable", hdrs=None, fp=None)
+
+    monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fail)
+    engine = AIEngine({"backend": "ollama", "endpoint": "http://ollama:11434", "model": "test"})
+    engine._resolved_model = "test"
+
+    assert list(engine._ollama_stream("system", "hello")) == [
+        "[AI stream error — Ollama HTTP 503]"
+    ]
+
+
+def test_ollama_stream_maps_wrapped_timeout_to_timeout(monkeypatch):
+    import urllib.error
+    from shadow313.core import ai_engine
+
+    monkeypatch.setattr(
+        ai_engine.urllib.request,
+        "urlopen",
+        lambda request, timeout: (_ for _ in ()).throw(
+            urllib.error.URLError(TimeoutError("timed out"))
+        ),
+    )
+    engine = AIEngine({"backend": "ollama", "endpoint": "http://ollama:11434", "model": "test"})
+    engine._resolved_model = "test"
+
+    assert list(engine._ollama_stream("system", "hello")) == [
+        "[AI stream error — Ollama generation timed out]"
+    ]
