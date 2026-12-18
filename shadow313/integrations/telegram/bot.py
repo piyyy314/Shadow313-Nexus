@@ -312,7 +312,7 @@ def _handle_update(update: dict) -> None:
                 )
             _send_command_reply(
                 chat_id,
-                f"<b>Passive DNS recon: {html.escape(target)}</b>\\n{detail}"[:3900],
+                f"<b>Passive DNS recon: {html.escape(target)}</b>\n{detail}"[:3900],
             )
         except Exception as exc:
             _send_command_reply(chat_id, f"Recon failed: <code>{html.escape(str(exc))}</code>")
@@ -328,7 +328,7 @@ def _handle_update(update: dict) -> None:
             rendered = html.escape(json.dumps(result, indent=2)[:3500])
             _send_command_reply(
                 chat_id,
-                f"<b>Shadow313 detection results</b>\\n<code>{rendered}</code>",
+                f"<b>Shadow313 detection results</b>\n<code>{rendered}</code>",
             )
         except Exception as exc:
             _send_command_reply(
@@ -352,12 +352,12 @@ def _handle_update(update: dict) -> None:
                     ),
                 },
             )
+            algorithm = html.escape(str(receipt.get("signature_algorithm", "unknown")))
             _send_command_reply(
                 chat_id,
-            algorithm = html.escape(str(receipt.get("signature_algorithm", "unknown")))
                 "<b>313-BIND demo receipt created</b>\n"
-                f"Bind ID: <code>{html.escape(str(receipt.get('bind_id', 'unknown')))}</code>\n"
-                f"Algorithm: <code>{algorithm}</code>\\n"
+                "Bind ID: <code>" + html.escape(str(receipt.get("bind_id", "unknown"))) + "</code>\n"
+                f"Algorithm: <code>{algorithm}</code>\n"
                 "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
             )
         except Exception as exc:
