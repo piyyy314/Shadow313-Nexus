@@ -8,7 +8,15 @@ from xml.etree import ElementTree
 
 import pytest
 
-from shadow313.modules.cicd.cicd_module import CICDModule
+from shadow313.modules.cicd.cicd_module import (
+    CICDModule,
+    GITHUB_ACTIONS_WORKFLOW as HARDENED_GITHUB_ACTIONS_WORKFLOW,
+    GITLAB_CI_TEMPLATE as HARDENED_GITLAB_CI_TEMPLATE,
+)
+from shadow313.modules.cicd.cicd import (
+    GITHUB_ACTIONS_WORKFLOW as LEGACY_GITHUB_ACTIONS_WORKFLOW,
+    GITLAB_CI_TEMPLATE as LEGACY_GITLAB_CI_TEMPLATE,
+)
 from shadow313.modules.cicd.junit_builder import build_junit_xml
 from shadow313.modules.cicd.sarif_builder import SARIFBuilder
 from shadow313.modules.cicd.secret_scanner import SecretScanner, _shannon_entropy
@@ -269,3 +277,28 @@ def test_package_exports_the_hardened_runtime_and_legacy_alias():
 
     assert exported is hardened
     assert legacy is hardened
+
+def test_generated_templates_do_not_mask_security_scan_failures():
+    templates = (
+        HARDENED_GITHUB_ACTIONS_WORKFLOW,
+        HARDENED_GITLAB_CI_TEMPLATE,
+        LEGACY_GITHUB_ACTIONS_WORKFLOW,
+        LEGACY_GITLAB_CI_TEMPLATE,
+    )
+    assert all("|| true" not in template for template in templates)
+
+
+def test_active_cicd_sarif_identity_matches_nexus_v4(cicd):
+    report = cicd._build_sarif([])
+    driver = report["runs"][0]["tool"]["driver"]
+    assert driver["version"] == "4.0.0"
+    assert driver["informationUri"] == "https://github.com/piyyy314/Shadow313-Nexus"
+
+
+def test_secret_scan_runtime_propagates_file_read_errors(cicd, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "shadow313.modules.cicd.secret_scanner.SecretScanner.scan_directory",
+        Mock(side_effect=RuntimeError("incomplete secret scan")),
+    )
+    with pytest.raises(RuntimeError, match="incomplete secret scan"):
+        cicd.run(scan_secrets=str(tmp_path), quiet=True)
