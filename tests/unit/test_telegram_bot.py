@@ -97,9 +97,9 @@ def test_telegram_ai_uses_the_configured_gateway(monkeypatch):
             return "Gateway response"
 
     monkeypatch.setattr(ai_engine, "AIEngine", FakeAIEngine)
-    monkeypatch.setattr(bot, "AI_BACKEND", "gateway")
-    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
-    monkeypatch.setattr(bot, "AI_MODEL", "provider/model")
+    monkeypatch.setenv("TELEGRAM_AI_BACKEND", "gateway")
+    monkeypatch.setenv("TELEGRAM_AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
+    monkeypatch.setenv("TELEGRAM_AI_MODEL", "provider/model")
 
     assert bot._ai_generate("Analyze this alert") == "Gateway response"
     assert captured["config"]["backend"] == "gateway"
@@ -176,3 +176,66 @@ def test_delivery_state_persists_cursor_and_processed_alerts(tmp_path, monkeypat
     assert cursor == 120.0
     assert processed_ids == {"alert-001", "alert-002"}
     assert timestamps == {"alert-001": 123.0, "alert-002": 123.0}
+
+
+
+def test_telegram_ai_configuration_preserves_shared_disabled_backend(monkeypatch):
+    monkeypatch.delenv("TELEGRAM_AI_BACKEND", raising=False)
+    monkeypatch.setenv("SHADOW313_AI_BACKEND", "disabled")
+    monkeypatch.setenv("TELEGRAM_OLLAMA_URL", "http://host.docker.internal:11434")
+    monkeypatch.delenv("TELEGRAM_AI_ENDPOINT", raising=False)
+    monkeypatch.delenv("SHADOW313_AI_ENDPOINT", raising=False)
+
+    config = bot._ai_configuration()
+
+    assert config["backend"] == "disabled"
+    assert config["endpoint"] == ""
+
+
+def test_telegram_ollama_url_precedes_shared_endpoint_and_explicit_override(monkeypatch):
+    monkeypatch.setenv("SHADOW313_AI_BACKEND", "ollama")
+    monkeypatch.setenv("TELEGRAM_OLLAMA_URL", "http://host.docker.internal:11434")
+    monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "http://ollama:11434")
+    monkeypatch.delenv("TELEGRAM_AI_ENDPOINT", raising=False)
+
+    assert bot._ai_configuration()["endpoint"] == "http://host.docker.internal:11434"
+
+    monkeypatch.setenv("TELEGRAM_AI_ENDPOINT", "https://telegram.example/v1")
+    assert bot._ai_configuration()["endpoint"] == "https://telegram.example/v1"
+
+
+def test_cloud_telegram_backend_does_not_inherit_ollama_host_default(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_AI_BACKEND", "gateway")
+    monkeypatch.setenv("TELEGRAM_OLLAMA_URL", "http://host.docker.internal:11434")
+    monkeypatch.delenv("TELEGRAM_AI_ENDPOINT", raising=False)
+    monkeypatch.delenv("SHADOW313_AI_ENDPOINT", raising=False)
+
+    config = bot._ai_configuration()
+
+    assert config["backend"] == "gateway"
+    assert config["endpoint"] == ""
+
+
+def test_slow_telegram_command_runs_off_polling_loop(monkeypatch):
+    import asyncio
+    import threading
+    import time
+
+    finished = threading.Event()
+    monkeypatch.setattr(bot, "CHAT_ID", "allowed-chat")
+    monkeypatch.setattr(bot, "_COMMAND_TASKS", set())
+
+    def slow_handler(update):
+        time.sleep(0.15)
+        finished.set()
+
+    monkeypatch.setattr(bot, "_handle_update", slow_handler)
+
+    async def scenario():
+        started = time.monotonic()
+        await bot._dispatch_update({"message": {"chat": {"id": "allowed-chat"}}})
+        assert time.monotonic() - started < 0.05
+        await asyncio.sleep(0.2)
+
+    asyncio.run(scenario())
+    assert finished.is_set()
