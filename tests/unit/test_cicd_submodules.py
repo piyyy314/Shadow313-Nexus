@@ -424,3 +424,28 @@ def test_missing_diff_file_does_not_become_a_clean_literal(cicd, tmp_path):
     missing = tmp_path / "missing.patch"
     with pytest.raises(FileNotFoundError, match="diff file does not exist"):
         cicd.run(scan_secrets=str(tmp_path), scan_diff=str(missing), quiet=True)
+
+
+def test_dependency_scan_rejects_symlinked_manifest(cicd, tmp_path):
+    target = tmp_path / "target-package.json"
+    target.write_text('{"dependencies": {}}')
+    link = tmp_path / "package.json"
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked manifest"):
+        cicd._run_vuln_scan(str(tmp_path))
+
+
+def test_dependency_scan_rejects_symlinked_directories(cicd, tmp_path):
+    target = tmp_path / "external"
+    target.mkdir()
+    (target / "package.json").write_text('{"dependencies": {}}')
+    linked = tmp_path / "linked"
+    try:
+        linked.symlink_to(target, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked directory"):
+        cicd._run_vuln_scan(str(tmp_path))
