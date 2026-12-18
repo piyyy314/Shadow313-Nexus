@@ -67,14 +67,6 @@ Override with `TELEGRAM_OLLAMA_URL`, `TELEGRAM_AI_ENDPOINT`, and `TELEGRAM_AI_MO
    docker compose --profile telegram up -d telegram-bot
    docker compose logs --tail=100 telegram-bot
    ```
-
-4. Start the Telegram profile:
-
-   ```bash
-   docker compose --profile telegram up -d telegram-bot
-   docker compose logs --tail=100 telegram-bot
-   ```
-
 The bot's `/status` and `/ask` now distinguish an unreachable/timed-out endpoint from a model tag that is not installed. They report the resolved model tag rather than claiming that any responding Ollama endpoint is ready.
 
 ## Operational limitation
