@@ -466,6 +466,13 @@ class SiteNavigationTests(unittest.TestCase):
             'zero data exfiltration', 'lives in an HSM', 'DW-1 liboqs',
             'proxy → liboqs', 'proxy→liboqs', 'Live Threat Data',
             '/_vercel/', '23% coverage',
+            # Docs honesty sync 2026-12-18: unqualified FedRAMP/PQC/
+            # compliance claims and stale counts withdrawn from
+            # SSP/FedRAMP/SOC 2/CMMC/blog docs must not return.
+            'exceeds High', 'FedRAMP Moderate Ready',
+            'FIPS 203/204/205 fully deployed', '3PAO-verifiable',
+            '2,071', 'closes this gap permanently',
+            'already exceeds FedRAMP',
         )
         roots = [ROOT / d for d in
                  ('docs', 'local_bundle', 'marketplace', 'platform',
@@ -491,6 +498,29 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('HSM-backed', blog)
         blog_index = (ROOT / 'blog/index.html').read_text()
         self.assertIn('SLH-DSA remains simulated', blog_index)
+        # Blog honesty sync 2026-12-18: unlabelled CVE/product claims.
+        self.assertIn('UNVERIFIED RESEARCH NOTE / DEMO', blog)
+        self.assertIn('no verified SLH-DSA receipts', blog)
+        self.assertNotIn('Burp Suite', blog)
+        self.assertNotIn('Burp Suite', blog_index)
+        bundle_blog = (ROOT / 'local_bundle/blog-sha3.html').read_text()
+        self.assertIn('UNVERIFIED RESEARCH NOTE / DEMO', bundle_blog)
+        self.assertNotIn('Burp Suite', bundle_blog)
+        # Compliance docs: IR 8547 final dates + no authorization/
+        # sponsor/3PAO, in SSP, roadmap, gap, CA, SOC 2, dashboard.
+        for relative in ('docs/S313-SSP-2026-001.md',
+                         'docs/FEDRAMP_HIGH_ROADMAP.md',
+                         'docs/S313-GAP-ANALYSIS-2026-001.md',
+                         'docs/cmmc_wave1/CA-Readiness-S313.md',
+                         'docs/S313-SOC2-Type2-Readiness-Plan-2026.md',
+                         'docs/S313-SSP-Dashboard.html',
+                         'local_bundle/ssp.html',
+                         'docs/compliance.html'):
+            text = (ROOT / relative).read_text()
+            with self.subTest(doc=relative):
+                self.assertIn('IR 8547', text)
+                self.assertIn('2035', text)
+                self.assertIn('DW-2', text)
 
         shield = (ROOT / 'tools/sovereign-shield.html').read_text()
         self.assertIn('FIPS 203 ML-KEM · SIMULATED', shield)

@@ -3,6 +3,8 @@
 **Date:** 2026-08-31 | **Classification:** Internal — Audit Preparation  
 **Purpose:** Prepare for hard 3PAO questions on Continuous Monitoring (CA-7)
 
+> **SIMULATED REHEARSAL — NOT AN ASSESSMENT (status sync 2026-12-18).** No 3PAO/C3PAO has assessed this project, there is no agency sponsor, no FedRAMP authorization, no CMMC certification, and no SOC 2 report. The scripted answers below are practice material written 2026-08-31; several describe a posture that was never verified (SLH-DSA signing, IPFS anchoring, fixed test totals, scanner GREEN, autonomous monitoring). **Do not quote them as current state or evidence.** Current reality: DW-1 real ML-DSA-65 (FIPS 204 via pqcrypto, not a FIPS-validated module) for ledger/trust registry; SLH-DSA simulated/planned only, no verified SLH-DSA receipts; no real ML-KEM; DW-2 HSM open (OS-keychain-wrapped keys). NIST IR 8547 final 2026-10-27: deprecate after 2030, disallow after 2035.
+
 ---
 
 ## The Core ConMon Challenge for Sole-Operator Systems
@@ -24,7 +26,7 @@ Every question below probes one of these two concerns. The acceptable answers al
 
 **TRAP:** The plan was written on 2026-08-31. There are no 30 days of historical results. The auditor knows this and is testing whether you'll fabricate evidence or be honest.
 
-**A:** *"The formal daily scan schedule was established on 2026-08-31, so there are no 30 days of archived results yet. I can show you three things instead: First, the current scan result right now — [run live: `python scripts/shadow313_posture_scanner.py`] — GREEN, CRIT=0, HIGH=0. Second, the CI/CD pipeline has been running Snyk and Bandit on every commit for the past several months, which is more frequent than daily — I can show you the commit history. Third, I can show you that the posture scanner itself detected a real environment issue during this session: when pytest wasn't installed, the scanner correctly reported RED with 'pytest not importable — test infrastructure broken.' That's evidence the scanner is operationally real, not a checkbox."*
+**A:** *"The formal daily scan schedule was established on 2026-08-31, so there are no 30 days of archived results yet. I can show you three things instead: First, the current scan result right now — [run live: `python scripts/shadow313_posture_scanner.py`] — and report whatever it actually outputs. Second, the CI/CD pipeline has been running Snyk and Bandit on every commit for the past several months, which is more frequent than daily — I can show you the commit history. Third, I can show you that the posture scanner itself detected a real environment issue during this session: when pytest wasn't installed, the scanner correctly reported RED with 'pytest not importable — test infrastructure broken.' That's evidence the scanner is operationally real, not a checkbox."*
 
 **EVIDENCE:**
 - Live demo: `python scripts/shadow313_posture_scanner.py` → GREEN
@@ -92,7 +94,7 @@ Every question below probes one of these two concerns. The acceptable answers al
 
 **TRAP:** A POA&M that never changes is a sign it's not being actively managed. The auditor wants to see evidence of quarterly review cadence.
 
-**A:** *"The POA&M was established on 2026-08-31 as part of the initial SSP documentation. This is the first version — there is no previous quarterly review to compare against. The first quarterly review is scheduled for 2026-11-30. I can show you what the quarterly review process will look like: [walk through the POA&M items, identify which ones have target dates in Q4 2026, and show the specific actions planned]. For example, DW-1 (liboqs ML-DSA-65) has a Q4 2026 target — by the November review, I should be able to show either completion or a documented reason for delay with a revised target date."*
+**A:** *"The POA&M was established on 2026-08-31 as part of the initial SSP documentation. This is the first version — there is no previous quarterly review to compare against. The first quarterly review is scheduled for 2026-11-30. I can show you what the quarterly review process will look like: [walk through the POA&M items, identify which ones have target dates in Q4 2026, and show the specific actions planned]. For example, DW-1 (real ML-DSA-65 via pqcrypto) was completed 2026-12-18 for ledger/trust registry, while DW-2 HSM, ML-KEM, and KATs remain open — each POA&M item needs that kind of dated, evidenced status."*
 
 **EVIDENCE:**
 - POA&M document with target dates
@@ -124,7 +126,7 @@ Every question below probes one of these two concerns. The acceptable answers al
 
 **TRAP:** This is the deepest ConMon question for a sole-operator system. The auditor is probing the independence requirement in CA-7.
 
-**A:** *"You've identified the core limitation of sole-operator ConMon. Three mechanisms provide partial independence: First, the 2,071 automated tests are the primary independent verification mechanism — they were written to test specific security properties, and they run in a CI/CD environment that I can't easily manipulate without leaving a git trail. If I 'remediate' a vulnerability by suppressing the test rather than fixing the code, the test failure would be visible in the commit history. Second, the posture scanner is a separate tool from the codebase it scans — it detected a real environment issue (pytest not installed) during this session without my intervention. Third, the 313-BIND audit chain creates a tamper-evident record of all changes — if I modify a file to suppress a finding, the ledger records the change. The honest limitation is: none of these fully substitute for a second human reviewer. For FedRAMP authorization, I'll designate a technical reviewer — a trusted colleague or contractor — who reviews quarterly scan results and signs off on remediations. This is a Q1 2027 POA&M item."*
+**A:** *"You've identified the core limitation of sole-operator ConMon. Three mechanisms provide partial independence: First, the automated tests (exact-commit CI) are a verification mechanism — though not an independent one, since I write them — they were written to test specific security properties, and they run in a CI/CD environment that I can't easily manipulate without leaving a git trail. If I 'remediate' a vulnerability by suppressing the test rather than fixing the code, the test failure would be visible in the commit history. Second, the posture scanner is a separate tool from the codebase it scans — it detected a real environment issue (pytest not installed) during this session without my intervention. Third, the 313-BIND audit chain creates a tamper-evident record of all changes — if I modify a file to suppress a finding, the ledger records the change. The honest limitation is: none of these fully substitute for a second human reviewer. For FedRAMP authorization, I'll designate a technical reviewer — a trusted colleague or contractor — who reviews quarterly scan results and signs off on remediations. This is a Q1 2027 POA&M item."*
 
 **EVIDENCE:**
 - Git commit history (shows test changes are visible)
@@ -143,7 +145,7 @@ Every question below probes one of these two concerns. The acceptable answers al
 
 **TRAP:** A detection system that never detects anything is either perfect (unlikely) or not working. The auditor wants evidence of real operational use.
 
-**A:** *"The NEXUS Engine operates on session data — it analyzes events during active scanning sessions. I can show you two types of evidence: First, the Aegis telemetry triage from the session summaries shows 13 confirmed threats detected from 23 events, including a reconstructed attack chain: RCE vector → SQL injection → setuid(0) attempt → curl execve → nc C2 → EPT violation DKOM. These are documented in docs/attack_chain_mapping.md. Second, the ground segment sweep detected 7 CRITICAL findings against the VSAT test environment — CVE-2026-3392, unsigned firmware, UART/JTAG unauthenticated — which are real vulnerability detections, not synthetic tests. The CMMC audit package for that sweep is independently verifiable."*
+**A:** *"The NEXUS Engine operates on session data — it analyzes events during active scanning sessions. I can show you two types of evidence: First, the Aegis telemetry triage from the session summaries shows 13 confirmed threats detected from 23 events, including a reconstructed attack chain: RCE vector → SQL injection → setuid(0) attempt → curl execve → nc C2 → EPT violation DKOM. These are documented in docs/attack_chain_mapping.md. Second, example sweep findings in this repo are unverified research notes, not confirmed detections, and no CVE claim should be made from them until triaged. Audit packages are self-generated, not independently verified."*
 
 **EVIDENCE:**
 - docs/attack_chain_mapping.md (real telemetry analysis)
@@ -159,7 +161,7 @@ Every question below probes one of these two concerns. The acceptable answers al
 
 **TRAP:** The auditor is distinguishing between development quality metrics and security control effectiveness metrics. A 100% test pass rate doesn't mean the controls are working — it means the tests pass.
 
-**A:** *"That's a valid distinction. The SDS score and test pass rate are proxies for control effectiveness, not direct measures. Let me map them to specific controls: The posture scanner SDS=0 directly measures SI-2 (flaw remediation) — it scans for specific security anti-patterns like timing-unsafe comparisons, silent exception handlers, and hardcoded credentials. The 2,071 tests include specific security tests: test_crqc012_closed_message verifies CRQC-012 remediation, test_timing_safe_compare verifies no timing attacks, test_chain_valid_after_concurrent_writes verifies AU-9 chain integrity under concurrent load. These aren't just 'tests pass' — they're specific assertions about security properties. For FedRAMP, I'll add explicit control effectiveness metrics: AU-9 chain integrity verification rate, SC-13 algorithm compliance rate, and SI-2 mean time to remediate CVEs."*
+**A:** *"That's a valid distinction. The SDS score and test pass rate are proxies for control effectiveness, not direct measures. Let me map them to specific controls: The posture scanner score is at most a proxy related to SI-2 (flaw remediation) — it scans for specific security anti-patterns like timing-unsafe comparisons, silent exception handlers, and hardcoded credentials. The test suite includes specific security tests: test_crqc012_closed_message verifies CRQC-012 remediation, test_timing_safe_compare verifies no timing attacks, test_chain_valid_after_concurrent_writes verifies AU-9 chain integrity under concurrent load. These aren't just 'tests pass' — they're specific assertions about security properties. For FedRAMP, I'll add explicit control effectiveness metrics: AU-9 chain integrity verification rate, SC-13 algorithm compliance rate, and SI-2 mean time to remediate CVEs."*
 
 **EVIDENCE:**
 - tests/unit/v4/test_pyspx_fallback.py (CRQC-012 specific test)
@@ -245,13 +247,13 @@ Every question below probes one of these two concerns. The acceptable answers al
 ```
 LIVE DEMOS (run during assessment):
 □ python scripts/shadow313_posture_scanner.py → GREEN
-□ python -m pytest --tb=no -q → 2071 passed
+□ python -m pytest --tb=no -q → exact-commit result, whatever it is
 □ grep -r "from starlette" shadow313/ → zero results (starlette not a dep)
 □ python3 -c "from shadow313.v4.ledger.ledger_engine import LedgerSyncEngine; ..."
   → ML-DSA-65 signing active
 
 DOCUMENTS TO HAVE OPEN:
-□ docs/crqc_attack_surface_analysis.md (12 items, all closed)
+□ docs/crqc_attack_surface_analysis.md (self-assessed; DW-2/ML-KEM/KATs open)
 □ docs/attack_chain_mapping.md (real telemetry detections)
 □ shadow313/v4/temporal_binding/temporal_binding.py (pyspx deployment)
 □ scripts/shadow313_posture_scanner.py (show it maps to specific controls)
