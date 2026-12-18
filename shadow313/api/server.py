@@ -374,7 +374,9 @@ def main():
     logger.debug(f"  Docs:      http://{args.host}:{args.port}/api/docs")
     logger.debug(
         "  Auth:      %s",
-        "API key required" if api_key else "No API key (fail-closed; insecure local dev opt-in only)",
+        "API key required"
+        if api_key
+        else "No API key (fail-closed; " "insecure local dev opt-in only)",
     )
 
     uvicorn.run(
