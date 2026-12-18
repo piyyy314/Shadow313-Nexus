@@ -121,25 +121,19 @@ def create_app(api_key: str | None = None):
         return get_event_bus().stats()
 
     def attck_coverage() -> dict[str, Any]:
-        return {
-            "status": "unavailable",
-            "overall_pct": None,
-            "techniques_covered": None,
-            "techniques_total": None,
-            "tactics": {},
-            "source": "active_detector_registry",
-            "message": (
-                "Coverage is not calculated from the active detector registry; "
-                "static estimates are disabled."
-            ),
-        }
+        # Derived from the canonical COVERAGE_MAP in
+        # shadow313.v4.attack.attack_coverage; static coverage
+        # estimates are not published.
+        from shadow313.v4.attack.attack_coverage import coverage_summary
+
+        return coverage_summary()
 
     app.add_api_route(
         "/api/attck/coverage",
         attck_coverage,
         methods=["GET"],
         dependencies=[Depends(verify_event_access)],
-        name="attck_coverage_unavailable",
+        name="attck_coverage",
     )
     app.add_api_route(
         "/api/events",

@@ -2,7 +2,7 @@
 # The production target is minimal; the nexus target includes the full NEXUS toolchain.
 # The final default target aliases nexus so plain `docker build` uses the full runtime.
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS builder
+FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS builder
 
 # hadolint ignore=DL3018
 RUN apk add --no-cache python-3.12 uv ca-certificates-bundle
@@ -23,7 +23,7 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install . \
     && test -x /install/bin/shadow313 \
     && /usr/bin/python3.12 -c "import sys; print(sys.version)"
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS production
+FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS production
 
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
@@ -89,7 +89,7 @@ RUN uv pip install --python /usr/bin/python3.12 --prefix=/install \
 # Nmap is not currently packaged in the official Wolfi repository.
 # Build the upstream release from its source tarball and verify the
 # publisher's SHA-256 digest before compiling.
-FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS nmap-builder
+FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS nmap-builder
 
 # hadolint ignore=DL3018
 RUN apk add --no-cache \
@@ -118,7 +118,7 @@ RUN ./configure \
     && make install DESTDIR=/install
 
 # ── Full NEXUS Wolfi runtime (Compose-compatible runtime) ────────────────────
-FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS nexus
+FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS nexus
 
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 

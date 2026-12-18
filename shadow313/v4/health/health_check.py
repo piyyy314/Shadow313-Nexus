@@ -578,7 +578,9 @@ class SystemHealthChecker:
             from shadow313.v4.ledger.ledger_engine import LedgerSyncEngine
 
             engine = LedgerSyncEngine(
-                node_id="health-check", peer_nodes=["p1"], ledger_dir=str(Path(tmpdir) / "ledger")
+                node_id="health-check", peer_nodes=["p1"],
+                ledger_dir=str(Path(tmpdir) / "ledger"),
+                signing_mode="hmac",  # health probe: no ML-DSA key custody
             )
             entry = engine.append("health_check", {"status": "ok"})
             health = engine.health_check()
