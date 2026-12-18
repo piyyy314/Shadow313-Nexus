@@ -127,10 +127,7 @@ class DependencyAuditor:
                     raise ValueError(
                         f"package.json {section} entries must map string names to string versions"
                     )
-                package_name = spec.get("package", name) if isinstance(spec, dict) else name
-                if not isinstance(package_name, str):
-                    raise ValueError(f"Cargo.toml dependency {name} has an invalid package name")
-                packages[package_name.lower()] = version
+                packages[name.lower()] = version
         return packages
 
     def _parse_go_mod(self, text: str) -> dict[str, str]:
@@ -333,7 +330,10 @@ class DependencyAuditor:
                         raise ValueError(f"Cargo.toml dependency {name} has no version or source")
                 else:
                     raise ValueError(f"Cargo.toml dependency {name} has an invalid specification")
-                packages[name.lower()] = version
+                package_name = spec.get("package", name) if isinstance(spec, dict) else name
+                if not isinstance(package_name, str):
+                    raise ValueError(f"Cargo.toml dependency {name} has an invalid package name")
+                packages[package_name.lower()] = version
 
         for section_name in dependency_sections:
             if section_name in data:
