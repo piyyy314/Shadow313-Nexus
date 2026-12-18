@@ -577,9 +577,7 @@ def _load_delivery_state() -> tuple[float, set[str], dict[str, float]]:
             for alert_id, timestamp in state.get("processed_alert_timestamps", {}).items()
         }
         processed_ids = {
-            str(alert_id)
-            for alert_id in state.get("processed_alert_ids", [])
-            if alert_id
+            str(alert_id) for alert_id in state.get("processed_alert_ids", []) if alert_id
         }
         processed_ids.update(timestamps)
         return since_ts, processed_ids, timestamps
@@ -622,8 +620,7 @@ def send_startup_message() -> None:
 
 async def run_bot() -> None:
     logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
     if not BOT_TOKEN:
         logger.error("TELEGRAM_BOT_TOKEN is not set. Set it in .env or docker-compose.yml")
@@ -632,8 +629,9 @@ async def run_bot() -> None:
         logger.error("TELEGRAM_CHAT_ID is not set. Set it in .env or docker-compose.yml")
         return
 
-    logger.info("Shadow313 Telegram Bot starting — min_severity=%s poll=%ss",
-                MIN_SEVERITY, POLL_INTERVAL)
+    logger.info(
+        "Shadow313 Telegram Bot starting — min_severity=%s poll=%ss", MIN_SEVERITY, POLL_INTERVAL
+    )
     send_startup_message()
     since_ts, saved_ids, saved_timestamps = _load_delivery_state()
     PROCESSED_ALERT_IDS.update(saved_ids)
