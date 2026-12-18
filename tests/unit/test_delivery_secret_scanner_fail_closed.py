@@ -74,3 +74,16 @@ def test_delivery_blocks_when_secret_scan_cannot_complete(tmp_path):
 
     assert daemon._pre_build_scan([{"name": "index.html"}]) is False
     assert any("Secret scan FAILED" in message for _, message in logged)
+
+def test_secret_scan_does_not_skip_comment_lines(tmp_path):
+    target = tmp_path / "commented.html"
+    target.write_text("<!-- AWS credential marker -->", encoding="utf-8")
+    scanner = PreBuildSecretScanner.__new__(PreBuildSecretScanner)
+    scanner._detect = lambda line, context="": (
+        ["AWS credential pattern"] if line.startswith("<!--") else []
+    )
+
+    findings = scanner.scan([target])
+
+    assert len(findings) == 1
+    assert findings[0]["line"] == 1
