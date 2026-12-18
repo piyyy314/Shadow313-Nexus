@@ -169,7 +169,13 @@ class CICDModule:
                 diff_text = sys.stdin.read()
                 result["secret_hits"] = scanner.scan_diff(diff_text)
             elif diff:
-                diff_text = Path(diff).read_text(errors="replace") if Path(diff).exists() else diff
+                diff_path = Path(diff)
+                if diff_path.exists():
+                    diff_text = diff_path.read_text(encoding="utf-8")
+                elif diff_path.suffix.lower() in {".diff", ".patch"}:
+                    raise FileNotFoundError(f"Secret scan diff file does not exist: {diff_path}")
+                else:
+                    diff_text = diff
                 result["secret_hits"] = scanner.scan_diff(diff_text)
             else:
                 result["secret_hits"] = scanner.scan_directory(scan_path)
