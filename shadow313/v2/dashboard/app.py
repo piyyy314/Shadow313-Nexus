@@ -245,6 +245,13 @@ class DashboardModule:
         return {"host": host, "port": port}
 
     def _start_fastapi(self, host: str, port: int, no_browser: bool) -> None:
+        # Defense in depth: enforce loopback here too, not only in run(),
+        # so direct callers cannot expose the unauthenticated dashboard.
+        if not _is_loopback_host(host):
+            raise RuntimeError(
+                "The legacy dashboard is local-only. Use the authenticated Python API "
+                "for remote access."
+            )
         import uvicorn
         from fastapi import FastAPI
         from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse

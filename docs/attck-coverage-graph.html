@@ -52,43 +52,41 @@ h1 span{color:var(--green);}
     <a class="site-github" href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
 </nav>
-<aside role="note" aria-label="Demonstration data notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>STATIC DEMONSTRATION ONLY.</strong> This page contains sample values and illustrative workflows. It does not connect to live telemetry, verify customer incidents, issue trusted timestamps, validate digital signatures, publish IPFS anchors, measure security coverage, or provide a production service.</aside>
+<aside role="note" aria-label="Demonstration data notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>STATIC SNAPSHOT.</strong> Coverage figures on this page are computed from COVERAGE_MAP in shadow313/v4/attack/attack_coverage.py and frozen at publish time; the consistency gate in tests/unit/test_site_navigation.py fails if they drift from the computed source. This page does not connect to live telemetry, verify customer incidents, issue trusted timestamps, validate digital signatures, publish IPFS anchors, or provide a production service.</aside>
 
 <div class="main">
   <h1>ATT&CK <span>Coverage Graph</span></h1>
-  <p class="subtitle">Visual breakdown of Shadow313 NEXUS detection coverage across all MITRE ATT&CK tactics — 136/265 static mapping records (51.4%)</p>
+  <p class="subtitle">Visual breakdown of the Shadow313 NEXUS ATT&CK coverage map — figures computed from COVERAGE_MAP in shadow313/v4/attack/attack_coverage.py (50 technique records, not the full ATT&CK Enterprise matrix)</p>
   <div class="kpi-row">
-    <div class="kpi"><div class="kpi-val" style="color:var(--green)">51.4%</div><div class="kpi-lbl">Static mapping share</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:var(--cyan)">136</div><div class="kpi-lbl">Techniques Covered</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:var(--amber)">129</div><div class="kpi-lbl">Techniques Remaining</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:var(--green)">29</div><div class="kpi-lbl">Active Detectors</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--green)">80.0%</div><div class="kpi-lbl">Detected or blocked (40/50)</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--cyan)">98.0%</div><div class="kpi-lbl">Detected or monitored (49/50)</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--amber)">9</div><div class="kpi-lbl">Monitored only</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--green)">1 / 0</div><div class="kpi-lbl">Partial / gaps in map</div></div>
   </div>
   <div class="tactic-grid" id="tactics"></div>
 </div>
 <div class="footer">Shadow313 NEXUS v4.0.0 · ATT&CK Coverage Graph · Ottawa, ON, Canada</div>
 <script>
 const tactics=[
-  {name:"Initial Access",covered:4,total:5,color:"bar-high"},
-  {name:"Execution",covered:5,total:5,color:"bar-high"},
-  {name:"Persistence",covered:4,total:5,color:"bar-high"},
-  {name:"Privilege Escalation",covered:5,total:5,color:"bar-high"},
-  {name:"Defense Evasion",covered:5,total:5,color:"bar-high"},
-  {name:"Credential Access",covered:4,total:5,color:"bar-high"},
-  {name:"Discovery",covered:2,total:5,color:"bar-med"},
-  {name:"Lateral Movement",covered:2,total:5,color:"bar-med"},
-  {name:"Collection",covered:1,total:5,color:"bar-low"},
-  {name:"Command & Control",covered:5,total:5,color:"bar-high"},
-  {name:"Exfiltration",covered:2,total:5,color:"bar-med"},
-  {name:"Impact",covered:6,total:6,color:"bar-high"},
+  {name:"Reconnaissance",detected:2,total:5,color:"bar-low"},
+  {name:"Initial Access",detected:4,total:5,color:"bar-high"},
+  {name:"Execution",detected:4,total:5,color:"bar-high"},
+  {name:"Persistence",detected:4,total:5,color:"bar-high"},
+  {name:"Privilege Escalation",detected:5,total:5,color:"bar-high"},
+  {name:"Defense Evasion",detected:5,total:5,color:"bar-high"},
+  {name:"Credential Access",detected:4,total:5,color:"bar-high"},
+  {name:"Discovery",detected:5,total:5,color:"bar-high"},
+  {name:"Lateral Movement",detected:2,total:5,color:"bar-low"},
+  {name:"Command and Control",detected:5,total:5,color:"bar-high"},
 ];
 const grid=document.getElementById('tactics');
 tactics.forEach(t=>{
-  const pct=Math.round(t.covered/t.total*100);
+  const pct=Math.round(t.detected/t.total*100);
   const div=document.createElement('div');
   div.className='tactic';
   div.innerHTML=`<div class="tactic-name">${t.name}</div>
     <div class="bar-wrap"><div class="bar ${t.color}" style="width:${pct}%"></div></div>
-    <div class="tactic-pct" style="color:${pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)'}">${pct}% (${t.covered}/${t.total})</div>`;
+    <div class="tactic-pct" style="color:${pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)'}">${pct}% detected (${t.detected}/${t.total})</div>`;
   grid.appendChild(div);
 });
 </script>

@@ -179,7 +179,8 @@ class BenchmarkSuite:
             from shadow313.v4.ledger.ledger_engine import LedgerSyncEngine
             engine = LedgerSyncEngine(
                 node_id="bench-node", peer_nodes=["p1"],
-                ledger_dir=str(Path(tmpdir) / "ledger")
+                ledger_dir=str(Path(tmpdir) / "ledger"),
+                signing_mode="hmac",  # benchmark append path, not ML-DSA
             )
             i = [0]
             def fn():
