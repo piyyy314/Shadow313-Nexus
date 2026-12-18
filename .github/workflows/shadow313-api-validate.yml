@@ -31,7 +31,10 @@ jobs:
         with: { python-version: "3.12", cache: pip }
 
       - name: Generate ephemeral production API key
-        run: echo "SHADOW313_API_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" >> "$GITHUB_ENV"
+        run: |
+          API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          echo "::add-mask::$API_KEY"
+          echo "SHADOW313_API_KEY=$API_KEY" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: |
