@@ -106,7 +106,7 @@ class SARIFBuilder:
 
 # ── Secret scanner ────────────────────────────────────────────────────────────
 
-class SecretScanner:
+class _LegacySecretScanner:
     """Detect hardcoded secrets in source files and git diffs."""
 
     PATTERNS: list[tuple[str, str, str]] = [
@@ -365,7 +365,7 @@ exit 0
 
 # ── CICDModule ────────────────────────────────────────────────────────────────
 
-class CICDModule:
+class _LegacyCICDModule:
     """
     shadow313.cicd — Pipeline security integration.
     Registered commands: cicd
@@ -550,7 +550,16 @@ class CICDModule:
             return ""
 
 # Compatibility exports: route legacy imports through the hardened runtime.
-# Keep the legacy SARIF builder and template constants available to callers.
-from .cicd_module import CICDModule as CICDModule
-from .secret_scanner import SecretScanner as SecretScanner
-from .junit_builder import build_junit_xml as build_junit_xml
+# Keep the legacy SARIF builder, JUnit builder, and template constants available.
+from .cicd_module import CICDModule
+from .secret_scanner import SecretScanner
+
+__all__ = [
+    "CICDModule",
+    "SARIFBuilder",
+    "SecretScanner",
+    "build_junit_xml",
+    "GITHUB_ACTIONS_WORKFLOW",
+    "GITLAB_CI_TEMPLATE",
+    "PRE_COMMIT_HOOK",
+]
