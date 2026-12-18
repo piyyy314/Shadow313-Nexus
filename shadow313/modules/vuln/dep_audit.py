@@ -1,6 +1,7 @@
 """shadow313.modules.vuln.dep_audit — Dependency auditor for 5 package ecosystems."""
 
 from __future__ import annotations
+
 import json
 import re
 import tomllib
