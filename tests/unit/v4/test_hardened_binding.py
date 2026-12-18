@@ -211,13 +211,16 @@ class TestMLDSATrustRegistry:
         reg = MLDSATrustRegistry()
         reg.register_plugin("plugin-a", "key-a")
         result = reg.is_trusted("plugin-a", "key-a")
-        assert result.get("hndl_protected") is True
+        assert result.get("hndl_protected") is False  # HMAC proxy: no HNDL protection
+        assert result.get("simulated") is True
 
     def test_signature_algo_is_ml_dsa(self):
         reg = MLDSATrustRegistry()
         status = reg.get_status()
-        assert "ML-DSA" in status["signature_algo"]
-        assert "FIPS 204" in status["signature_algo"]
+        assert "HMAC-SHA3-256 proxy" in status["signature_algo"]
+        assert "simulated" in status["signature_algo"]
+        assert status["simulated"] is True
+        assert status["real_pqc_signing"] is False
 
     def test_get_status_has_required_fields(self):
         reg = MLDSATrustRegistry()
@@ -331,7 +334,7 @@ class TestHardenedReceiptCreator:
 
     def test_hndl_protected_flag(self, creator):
         receipt = creator.create_receipt({"test": "data"}, bind_index=1)
-        assert receipt.hndl_protected is True
+        assert receipt.hndl_protected is False  # HMAC proxy, simulated
 
     def test_counter_chain_present(self, creator):
         receipt = creator.create_receipt({"test": "data"}, bind_index=1)
@@ -451,7 +454,7 @@ class TestSecurityStatus:
     def test_trust_registry_hndl_protected(self):
         creator = HardenedReceiptCreator()
         status = creator.get_security_status()
-        assert status["trust_registry"]["hndl_protected"] is True
+        assert status["trust_registry"]["hndl_protected"] is False  # HMAC proxy, simulated
 
     def test_trust_registry_uses_ml_dsa(self):
         creator = HardenedReceiptCreator()
