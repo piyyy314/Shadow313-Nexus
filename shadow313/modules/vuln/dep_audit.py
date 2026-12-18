@@ -192,7 +192,7 @@ class DependencyAuditor:
                 block_directive = line.split()[0]
                 continue
             if line.startswith("require "):
-                name, version = parse_requirement(line[len("require "):])
+                name, version = parse_requirement(line[len("require ") :])
                 packages[name] = version
                 continue
             if line.startswith("module "):
