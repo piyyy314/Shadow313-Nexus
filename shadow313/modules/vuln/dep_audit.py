@@ -210,7 +210,7 @@ class DependencyAuditor:
                 continue
             for directive in ("replace", "exclude", "retract", "godebug"):
                 if line.startswith(directive + " "):
-                    validate_auxiliary(directive, line[len(directive):])
+                    validate_auxiliary(directive, line[len(directive) :])
                     break
             else:
                 raise ValueError(f"Unrecognized go.mod directive: {line}")
