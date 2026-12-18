@@ -111,7 +111,11 @@ def test_nvd_failure_leaves_existing_database_untouched(db, monkeypatch):
             '"optionalDependencies":{"Optional":"3"},"peerDependencies":{"Peer":"4"}}',
             {"widget": "1", "dev": "2", "optional": "3", "peer": "4"},
         ),
-        ("go.mod", "require (\n example.invalid/team/Widget v1.2.3\n)\n", {"widget": "1.2.3"}),
+        (
+            "go.mod",
+            "module example.invalid/team/app\ngo 1.23\nrequire (\n example.invalid/team/Widget v1.2.3\n)\n",
+            {"widget": "1.2.3"},
+        ),
         ("Gemfile.lock", "GEM\n  specs:\n    Widget (1.2.3)\n", {"widget": "1.2.3"}),
         ("Cargo.toml", '[dependencies]\nWidget = "1.2.3"\n', {"widget": "1.2.3"}),
     ],
