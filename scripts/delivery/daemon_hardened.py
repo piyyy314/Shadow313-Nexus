@@ -110,8 +110,6 @@ class PreBuildSecretScanner:
             # not evidence that the file is clean.
             for i, line in enumerate(content.splitlines(), 1):
                 stripped = line.strip()
-                if stripped.startswith(("#", "//", "*", "<!--")):
-                    continue
                 try:
                     matches = self._detect(stripped, context=fpath.name)
                 except Exception as exc:
