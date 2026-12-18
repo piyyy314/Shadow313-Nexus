@@ -127,7 +127,10 @@ class DependencyAuditor:
                     raise ValueError(
                         f"package.json {section} entries must map string names to string versions"
                     )
-                packages[name.lower()] = version
+                package_name = spec.get("package", name) if isinstance(spec, dict) else name
+                if not isinstance(package_name, str):
+                    raise ValueError(f"Cargo.toml dependency {name} has an invalid package name")
+                packages[package_name.lower()] = version
         return packages
 
     def _parse_go_mod(self, text: str) -> dict[str, str]:
@@ -221,11 +224,12 @@ class DependencyAuditor:
         return packages
 
     def _parse_gemfile(self, text: str) -> dict[str, str]:
-        """Parse Bundler lockfile specs and reject malformed spec entries."""
+        """Parse Bundler lockfile sections and reject malformed/unknown records."""
         packages: dict[str, str] = {}
         source_seen = False
         specs_seen = False
         in_specs = False
+        current_section: str | None = None
         known_sections = {
             "GEM",
             "GIT",
@@ -242,15 +246,17 @@ class DependencyAuditor:
             if not stripped:
                 continue
             if stripped in known_sections:
-                source_seen = source_seen or stripped in {"GEM", "GIT", "PATH"}
+                current_section = stripped
+                source_seen = source_seen or stripped in {"GEM", "GIT", "PATH", "PLUGIN SOURCE"}
                 in_specs = False
                 continue
             if stripped == "specs:":
-                if not source_seen:
+                if current_section not in {"GEM", "GIT", "PATH", "PLUGIN SOURCE"}:
                     raise ValueError("Gemfile.lock specs section has no source header")
                 specs_seen = True
                 in_specs = True
                 continue
+
             indent = len(raw_line) - len(raw_line.lstrip(" "))
             if in_specs:
                 if indent == 4:
@@ -264,8 +270,36 @@ class DependencyAuditor:
                 else:
                     raise ValueError(f"Malformed Gemfile.lock specs indentation: {raw_line}")
                 continue
-            if indent == 0 and stripped not in known_sections:
-                raise ValueError(f"Unrecognized Gemfile.lock section: {stripped}")
+
+            if current_section in {"GEM", "GIT", "PATH", "PLUGIN SOURCE"}:
+                if indent != 2 or not re.fullmatch(
+                    r"(?:remote|revision|branch|tag|ref|glob|path|source):\\s*\\S+",
+                    stripped,
+                ):
+                    raise ValueError(f"Malformed Gemfile.lock {current_section} metadata: {stripped}")
+            elif current_section == "PLATFORMS":
+                if indent != 2 or not re.fullmatch(r"[A-Za-z0-9_.-]+", stripped):
+                    raise ValueError(f"Malformed Gemfile.lock platform: {stripped}")
+            elif current_section == "DEPENDENCIES":
+                if indent != 2 or not re.fullmatch(
+                    r"[A-Za-z0-9_.-]+(?:\\s+\\([^()]+\\))?", stripped
+                ):
+                    raise ValueError(f"Malformed Gemfile.lock dependency: {stripped}")
+            elif current_section == "BUNDLED WITH":
+                if indent != 2 or not re.fullmatch(r"\\d+(?:\\.\\d+){1,3}[A-Za-z0-9.-]*", stripped):
+                    raise ValueError(f"Malformed Gemfile.lock Bundler version: {stripped}")
+            elif current_section == "RUBY VERSION":
+                if indent != 2 or not re.fullmatch(r"ruby\\s+\\S+", stripped):
+                    raise ValueError(f"Malformed Gemfile.lock Ruby version: {stripped}")
+            elif current_section == "CHECKSUMS":
+                if indent != 2 or not re.fullmatch(
+                    r"[A-Za-z0-9_.-]+\\s+\\([^()]+\\)\\s+sha256=[0-9a-fA-F]+",
+                    stripped,
+                ):
+                    raise ValueError(f"Malformed Gemfile.lock checksum: {stripped}")
+            else:
+                raise ValueError(f"Unrecognized Gemfile.lock record: {stripped}")
+
         if not source_seen or not specs_seen:
             raise ValueError("Gemfile.lock is missing a GEM/GIT/PATH specs section")
         return packages
