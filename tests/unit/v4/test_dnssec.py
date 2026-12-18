@@ -36,22 +36,22 @@ def _install_fake_dns(monkeypatch, resolve):
     import sys
     import types
 
-    class NoAnswer(Exception):
+    class NoAnswerError(Exception):
         pass
 
-    class NXDOMAIN(Exception):
+    class NXDOMAINError(Exception):
         pass
 
     resolver = types.ModuleType("dns.resolver")
     resolver.resolve = resolve
-    resolver.NoAnswer = NoAnswer
-    resolver.NXDOMAIN = NXDOMAIN
+    resolver.NoAnswer = NoAnswerError
+    resolver.NXDOMAIN = NXDOMAINError
     dns_module = types.ModuleType("dns")
     dns_module.__path__ = []
     dns_module.resolver = resolver
     monkeypatch.setitem(sys.modules, "dns", dns_module)
     monkeypatch.setitem(sys.modules, "dns.resolver", resolver)
-    return NoAnswer, NXDOMAIN
+    return NoAnswerError, NXDOMAINError
 
 
 def test_record_presence_is_not_reported_as_chain_validation(monkeypatch):
@@ -70,9 +70,9 @@ def test_record_presence_is_not_reported_as_chain_validation(monkeypatch):
 def test_missing_dnssec_records_are_a_complete_negative_observation(monkeypatch):
     from shadow313.v4.dnssec.dnssec_engine import DNSSECEngine
 
-    NoAnswer, _ = _install_fake_dns(
+    no_answer_error, _ = _install_fake_dns(
         monkeypatch,
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(NoAnswer()),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(no_answer_error()),
     )
     result = DNSSECEngine().validate_domain("unsigned.example")
 
@@ -100,9 +100,9 @@ def test_resolver_timeout_is_unknown_not_a_dnssec_failure(monkeypatch):
 def test_nxdomain_is_reported_as_a_lookup_error(monkeypatch):
     from shadow313.v4.dnssec.dnssec_engine import DNSSECEngine
 
-    _, NXDOMAIN = _install_fake_dns(
+    _, nxdomain_error = _install_fake_dns(
         monkeypatch,
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(NXDOMAIN()),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(nxdomain_error()),
     )
     result = DNSSECEngine().validate_domain("missing.example")
 
