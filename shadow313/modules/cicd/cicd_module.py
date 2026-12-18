@@ -345,11 +345,18 @@ class CICDModule:
                         f"Dependency audit failed for {dep_file}: {finding['error']}"
                     )
                 severity = finding.get("severity")
-                if not isinstance(severity, str) or severity.lower() not in self.SEVERITY_ORDER:
+                if not isinstance(severity, str):
                     raise RuntimeError(
                         f"Dependency audit returned an unknown severity for {dep_file}."
                     )
-                finding["severity"] = severity.lower()
+                severity = severity.lower()
+                if severity == "none":
+                    severity = "info"
+                if severity not in self.SEVERITY_ORDER:
+                    raise RuntimeError(
+                        f"Dependency audit returned an unknown severity for {dep_file}."
+                    )
+                finding["severity"] = severity
                 finding["source"] = str(dep_file)
                 findings.append(finding)
         return findings
