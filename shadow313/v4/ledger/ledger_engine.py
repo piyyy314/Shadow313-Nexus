@@ -329,10 +329,10 @@ class LedgerEntry:
     # Defaults are the honest ones: an entry nobody signed is UNSIGNED.
     signature_algorithm: str = ALGO_NONE
     signature_status: str = STATUS_UNSIGNED
-    # DW-1: hex ML-DSA-65 public key of the signer (public material,
-    # safe to export) and the HMAC co-signature. Both excluded from
-    # to_bytes(); the public key is checked against the explicit
-    # trusted-key registry at verification time.
+    # DW-1: public signer key and HMAC co-signature are exported for
+    # verification but excluded from the signed payload bytes.
+    signer_public_key: str = ""
+    hmac_signature: str = ""
     hmac_algorithm: str = ""
     prev_hash: str = ""
 
@@ -956,7 +956,10 @@ class LedgerSyncEngine:
         """Force close current epoch (for testing/maintenance)."""
         with self._lock:
             self._close_epoch()
-            return self._checkpoints.get(self._current_epoch - 1)
+            checkpoint = self._checkpoints.get(self._current_epoch - 1)
+            if checkpoint is None:
+                raise RuntimeError("Epoch checkpoint missing after successful close")
+            return checkpoint
 
     # ── Conflict resolution (§4.4) ────────────────────────────────────────────
 
@@ -1312,11 +1315,11 @@ class LedgerModule:
 
         if verify:
             # Verify a specific sequence number
-            entry = self.engine.get_entry(int(verify))
-            if not entry:
+            verified_entry = self.engine.get_entry(int(verify))
+            if verified_entry is None:
                 self.out.error(f"Entry {verify} not found")
                 return {"error": "not_found"}
-            result = self.engine.verify_merkle_inclusion(entry)
+            result = self.engine.verify_merkle_inclusion(verified_entry)
             self.out.result(result, f"Merkle Verification: seq={verify}")
             return result
 
