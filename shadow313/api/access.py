@@ -1,5 +1,6 @@
 """Authentication and bounded request handling for local APIs."""
 
+import os
 import secrets
 from collections import deque
 from threading import Lock
@@ -7,6 +8,13 @@ from time import monotonic
 
 from fastapi import HTTPException, Request
 from starlette.responses import JSONResponse
+
+
+def insecure_local_dev_enabled() -> bool:
+    """Return true only for an explicit local-development documentation opt-in."""
+    environment = os.environ.get("SHADOW313_ENV", "production").strip().lower()
+    opt_in = os.environ.get("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "").strip().lower()
+    return environment == "development" and opt_in in {"1", "true", "yes"}
 
 
 def authorize(request: Request, expected: str | None) -> None:
