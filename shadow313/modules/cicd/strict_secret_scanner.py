@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import os
 import re
 import stat
-from pathlib import Path
 
 from .secret_scanner import (
     HIGH_ENTROPY_THRESHOLD,
