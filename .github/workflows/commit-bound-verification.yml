@@ -28,7 +28,7 @@ jobs:
       - name: Checkout exact commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          persist-credentials: true
+          persist-credentials: false
           fetch-depth: 1
 
       - name: Set up Python
@@ -123,6 +123,9 @@ jobs:
         run: |
           set -o pipefail
           docker build --file Dockerfile --target production --tag shadow313-verify:${GITHUB_SHA} . 2>&1 | tee verification-evidence/docker-build.log
+          # Use disposable validation-only values; never inject production credentials.
+          export SHADOW313_API_KEY="verification-${GITHUB_SHA}"
+          export WEBUI_SECRET_KEY="verification-${GITHUB_SHA}"
           docker compose config --quiet 2>&1 | tee verification-evidence/compose.log
 
       - name: Write result manifest
