@@ -434,8 +434,8 @@ def send_message(
 def send_alert(event: dict) -> bool:
     severity  = str(event.get("severity", "UNKNOWN")).upper()
     emoji     = SEVERITY_EMOJI.get(severity, "⚪")
-    source    = event.get("source", event.get("module", "NEXUS"))
-    message   = event.get("message", event.get("msg", str(event)))
+    source = event.get("source", event.get("module", "NEXUS"))
+    message = event.get("message", event.get("msg", str(event)))
     ts        = event.get("timestamp", datetime.datetime.now(datetime.UTC).isoformat())
     bind_id   = event.get("bind_id", "")
     technique = event.get("technique", event.get("tid", ""))
