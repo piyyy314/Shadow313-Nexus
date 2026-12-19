@@ -12,7 +12,7 @@ from typing import Any
 
 
 def evaluate_report(report: dict[str, Any]) -> tuple[bool, str]:
-    errors = report.get("errors") or []
+    errors = report.get("errors", [])
     if not isinstance(errors, list):
         return False, "Bandit report has an invalid errors field."
     if errors:
@@ -20,24 +20,29 @@ def evaluate_report(report: dict[str, Any]) -> tuple[bool, str]:
     results = report.get("results")
     if not isinstance(results, list):
         return False, "Bandit report is missing a valid results list."
-    counts = {"HIGH": 0, "MEDIUM": 0, "LOW": 0, "UNDEFINED": 0}
+
+    counts = {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
     high = []
-    for finding in results:
+    for index, finding in enumerate(results):
         if not isinstance(finding, dict):
-            continue
-        severity = str(finding.get("issue_severity", "UNDEFINED")).upper()
-        counts[severity if severity in counts else "UNDEFINED"] += 1
+            return False, f"Bandit report finding {index} is not a JSON object."
+        severity = finding.get("issue_severity")
+        if not isinstance(severity, str) or severity.upper() not in counts:
+            return False, f"Bandit report finding {index} has a missing or unknown severity."
+        severity = severity.upper()
+        counts[severity] += 1
         if severity == "HIGH":
             high.append(finding)
+
     summary = (
         f"Bandit findings retained: HIGH={counts['HIGH']}, "
-        f"MEDIUM={counts['MEDIUM']}, LOW={counts['LOW']}, "
-        f"other={counts['UNDEFINED']}."
+        f"MEDIUM={counts['MEDIUM']}, LOW={counts['LOW']}."
     )
     if high:
         locations = ", ".join(
             f"{item.get('filename', '<unknown>')}:{item.get('line_number', '?')} "
-            f"{item.get('test_id', '')}" for item in high
+            f"{item.get('test_id', '')}"
+            for item in high
         )
         return False, f"{summary} High-severity findings fail the gate: {locations}"
     return True, summary + " No high-severity findings."
