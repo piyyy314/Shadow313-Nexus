@@ -12,8 +12,10 @@ from .secret_scanner import (
     IGNORE_DIRS,
     IGNORE_EXTENSIONS,
     PATTERNS,
-    SecretScanner as BaseSecretScanner,
     _shannon_entropy,
+)
+from .secret_scanner import (
+    SecretScanner as BaseSecretScanner,
 )
 
 
