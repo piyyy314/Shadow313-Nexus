@@ -250,17 +250,13 @@ class CICDModule:
         try:
             base.stat()
         except FileNotFoundError as exc:
-            raise FileNotFoundError(
-                f"Dependency scan directory does not exist: {base}"
-            ) from exc
+            raise FileNotFoundError(f"Dependency scan directory does not exist: {base}") from exc
         except OSError as exc:
             raise RuntimeError(
                 f"Dependency scan cannot access {base}: {type(exc).__name__}"
             ) from exc
         if not base.is_dir():
-            raise NotADirectoryError(
-                f"Dependency scan path is not a directory: {base}"
-            )
+            raise NotADirectoryError(f"Dependency scan path is not a directory: {base}")
         base = base.resolve(strict=True)
 
         supported_manifests = {
@@ -328,8 +324,7 @@ class CICDModule:
                 result = vuln_module.run(audit_deps=str(dep_file), quick=True)
             except Exception as exc:
                 raise RuntimeError(
-                    f"Dependency vulnerability scan failed for {dep_file}: "
-                    f"{type(exc).__name__}"
+                    f"Dependency vulnerability scan failed for {dep_file}: " f"{type(exc).__name__}"
                 ) from exc
             if not isinstance(result, dict):
                 raise RuntimeError(
