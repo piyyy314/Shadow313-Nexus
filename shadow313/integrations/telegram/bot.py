@@ -43,21 +43,19 @@ from pathlib import Path
 
 logger = logging.getLogger("shadow313.telegram")
 
-BOT_TOKEN       = os.getenv("TELEGRAM_BOT_TOKEN", "")
-CHAT_ID         = os.getenv("TELEGRAM_CHAT_ID", "")
-API_URL         = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
-OLLAMA_URL      = os.getenv("OLLAMA_URL", "http://ollama:11434").strip()
-OLLAMA_MODEL    = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
-AI_BACKEND      = os.getenv("SHADOW313_AI_BACKEND", "ollama").strip().lower()
+BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+API_URL = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434").strip()
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
+AI_BACKEND = os.getenv("SHADOW313_AI_BACKEND", "ollama").strip().lower()
 
 
 def _resolve_ai_endpoint(backend: str, shared_endpoint: str, ollama_url: str) -> str:
     """Use the host Ollama URL only for Ollama; never leak it into cloud providers."""
     shared = shared_endpoint.strip()
     local_ollama_defaults = {"http://localhost:11434", "http://ollama:11434"}
-    if backend == "ollama" and (
-        not shared or shared.rstrip("/") in local_ollama_defaults
-    ):
+    if backend == "ollama" and (not shared or shared.rstrip("/") in local_ollama_defaults):
         return ollama_url
     return shared
 
@@ -67,7 +65,7 @@ AI_ENDPOINT = _resolve_ai_endpoint(
     os.getenv("SHADOW313_AI_ENDPOINT", ""),
     OLLAMA_URL,
 )
-AI_MODEL        = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
+AI_MODEL = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
 CHAT_SESSIONS: dict[str, str] = {}
@@ -78,18 +76,16 @@ STATE_PATH = Path(
     )
 ).expanduser()
 try:
-    INITIAL_LOOKBACK_SECONDS = max(
-        0, int(os.getenv("TELEGRAM_INITIAL_LOOKBACK_SECONDS", "900"))
-    )
+    INITIAL_LOOKBACK_SECONDS = max(0, int(os.getenv("TELEGRAM_INITIAL_LOOKBACK_SECONDS", "900")))
 except ValueError:
     INITIAL_LOOKBACK_SECONDS = 900
 EVENT_PROVIDER_WARNED = False
-MIN_SEVERITY    = os.getenv("TELEGRAM_MIN_SEVERITY", "HIGH").upper()
-POLL_INTERVAL   = int(os.getenv("TELEGRAM_POLL_INTERVAL", "2"))
+MIN_SEVERITY = os.getenv("TELEGRAM_MIN_SEVERITY", "HIGH").upper()
+POLL_INTERVAL = int(os.getenv("TELEGRAM_POLL_INTERVAL", "2"))
 
-SEVERITY_ORDER  = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
-SEVERITY_EMOJI  = {"LOW": "🔵", "MEDIUM": "🟡", "HIGH": "🟠", "CRITICAL": "🔴"}
-TELEGRAM_API    = f"https://api.telegram.org/bot{BOT_TOKEN}"
+SEVERITY_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
+SEVERITY_EMOJI = {"LOW": "🔵", "MEDIUM": "🟡", "HIGH": "🟠", "CRITICAL": "🔴"}
+TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 
 def _tg_request(method: str, payload: dict) -> dict | None:
@@ -98,9 +94,9 @@ def _tg_request(method: str, payload: dict) -> dict | None:
         return None
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
     data = json.dumps(payload).encode()
-    req = urllib.request.Request(url, data=data,
-                                  headers={"Content-Type": "application/json"},
-                                  method="POST")
+    req = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json"}, method="POST"
+    )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310  # nosec B310
             return json.loads(resp.read())
@@ -116,12 +112,14 @@ def _ai_engine():
     """Build the same configured AI engine used by the main Python API."""
     from shadow313.core.ai_engine import AIEngine
 
-    return AIEngine({
-        "backend": AI_BACKEND,
-        "model": AI_MODEL,
-        "endpoint": AI_ENDPOINT,
-        "timeout": 120,
-    })
+    return AIEngine(
+        {
+            "backend": AI_BACKEND,
+            "model": AI_MODEL,
+            "endpoint": AI_ENDPOINT,
+            "timeout": 120,
+        }
+    )
 
 
 def _ai_generate(prompt: str) -> str:
@@ -160,8 +158,6 @@ async def _dispatch_update(update: dict) -> None:
     task = asyncio.create_task(asyncio.to_thread(_handle_update, update))
     _COMMAND_TASKS.add(task)
     task.add_done_callback(_COMMAND_TASKS.discard)
-
-
 
 
 def _send_command_reply(chat_id: object, text: str) -> None:
@@ -281,8 +277,7 @@ def _handle_update(update: dict) -> None:
                 raise RuntimeError("/models requires the Ollama backend")
             models = engine.list_models()
             listing = (
-                "\n".join("• " + html.escape(name) for name in models)
-                or "No Ollama models found."
+                "\n".join("• " + html.escape(name) for name in models) or "No Ollama models found."
             )
             _send_command_reply(chat_id, f"<b>Ollama models</b>\n{listing}"[:3900])
         except Exception as exc:
@@ -340,20 +335,20 @@ def _handle_update(update: dict) -> None:
             _send_command_reply(chat_id, "Usage: /bind &lt;text to bind&gt;")
             return
         try:
-            session_id = CHAT_SESSIONS.get(str(chat_id))
+            active_session_id = CHAT_SESSIONS.get(str(chat_id))
             receipt = _api_post(
                 "/api/bind/create",
                 {
                     "payload": {"source": "telegram", "text": argument[:4000]},
                     "metadata": (
-                        {"session_id": session_id}
-                        if session_id
+                        {"session_id": active_session_id}
+                        if active_session_id
                         else {"source": "telegram"}
                     ),
                 },
             )
-            bind_id = html.escape(str(receipt.get("bind_id", "unknown")))
             algorithm = html.escape(str(receipt.get("signature_algorithm", "unknown")))
+            bind_id = html.escape(str(receipt.get("bind_id", "unknown")))
             _send_command_reply(
                 chat_id,
                 "<b>313-BIND demo receipt created</b>\n"
@@ -388,17 +383,26 @@ def _handle_update(update: dict) -> None:
                 raise ValueError("limit must be between 1 and 10")
             if command == "/alerts":
                 data = _api_get("/api/shiatoali/alerts", {"limit": limit, "order": "desc"})
-                result = _format_records("Recent alerts", data.get("items", []),
-                                         ("severity", "title", "host", "technique", "created_at"))
+                rendered_records = _format_records(
+                    "Recent alerts",
+                    data.get("items", []),
+                    ("severity", "title", "host", "technique", "created_at"),
+                )
             elif command == "/cases":
                 data = _api_get("/api/shiatoali/cases", {"limit": limit})
-                result = _format_records("Recent cases", data.get("items", []),
-                                         ("status", "priority", "title", "case_id"))
+                rendered_records = _format_records(
+                    "Recent cases",
+                    data.get("items", []),
+                    ("status", "priority", "title", "case_id"),
+                )
             else:
                 data = _api_get("/api/shiatoali/events", {"limit": limit})
-                result = _format_records("Recent events", data.get("items", []),
-                                         ("severity", "event_type", "host", "message", "timestamp"))
-            _send_command_reply(chat_id, result[:3900])
+                rendered_records = _format_records(
+                    "Recent events",
+                    data.get("items", []),
+                    ("severity", "event_type", "host", "message", "timestamp"),
+                )
+            _send_command_reply(chat_id, rendered_records[:3900])
         except (ValueError, TypeError) as exc:
             _send_command_reply(chat_id, f"Usage: {command} [1-10] — {html.escape(str(exc))}")
         except Exception as exc:
@@ -416,28 +420,31 @@ def _fetch_updates(offset: int) -> list[dict]:
         {"offset": offset, "timeout": 1, "allowed_updates": ["message"]},
     )
     return result.get("result", []) if result and result.get("ok") else []
-def send_message(
-    text: str, parse_mode: str = "HTML", chat_id: object = None
-) -> dict | None:
+
+
+def send_message(text: str, parse_mode: str = "HTML", chat_id: object = None) -> dict | None:
     destination = CHAT_ID if chat_id is None else chat_id
     if not destination:
         logger.warning("Telegram chat ID not set")
         return None
-    return _tg_request("sendMessage", {
-        "chat_id": destination,
-        "text": text,
-        "parse_mode": parse_mode,
-        "disable_web_page_preview": True,
-    })
+    return _tg_request(
+        "sendMessage",
+        {
+            "chat_id": destination,
+            "text": text,
+            "parse_mode": parse_mode,
+            "disable_web_page_preview": True,
+        },
+    )
 
 
 def send_alert(event: dict) -> bool:
-    severity  = str(event.get("severity", "UNKNOWN")).upper()
-    emoji     = SEVERITY_EMOJI.get(severity, "⚪")
+    severity = str(event.get("severity", "UNKNOWN")).upper()
+    emoji = SEVERITY_EMOJI.get(severity, "⚪")
     source = event.get("source", event.get("module", "NEXUS"))
     message = event.get("message", event.get("msg", str(event)))
-    ts        = event.get("timestamp", datetime.datetime.now(datetime.UTC).isoformat())
-    bind_id   = event.get("bind_id", "")
+    ts = event.get("timestamp", datetime.datetime.now(datetime.UTC).isoformat())
+    bind_id = event.get("bind_id", "")
     technique = event.get("technique", event.get("tid", ""))
 
     lines = [
@@ -482,12 +489,14 @@ def _fetch_events(since_ts: float) -> list[dict]:
     try:
         for page in range(max_pages):
             cursor = datetime.datetime.fromtimestamp(since_ts, datetime.UTC).isoformat()
-            query = urllib.parse.urlencode({
-                "limit": page_size,
-                "offset": page * page_size,
-                "since": cursor,
-                "order": "asc",
-            })
+            query = urllib.parse.urlencode(
+                {
+                    "limit": page_size,
+                    "offset": page * page_size,
+                    "since": cursor,
+                    "order": "asc",
+                }
+            )
             url = f"{API_URL.rstrip('/')}/api/shiatoali/alerts?{query}"
             req = urllib.request.Request(
                 url,
@@ -530,23 +539,24 @@ def _fetch_events(since_ts: float) -> list[dict]:
                 continue
             host = str(alert.get("host") or "unknown host")
             title = str(alert.get("title") or "Security alert")
-            events.append({
-                "id": alert_id,
-                "alert_id": alert_id,
-                "severity": str(alert.get("severity", "LOW")).upper(),
-                "source": "ShiatoAli SOC",
-                "message": f"{title} on {host} (risk {alert.get('risk_score', 'n/a')})",
-                "timestamp": created_at,
-                "timestamp_unix": created_unix,
-                "technique": alert.get("technique", ""),
-                "host": host,
-            })
+            events.append(
+                {
+                    "id": alert_id,
+                    "alert_id": alert_id,
+                    "severity": str(alert.get("severity", "LOW")).upper(),
+                    "source": "ShiatoAli SOC",
+                    "message": f"{title} on {host} (risk {alert.get('risk_score', 'n/a')})",
+                    "timestamp": created_at,
+                    "timestamp_unix": created_unix,
+                    "technique": alert.get("technique", ""),
+                    "host": host,
+                }
+            )
         events.sort(key=lambda event: (event["timestamp_unix"], event["alert_id"]))
         return events
     except Exception as exc:
         logger.debug("ShiatoAli alert poll failed (API may be starting): %s", exc)
         return []
-
 
 
 def _advance_alert_cursor(since_ts: float) -> float:
@@ -564,7 +574,6 @@ def _advance_alert_cursor(since_ts: float) -> float:
     }
     PROCESSED_ALERT_IDS = set(PROCESSED_ALERT_TIMESTAMPS)
     return latest
-
 
 
 def _load_delivery_state() -> tuple[float, set[str], dict[str, float]]:
