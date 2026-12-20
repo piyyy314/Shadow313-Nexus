@@ -9,12 +9,16 @@ from xml.etree import ElementTree
 
 import pytest
 
+import shadow313.modules.cicd.cicd_module as cicd_module
 from shadow313.modules.cicd.cicd_module import (
-    CICDModule,
     GITHUB_ACTIONS_WORKFLOW as HARDENED_GITHUB_ACTIONS_WORKFLOW,
+)
+from shadow313.modules.cicd.cicd_module import (
     GITLAB_CI_TEMPLATE as HARDENED_GITLAB_CI_TEMPLATE,
 )
-import shadow313.modules.cicd.cicd_module as cicd_module
+from shadow313.modules.cicd.cicd_module import (
+    CICDModule,
+)
 from shadow313.modules.cicd.junit_builder import build_junit_xml
 from shadow313.modules.cicd.sarif_builder import SARIFBuilder
 from shadow313.modules.cicd.secret_scanner import _shannon_entropy
@@ -237,6 +241,7 @@ def test_pipeline_writes_sarif_before_blocking_and_reads_stdin(cicd, tmp_path, m
     assert result["ruleId"] == "SECRET-AWS-KEY"
     assert key not in result["message"]["text"]
 
+
 def test_dependency_scan_fails_closed_when_scanner_module_is_unavailable(cicd, tmp_path):
     (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
     cicd.kernel.get_module = Mock(return_value=None)
@@ -276,14 +281,14 @@ def test_stdin_read_failure_is_not_converted_to_empty_diff(cicd, monkeypatch):
 
 
 def test_package_exports_the_hardened_runtime():
-    from shadow313.modules.cicd import CICDModule as exported
-    from shadow313.modules.cicd import SecretScanner as exported_scanner
-    from shadow313.modules.cicd.cicd_module import CICDModule as hardened
-    from shadow313.modules.cicd.strict_secret_scanner import SecretScanner as hardened_scanner
+    from shadow313.modules.cicd import CICDModule as ExportedCICDModule
+    from shadow313.modules.cicd import SecretScanner as ExportedSecretScanner
+    from shadow313.modules.cicd.cicd_module import CICDModule as HardenedCICDModule
+    from shadow313.modules.cicd.strict_secret_scanner import SecretScanner as HardenedSecretScanner
 
-    assert exported is hardened
-    assert exported_scanner is hardened_scanner
-    assert hardened_scanner is SecretScanner
+    assert ExportedCICDModule is HardenedCICDModule
+    assert ExportedSecretScanner is HardenedSecretScanner
+    assert HardenedSecretScanner is SecretScanner
 
 
 def test_generated_templates_do_not_mask_security_scan_failures():
