@@ -16,6 +16,13 @@ from shadow313.modules.plugins.manifest import PluginManifest
 from shadow313.modules.plugins.runner import PluginRunner
 
 
+@pytest.fixture(autouse=True)
+def linux_sandbox_platform(monkeypatch):
+    # These tests mock bubblewrap and its subprocess results; exercise Linux selection
+    # without requiring Linux on the developer workstation.
+    monkeypatch.setattr("shadow313.modules.plugins.runner.sys.platform", "linux")
+
+
 @pytest.fixture
 def plugin(tmp_path):
     path = PluginScaffolder(str(tmp_path / "sources")).create("sample", author="tester")
