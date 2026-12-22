@@ -471,8 +471,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
             if trusted_key_b64:
                 trusted_key = base64.b64decode(trusted_key_b64, validate=True)
                 trusted_signer = bool(
-                    receipt is not None
-                    and binder.verify(receipt, trusted_public_key=trusted_key)
+                    receipt is not None and binder.verify(receipt, trusted_public_key=trusted_key)
                 )
                 trust_status = "TRUSTED" if trusted_signer else "UNTRUSTED"
             else:
