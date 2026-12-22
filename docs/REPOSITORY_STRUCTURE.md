@@ -9,12 +9,13 @@ optional integration is enabled or every deployment target is live.
 Shadow313-Nexus/
 ├── .github/                 # Workflows, CODEOWNERS, issue and PR templates
 ├── ci/                      # CI templates and reusable validation assets
-├── api/                     # Static-site API adapters and API contracts
+├── api/                     # API contracts and OpenAPI specifications
 ├── assets/                  # Shared public-site assets
 ├── about/                   # Public about pages
 ├── blog/                    # Public technical articles
 ├── cyber_lab/               # Lab exercises and learning materials
 ├── docs/                    # Product docs, ADRs, audit reports, dashboards
+├── functions/               # Cloudflare Pages edge functions (API gateway)
 ├── infra/
 │   └── hetzner/             # Planned server setup and host automation
 ├── logs/                    # Local workstation diagnostics (not committed)
@@ -39,7 +40,8 @@ Shadow313-Nexus/
 ├── docker-compose.yml        # Local multi-service development stack
 ├── index.html               # Public website entry page
 ├── pyproject.toml            # Python package, extras, CLI entry points
-├── vercel.json               # Vercel routes, headers, and static build
+├── _headers                  # Cloudflare Pages static response security headers
+├── _redirects                 # Cloudflare Pages public route redirects
 └── README.md                 # Project entry point
 ```
 
@@ -52,7 +54,7 @@ Shadow313-Nexus/
 | Platform extensions | `shadow313_platform/` | Platform-level package functionality |
 | Website | `index.html`, public page folders, `assets/` | Static content only; no secrets or private source |
 | Published file selection | `site/public-files.json` | Explicit allowlist; review every addition |
-| Vercel routing/build | `vercel.json`, `scripts/build-public-site.cjs` | Keep routes and published output aligned |
+| Cloudflare Pages routing/build | `_redirects`, `_headers`, `functions/`, `scripts/build-public-site.cjs` | Keep routes, edge API, and published output aligned |
 | CI and security | `.github/workflows/` | Keep validation reproducible and branch-aware |
 | Infrastructure | `infra/` and `docker/` | Separate local development from production provisioning |
 | Tests | `tests/` | Mirror package boundaries where practical |
@@ -70,7 +72,7 @@ Shadow313-Nexus/
 5. Public pages and assets must be added to the static-site allowlist only after
    review for secrets, private source, and unsafe paths.
 6. Keep root-level configuration only when a tool requires that conventional
-   location (for example `pyproject.toml`, `vercel.json`, Docker files, and
+   location (for example `pyproject.toml`, Docker files, and
    GitHub metadata).
 7. Treat historical scripts and compatibility entry points as legacy until
    their callers and CI references have been checked. Do not bulk-move them
@@ -80,17 +82,14 @@ Shadow313-Nexus/
 
 ## Hosting boundaries
 
-- **Vercel:** public static website and deployment previews.
-- **Cloudflare:** DNS management for `shadow313.com`.
-- **GitHub:** source control and CI/CD.
+- **Cloudflare Pages:** canonical public website and the allowlisted API edge function.
+- **Cloudflare DNS:** authoritative DNS for the active `shadow313.com` and `shadow313.dev` zones.
+- **GitHub:** source control, pull-request review, CI, and release evidence.
 - **GitHub Pages:** secondary delivery portal for generated `dist/` manifests and receipts only; `.github/workflows/deliver.yml` is the sole publisher.
-- **Hetzner:** planned backend host; not yet provisioned.
-- **Render, Netlify, and Railway:** not part of the approved deployment topology.
+- **FastAPI backend:** separate hosted service; provider selection and production provisioning remain pending.
+- **Database:** managed PostgreSQL is the recommended shared production store; local SQLite remains supported for single-instance development.
 
-The `infra/hetzner/` scripts need focused review before production use. The
-current scripts include VPN-focused provisioning and a broader bootstrap path;
-neither should be assumed to be a complete, validated application deployment
-pipeline.
+Cloudflare Pages does not host the Python application or database. Do not describe a successful website deployment as proof that backend-dependent SOC or AI features are operational.
 
 
 ## Supporting and compatibility areas
