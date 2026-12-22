@@ -17,7 +17,7 @@ class AIEngine:
     Backends:
       - "ollama"   → http://localhost:11434  (local, default)
       - "openai"   → OpenAI-compatible REST API
-      - "gateway"  → Vercel AI Gateway or a configured OpenAI-compatible gateway
+      - "gateway"  → explicitly configured OpenAI-compatible gateway
       - "disabled" → returns stub messages (offline / CI mode)
     """
 
@@ -62,18 +62,17 @@ class AIEngine:
             raise ValueError("AI endpoint must be a string")
         local_defaults = {"http://localhost:11434", "http://ollama:11434"}
         if self.backend == "gateway":
-            endpoint_default = os.environ.get(
-                "AI_GATEWAY_ENDPOINT", "https://ai-gateway.vercel.sh/v1"
-            )
+            if not configured_endpoint or configured_endpoint.rstrip("/") in local_defaults:
+                configured_endpoint = os.environ.get("AI_GATEWAY_ENDPOINT", "").strip()
+            if not configured_endpoint:
+                raise ValueError(
+                    "AI_GATEWAY_ENDPOINT must be explicitly configured when the gateway backend is selected"
+                )
         elif self.backend == "openai":
-            endpoint_default = "https://api.openai.com/v1"
-        else:
-            endpoint_default = "http://localhost:11434"
-        if not configured_endpoint or (
-            self.backend in {"openai", "gateway"}
-            and configured_endpoint.rstrip("/") in local_defaults
-        ):
-            configured_endpoint = endpoint_default
+            if not configured_endpoint or configured_endpoint.rstrip("/") in local_defaults:
+                configured_endpoint = "https://api.openai.com/v1"
+        elif not configured_endpoint:
+            configured_endpoint = "http://localhost:11434"
         raw_endpoint = configured_endpoint.rstrip("/")
         self.endpoint: str = self._validate_endpoint(raw_endpoint)
         if self.backend == "gateway":
