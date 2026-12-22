@@ -352,6 +352,8 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 ).isoformat(),
                 "chain_hash": chain_hash,
                 "prev_chain_hash": prev_hash,
+                "app_id": "shadow313-nexus-api",
+                "app_version": __version__,
                 "signature_status": "SIGNED",
                 "ipfs_cid": None,
                 "ipfs_anchored": False,
@@ -416,9 +418,13 @@ def create_app(api_key: str | None = None) -> FastAPI:
                     )
                 ).hexdigest()
             )
-            chain_valid = receipt.get("chain_hash") == expected_chain and receipt.get(
-                "payload", {}
-            ).get("prev_chain_hash") == receipt.get("prev_chain_hash")
+            signed_payload = receipt.get("payload", {})
+            chain_valid = (
+                receipt.get("chain_hash") == expected_chain
+                and signed_payload.get("prev_chain_hash") == receipt.get("prev_chain_hash")
+                and receipt.get("app_id") == signed_payload.get("app_id")
+                and receipt.get("app_version") == signed_payload.get("app_version")
+            )
             trusted_key_b64 = os.environ.get("SHADOW313_BIND_TRUSTED_PUBLIC_KEY", "").strip()
             if trusted_key_b64:
                 trusted_key = base64.b64decode(trusted_key_b64, validate=True)
