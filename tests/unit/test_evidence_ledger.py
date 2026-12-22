@@ -193,3 +193,25 @@ def test_pinned_verifier_uses_temporal_binder_trust_pin(monkeypatch):
 def test_pinned_verifier_rejects_missing_trust_anchor():
     with pytest.raises(EvidenceLedgerError, match="pinned 313-BIND public key"):
         pinned_313_bind_verifier(b"")
+
+
+
+def test_hash_chain_detects_modified_record_after_trigger_bypass(tmp_path):
+    path = tmp_path / "evidence.sqlite3"
+    ledger = EvidenceLedger(path)
+    append_one(ledger)
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute("DROP TRIGGER purple_evidence_no_update")
+        connection.execute(
+            "UPDATE purple_evidence SET record_hash = ? WHERE sequence = 1",
+            ("f" * 128,),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    result = ledger.verify(receipt_verifier=trusted)
+
+    assert result["valid"] is False
+    assert result["invalid_sequences"] == [1]
