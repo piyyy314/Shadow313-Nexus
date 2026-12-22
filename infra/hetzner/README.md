@@ -17,8 +17,8 @@ model, and deployment plan.
 
 | Component | Current state |
 |---|---|
-| Public static site | Cloudflare Pages; production deployment and four custom domains validated |
-| DNS | Cloudflare for both apex domains and their `www` hostnames |
+| Public static site | Cloudflare Pages production deployment succeeded; four custom domains report active in Cloudflare API; direct public HTTP/TLS probe pending |
+| DNS | Both Cloudflare zones active; apex and `www` CNAME records point to Pages; wildcard records absent; DNSSEC disabled |
 | Registrar | External registration; transfer to Cloudflare Registrar not yet completed |
 | Python API | Not hosted |
 | Database / persistent receipts | Local implementation only; no production service volume |

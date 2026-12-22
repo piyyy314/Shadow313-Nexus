@@ -9,21 +9,21 @@
 
 *A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
 
-**Operational boundary:** Cloudflare Pages is the intended static-site host. A pull-request preview deployment has succeeded, but a canonical production deployment and public HTTP/TLS verification of custom domains are not yet recorded. The Python API and local services are not a hosted production backend.
+**Operational boundary:** Cloudflare Pages now has a successful canonical production deployment from `master` (2026-12-22). Cloudflare reports all four custom domains active with HTTP validation. A separate direct public HTTP/TLS probe was not independently completed in this audit. The Python API and local services are not a hosted production backend.
 
 
 ---
 
-> **Deployment status:** The Cloudflare Pages project is configured for this
-> repository and a pull-request preview deployment succeeded. A canonical
-> production deployment from `master` and public HTTP/TLS verification for
-> `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and
-> `www.shadow313.dev` are not yet recorded in the hosting runbook. Treat
-> production serving and custom-domain routing as **pending verification**.
-> The Python API and local services are **not deployed as a hosted production
-> backend**. The GitHub Actions Vercel deployment workflow has been disabled;
-> residual Vercel configuration and gateway code are compatibility artifacts,
-> not an approved production hosting path.
+> **Deployment status:** Cloudflare Pages production deployment from `master`
+> succeeded on 2026-12-22 (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`,
+> source commit `35895a806dae519342467cf08dfa54fc1988bec2`). Cloudflare API
+> read-back reports `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and
+> `www.shadow313.dev` as **active**, with HTTP domain validation active. A
+> separate direct public HTTP/TLS route probe and security-header check remain
+> to be recorded. The Python API and local services are **not deployed as a
+> hosted production backend**. The GitHub Actions Vercel deployment workflow
+> has been disabled; residual Vercel configuration and gateway code are
+> compatibility artifacts, not an approved production hosting path.
 
 ## Contents
 
@@ -56,22 +56,19 @@ is configured or a hosted service is running.
 | Layer | Platform | Responsibility | State |
 |---|---|---|---|
 | Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
-| Public static website | Cloudflare Pages | Allowlisted static-site build and intended production delivery | Project configured; PR preview verified; production/domain checks pending |
+| Public static website | Cloudflare Pages | Allowlisted static-site build and production delivery | Canonical production deployment succeeded; four custom domains active per Cloudflare API; direct public probe pending |
 | Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Cloudflare zone in use; public route verification pending |
-| DNS for `shadow313.dev` | Not yet verified | DNS zone and record management | Current registrar, nameservers, and route require verification |
-| Legacy GitHub Pages | GitHub Pages | Existing repository setting and homepage metadata | Still enabled; no dedicated Pages workflow found; retain only as fallback until Cloudflare production is verified |
+| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
+| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
+| Legacy GitHub Pages | GitHub Pages | Old repository setting and homepage metadata | Still enabled but redundant; no dedicated Pages workflow found; retire after confirming no external consumers |
 | Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
-GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Keep it only as a fallback until Cloudflare production and custom-domain HTTP/TLS checks pass; then retire it under the cutover checklist in issue #undefined. The hosting runbook records prior Cloudflare domain-validation signals, but
-current production route status has not been re-verified. The `.com` and `.dev`
-domains remain separate properties; no cross-domain redirect is assumed.
+GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Cloudflare production and all four custom-domain validations are now active, so GitHub Pages is no longer needed as the production fallback. Disable the Pages setting and update the repository homepage to `https://shadow313.com` after confirming no external consumers still depend on the legacy URL. The `.com` and `.dev` domains remain separate properties; no cross-domain redirect is assumed.
 
 Delivery artifacts are retained as GitHub Actions artifacts. The
 `.github/workflows/deliver.yml` workflow only builds versioned delivery files
 and preserves them as GitHub Actions artifacts; it is not the Cloudflare Pages publisher. The Cloudflare Pages project is configured against this repository,
-but only a pull-request preview deployment is currently verified. A canonical
-production deployment and public HTTP/TLS checks remain pending. All repository
+and the canonical production deployment has succeeded. Cloudflare reports all four custom domains active; direct public HTTP/TLS checks and security-header verification remain pending. All repository
 changes are validated through pull-request checks before integration.
 
 **Render, Netlify, and Railway are not part of the intended hosting
