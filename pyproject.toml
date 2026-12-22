@@ -45,6 +45,7 @@ security  = [
     "pyspx>=0.5.0; platform_system != 'Windows'",
 ]
 rag       = ["chromadb>=0.4","sentence-transformers>=2.2"]
+qdrant    = ["qdrant-client>=1.12"]
 finetune  = ["unsloth>=2024.1","trl>=0.7","datasets>=2.14","peft>=0.6"]
 pqc       = ["pqcrypto>=1.0.0", "cryptography>=42.0.0", "keyring>=24.0",
              "pyspx>=0.5.0; platform_system != 'Windows'"]
