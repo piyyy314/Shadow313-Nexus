@@ -128,6 +128,9 @@ class _FakeKB:
     def query_all(self, query, top_k=5):
         return []
 
+    def stats(self):
+        return {"query_errors": {}, "count_errors": {}}
+
 
 class TestRAGEngine:
     def test_chat_with_context_includes_history(self):
