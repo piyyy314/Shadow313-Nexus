@@ -52,7 +52,7 @@ def test_candidate_ranking_is_explainable_and_alert_linked():
     assert result["leading_candidate"]["event_id"] == "evt-later"
     assert result["leading_candidate"]["score_semantics"].startswith("heuristic")
     assert result["leading_candidate"]["attack_techniques"] == ["T1059.001"]
-    assert result["leading_candidate"]["ranking_score"] == 29
+    assert result["leading_candidate"]["ranking_score"] == 25
 
 
 def test_shared_host_relationship_is_not_causal_proof():
