@@ -21,9 +21,9 @@
 > `www.shadow313.dev` as **active**, with HTTP domain validation active. A
 > separate direct public HTTP/TLS route probe and security-header check remain
 > to be recorded. The Python API and local services are **not deployed as a
-> hosted production backend**. The GitHub Actions Vercel deployment workflow
-> has been disabled; residual Vercel configuration and gateway code are
-> compatibility artifacts, not an approved production hosting path.
+> hosted production backend**. The legacy Vercel project is paused and
+> pending owner-approved deletion. No Vercel runtime or serverless handler is
+> shipped by the Cloudflare Pages build.
 
 ## Contents
 
@@ -80,7 +80,7 @@ without an explicit architecture decision.
 Cloudflare Pages runs the allowlisted static-site build:
 
 ```bash
-node scripts/build-public-site.cjs --cloudflare-pages
+node scripts/build-public-site.cjs
 ```
 
 The build publishes the files allowlisted by `site/public-files.json` into
@@ -95,9 +95,10 @@ The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-The Vercel deployment workflow has been disabled. Residual `vercel.json`,
-legacy gateway code, and provider-specific references remain for compatibility
-and regression coverage only; they are not an approved production hosting path.
+The public build is Cloudflare Pages-only. The legacy Vercel project has been
+paused and is pending owner-approved deletion; its remaining domain associations
+must be removed by deleting that project. No Vercel runtime, serverless handler,
+or deployment workflow is part of this repository's target architecture.
 The backend is **not yet deployed** and its target provider has not been selected.
 Never expose a backend key in browser code or public build variables.
 
@@ -205,7 +206,7 @@ machine; review provider terms and data handling before enabling them.
 | `shadow313_platform/` | Platform-level Python components |
 | `nexus_toolkit/` | NEXUS toolkit components |
 | `tests/` | Unit, integration, and regression tests |
-| `api/` | Static-site API adapters and API contract assets |
+| `api/` | OpenAPI contract assets; the public gateway is in `functions/api/` |
 | `site/` | Public-site allowlist and metadata |
 | `index.html`, `assets/`, `about/`, `blog/`, `marketplace/`, `platform/`, `pricing/`, `tools/` | Public website source pages and assets |
 | `docs/` | Technical documentation, runbooks, reports, and dashboards |
