@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit local HTML links, Vercel rewrite targets, and the public-site allowlist."""
+"""Audit local HTML links, Cloudflare Pages redirects, and the public-site allowlist."""
 from __future__ import annotations
 
 import argparse
@@ -51,12 +51,13 @@ def main() -> int:
     parser.add_argument("--public-only", action="store_true")
     args = parser.parse_args()
 
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    rewrites = {
-        rule["source"]: rule["destination"].lstrip("/")
-        for rule in config.get("rewrites", [])
-        if "source" in rule and "destination" in rule
-    }
+    redirects: dict[str, str] = {}
+    for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        source, destination, _status = line.split()
+        redirects[source] = destination.lstrip("/")
     public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
     tracked = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts]
     if args.public_only:
@@ -91,14 +92,16 @@ def main() -> int:
                 continue
             parsed = urlsplit(raw)
             path = parsed.path
-            if path.startswith("/_vercel/"):
-                continue  # Vercel injects these managed analytics endpoints at deploy time.
             if not path:
                 target = source
             elif path.startswith("/api/"):
-                target = "api/index.js"
+                if (ROOT / "functions/api/[[path]].js").is_file():
+                    checked += 1
+                    continue
+                errors.append(f"API FUNCTION MISSING: {source} -> {raw}")
+                continue
             elif path.startswith("/"):
-                target = rewrites.get(path, path.lstrip("/"))
+                target = redirects.get(path, path.lstrip("/"))
                 if target == path.lstrip("/") and path.endswith("/"):
                     target = path.lstrip("/") + "index.html"
                 if target == path.lstrip("/") and not Path(target).suffix and (ROOT / target / "index.html").is_file():
