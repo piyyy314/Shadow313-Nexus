@@ -25,7 +25,7 @@ def test_bind_api_creates_real_mldsa65_signature_and_persists_receipt(
 
     signer = binding_module.MLDSA65Signer()
     binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
-    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setattr(binding_module.MLDSA65Signer, "load_or_create", lambda: signer)
     monkeypatch.setenv(
         "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
         base64.b64encode(signer.public_key).decode("ascii"),
@@ -144,7 +144,7 @@ def test_bind_verification_rejects_tampered_persisted_receipt(tmp_path, monkeypa
 
     signer = binding_module.MLDSA65Signer()
     binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
-    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setattr(binding_module.MLDSA65Signer, "load_or_create", lambda: signer)
     monkeypatch.setenv(
         "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
         base64.b64encode(signer.public_key).decode("ascii"),
@@ -184,7 +184,7 @@ def test_bind_verification_rejects_broken_predecessor_link(tmp_path, monkeypatch
 
     signer = binding_module.MLDSA65Signer()
     binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
-    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setattr(binding_module.MLDSA65Signer, "load_or_create", lambda: signer)
     monkeypatch.setenv(
         "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
         base64.b64encode(signer.public_key).decode("ascii"),
@@ -217,7 +217,7 @@ def test_bind_verification_rejects_tampered_ancestor_receipt_json(tmp_path, monk
 
     signer = binding_module.MLDSA65Signer()
     binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
-    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setattr(binding_module.MLDSA65Signer, "load_or_create", lambda: signer)
     monkeypatch.setenv(
         "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
         base64.b64encode(signer.public_key).decode("ascii"),
