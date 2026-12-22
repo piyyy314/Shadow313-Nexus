@@ -1,6 +1,7 @@
 """Regression checks for deployment wiring and API configuration."""
-import json
 from pathlib import Path
+
+from scripts.cloudflare_pages_routes import read_redirects, resolve_static_target
 
 import pytest
 import yaml
@@ -38,9 +39,10 @@ def test_no_duplicate_compose_keys():
 
 
 def test_coverage_alias_destinations_exist():
-    routes = {r['source']: r['destination'] for r in json.loads((ROOT / 'vercel.json').read_text())['rewrites']}
+    routes = read_redirects()
     for route in ['/coverage_matrix', '/attck-coverage-graph']:
-        assert (ROOT / routes[route].lstrip('/')).is_file()
+        assert routes[route]['status'] == '200'
+        assert resolve_static_target(route).is_file()
 
 
 def test_production_api_requires_key(monkeypatch):
