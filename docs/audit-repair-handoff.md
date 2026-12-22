@@ -227,7 +227,7 @@ Publishing a new model and verifying upstream license terms remains your decisio
 
 ## 7. AI Gateway and email are not automatically connected
 
-Local Ollama does not require Vercel AI Gateway. For explicitly chosen hosted
+Local Ollama does not require a hosted inference gateway. For explicitly chosen hosted
 Gateway requests, use protected environment settings on the machine where the
 CLI runs:
 
