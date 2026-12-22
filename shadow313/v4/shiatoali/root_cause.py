@@ -117,6 +117,7 @@ def analyze_case_root_cause(
             "status": "insufficient_evidence",
             "assessment": "No linked telemetry is available for this case.",
             "candidate_count": 0,
+            "leading_candidate": None,
             "candidates": [],
             "relationships": [],
             "timeline": [],
