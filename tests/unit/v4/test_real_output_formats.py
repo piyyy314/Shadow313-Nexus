@@ -577,6 +577,22 @@ class TestAegisForensicsDump:
         assert "signature_matching_ledger" in dump
         assert "ebpf_kernel_execution_logs" in dump
 
+    def test_collection_failures_are_reported_not_as_empty_clean_lists(self, monkeypatch):
+        import subprocess
+        from shadow313.v4.aegis.pe_analyzer import AegisForensicsDumper
+
+        def unavailable(*args, **kwargs):
+            raise FileNotFoundError("collector executable unavailable")
+
+        monkeypatch.setattr(subprocess, "run", unavailable)
+        dump = AegisForensicsDumper().dump("test-session")
+        assert dump["process_list"] == []
+        assert dump["listening_ports"] == []
+        assert dump["collection_errors"] == [
+            {"collector": "process_list", "status": "error", "error_type": "FileNotFoundError"},
+            {"collector": "listening_ports", "status": "error", "error_type": "FileNotFoundError"},
+        ]
+
     def test_meta_matches_real_format(self):
         """Verify matches aegis_forensics_dump_2026-06-25.json format."""
         from shadow313.v4.aegis.pe_analyzer import AegisForensicsDumper
