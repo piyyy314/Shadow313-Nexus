@@ -371,6 +371,8 @@ class AtomicChain:
                 target=target,
                 test_id=test_id,
                 technique_id=spec.technique_id,
+                authorization_ref=authorization.authorization_ref,
+                executor_ref=executor_ref,
                 evidence_ids=list(evidence_ids),
                 expires_at=authorization.expires_at,
             )
@@ -425,6 +427,8 @@ class AtomicChain:
         test_id = execution.get("test_id")
         technique_id = execution.get("technique_id")
         engagement_id = execution.get("engagement_id")
+        authorization_ref = execution.get("authorization_ref")
+        executor_ref = execution.get("executor_ref")
         evidence_ids = execution.get("evidence_ids")
         if (
             execution.get("status") != "completed"
@@ -436,6 +440,10 @@ class AtomicChain:
             or not isinstance(evidence_ids, list)
             or authorization is None
             or authorization.engagement_id != engagement_id
+            or authorization.authorization_ref != authorization_ref
+            or not isinstance(executor_ref, str)
+            or not executor_ref
+            or executor_ref != executor_ref.strip()
             or not all(isinstance(item, str) and item for item in evidence_ids)
         ):
             return {"status": "rejected", "reason": "execution_context_mismatch"}
@@ -454,6 +462,8 @@ class AtomicChain:
                 target=target,
                 test_id=test_id,
                 technique_id=technique_id,
+                authorization_ref=authorization_ref,
+                executor_ref=executor_ref,
                 evidence_ids=evidence_ids,
             )
             if (
