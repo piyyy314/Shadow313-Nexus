@@ -9,12 +9,13 @@
 // public; all other allowlisted routes require X-API-Key client authentication.
 
 const BACKEND_ROUTES = [
-  ["GET", /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|events\/stats|docs|openapi\.json)$/],
-  ["GET", /^\/api\/bind\/(?!create$)[^/]+$/],
+  ["GET", /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events)$/],
+  ["GET", /^\/api\/bind\/[^/]+$/],
   ["GET", /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
-  ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat|events)$/],
-  ["GET", /^\/api\/shiatoali(?:\/.*)?$/],
-  ["POST", /^\/api\/shiatoali(?:\/.*)?$/],
+  ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
+  ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
 ];
 
@@ -248,7 +249,7 @@ export async function onRequest({ request, env }) {
       body = read.body;
     }
 
-    const upstreamPath = health ? "/health" : url.pathname + url.search;
+    const upstreamPath = health ? "/health" : path + url.search;
     const headers = new Headers({ Accept: "application/json" });
     if (body) headers.set("Content-Type", "application/json");
     if (route) headers.set("X-API-Key", backendKey);
