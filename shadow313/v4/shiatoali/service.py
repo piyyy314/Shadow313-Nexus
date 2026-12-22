@@ -698,14 +698,24 @@ class ShiatoAliStore:
             raise ValueError("event IDs must be non-empty strings")
         if len(set(event_ids)) != len(event_ids):
             raise ValueError("event IDs must be unique")
-        # Placeholder count is derived from the validated list length; values stay bound.
-        placeholders = ",".join("?" for _ in event_ids)
         with self._session() as db:
-            rows = db.execute(
-                f"SELECT * FROM shiatoali_events WHERE event_id IN ({placeholders}) "  # noqa: S608
-                "ORDER BY timestamp ASC",
-                tuple(event_ids),
-            ).fetchall()
+            db.execute(
+                "CREATE TEMP TABLE requested_ml_baseline_event_ids "
+                "(event_id TEXT PRIMARY KEY)"
+            )
+            try:
+                db.executemany(
+                    "INSERT INTO requested_ml_baseline_event_ids (event_id) VALUES (?)",
+                    ((value,) for value in event_ids),
+                )
+                rows = db.execute(
+                    """SELECT events.* FROM shiatoali_events AS events
+                    JOIN requested_ml_baseline_event_ids AS requested
+                    ON requested.event_id = events.event_id
+                    ORDER BY events.timestamp ASC"""
+                ).fetchall()
+            finally:
+                db.execute("DROP TABLE IF EXISTS requested_ml_baseline_event_ids")
         return [self._serialize_event(row) for row in rows]
 
     def get_case_telemetry(self, case_id: str) -> dict[str, Any] | None:
