@@ -11,16 +11,13 @@ from shadow313.v4.shiatoali.service import ShiatoAliStore
 class ShiatoAliEvidenceStore(ShiatoAliStore):
     """Narrow query extension for evidence-linked alert correlation."""
 
-    def list_events_for_ids(
-        self, event_ids: list[str], host: str
-    ) -> list[dict[str, Any]]:
+    def list_events_for_ids(self, event_ids: list[str], host: str) -> list[dict[str, Any]]:
         if (
             not isinstance(event_ids, list)
             or not event_ids
             or len(event_ids) > 100
             or not all(
-                isinstance(item, str) and item and item == item.strip()
-                for item in event_ids
+                isinstance(item, str) and item and item == item.strip() for item in event_ids
             )
             or len(set(event_ids)) != len(event_ids)
         ):
@@ -41,9 +38,7 @@ class ShiatoAliEvidenceStore(ShiatoAliStore):
                     rows.append(dict(row))
         return rows
 
-    def list_alerts_for_events(
-        self, event_ids: list[str], host: str
-    ) -> list[dict[str, Any]]:
+    def list_alerts_for_events(self, event_ids: list[str], host: str) -> list[dict[str, Any]]:
         if (
             not isinstance(event_ids, list)
             or not event_ids
