@@ -92,3 +92,43 @@ def test_chat_endpoint_runs_ai_in_threadpool_and_returns_configured_response(mon
     assert response.json()["backend"] == "gateway"
     assert len(calls) == 1
 
+
+
+
+def test_unsigned_313_bind_api_is_disabled_until_signed_provider_exists(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+    client = TestClient(create_app(api_key="test-api-key"))
+    headers = {"X-API-Key": "test-api-key"}
+
+    created = client.post(
+        "/api/bind/create",
+        headers=headers,
+        json={"payload": {"test": "data"}},
+    )
+    listed = client.get("/api/bind", headers=headers)
+    retrieved = client.get("/api/bind/313-API-DOESNOTEXIST", headers=headers)
+
+    assert created.status_code == 503
+    assert "Unsigned receipt creation is disabled" in created.json()["detail"]
+    assert listed.status_code == 503
+    assert retrieved.status_code == 503
+
+
+def test_313_bind_routes_still_require_api_key(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+    client = TestClient(create_app(api_key="test-api-key"))
+
+    responses = [
+        client.post(
+            "/api/bind/create",
+            json={"payload": {"test": "data"}},
+        ),
+        client.get("/api/bind"),
+        client.get("/api/bind/313-API-EXAMPLE"),
+    ]
+
+    assert [response.status_code for response in responses] == [401, 401, 401]
