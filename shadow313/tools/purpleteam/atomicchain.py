@@ -276,6 +276,7 @@ class AtomicChain:
         if (
             not isinstance(evidence_ids, list)
             or not evidence_ids
+            or len(evidence_ids) > 500
             or not all(
                 isinstance(item, str) and item and item == item.strip() for item in evidence_ids
             )
@@ -434,6 +435,7 @@ class AtomicChain:
             or not isinstance(technique_id, str)
             or not isinstance(engagement_id, str)
             or not isinstance(evidence_ids, list)
+            or len(evidence_ids) > 500
             or authorization is None
             or authorization.engagement_id != engagement_id
             or authorization.authorization_ref != authorization_ref
