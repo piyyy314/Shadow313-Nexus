@@ -111,23 +111,36 @@ class PluginArtifactSigner:
                 raise ValueError(f"Plugin artifact contains a symlink: {item.relative_to(root)}")
             if item == root / SIGNATURE_NAME or item.is_dir():
                 continue
-            if not item.is_file():
-                raise ValueError(
-                    "Plugin artifact contains a non-regular file: " f"{item.relative_to(root)}"
-                )
 
-            size = item.stat().st_size
-            if size > MAX_FILE_BYTES:
-                raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
-            total_bytes += size
-            if total_bytes > MAX_ARTIFACT_BYTES:
-                raise ValueError("Plugin artifact exceeds 100 MiB")
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(item, flags)
+            with os.fdopen(descriptor, "rb") as artifact_file:
+                metadata = os.fstat(artifact_file.fileno())
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError(
+                        "Plugin artifact contains a non-regular file: "
+                        f"{item.relative_to(root)}"
+                    )
+                if metadata.st_size > MAX_FILE_BYTES:
+                    raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
+                total_bytes += metadata.st_size
+                if total_bytes > MAX_ARTIFACT_BYTES:
+                    raise ValueError("Plugin artifact exceeds 100 MiB")
+
+                content_hash = hashlib.sha256()
+                bytes_read = 0
+                while chunk := artifact_file.read(64 * 1024):
+                    bytes_read += len(chunk)
+                    if bytes_read > MAX_FILE_BYTES:
+                        raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
+                    content_hash.update(chunk)
+                if bytes_read != metadata.st_size:
+                    raise ValueError(f"Plugin file changed while being hashed: {item.relative_to(root)}")
 
             relative_path = item.relative_to(root).as_posix().encode("utf-8")
-            content_hash = hashlib.sha256(item.read_bytes()).digest()
             digest.update(len(relative_path).to_bytes(4, "big"))
             digest.update(relative_path)
-            digest.update(content_hash)
+            digest.update(content_hash.digest())
 
         return digest.hexdigest()
 
