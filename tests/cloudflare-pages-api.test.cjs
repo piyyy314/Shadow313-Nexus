@@ -138,3 +138,45 @@ test("CORS preflight is restricted to the four configured site origins", async (
   });
   assert.equal(denied.status, 403);
 });
+
+test("backend and client credentials must be distinct", async () => {
+  const response = await invoke("/api/health", {}, {
+    ...ENV,
+    SHADOW313_CLIENT_API_KEY: ENV.SHADOW313_BACKEND_API_KEY,
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "backend_auth_not_configured");
+});
+
+test("unsupported methods are rejected before reaching FastAPI", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not call upstream"); };
+  try {
+    const response = await invoke("/api/shiatoali/events", {
+      method: "DELETE",
+      headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY },
+    });
+    assert.equal(response.status, 405);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("backend responses larger than two MiB are rejected", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("x".repeat(2_097_153), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+  try {
+    const response = await invoke("/api/shiatoali/events", {
+      headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY },
+    });
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error, "backend_response_too_large");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
