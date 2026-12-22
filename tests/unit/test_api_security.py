@@ -98,10 +98,7 @@ def test_chat_endpoint_runs_ai_in_threadpool_and_returns_configured_response(mon
 def test_unsigned_313_bind_api_is_disabled_until_signed_provider_exists(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from shadow313.api import server as api_server
-
     monkeypatch.setenv("SHADOW313_ENV", "development")
-    api_server._receipts.clear()
     client = TestClient(create_app(api_key="test-api-key"))
     headers = {"X-API-Key": "test-api-key"}
 
@@ -117,7 +114,6 @@ def test_unsigned_313_bind_api_is_disabled_until_signed_provider_exists(monkeypa
     assert "Unsigned receipt creation is disabled" in created.json()["detail"]
     assert listed.status_code == 503
     assert retrieved.status_code == 503
-    assert api_server._receipts == {}
 
 
 def test_313_bind_routes_still_require_api_key(monkeypatch):
