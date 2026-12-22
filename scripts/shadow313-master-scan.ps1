@@ -416,9 +416,6 @@ $requiredSecrets = @(
     "SHADOW313_JWT_SECRET",
     "WEBUI_SECRET_KEY", 
     "SHADOW313_API_KEY",
-    "VERCEL_TOKEN",
-    "VERCEL_ORG_ID",
-    "VERCEL_PROJECT_ID"
 )
 
 $optionalSecrets = @(
@@ -462,7 +459,9 @@ $criticalFiles = @(
     @{ Path="$repo\pyproject.toml"; Name="Package config" },
     @{ Path="$repo\requirements.txt"; Name="Dependencies" },
     @{ Path="$repo\Dockerfile"; Name="Docker build" },
-    @{ Path="$repo\vercel.json"; Name="Vercel routing" },
+    @{ Path="$repo\_redirects"; Name="Cloudflare Pages redirects" },
+    @{ Path="$repo\_headers"; Name="Cloudflare Pages headers" },
+    @{ Path="$repo\functions\api\[[path]].js"; Name="Cloudflare Pages API function" },
     @{ Path="$repo\README.md"; Name="Documentation" },
     @{ Path="$repo\SECURITY.md"; Name="Security policy" }
 )
