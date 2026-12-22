@@ -435,6 +435,33 @@ class ShiatoAliStore:
             rows = db.execute(query, tuple(params)).fetchall()
         return [dict(row) for row in rows]
 
+    def list_events_for_ids(
+        self, event_ids: list[str], host: str
+    ) -> list[dict[str, Any]]:
+        """Return exact ingested event IDs for one exact target host."""
+        if (
+            not isinstance(event_ids, list)
+            or not event_ids
+            or len(event_ids) > 500
+            or not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in event_ids
+            )
+            or len(set(event_ids)) != len(event_ids)
+        ):
+            raise ValueError("event_ids must be 1-500 unique non-empty strings")
+        if not isinstance(host, str) or not host or host != host.strip():
+            raise ValueError("host must be a non-empty exact host identifier")
+
+        placeholders = ", ".join("?" for _ in event_ids)
+        query = f"""SELECT event_id, host, source
+            FROM shiatoali_events
+            WHERE event_id IN ({placeholders}) AND host = ?
+            ORDER BY event_id ASC"""
+        with self._session() as db:
+            rows = db.execute(query, tuple(event_ids) + (host,)).fetchall()
+        return [dict(row) for row in rows]
+
     def list_alerts_for_events(
         self, event_ids: list[str], host: str
     ) -> list[dict[str, Any]]:
