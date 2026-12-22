@@ -8,6 +8,7 @@ ML-DSA-65 provides public-key authenticity and integrity.
 from __future__ import annotations
 
 import base64
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -46,6 +47,59 @@ class BindingRecord:
         }
 
 
+@contextmanager
+def _exclusive_key_file_lock(lock_path: Path):
+    """Serialize signer provisioning across processes on POSIX and Windows."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if lock_path.is_symlink():
+        raise RuntimeError("ML-DSA key lock file must not be a symlink.")
+    flags = os.O_CREAT | os.O_RDWR
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    descriptor = os.open(lock_path, flags, 0o600)
+    handle = os.fdopen(descriptor, "r+b", buffering=0)
+    try:
+        if os.name == "posix":
+            import fcntl
+
+            os.fchmod(handle.fileno(), 0o600)
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        elif os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            if not handle.read(1):
+                handle.seek(0)
+                handle.write(b"0")
+                handle.flush()
+            deadline = time.monotonic() + 30.0
+            while True:
+                try:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Timed out waiting for ML-DSA key provisioning lock.")
+                    time.sleep(0.05)
+        else:
+            raise RuntimeError("Cross-process ML-DSA key locking is unsupported on this platform.")
+        yield
+    finally:
+        try:
+            if os.name == "posix":
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            elif os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        finally:
+            handle.close()
+
+
 class MLDSA65Signer:
     """NIST FIPS 204 ML-DSA-65 signer using the pqcrypto implementation."""
 
@@ -72,6 +126,18 @@ class MLDSA65Signer:
 
     @classmethod
     def load_or_create(
+        cls,
+        key_name: str = "ml-dsa-65-wrapping-key",
+        key_path: str | Path | None = None,
+    ) -> MLDSA65Signer:
+        path = Path(key_path or "~/.shadow313/quantum/ml-dsa-65.json").expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        lock_path = path.with_name(path.name + ".lock")
+        with _exclusive_key_file_lock(lock_path):
+            return cls._load_or_create_unlocked(key_name=key_name, key_path=path)
+
+    @classmethod
+    def _load_or_create_unlocked(
         cls,
         key_name: str = "ml-dsa-65-wrapping-key",
         key_path: str | Path | None = None,
