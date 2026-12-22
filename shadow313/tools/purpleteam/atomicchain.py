@@ -463,10 +463,7 @@ class AtomicChain:
                 executor_ref=executor_ref,
                 evidence_ids=evidence_ids,
             )
-            if (
-                not isinstance(consumed_ticket, dict)
-                or consumed_ticket.get("status") != "consumed"
-            ):
+            if not isinstance(consumed_ticket, dict) or consumed_ticket.get("status") != "consumed":
                 raise RuntimeError("durable_execution_ticket_consumption_not_confirmed")
         except Exception as exc:
             return {
