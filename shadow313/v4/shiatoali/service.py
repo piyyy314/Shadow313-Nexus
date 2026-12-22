@@ -6,6 +6,7 @@ for shared deployments. PostgreSQL requires the versioned schema migration.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -132,6 +133,34 @@ RULES: tuple[dict[str, Any], ...] = (
 def _now() -> datetime:
     return datetime.now(UTC)
 
+
+_SENSITIVE_KEY = re.compile(r"(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)", re.I)
+_SENSITIVE_ASSIGNMENT = re.compile(r"(?i)\\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\\b(\\s*[:=]\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s,;]+)")
+_BEARER_TOKEN = re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]+=*")
+_PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
+
+def _redact_text(value: str) -> str:
+    value = _SENSITIVE_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
+    value = _BEARER_TOKEN.sub("Bearer [REDACTED]", value)
+    return _PRIVATE_KEY_BLOCK.sub("[REDACTED PRIVATE KEY]", value)
+
+def _redact_raw(value: Any, *, depth: int = 0) -> Any:
+    if depth > 20:
+        raise ValueError("raw event payload nesting exceeds 20 levels")
+    if isinstance(value, dict):
+        if len(value) > 5000:
+            raise ValueError("raw event object contains too many fields")
+        return {
+            str(key)[:256]: "[REDACTED]" if _SENSITIVE_KEY.search(str(key)) else _redact_raw(item, depth=depth + 1)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        if len(value) > 5000:
+            raise ValueError("raw event array contains too many items")
+        return [_redact_raw(item, depth=depth + 1) for item in value]
+    if isinstance(value, str):
+        return _redact_text(value[:20_000])
+    return value
 
 def _parse_time(value: str | None) -> datetime:
     if not value:
@@ -358,9 +387,35 @@ class ShiatoAliStore:
     @staticmethod
     def _event_dict(event: EventInput) -> dict[str, Any]:
         data = asdict(event)
+        for key, maximum in (("source", 100), ("host", 255), ("event_type", 100), ("message", 20_000)):
+            value = data.get(key)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{key} must be a non-empty string")
+            if len(value) > maximum:
+                raise ValueError(f"{key} exceeds {maximum} characters")
+        data["message"] = _redact_text(data["message"])
         data["event_id"] = data["event_id"] or str(uuid.uuid4())
+        if not isinstance(data["event_id"], str) or not data["event_id"].strip() or len(data["event_id"]) > 100:
+            raise ValueError("event_id must be a non-empty string of at most 100 characters")
+        if data["username"] is not None and (not isinstance(data["username"], str) or len(data["username"]) > 255):
+            raise ValueError("username must be a string of at most 255 characters")
+        if data["src_ip"] is not None:
+            if not isinstance(data["src_ip"], str) or len(data["src_ip"]) > 64:
+                raise ValueError("src_ip must be a valid IP address")
+            try:
+                ipaddress.ip_address(data["src_ip"])
+            except ValueError as exc:
+                raise ValueError("src_ip must be a valid IP address") from exc
+        if not isinstance(data["severity"], str):
+            raise ValueError("severity must be a string")
         data["timestamp"] = _parse_time(data["timestamp"]).isoformat()
-        data["raw"] = data["raw"] or {}
+        raw = data["raw"] or {}
+        if not isinstance(raw, dict):
+            raise ValueError("raw event payload must be an object")
+        data["raw"] = _redact_raw(raw)
+        raw_size = len(json.dumps(data["raw"], sort_keys=True, default=str).encode("utf-8"))
+        if raw_size > 64 * 1024:
+            raise ValueError("raw event payload exceeds 64 KiB")
         return data
 
     def ingest(self, event: EventInput) -> dict[str, Any]:
