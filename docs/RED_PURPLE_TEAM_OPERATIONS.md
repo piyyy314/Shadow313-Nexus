@@ -63,15 +63,43 @@ Each engagement should preserve:
 7. signed 313-BIND receipt once the production signer and trust pin are
    provisioned and independently verified.
 
+## Durable evidence ledger and 313-BIND linkage
+
+`shadow313.tools.purpleteam.evidence_ledger.EvidenceLedger` provides a
+SQLite-backed append-only record store. It uses serialized transactions,
+unique engagement/execution/evidence keys, owner-only POSIX file permissions,
+database triggers that reject ordinary UPDATE/DELETE operations, and a
+SHA3-512 hash chain across records.
+
+Every record must carry a 313-BIND receipt whose signed payload commits to the
+exact engagement ID, execution ID, evidence ID, evidence type, and SHA3-256
+digest of the evidence object. The ledger rejects receipts that do not commit
+to that exact evidence. Use `pinned_313_bind_verifier(trusted_public_key)` to
+construct the verifier backed by `TemporalBinder.verify` and the deployment's
+pinned ML-DSA-65 public key. Do not use a permissive test callback in production.
+
+The SQLite triggers are defense in depth, not hardware-backed WORM storage.
+A local database administrator can replace the database or its schema. The
+hash chain detects ordinary row tampering and sequence gaps; it does not by
+itself prove that an attacker with database-level control did not roll back or
+replace the entire file. Production deployments must periodically export and
+sign ledger checkpoints or anchor them in an independently administered
+append-only store. The ledger component is not yet automatically wired into
+AtomicChain's execution lifecycle; deployment integration and end-to-end
+tests remain required.
+
 ## Current implementation boundary
 
 The AtomicChain module provides authorization-verifier, scope checks, adapter
 contracts, truthful execution states, one-time in-process execution tickets,
-evidence requirements, and detection validation. It does not itself implement
-a live Atomic Red Team runner, authoritative approval service, SIEM/EDR
-connector, durable engagement ledger, or production engagement scheduler.
-Those integrations must be added and tested against a dedicated authorized lab
-before marketing or operational claims describe live red/purple-team capability.
+evidence requirements, and detection validation. The separate EvidenceLedger
+component provides durable receipt-linked storage, but AtomicChain does not
+yet automatically persist execution and detection events into it. The project
+does not yet implement a live Atomic Red Team runner, authoritative approval
+service, SIEM/EDR connector, external ledger checkpoint anchor, or production
+engagement scheduler. Those integrations must be added and tested against a
+dedicated authorized lab before marketing or operational claims describe live
+red/purple-team capability.
 
 The older `shadow313/v4/simulation/red_team_sim.py` is a synthetic model.
 Its outputs are simulation results, not measured platform detection rates and
