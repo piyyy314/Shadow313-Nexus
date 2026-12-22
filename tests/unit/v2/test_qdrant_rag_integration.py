@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-# Ruff S101 is intentionally allowed in pytest assertion-based tests.
-# ruff: noqa: S101
-
 from types import SimpleNamespace
 
 import pytest
