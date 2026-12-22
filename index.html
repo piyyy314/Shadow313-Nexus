@@ -1217,7 +1217,7 @@ footer {
             <div class="term-cmd-btn" data-cmd="verify" id="tcb-verify">
                 <span class="tcb-icon">🔐</span>
                 <div class="tcb-text">
-                    <span class="tcb-cmd">shadow313 temporal --verify 313-BIND-7a2f</span>
+                    <span class="tcb-cmd">shadow313 temporal --demo-verify UNSIGNED-DEMO</span>
                     <span class="tcb-desc">Show unsigned demo verification flow</span>
                 </div>
             </div>
@@ -1448,7 +1448,7 @@ footer {
                     <span class="rp-item">ZNE + PEC Suite</span>
                     <span class="rp-item">Mitiq Integration</span>
                     <span class="rp-item">QML Framework</span>
-                    <span class="rp-item">Dilithium-3 PQC Keys</span>
+                    <span class="rp-item">ML-DSA signing integration — planned</span>
                     <span class="rp-item">Algorithm Marketplace</span>
                     <span class="rp-item">Google Quantum</span>
                 </div>
@@ -1516,11 +1516,11 @@ footer {
 
 // --- LOADING ---
 const loadPhrases = [
-    "BINDING TEMPORAL SIGNATURE...",
-    "INITIALIZING QISKIT AER BACKEND...",
-    "LOADING ALGORITHM LIBRARY...",
-    "COMPILING QUANTUM THOUGHT ENGINE...",
-    "STATIC SITE / BROWSER DEMO",
+    "LOADING STATIC WEBSITE...",
+    "INITIALIZING BROWSER DEMONSTRATION...",
+    "LOADING ILLUSTRATIVE CATALOGUE...",
+    "NO QUANTUM BACKEND CONNECTED...",
+    "NO SIGNING OR IPFS SERVICE CONNECTED...",
     "DEMO READY — NO BACKEND CONNECTED."
 ];
 let lIdx = 0;
@@ -1628,25 +1628,9 @@ setTimeout(typeLine, 1800);
 
 // Demo counters remain static unless an unsigned local demo record is generated.
 
-// --- BENTO HASH STREAM LIVE ---
-function randHex(len) { return Array.from({length:len}, () => Math.floor(Math.random()*16).toString(16)).join(''); }
-function updateBentoHash() {
-    const now = Date.now() * 1000000;
-    const fakeTs = now + Math.floor(Math.random() * 999) + '313';
-    document.getElementById('bh-ts').textContent = fakeTs.toString().slice(0,16) + '...313';
-    document.getElementById('bh-ph').textContent = 'sha3_256:' + randHex(8) + '...' + randHex(4);
-    document.getElementById('bh-sig').textContent = randHex(6) + '...' + randHex(4);
-    document.getElementById('bh-bid').textContent = '313-BIND-' + randHex(7);
-    ['bh-ts','bh-ph','bh-sig','bh-bid'].forEach(id => {
-        const el = document.getElementById(id);
-        el.classList.remove('blink-anim');
-        void el.offsetWidth;
-        el.classList.add('blink-anim');
-    });
-}
-// No random-looking timestamps, hashes, signatures, or CIDs are generated for display.
+// --- PROVENANCE DEMO: NO HASH, SIGNATURE, TIMESTAMP, OR CID IS GENERATED ---
 
-// --- INTERACTIVE TERMINAL COMMANDS ---
+// --- INTERACTIVE TERMINAL COMMANDS ---// --- INTERACTIVE TERMINAL COMMANDS ---
 const termOutputs = {
     status: [
         {t:'prompt', c:'$ shadow313 status'},
@@ -1703,11 +1687,11 @@ const termOutputs = {
         {t:'out', c:'  [BROWSER DEMO] No post-processing or factorization was performed.'},
         {t:'out', c:'  [BROWSER DEMO] No trusted timestamp or signed receipt.'},
         {t:'kv', k:'  Result', v:'Not computed by this interface'},
-        {t:'kv', k:'  Bind ID', v:'313-BIND-f8a2c19b'},
-        {t:'kv', k:'  IPFS CID', v:'No live CID · sample only'},
+        {t:'kv', k:'  Receipt', v:'None — no signed BIND created'},
+        {t:'kv', k:'  IPFS', v:'Not connected — no CID'},
     ],
     verify: [
-        {t:'prompt', c:'$ shadow313 temporal --verify 313-BIND-7a2f'},
+        {t:'prompt', c:'$ shadow313 temporal --demo-verify UNSIGNED-DEMO'},
         {t:'out', c:''},
         {t:'out', c:'  [BROWSER DEMO] No IPFS record is fetched.'},
         {t:'out', c:'  [BROWSER DEMO] No signature verification is performed.'},
@@ -1727,11 +1711,11 @@ const termOutputs = {
         {t:'out', c:''},
         {t:'out', c:'  SAMPLE HISTORY — NOT PERSISTED'},
         {t:'out', c:'  ──────────────────────────────────────────────────────────────'},
-        {t:'out', c:'  job-8af3         Shor(21)     aer       313-BIND-f8a2..   12s ago'},
-        {t:'out', c:'  job-7c2b         QRNG         aer       313-BIND-c91d..   1m ago'},
-        {t:'out', c:'  job-6e19         VQE(H2)      ibm-eagle  313-BIND-8b77..  4m ago'},
-        {t:'out', c:'  job-5d08         Grover(64)   braket    313-BIND-a20f..   9m ago'},
-        {t:'out', c:'  job-4c77         QAOA         aer       313-BIND-5512..   12m ago'},
+        {t:'out', c:'  demo-01          Factoring   not run  UNSIGNED-DEMO'},
+        {t:'out', c:'  demo-02          QRNG        not run  NO OUTPUT'},
+        {t:'out', c:'  demo-03          VQE         not run  NO OUTPUT'},
+        {t:'out', c:'  demo-04          Grover      not run  NO OUTPUT'},
+        {t:'out', c:'  demo-05          QAOA        not run  NO OUTPUT'},
         {t:'out', c:''},
         {t:'out', c:'  Rows are illustrative examples, not stored job records.'},
     ],
