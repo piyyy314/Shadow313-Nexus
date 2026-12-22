@@ -442,28 +442,29 @@ class ShiatoAliStore:
         if (
             not isinstance(event_ids, list)
             or not event_ids
-            or len(event_ids) > 500
+            or len(event_ids) > 100
             or not all(
                 isinstance(item, str) and item and item == item.strip()
                 for item in event_ids
             )
             or len(set(event_ids)) != len(event_ids)
         ):
-            raise ValueError("event_ids must be 1-500 unique non-empty strings")
+            raise ValueError("event_ids must be 1-100 unique non-empty strings")
         if not isinstance(host, str) or not host or host != host.strip():
             raise ValueError("host must be a non-empty exact host identifier")
 
-        placeholders = ", ".join("?" for _ in event_ids)
-        query = (  # noqa: S608 - placeholder count only.
-            "SELECT event_id, host, source "
-            "FROM shiatoali_events "
-            "WHERE event_id IN ("
-            f"{placeholders}) AND host = ? "  # noqa: S608 - placeholder count only.
-            "ORDER BY event_id ASC"
-        )
+        rows = []
         with self._session() as db:
-            rows = db.execute(query, tuple(event_ids) + (host,)).fetchall()
-        return [dict(row) for row in rows]
+            for event_id in event_ids:
+                row = db.execute(
+                    """SELECT event_id, host, source
+                    FROM shiatoali_events
+                    WHERE event_id = ? AND host = ?""",
+                    (event_id, host),
+                ).fetchone()
+                if row is not None:
+                    rows.append(dict(row))
+        return rows
 
     def list_alerts_for_events(
         self, event_ids: list[str], host: str
@@ -472,29 +473,30 @@ class ShiatoAliStore:
         if (
             not isinstance(event_ids, list)
             or not event_ids
-            or len(event_ids) > 500
+            or len(event_ids) > 100
             or not all(
                 isinstance(item, str) and item and item == item.strip()
                 for item in event_ids
             )
             or len(set(event_ids)) != len(event_ids)
         ):
-            raise ValueError("event_ids must be 1-500 unique non-empty strings")
+            raise ValueError("event_ids must be 1-100 unique non-empty strings")
         if not isinstance(host, str) or not host or host != host.strip():
             raise ValueError("host must be a non-empty exact host identifier")
 
-        placeholders = ", ".join("?" for _ in event_ids)
-        query = (  # noqa: S608 - placeholder count only.
-            "SELECT alerts.*, events.host "
-            "FROM shiatoali_alerts AS alerts "
-            "JOIN shiatoali_events AS events ON events.event_id = alerts.event_id "
-            "WHERE alerts.event_id IN ("
-            f"{placeholders}) AND events.host = ? "  # noqa: S608 - placeholder count only.
-            "ORDER BY alerts.created_at ASC, alerts.alert_id ASC"
-        )
+        alerts = []
         with self._session() as db:
-            rows = db.execute(query, tuple(event_ids) + (host,)).fetchall()
-        return [dict(row) for row in rows]
+            for event_id in event_ids:
+                rows = db.execute(
+                    """SELECT alerts.*, events.host
+                    FROM shiatoali_alerts AS alerts
+                    JOIN shiatoali_events AS events ON events.event_id = alerts.event_id
+                    WHERE alerts.event_id = ? AND events.host = ?
+                    ORDER BY alerts.created_at ASC, alerts.alert_id ASC""",
+                    (event_id, host),
+                ).fetchall()
+                alerts.extend(dict(row) for row in rows)
+        return alerts
 
     def health(self) -> dict[str, Any]:
         with self._session() as db:
