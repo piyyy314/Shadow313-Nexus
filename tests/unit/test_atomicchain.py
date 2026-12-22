@@ -39,7 +39,13 @@ class MemoryEvidenceLedger:
         if ticket is None or ticket["consumed"]:
             raise ValueError("ticket missing or consumed")
         for field in (
-            "engagement_id", "target", "test_id", "technique_id", "evidence_ids"
+            "engagement_id",
+            "target",
+            "test_id",
+            "technique_id",
+            "authorization_ref",
+            "executor_ref",
+            "evidence_ids",
         ):
             if ticket[field] != expected[field]:
                 raise ValueError("ticket context mismatch")
