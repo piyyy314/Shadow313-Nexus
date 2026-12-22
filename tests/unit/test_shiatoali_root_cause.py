@@ -1,7 +1,6 @@
-from __future__ import annotations
-
 # Ruff's S101 rule is intentionally disabled for pytest assertions.
 # ruff: noqa: S101
+from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
