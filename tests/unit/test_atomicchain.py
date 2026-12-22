@@ -123,6 +123,13 @@ def test_execution_is_not_completed_until_evidence_is_committed():
     assert result["status"] == "completed"
     assert len(result["committed_evidence"]) == 1
     assert len(ledger.records) == 1
+    committed = ledger.records[0]
+    assert committed["evidence"]["target"] == "lab-host-01"
+    assert committed["evidence"]["test_id"] == "T1059.001-validation"
+    assert committed["evidence"]["technique_id"] == "T1059.001"
+    assert committed["evidence"]["executor_ref"] == "runner-1"
+    assert committed["evidence"]["authorization_ref"] == "change-ticket-123"
+    assert committed["evidence"]["executor_evidence"]["source"] == "authorized-test"
 
 
 def test_ledger_failure_prevents_execution_success():
@@ -193,6 +200,11 @@ def test_purple_validation_requires_observed_technique_and_alert_evidence():
     assert result["status"] == "detected"
     assert result["coverage_pass"] is True
     assert result["alert_ids"] == ["alert-7"]
+    detection_record = chain.evidence_ledger.records[-1]["evidence"]
+    assert detection_record["target"] == "lab-host-01"
+    assert detection_record["authorization_ref"] == "change-ticket-123"
+    assert detection_record["test_id"] == "T1059.001-validation"
+    assert detection_record["executor_ref"] == "runner-1"
     assert chain.validate_detection(execution, "lab-host-01", auth)["status"] == "rejected"
 
 
