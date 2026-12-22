@@ -31,9 +31,9 @@ class QdrantStore:
     ):
         if bool(path) == bool(url):
             raise ValueError("Provide exactly one of path or url")
-        from qdrant_client import QdrantClient
-
         if path:
+            from qdrant_client import QdrantClient
+
             client = QdrantClient(path=str(Path(path).expanduser()))
         else:
             parsed = urlparse(url) if isinstance(url, str) else None
@@ -53,6 +53,8 @@ class QdrantStore:
                     is_loopback = host.lower() == "localhost"
                 if not is_loopback:
                     raise ValueError("Remote Qdrant connections require HTTPS")
+            from qdrant_client import QdrantClient
+
             client = QdrantClient(url=url, api_key=api_key, timeout=10)
         return cls(client, collection, dimensions)
 
