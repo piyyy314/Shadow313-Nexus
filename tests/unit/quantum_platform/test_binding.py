@@ -21,6 +21,30 @@ def test_binding_round_trip_and_tamper_rejection():
     assert TemporalBinder.verify(payload) is False
 
 
+def test_timestamp_convention_does_not_busy_wait_on_100ns_clock(monkeypatch):
+    # Windows FILETIME-backed clocks expose 100 ns increments. The prior
+    # modulo polling could never observe a value ending in 313.
+    from shadow313.quantum_platform import binding as binding_module
+
+    samples = iter((1_700_000_000_000_000_000, 1_700_000_000_000_000_100))
+    monkeypatch.setattr(binding_module.time, "time_ns", lambda: next(samples))
+    binder = TemporalBinder.__new__(TemporalBinder)
+
+    timestamp = binder._timestamp()
+
+    assert timestamp == 1_700_000_000_000_000_313
+    assert timestamp % 1_000 == 313
+
+
+def test_timestamp_convention_is_deterministic_and_uses_wall_clock(monkeypatch):
+    from shadow313.quantum_platform import binding as binding_module
+
+    monkeypatch.setattr(binding_module.time, "time_ns", lambda: 1_700_000_000_000_000_999)
+    binder = TemporalBinder.__new__(TemporalBinder)
+
+    assert binder._timestamp() == 1_700_000_000_000_000_313
+
+
 def test_mldsa_signature_is_not_hmac():
     pytest.importorskip("pqcrypto")
     signer = MLDSA65Signer()
