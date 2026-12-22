@@ -22,7 +22,7 @@ class ScriptSources(HTMLParser):
 
 
 def test_every_published_external_script_host_is_allowed_by_csp():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
     csp = next(
         header["value"]
         for group in config["headers"]
@@ -54,7 +54,7 @@ def test_every_published_external_script_host_is_allowed_by_csp():
 
 
 def test_vsat_and_web3_cdn_dependencies_are_explicitly_allowed():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
     csp = next(
         header["value"]
         for group in config["headers"]
