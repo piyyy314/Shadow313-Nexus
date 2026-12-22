@@ -15,4 +15,5 @@ def test_retired_manual_vercel_patch_is_not_part_of_active_workflow():
     assert "workflow_dispatch" not in triggers
     assert set(workflow["jobs"]) == {"quality"}
     assert "manual-vercel-workflow.patch" not in source
+    assert not (ROOT / "docs/manual-vercel-workflow.patch").exists()
     assert "vercel deploy" not in source
