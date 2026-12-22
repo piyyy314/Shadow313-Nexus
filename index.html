@@ -1103,7 +1103,7 @@ footer {
         <!-- Feature 2: QTE -->
         <div class="bento-card">
             <div class="bento-icon cyan"><i class="fa-solid fa-brain"></i></div>
-            <div class="bento-title">Quantum Thought Engine</div>
+            <div class="bento-title">Quantum Workflow Assistant Concept</div>
             <div class="bento-desc">Illustrative assistant concept. The public page does not generate validated circuits, execute quantum jobs, or return independently verified results.</div>
             <div class="algo-chips">
                 <span class="algo-chip active">Shor's</span>
@@ -1247,9 +1247,9 @@ footer {
 
 <!-- ============================================================ QTE SECTION -->
 <section class="section" id="qte-section">
-    <div class="section-label"><i class="fa-solid fa-brain"></i> Quantum Thought Engine</div>
-    <div class="section-title underline-glow">Your Autonomous Quantum Agent</div>
-    <p class="section-desc">Describe your goal in plain English. The QTE selects the algorithm, generates the circuit, manages hybrid loops, and returns 313-bound results.</p>
+    <div class="section-label"><i class="fa-solid fa-brain"></i> Quantum Workflow Assistant Concept</div>
+    <div class="section-title underline-glow">Illustrative Browser-Only Interface</div>
+    <p class="section-desc">This browser demo recognizes a few example prompts and displays explanatory text. It does not generate validated circuits, call quantum hardware, or create trusted provenance records.</p>
 
     <div class="qte-layout">
         <div class="qte-chat">
@@ -1268,11 +1268,12 @@ footer {
         </div>
         <div class="qte-sidebar">
             <div class="qte-stat-card">
-                <h4>Engine Status</h4>
-                <div class="qte-stat-row"><span class="qte-stat-k">Backend</span><span class="qte-stat-v green">Aer v0.14.1</span></div>
-                <div class="qte-stat-row"><span class="qte-stat-k">Q-Runs</span><span class="qte-stat-v cyan" id="qte-runs">0</span></div>
-                <div class="qte-stat-row"><span class="qte-stat-k">Binds Created</span><span class="qte-stat-v purple" id="qte-binds">0</span></div>
-                <div class="qte-stat-row"><span class="qte-stat-k">Mode</span><span class="qte-stat-v amber">Hybrid</span></div>
+                <h4>Browser Demo Status</h4>
+                <div class="qte-stat-row"><span class="qte-stat-k">Backend</span><span class="qte-stat-v amber">Not connected</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Prompts tried</span><span class="qte-stat-v cyan" id="qte-runs">0</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Demo responses</span><span class="qte-stat-v purple" id="qte-binds">0</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Mode</span><span class="qte-stat-v amber">Browser-only</span></div>
+                <p style="color:var(--text-muted);font-size:11px;margin-top:8px">Counters reset on reload; no quantum job or signed receipt is created.</p>
             </div>
             <div class="qte-stat-card">
                 <h4>Quick Commands</h4>
@@ -1768,7 +1769,7 @@ document.querySelectorAll('.term-cmd-btn').forEach(btn => {
 setTimeout(() => renderTermOutput('status'), 2000);
 
 // --- QTE CHAT ---
-let qteRunCount = 0, qteBindCount = 0;
+let qteRunCount = 0, qteBindCount = 0; // Browser-only prompt/response counters; not quantum jobs or BIND receipts.
 
 const qteResponses = {
     factor: (n) => ({
