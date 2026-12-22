@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -40,6 +40,17 @@ class CaseUpdateRequest(BaseModel):
 
 class AnomalyAnalysisRequest(BaseModel):
     baseline_event_ids: list[str] = Field(min_length=30, max_length=5000)
+
+    model_config = ConfigDict(extra="forbid")
+
+class RootCauseReviewRequest(BaseModel):
+    candidate_event_id: str = Field(min_length=1, max_length=100)
+    decision: Literal[
+        "accept_candidate",
+        "reject_candidate",
+        "request_more_evidence",
+    ]
+    rationale: str = Field(min_length=1, max_length=5000)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -205,5 +216,25 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             "case_id": case_id,
             "assessment": assessment,
         }
+
+    @router.post("/cases/{case_id}/root-cause/review")
+    async def review_case_root_cause(
+        case_id: str,
+        request: RootCauseReviewRequest,
+        actor: str = Depends(auth_dependency),
+    ) -> dict[str, Any]:
+        try:
+            return await run_in_threadpool(
+                store.record_root_cause_review,
+                case_id=case_id,
+                candidate_event_id=request.candidate_event_id,
+                decision=request.decision,
+                rationale=request.rationale,
+                actor=actor,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="case not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return router
