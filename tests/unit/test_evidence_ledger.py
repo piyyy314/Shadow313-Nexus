@@ -225,6 +225,8 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
     first_worker = EvidenceLedger(path)
     second_worker = EvidenceLedger(path)
     expires_at = datetime.now(UTC) + timedelta(minutes=5)
+    append_one(first_worker, engagement_id="ENG-1", execution_id="EXEC-DURABLE-1", evidence_id="evt-1")
+    append_one(first_worker, engagement_id="ENG-1", execution_id="EXEC-DURABLE-1", evidence_id="evt-2")
     issued = first_worker.issue_execution_ticket(
         execution_id="EXEC-DURABLE-1",
         engagement_id="ENG-1",
@@ -294,6 +296,7 @@ def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
 
 def test_execution_ticket_rejects_context_mismatch(tmp_path):
     ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
+    append_one(ledger, engagement_id="ENG-1", execution_id="EXEC-DURABLE-2", evidence_id="evt-1")
     ledger.issue_execution_ticket(
         execution_id="EXEC-DURABLE-2",
         engagement_id="ENG-1",
@@ -316,6 +319,7 @@ def test_execution_ticket_rejects_context_mismatch(tmp_path):
 
 def test_execution_ticket_rejects_expired_authorization(tmp_path):
     ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
+    append_one(ledger, engagement_id="ENG-1", execution_id="EXEC-DURABLE-3", evidence_id="evt-1")
     ledger.issue_execution_ticket(
         execution_id="EXEC-DURABLE-3",
         engagement_id="ENG-1",
@@ -359,3 +363,18 @@ def test_real_mldsa_receipt_is_bound_to_ledger_evidence(tmp_path):
 
     assert stored["status"] == "committed"
     assert ledger.verify(receipt_verifier=verifier)["valid"] is True
+
+
+
+def test_execution_ticket_requires_committed_evidence(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
+    with pytest.raises(EvidenceLedgerError, match="matching committed evidence"):
+        ledger.issue_execution_ticket(
+            execution_id="EXEC-WITHOUT-EVIDENCE",
+            engagement_id="ENG-1",
+            target="lab-host-01",
+            test_id="T1059.001-validation",
+            technique_id="T1059.001",
+            evidence_ids=["evt-missing"],
+            expires_at=datetime.now(UTC) + timedelta(minutes=5),
+        )
