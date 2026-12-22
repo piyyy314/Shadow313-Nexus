@@ -104,16 +104,19 @@ This lifecycle integration is adapter-driven and covered by unit tests, but
 it is not a live deployment: the production BIND receipt issuer, pinned
 public-key verifier, authoritative authorization service, executor, and
 SIEM/EDR query adapter must still be provisioned and validated together in an
-authorized lab. Execution capabilities remain process-local in this version;
-durable cross-worker replay prevention and authoritative engagement state
-transitions are still required.
+authorized lab. Execution tickets are now stored in the SQLite ledger and
+consumed transactionally with context matching, expiry enforcement, and
+single-use semantics across workers sharing that database. This does not make
+the local SQLite file tamper-proof: database administrators can still replace
+or roll back the file. External checkpoints and authoritative engagement
+state transitions remain required for production-grade custody and governance.
 
 ## Current implementation boundary
 
 The AtomicChain module now enforces signed durable evidence commits for
 executor evidence and detection outcomes when the required adapters are
-injected. It still uses one-time in-process execution tickets; those tickets
-are not durable or shared across workers. The project does not yet implement
+injected. It also issues and consumes single-use execution tickets through
+the SQLite evidence ledger. The project does not yet implement
 a live Atomic Red Team runner, authoritative approval service, SIEM/EDR
 connector, external ledger checkpoint anchor, or production engagement
 scheduler. Those integrations must be added and tested against a dedicated
