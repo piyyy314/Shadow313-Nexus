@@ -60,7 +60,6 @@ def _build_relationships(
 ) -> list[dict[str, Any]]:
     groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for event in events:
-        event_id = _event_key(event)
         for field, value in _entity_values(event).items():
             groups[(field, value)].append(event)
 
@@ -71,7 +70,7 @@ def _build_relationships(
             members,
             key=lambda item: (parsed_times[_event_key(item)], _event_key(item)),
         )
-        for previous, current in zip(ordered, ordered[1:]):
+        for previous, current in zip(ordered, ordered[1:], strict=True):
             previous_id = _event_key(previous)
             current_id = _event_key(current)
             delta = parsed_times[current_id] - parsed_times[previous_id]
@@ -237,7 +236,7 @@ def analyze_case_root_cause(
     reviewable = (
         enough_independent_observations
         and leading is not None
-        and leading["ranking_score"] >= 20
+        and leading["ranking_score"] >= 25
     )
     return {
         "status": "requires_analyst_review" if reviewable else "insufficient_evidence",
@@ -253,8 +252,10 @@ def analyze_case_root_cause(
         "relationships": relationships,
         "timeline": timeline,
         "alternative_hypotheses": [
-            "The earliest observed event may be downstream activity; earlier telemetry may be missing.",
-            "The correlated events may share an entity without belonging to the same attack chain.",
+            ("The earliest observed event may be downstream activity; "
+             "earlier telemetry may be missing."),
+            ("The correlated events may share an entity without belonging "
+             "to the same attack chain."),
             "The alert may reflect legitimate administration, automation, or a false positive.",
         ],
         "limitations": [
