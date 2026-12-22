@@ -9,7 +9,7 @@
 //
 // Behaviour mirrors api/index.js (repo clone, commit ccee518) in its
 // no-backend branch, so clients see the same statuses and bodies they
-// would see on Vercel with SHADOW313_BACKEND_URL unset:
+// would see on Cloudflare Pages with SHADOW313_BACKEND_URL unset:
 //   GET  /api/health  -> 200 { status: "ok", backend_connected: false, ... }
 //   GET  /api/status  -> 200 { status: "static-site-only", ... }
 //   known route, right method, no backend -> 503, static-site-only body
@@ -25,7 +25,7 @@
 // (server-side only) and forwards to it — do NOT just flip a flag here,
 // and do NOT proxy /api/* to the static api/index.js file in public-site/:
 // that file is Node gateway code, not a static asset, and serving it would
-// leak its source. (It is in the build allowlist only because Vercel
+// leak its source. (It is in the build allowlist only because Cloudflare Pages
 // needed it as a function; on Cloudflare it must be removed from the
 // allowlist or it will be served as a downloadable file. See CONVERSION.md.)
 
