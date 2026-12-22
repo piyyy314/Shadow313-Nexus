@@ -21,7 +21,7 @@
 > `www.shadow313.dev` as **active**, with HTTP domain validation active. A
 > separate direct public HTTP/TLS route probe and security-header check remain
 > to be recorded. The Python API and local services are **not deployed as a
- > hosted production backend**. Cloudflare Pages is the configured public-site host; the repository has no Vercel deployment workflow or runtime configuration.
+ > hosted production backend**. Cloudflare Pages is the configured public-site host.
 
 ## Contents
 
