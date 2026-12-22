@@ -37,7 +37,7 @@ test('route manifest exactly matches the static Pages rewrite rules', () => {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'site/routes.json'), 'utf8'));
   const redirects = fs.readFileSync(path.join(root, '_redirects'), 'utf8')
     .split(String.fromCharCode(10))
-    .map((line) => line.trim().split(/\\s+/))
+    .map((line) => line.trim().split(/\s+/))
     .filter((parts) => parts.length === 3 && !parts[0].startsWith('#'));
   const pagesRules = redirects
     .filter((parts) => parts[2] === '200')
