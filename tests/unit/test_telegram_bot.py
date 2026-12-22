@@ -97,8 +97,9 @@ def test_telegram_ai_uses_the_configured_gateway(monkeypatch):
             return "Gateway response"
 
     monkeypatch.setattr(ai_engine, "AIEngine", FakeAIEngine)
+    monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example/v1")
     monkeypatch.setattr(bot, "AI_BACKEND", "gateway")
-    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
+    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://gateway.example/v1")
     monkeypatch.setattr(bot, "AI_MODEL", "provider/model")
 
     assert bot._ai_generate("Analyze this alert") == "Gateway response"
