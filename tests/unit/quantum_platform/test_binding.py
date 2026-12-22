@@ -6,6 +6,12 @@ import pytest
 
 from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
+class _ApprovedTestKeyringBackend:
+    pass
+
+
+_ApprovedTestKeyringBackend.__module__ = "keyring.backends.SecretService"
+
 
 def test_binding_round_trip_and_tamper_rejection():
     pytest.importorskip("pqcrypto")
@@ -133,6 +139,7 @@ def test_load_or_create_uses_keychain_wrapped_encrypted_file(tmp_path, monkeypat
     fake_keyring = SimpleNamespace(
         get_password=get_password,
         set_password=set_password,
+        get_keyring=lambda: _ApprovedTestKeyringBackend(),
     )
     monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
 
@@ -173,7 +180,11 @@ def test_key_file_algorithm_metadata_tampering_is_rejected(tmp_path, monkeypatch
     monkeypatch.setitem(
         sys.modules,
         "keyring",
-        SimpleNamespace(get_password=get_password, set_password=set_password),
+        SimpleNamespace(
+            get_password=get_password,
+            set_password=set_password,
+            get_keyring=lambda: _ApprovedTestKeyringBackend(),
+        ),
     )
     key_path = tmp_path / "ml-dsa-65.json"
     MLDSA65Signer.load_or_create(key_path=key_path)
@@ -204,8 +215,30 @@ def test_missing_encrypted_key_file_does_not_rotate_existing_identity(
         set_password=lambda service, username, value: secrets_store.__setitem__(
             (service, username), value
         ),
+        get_keyring=lambda: _ApprovedTestKeyringBackend(),
     )
     monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
 
     with pytest.raises(RuntimeError, match="storage failed"):
         MLDSA65Signer.load_or_create(key_path=tmp_path / "missing" / "ml-dsa-65.json")
+
+
+def test_plaintext_keyring_backend_is_rejected(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    pytest.importorskip("pqcrypto")
+
+    class PlaintextBackend:
+        pass
+
+    PlaintextBackend.__module__ = "keyrings.alt.file"
+    fake_keyring = SimpleNamespace(
+        get_password=lambda *_args: None,
+        set_password=lambda *_args: None,
+        get_keyring=lambda: PlaintextBackend(),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+
+    with pytest.raises(RuntimeError, match="OS keychain or encrypted ML-DSA key storage failed"):
+        MLDSA65Signer.load_or_create(key_path=tmp_path / "ml-dsa-65.json")
