@@ -198,6 +198,8 @@ paths:
     get:
       summary: Get bind receipt
       operationId: getBind
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: bind_id
           in: path
