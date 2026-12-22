@@ -1,4 +1,5 @@
 """FastAPI routes for the ShiatoAli SOC event and alert service."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -42,6 +43,7 @@ class AnomalyAnalysisRequest(BaseModel):
     baseline_event_ids: list[str] = Field(min_length=30, max_length=5000)
 
     model_config = ConfigDict(extra="forbid")
+
 
 class RootCauseReviewRequest(BaseModel):
     candidate_event_id: str = Field(min_length=1, max_length=100)
