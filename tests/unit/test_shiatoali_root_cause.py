@@ -2,6 +2,8 @@
 # ruff: noqa: S101
 from __future__ import annotations
 
+import json
+
 from fastapi.testclient import TestClient
 
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
@@ -183,3 +185,68 @@ def test_case_root_cause_api_is_authenticated_and_uses_case_linked_events(
         headers={"x-api-key": "rca-test-key"},
     )
     assert missing.status_code == 404
+
+
+def test_root_cause_review_is_authenticated_case_scoped_and_audited(
+    tmp_path, monkeypatch
+):
+    from fastapi.testclient import TestClient
+
+    from shadow313.api.server import create_app
+    from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+
+    database = tmp_path / "rca-review.sqlite3"
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
+    store = ShiatoAliStore(database)
+    ingested = store.ingest(EventInput(
+        source="windows",
+        host="endpoint-review",
+        event_type="process_creation",
+        message="powershell.exe -EncodedCommand AAAA",
+        severity="high",
+        timestamp="2026-12-22T10:03:00+00:00",
+        event_id="review-event-1",
+    ))
+    case = store.create_case(
+        title="RCA review audit test",
+        alert_id=ingested["alerts_created"][0]["alert_id"],
+        created_by="test-analyst",
+    )
+
+    client = TestClient(create_app(api_key="rca-review-key"))
+    endpoint = f"/api/shiatoali/cases/{case['case_id']}/root-cause/review"
+    payload = {
+        "candidate_event_id": "review-event-1",
+        "decision": "request_more_evidence",
+        "rationale": "Need endpoint process lineage before accepting attribution.",
+    }
+
+    denied = client.post(endpoint, json=payload)
+    assert denied.status_code == 401
+
+    response = client.post(
+        endpoint,
+        headers={"x-api-key": "rca-review-key"},
+        json=payload,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["audit_status"] == "recorded"
+    assert response.json()["decision"] == "request_more_evidence"
+
+    audited_case = store.get_case(case["case_id"])
+    review = next(
+        item for item in audited_case["activity"]
+        if item["action"] == "root_cause_review"
+    )
+    details = json.loads(review["details"])
+    assert details["candidate_event_id"] == "review-event-1"
+    assert details["decision"] == "request_more_evidence"
+    assert details["rationale"] == payload["rationale"]
+
+    invalid = client.post(
+        endpoint,
+        headers={"x-api-key": "rca-review-key"},
+        json={**payload, "candidate_event_id": "event-from-another-case"},
+    )
+    assert invalid.status_code == 422
+    assert "not linked to this case" in invalid.json()["detail"]
