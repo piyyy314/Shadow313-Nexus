@@ -73,8 +73,12 @@ SHA3-512 hash chain across records.
 
 Every record must carry a 313-BIND receipt whose signed payload commits to the
 exact engagement ID, execution ID, evidence ID, evidence type, and SHA3-256
-digest of the evidence object. The ledger rejects receipts that do not commit
-to that exact evidence. Use `pinned_313_bind_verifier(trusted_public_key)` to
+digest of the evidence object. Execution evidence objects also bind the
+authorization reference, exact target, test ID, ATT&CK technique, executor run
+reference, and original executor evidence. Detection records bind the target,
+authorization reference, test, executor reference, observed techniques, alert
+IDs, latency, and source evidence IDs. The ledger rejects receipts that do not
+commit to that exact evidence. Use `pinned_313_bind_verifier(trusted_public_key)` to
 construct the verifier backed by `TemporalBinder.verify` and the deployment's
 pinned ML-DSA-65 public key. Do not use a permissive test callback in production.
 
