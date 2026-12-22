@@ -3,6 +3,7 @@
 import base64
 import json
 import sqlite3
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -198,3 +199,30 @@ def test_bind_verification_rejects_tampered_ancestor_receipt_json(tmp_path, monk
     assert verification.json()["signature_valid"] is True
     assert verification.json()["chain_valid"] is False
     assert verification.json()["verified"] is False
+
+
+
+def test_public_313_bind_ui_never_fabricates_receipts():
+    repository_root = Path(__file__).resolve().parents[2]
+    html = (repository_root / "index.html").read_text(encoding="utf-8")
+    binding_section = html.split('id="binding-demo"', 1)[1].split(
+        "<!-- ============================================================ ALGORITHM LIBRARY -->",
+        1,
+    )[0]
+
+    assert "ML-DSA-65" in binding_section
+    assert "No synthetic receipt is presented as evidence." in binding_section
+    assert "Fail closed" in binding_section
+    for forbidden in (
+        "Generate 313 Bind",
+        "dilithium3:",
+        'id="bind-generate-btn"',
+        'id="bind-main-count"',
+        "bh-ts",
+        "bh-ph",
+        "bh-sig",
+        "bh-bid",
+        "stat-binds",
+        "313-BIND-" + "${randHex",
+    ):
+        assert forbidden not in html
