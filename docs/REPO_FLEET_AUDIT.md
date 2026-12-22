@@ -7,7 +7,7 @@ The tool is **read-only**. It does not merge, close, rebase, delete, push, chang
 ## Requirements
 
 - Python 3.11 or later; standard library only.
-- A GitHub token in `GH_TOKEN` is strongly recommended. Use a fine-grained token with read-only repository metadata and pull-request permissions for the repositories to include. Without a token, only public repositories are visible and the unauthenticated API rate limit may be insufficient for a large account. A token-backed scan is still **token-scoped**: GitHub only returns repositories the token can access, and this tool cannot independently prove that every private repository is included.
+- A GitHub token in `GH_TOKEN` is strongly recommended. Use a fine-grained token with read-only repository metadata and pull-request permissions for the repositories to include. Add **Contents: read** when using `--include-branches`, because GitHub requires that permission to list branches in private repositories. Without a token, only public repositories are visible and the unauthenticated API rate limit may be insufficient for a large account. A token-backed scan is still **token-scoped**: GitHub only returns repositories the token can access, and this tool cannot independently prove that every private repository is included.
 
 ## Run
 
