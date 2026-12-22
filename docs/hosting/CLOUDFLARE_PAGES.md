@@ -1,6 +1,6 @@
 # Cloudflare Pages hosting
 
-The public static website is being migrated from suspended Vercel hosting to Cloudflare Pages.
+Cloudflare Pages is the intended host for the public static website. A pull-request preview deployment has succeeded; production serving and custom-domain routing remain unverified until the checks below are recorded.
 
 ## Current project configuration
 
@@ -10,21 +10,21 @@ The public static website is being migrated from suspended Vercel hosting to Clo
 - Build output: `public-site`
 - Source repository: `piyyy314/Shadow313-Nexus`
 - Pages build command is configured in Cloudflare to use the Pages-safe flag; verify the latest preview deployment uses this command.
-- Both custom domains currently report active validation; production serving still requires a successful canonical deployment and public HTTP/TLS verification.
+- Historical Cloudflare UI checks reported both custom domains as active; this was not re-verified in the current audit. Do not claim production serving until a successful canonical deployment and public HTTP/TLS verification are recorded.
 
 ## Domain and DNS state
 
 - Cloudflare is the active authoritative DNS provider for `shadow313.com`.
 - The original registrar recorded by Cloudflare is Name.com; Vercel was the previous DNS/hosting target, not the registrar.
-- Apex and `www` now point to `shadow313-nexus.pages.dev`.
-- Cloudflare Pages previously reported both custom domains as active; verify again after the next deployment.
+- The intended apex and `www` records point to `shadow313-nexus.pages.dev`; re-check the live DNS zone before relying on this state.
+- Re-verify each custom domain after the next production deployment.
 - Wildcard subdomain records still point to the previous Vercel addresses and must be migrated service-by-service.
 - No MX, SPF, DKIM, or DMARC records were present in the inspected Cloudflare zone snapshot. Do not invent Google Workspace mail records; add them only after confirming the exact Workspace domain configuration.
 
 ## Migration boundaries
 
 - Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`; the default build mode remains compatible with the existing Vercel output.
+- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions Vercel deployment workflow is disabled; residual Vercel config and gateway code remain only as legacy compatibility artifacts.
 - It does not host the Python FastAPI backend or activate the existing Vercel serverless API routes.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
