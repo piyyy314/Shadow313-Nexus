@@ -180,3 +180,29 @@ test("backend responses larger than two MiB are rejected", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("unimplemented ShiatoAli paths are not admitted by the proxy allowlist", async () => {
+  const response = await invoke("/api/shiatoali/internal/admin");
+  assert.equal(response.status, 404);
+});
+
+test("trailing slashes are normalized before forwarding", async () => {
+  const originalFetch = globalThis.fetch;
+  let target;
+  globalThis.fetch = async (url) => {
+    target = String(url);
+    return new Response(JSON.stringify({ items: [] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    const response = await invoke("/api/shiatoali/events/", {
+      headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(target, "https://api.shadow313.example/api/shiatoali/events");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
