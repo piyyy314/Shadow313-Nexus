@@ -16,9 +16,13 @@ Every engagement must carry:
 - a timezone-aware expiration;
 - a traceable authorization reference.
 
-The AtomicChain coordinator rejects missing, expired, malformed, or
-out-of-scope authorization before calling an executor. Wildcards and implicit
-network ranges are not accepted by the coordinator.
+The coordinator rejects missing, expired, malformed, or out-of-scope
+authorization before calling an executor. It also requires a configured
+trusted authorization-verifier adapter that checks the approval against an
+authoritative source (for example, a signed engagement record or approved
+change-management system). A caller-created authorization object is not proof
+of approval. Missing or failed verification blocks execution. Wildcards and
+implicit network ranges are not accepted by the coordinator.
 
 ## Red-team execution adapter
 
@@ -33,8 +37,6 @@ It must:
 - report partial execution, cleanup failure, or runner outage as failure.
 
 A missing adapter is `not_configured`; a runner exception is `failed`.
-Unit tests use injected test doubles and are not evidence of live adversary
-emulation.
 
 ## Purple-team telemetry adapter
 
@@ -44,9 +46,10 @@ event store, correlate the observed events to ATT&CK techniques, and return
 alert identifiers plus measured detection latency where available.
 
 Coverage is counted only when the expected technique is present in the
-observed detection results. A test that executed but produced no matching
-alert is a detection gap (`not_detected`), not a pass. Missing telemetry
-connectivity is `not_configured`, not zero-gap coverage.
+observed detection results and at least one valid alert identifier is returned.
+A test that executed but produced no matching alert is a detection gap
+(`not_detected`), not a pass. Missing telemetry connectivity is
+`not_configured`, not zero-gap coverage.
 
 ## Required engagement evidence
 
@@ -62,12 +65,13 @@ Each engagement should preserve:
 
 ## Current implementation boundary
 
-The AtomicChain module provides authorization checks, adapter contracts,
-truthful execution states, evidence requirements, and detection validation.
-It does not itself implement a live Atomic Red Team runner, SIEM/EDR connector,
-or production engagement scheduler. Those integrations must be added and
-tested against a dedicated authorized lab before marketing or operational
-claims describe live red/purple-team capability.
+The AtomicChain module provides authorization-verifier, scope checks, adapter
+contracts, truthful execution states, one-time in-process execution tickets,
+evidence requirements, and detection validation. It does not itself implement
+a live Atomic Red Team runner, authoritative approval service, SIEM/EDR
+connector, durable engagement ledger, or production engagement scheduler.
+Those integrations must be added and tested against a dedicated authorized lab
+before marketing or operational claims describe live red/purple-team capability.
 
 The older `shadow313/v4/simulation/red_team_sim.py` is a synthetic model.
 Its outputs are simulation results, not measured platform detection rates and
