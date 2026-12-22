@@ -374,6 +374,8 @@ class AtomicChain:
                 evidence_ids=list(evidence_ids),
                 expires_at=authorization.expires_at,
             )
+            if not isinstance(ticket, dict) or ticket.get("status") != "issued":
+                raise RuntimeError("durable_execution_ticket_not_confirmed")
         except Exception as exc:
             return {
                 "tool": self.name,
@@ -454,6 +456,11 @@ class AtomicChain:
                 technique_id=technique_id,
                 evidence_ids=evidence_ids,
             )
+            if (
+                not isinstance(consumed_ticket, dict)
+                or consumed_ticket.get("status") != "consumed"
+            ):
+                raise RuntimeError("durable_execution_ticket_consumption_not_confirmed")
         except Exception as exc:
             return {
                 "status": "rejected",
