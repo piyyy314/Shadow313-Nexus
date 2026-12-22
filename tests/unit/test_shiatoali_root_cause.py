@@ -218,7 +218,10 @@ def test_root_cause_review_is_authenticated_case_scoped_and_audited(
     payload = {
         "candidate_event_id": "review-event-1",
         "decision": "request_more_evidence",
-        "rationale": "Need endpoint process lineage before accepting attribution.",
+        "rationale": (
+            "Need endpoint process lineage before accepting attribution; "
+            "password=DoNotStoreThis"
+        ),
     }
 
     denied = client.post(endpoint, json=payload)
@@ -241,7 +244,8 @@ def test_root_cause_review_is_authenticated_case_scoped_and_audited(
     details = json.loads(review["details"])
     assert details["candidate_event_id"] == "review-event-1"
     assert details["decision"] == "request_more_evidence"
-    assert details["rationale"] == payload["rationale"]
+    assert "DoNotStoreThis" not in details["rationale"]
+    assert "password=[REDACTED]" in details["rationale"]
 
     invalid = client.post(
         endpoint,
