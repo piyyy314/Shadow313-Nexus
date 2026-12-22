@@ -147,9 +147,12 @@ class ShiatoAliAnomalyModel:
                 f"{MAXIMUM_BASELINE_EVENTS} analyst-selected events"
             )
 
-        event_ids = [event.get("event_id") for event in baseline_events]
-        if any(not isinstance(value, str) or not value.strip() for value in event_ids):
-            raise ValueError("every baseline event must have an event_id")
+        event_ids: list[str] = []
+        for event in baseline_events:
+            event_id = event.get("event_id")
+            if not isinstance(event_id, str) or not event_id.strip():
+                raise ValueError("every baseline event must have an event_id")
+            event_ids.append(event_id)
         if len(set(event_ids)) != len(event_ids):
             raise ValueError("baseline event IDs must be unique")
 
