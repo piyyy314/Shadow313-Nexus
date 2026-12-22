@@ -17,7 +17,7 @@ Shadow313-Nexus/
 ├── docs/                    # Product docs, ADRs, audit reports, dashboards
 ├── functions/               # Cloudflare Pages edge functions (API gateway)
 ├── infra/
-│   └── hetzner/             # Planned server setup and host automation
+│   └── <provider>/          # Provider-specific infrastructure templates
 ├── logs/                    # Local workstation diagnostics (not committed)
 ├── marketplace/             # Public marketplace pages
 ├── migrations/              # Database migration assets
