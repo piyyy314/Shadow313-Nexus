@@ -31,7 +31,7 @@ class FakeStore:
 
 def test_qdrant_adapter_maps_nexus_ids_and_payload():
     store = FakeStore()
-    adapter = QdrantVectorStore(store, lambda text: [1, 0, 0])
+    adapter = QdrantVectorStore(store, lambda text: [1, 0, 0], "test-embedder")
     adapter.upsert("nexus-doc-1", "security finding", {"source": "test"})
     result = adapter.query("security", top_k=1)
     assert result[0]["id"] == "nexus-doc-1"
@@ -40,7 +40,7 @@ def test_qdrant_adapter_maps_nexus_ids_and_payload():
 
 
 def test_qdrant_adapter_rejects_invalid_embedding():
-    adapter = QdrantVectorStore(FakeStore(), lambda text: [0, 0, 0])
+    adapter = QdrantVectorStore(FakeStore(), lambda text: [0, 0, 0], "test-embedder")
     with pytest.raises(ValueError):
         adapter.upsert("doc", "text", {})
 
