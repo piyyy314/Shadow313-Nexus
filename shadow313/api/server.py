@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import logging
 import os
-import secrets
-import time
 from datetime import UTC, datetime
 from typing import Any
 
@@ -113,9 +109,6 @@ def create_app(api_key: str | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    # In-memory receipt store (replace with SQLite/Redis in production)
-    _receipts: dict[str, dict] = {}
-
     # ── Auth dependency ───────────────────────────────────────────
     def verify_api_key(request: Request) -> str:
         authorize(request, api_key)
@@ -156,7 +149,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 "detection": "available",
                 "webshell_scan": "available",
                 "shiatoali_soc": "available",
-                "bind_receipts": "unsigned_demo_only",
+                "bind_receipts": "disabled_unsigned_api_until_signed_provider",
             },
         }
 
