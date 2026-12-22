@@ -111,10 +111,19 @@ class EvidenceLedger:
     def _verify_receipt(
         receipt: dict[str, Any],
         receipt_verifier: ReceiptVerifier | None,
+        commitment: dict[str, Any],
     ) -> str:
         if not isinstance(receipt, dict):
             raise EvidenceLedgerError("A 313-BIND receipt object is required.")
         bind_id = _required_text(receipt.get("bind_id"), "receipt.bind_id")
+        signed_envelope = receipt.get("payload")
+        signed_payload = (
+            signed_envelope.get("payload") if isinstance(signed_envelope, dict) else None
+        )
+        if signed_payload != commitment:
+            raise EvidenceLedgerError(
+                "313-BIND receipt does not commit to this exact evidence record."
+            )
         if receipt_verifier is None:
             raise EvidenceLedgerError("A trusted 313-BIND receipt verifier is required.")
         try:
@@ -124,6 +133,22 @@ class EvidenceLedger:
         if trusted is not True:
             raise EvidenceLedgerError("313-BIND receipt is not trusted and verified.")
         return bind_id
+
+    @staticmethod
+    def _commitment(record: dict[str, Any]) -> dict[str, Any]:
+        evidence = record.get("evidence")
+        if not isinstance(evidence, dict):
+            raise EvidenceLedgerError("Evidence record payload must be a JSON object.")
+        evidence_hash = hashlib.sha3_256(
+            _canonical_json(evidence).encode("utf-8")
+        ).hexdigest()
+        return {
+            "engagement_id": record.get("engagement_id"),
+            "execution_id": record.get("execution_id"),
+            "evidence_id": record.get("evidence_id"),
+            "evidence_type": record.get("evidence_type"),
+            "evidence_sha3_256": evidence_hash,
+        }
 
     def append(
         self,
@@ -143,8 +168,6 @@ class EvidenceLedger:
         evidence_type = _required_text(evidence_type, "evidence_type")
         if not isinstance(evidence, dict):
             raise EvidenceLedgerError("evidence must be a JSON object.")
-        bind_id = self._verify_receipt(bind_receipt, receipt_verifier)
-
         record = {
             "engagement_id": engagement_id,
             "execution_id": execution_id,
@@ -153,6 +176,9 @@ class EvidenceLedger:
             "evidence": evidence,
             "bind_receipt": bind_receipt,
         }
+        bind_id = self._verify_receipt(
+            bind_receipt, receipt_verifier, self._commitment(record)
+        )
         record_json = _canonical_json(record)
         connection = self._connect()
         try:
@@ -234,7 +260,9 @@ class EvidenceLedger:
                 if not isinstance(record, dict):
                     raise ValueError("record must be an object")
                 bind_id = self._verify_receipt(
-                    record.get("bind_receipt"), receipt_verifier
+                    record.get("bind_receipt"),
+                    receipt_verifier,
+                    self._commitment(record),
                 )
                 expected_hash = hashlib.sha3_512(
                     (previous_hash + ":" + _canonical_json(record)).encode("utf-8")
