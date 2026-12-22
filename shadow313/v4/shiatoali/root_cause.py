@@ -148,9 +148,9 @@ def analyze_case_root_cause(
     for alert in alerts:
         if not isinstance(alert, dict):
             continue
-        event_id = alert.get("event_id")
-        if isinstance(event_id, str) and event_id in seen_ids:
-            alert_map[event_id].append(alert)
+        alert_event_id = alert.get("event_id")
+        if isinstance(alert_event_id, str) and alert_event_id in seen_ids:
+            alert_map[alert_event_id].append(alert)
 
     first_observed = min(parsed_times.values())
     candidates: list[dict[str, Any]] = []
