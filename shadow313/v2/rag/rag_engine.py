@@ -272,6 +272,7 @@ class SecurityKnowledgeBase:
         # tests/callers using chroma_path into the default home directory.
         if chroma_path is not None:
             persist_dir = chroma_path
+        self._last_query_errors: dict[str, str] = {}
         self._stores: dict[str, VectorStore] = {
             ns: VectorStore(
                 namespace=ns,
@@ -366,10 +367,15 @@ class SecurityKnowledgeBase:
     def query_all(self, question: str, top_k: int = 3) -> list[dict]:
         """Query all namespaces and merge results."""
         results = []
+        self._last_query_errors = {}
         for ns, store in self._stores.items():
-            for r in store.query(question, top_k):
-                r["namespace"] = ns
-                results.append(r)
+            try:
+                for r in store.query(question, top_k):
+                    r["namespace"] = ns
+                    results.append(r)
+            except Exception as exc:
+                self._last_query_errors[ns] = type(exc).__name__
+                logger.warning("RAG namespace %s is unavailable: %s", ns, type(exc).__name__)
         results.sort(key=lambda x: x.get("score", 0), reverse=True)
         return results[: top_k * 2]
 
@@ -384,11 +390,16 @@ class SecurityKnowledgeBase:
     def query(self, query_text: str, top_k: int = 5, namespace: str | None = None) -> list:
         """Query across all or specific namespace."""
         results = []
+        self._last_query_errors = {}
         namespaces = [namespace] if namespace else self.NAMESPACES
         for ns in namespaces:
             store = self._stores.get(ns)
             if store and hasattr(store, "query"):
-                results.extend(store.query(query_text, top_k=top_k))
+                try:
+                    results.extend(store.query(query_text, top_k=top_k))
+                except Exception as exc:
+                    self._last_query_errors[ns] = type(exc).__name__
+                    logger.warning("RAG namespace %s is unavailable: %s", ns, type(exc).__name__)
         results.sort(key=lambda x: -x.get("score", 0))
         return results[:top_k]
 
@@ -396,6 +407,7 @@ class SecurityKnowledgeBase:
         result: dict[str, Any] = {ns: s.count() for ns, s in self._stores.items()}
         result["backend"] = self._stores["cve"].backend
         result["namespaces"] = self.NAMESPACES
+        result["query_errors"] = dict(self._last_query_errors)
         return result
 
 
@@ -463,6 +475,13 @@ class RAGEngine:
             score = r.get("score", 0)
             context_blocks.append(f"[{ns.upper()} | score={score:.2f}]\n{r['text']}")
         context_str = "\n\n---\n\n".join(context_blocks)
+        query_errors = self.kb.stats().get("query_errors", {})
+        if query_errors:
+            unavailable = ", ".join(
+                f"{name} ({error})" for name, error in sorted(query_errors.items())
+            )
+            warning = f"RETRIEVAL WARNING: unavailable knowledge namespaces: {unavailable}"
+            context_str = f"{context_str}\n\n{warning}" if context_str else warning
 
         # 2. Build conversation with history
         history_str = ""
