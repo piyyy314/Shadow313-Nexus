@@ -48,6 +48,8 @@ class PluginRegistry:
         require_signed: bool = True,
         signer: PluginArtifactSigner | None = None,
     ) -> None:
+        if not isinstance(require_signed, bool):
+            raise ValueError("plugins.require_signed must be a boolean")
         configured = Path(plugins_dir).expanduser()
         configured.mkdir(parents=True, exist_ok=True)
         self.plugins_dir = configured.resolve()
