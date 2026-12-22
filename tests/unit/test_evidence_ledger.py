@@ -80,6 +80,17 @@ def append_one(ledger, **overrides):
     return ledger.append(**values)
 
 
+def execution_evidence():
+    return {
+        "authorization_ref": "change-ticket-123",
+        "target": "lab-host-01",
+        "test_id": "T1059.001-validation",
+        "technique_id": "T1059.001",
+        "executor_ref": "runner-1",
+        "executor_evidence": {"source": "lab-siem"},
+    }
+
+
 def test_append_and_verify_receipt_linked_chain(tmp_path):
     ledger = EvidenceLedger(tmp_path / "private" / "evidence.sqlite3")
     first = append_one(ledger)
@@ -230,12 +241,14 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
         engagement_id="ENG-1",
         execution_id="EXEC-DURABLE-1",
         evidence_id="evt-1",
+        evidence=execution_evidence(),
     )
     append_one(
         first_worker,
         engagement_id="ENG-1",
         execution_id="EXEC-DURABLE-1",
         evidence_id="evt-2",
+        evidence=execution_evidence(),
     )
     issued = first_worker.issue_execution_ticket(
         execution_id="EXEC-DURABLE-1",
@@ -284,6 +297,7 @@ def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
         engagement_id="ENG-1",
         execution_id="EXEC-CONCURRENT-1",
         evidence_id="evt-1",
+        evidence=execution_evidence(),
     )
     issuer.issue_execution_ticket(
         execution_id="EXEC-CONCURRENT-1",
@@ -322,7 +336,13 @@ def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
 
 def test_execution_ticket_rejects_context_mismatch(tmp_path):
     ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
-    append_one(ledger, engagement_id="ENG-1", execution_id="EXEC-DURABLE-2", evidence_id="evt-1")
+    append_one(
+        ledger,
+        engagement_id="ENG-1",
+        execution_id="EXEC-DURABLE-2",
+        evidence_id="evt-1",
+        evidence=execution_evidence(),
+    )
     ledger.issue_execution_ticket(
         execution_id="EXEC-DURABLE-2",
         engagement_id="ENG-1",
@@ -349,7 +369,13 @@ def test_execution_ticket_rejects_context_mismatch(tmp_path):
 
 def test_execution_ticket_rejects_expired_authorization(tmp_path):
     ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
-    append_one(ledger, engagement_id="ENG-1", execution_id="EXEC-DURABLE-3", evidence_id="evt-1")
+    append_one(
+        ledger,
+        engagement_id="ENG-1",
+        execution_id="EXEC-DURABLE-3",
+        evidence_id="evt-1",
+        evidence=execution_evidence(),
+    )
     ledger.issue_execution_ticket(
         execution_id="EXEC-DURABLE-3",
         engagement_id="ENG-1",
