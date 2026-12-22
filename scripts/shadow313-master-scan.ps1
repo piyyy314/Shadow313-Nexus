@@ -462,7 +462,7 @@ $criticalFiles = @(
     @{ Path="$repo\pyproject.toml"; Name="Package config" },
     @{ Path="$repo\requirements.txt"; Name="Dependencies" },
     @{ Path="$repo\Dockerfile"; Name="Docker build" },
-    @{ Path="$repo\vercel.json"; Name="Vercel routing" },
+    @{ Path="$repo\site/routes.json"; Name="Vercel routing" },
     @{ Path="$repo\README.md"; Name="Documentation" },
     @{ Path="$repo\SECURITY.md"; Name="Security policy" }
 )
