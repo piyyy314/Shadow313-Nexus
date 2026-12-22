@@ -160,23 +160,27 @@ paths:
                 payload: {type: object, additionalProperties: true}
                 metadata: {type: [object, "null"], additionalProperties: true}
       responses:
-        "200":
-          description: Receipt created
+        "503":
+          description: Signed 313-BIND provider is not configured; unsigned creation is disabled
+        "401":
+          description: Unauthorized
 
   /api/bind/{bind_id}:
     get:
       summary: Get bind receipt
       operationId: getBind
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: bind_id
           in: path
           required: true
           schema: {type: string}
       responses:
-        "200":
-          description: Receipt data
-        "404":
-          description: Not found
+        "503":
+          description: Signed 313-BIND receipt retrieval is unavailable until the durable store is configured
+        "401":
+          description: Unauthorized
 
   /api/bind:
     get:
@@ -185,8 +189,10 @@ paths:
       security:
         - ApiKeyAuth: []
       responses:
-        "200":
-          description: Receipt list
+        "503":
+          description: Signed 313-BIND receipt listing is unavailable until the durable store is configured
+        "401":
+          description: Unauthorized
 
   /api/mobile/status:
     get:
