@@ -26,7 +26,7 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch):
     monkeypatch.setattr(ai_engine, "AIEngine", FakeAIEngine)
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "gateway")
     monkeypatch.setenv("SHADOW313_AI_MODEL", "provider/model-name")
-    monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
+    monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://gateway.example/v1")
 
     client = TestClient(create_app(api_key="chat-test-key"))
     payload = {
@@ -51,7 +51,7 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch):
         "model": "provider/model-name",
         "response": "Mocked defensive analysis",
     }
-    assert captured["config"]["endpoint"] == "https://ai-gateway.vercel.sh/v1"
+    assert captured["config"]["endpoint"] == "https://gateway.example/v1"
     assert captured["request"] == (
         payload["prompt"],
         payload["system_prompt"],
