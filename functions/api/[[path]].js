@@ -6,8 +6,9 @@ const BACKEND_ROUTES = [
   ["GET", /^\/api\/bind\/(?!create$)[^/]+$/],
   ["GET", /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
   ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat|events)$/],
-  ["GET", /^\/api\/shiatoali(?:\/.*)?$/],
-  ["POST", /^\/api\/shiatoali(?:\/.*)?$/],
+  ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
 ];
 
