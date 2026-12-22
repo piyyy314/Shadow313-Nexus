@@ -174,3 +174,12 @@ def test_provenance_coverage_does_not_count_unclassified_as_classified():
     assert report["unclassified"] == 1
     assert report["coverage_pct"] == 50.0
     assert report["production_eligible"] == 1
+
+
+def test_legacy_hetzner_plan_is_not_misrepresented_as_selected_host():
+    legacy = (ROOT / "infra" / "hetzner" / "README.md").read_text(encoding="utf-8")
+    assert "archived reference material" in legacy
+    assert "backend provider and deployment topology remain" in legacy
+    assert "Do not execute them" in legacy
+    assert "Cloudflare Pages" in legacy
+    assert "Vercel" not in legacy
