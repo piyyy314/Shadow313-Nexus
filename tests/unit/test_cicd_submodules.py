@@ -77,11 +77,20 @@ def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
     assert [f["file"] for f in hits] == [str(tmp_path / "at_limit.txt")]
 
 
-def test_unreadable_file_and_absent_directory_are_safe(tmp_path, monkeypatch):
+def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch):
     path = tmp_path / "gone.txt"
     monkeypatch.setattr(type(path), "read_text", Mock(side_effect=PermissionError))
-    assert SecretScanner()._scan_file(path) == []
-    assert SecretScanner().scan_directory(str(tmp_path / "absent")) == []
+    with pytest.raises(PermissionError):
+        SecretScanner()._scan_file(path)
+    with pytest.raises(FileNotFoundError, match="scan root does not exist"):
+        SecretScanner().scan_directory(str(tmp_path / "absent"))
+
+
+def test_secret_scan_rejects_file_as_scan_root(tmp_path):
+    path = tmp_path / "not-a-directory.txt"
+    path.write_text("no secrets here")
+    with pytest.raises(NotADirectoryError, match="scan root is not a directory"):
+        SecretScanner().scan_directory(str(path))
 
 
 def test_entropy_detects_one_alert_per_added_line():
