@@ -769,6 +769,7 @@ class ShiatoAliStore:
             raise ValueError("rationale must be a non-empty string")
         if len(rationale) > 5000:
             raise ValueError("rationale exceeds 5000 characters")
+        rationale = _redact_text(rationale.strip())
         if not isinstance(actor, str) or not actor.strip():
             raise ValueError("actor must be a non-empty authenticated identity")
 
