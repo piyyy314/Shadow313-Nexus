@@ -110,15 +110,14 @@ transitions are still required.
 
 ## Current implementation boundary
 
-The AtomicChain module provides authorization-verifier, scope checks, adapter
-contracts, truthful execution states, one-time in-process execution tickets,
-evidence requirements, and detection validation. The separate EvidenceLedger
-component provides durable receipt-linked storage, but AtomicChain does not
-yet automatically persist execution and detection events into it. The project
-does not yet implement a live Atomic Red Team runner, authoritative approval
-service, SIEM/EDR connector, external ledger checkpoint anchor, or production
-engagement scheduler. Those integrations must be added and tested against a
-dedicated authorized lab before marketing or operational claims describe live
+The AtomicChain module now enforces signed durable evidence commits for
+executor evidence and detection outcomes when the required adapters are
+injected. It still uses one-time in-process execution tickets; those tickets
+are not durable or shared across workers. The project does not yet implement
+a live Atomic Red Team runner, authoritative approval service, SIEM/EDR
+connector, external ledger checkpoint anchor, or production engagement
+scheduler. Those integrations must be added and tested against a dedicated
+authorized lab before marketing or operational claims describe live
 red/purple-team capability.
 
 The older `shadow313/v4/simulation/red_team_sim.py` is a synthetic model.
