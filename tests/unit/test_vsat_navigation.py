@@ -1,6 +1,6 @@
 """VSAT navigation must work without JS and never pretend to run real tools."""
-import json
 import unittest
+from scripts.cloudflare_pages_routes import resolve_static_target
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -38,12 +38,10 @@ class VSATNavigationTests(unittest.TestCase):
         self.assertNotIn('showSection(', self.text)
 
     def test_sidebar_destinations_and_fragments_exist(self):
-        routes = {r['source']: r['destination'] for r in json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-                  if not r.get('has')}
         for _, attrs in self.page.links:
             url = urlsplit(attrs['href'])
             self.assertFalse(url.scheme or url.netloc)
-            path = ROOT / routes.get(url.path, url.path).lstrip('/') if url.path else self.path
+            path = resolve_static_target(url.path) if url.path else self.path
             self.assertTrue(path.is_file(), str(path))
             if url.fragment:
                 self.assertIn(url.fragment, Page(path.read_text()).ids)
