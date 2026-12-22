@@ -24,7 +24,7 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 ## Migration boundaries
 
 - Cloudflare Pages serves the allowlisted static public site and the `/api/*` edge function in `functions/api/[[path]].js`.
-- The Pages-specific build excludes the legacy `api/index.js` and `vercel.json`; the disabled Vercel deployment path is not part of production delivery.
+- The legacy Vercel Node gateway and routing configuration have been removed from the active source and public build.
 - The Pages Function proxies only allowlisted API methods and paths to a separately hosted FastAPI service when server-side bindings are configured. It does not host FastAPI or provision its database.
 - See [the Cloudflare Pages → FastAPI gateway runbook](../deployment/cloudflare-pages-fastapi-proxy.md) for required bindings, authentication, limits, and validation.
 - Do not publish repository source, secrets, private artifacts, or local model files.
@@ -35,7 +35,7 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 ## Remaining validation
 
 1. Confirm the Pages project build command uses the Pages-safe flag and rebuild the preview.
-2. Confirm the output excludes `api/index.js` and `vercel.json` while retaining the intended public assets.
+2. Confirm the output contains only the reviewed public allowlist and never includes repository source, secrets, or private artifacts.
 3. Run repository checks and review the complete pull-request diff and review threads.
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
