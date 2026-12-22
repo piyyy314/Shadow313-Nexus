@@ -116,6 +116,7 @@ def test_atomicchain_end_to_end_with_real_mldsa_receipts(tmp_path):
             "detected_techniques": ["T1059.001"],
             "alert_ids": ["alert-live-fixture"],
             "detection_latency_seconds": 1.25,
+            "source": "test-siem",
         },
         evidence_ledger=ledger,
         bind_receipt_issuer=issue_receipt,
@@ -265,6 +266,8 @@ def test_purple_validation_requires_observed_technique_and_alert_evidence():
         detection_query=lambda ids, target: {
             "detected_techniques": ["T1059.001"], "alert_ids": ["alert-7"],
             "detection_latency_seconds": 2.4,
+            "source": "test-siem",
+            "source": "test-siem",
         },
     )
     auth = authorization()
@@ -324,7 +327,7 @@ def test_forged_execution_dictionary_is_rejected():
 def test_missing_alert_evidence_cannot_be_a_detection_pass():
     chain = authorized_chain(
         executor=lambda *args: executor_result(),
-        detection_query=lambda ids, target: {"detected_techniques": ["T1059.001"]},
+        detection_query=lambda ids, target: {"detected_techniques": ["T1059.001"], "source": "test-siem"},
     )
     auth = authorization()
     execution = chain.run_atomic("T1059.001-validation", "lab-host-01", auth)
@@ -336,7 +339,7 @@ def test_missing_alert_evidence_cannot_be_a_detection_pass():
 def test_missing_detection_is_explicit_failure():
     chain = authorized_chain(
         executor=lambda *args: executor_result(),
-        detection_query=lambda ids, target: {"detected_techniques": [], "alert_ids": []},
+        detection_query=lambda ids, target: {"detected_techniques": [], "alert_ids": [], "source": "test-siem"},
     )
     auth = authorization()
     execution = chain.run_atomic("T1110-validation", "lab-host-01", auth)
