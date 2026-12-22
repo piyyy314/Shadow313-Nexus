@@ -39,7 +39,7 @@ Security properties implemented in the Pages Function:
 
 Do not set these secrets until the backend host is selected, deployed with TLS, and its FastAPI `SHADOW313_API_KEY` is configured. The client key must be delivered through an approved private channel to the operator using the SOC console; do not hardcode it in HTML, JavaScript, source control, or public build output.
 
-The gateway change is validated in PR #307 (draft; based on PR #306). It is not production-active until the PR chain is reviewed, merged, and a Cloudflare Pages production deployment is confirmed. No Cloudflare secrets, DNS, production environment variables, or backend host have been changed by this work.
+The gateway change is validated in PR #313 (draft; based on PR #306). It is not production-active until the PR chain is reviewed, merged, and a Cloudflare Pages production deployment is confirmed. No Cloudflare secrets, DNS, production environment variables, or backend host have been changed by this work.
 
 ## Domain and DNS state
 
@@ -67,5 +67,5 @@ The gateway change is validated in PR #307 (draft; based on PR #306). It is not 
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
 6. Confirm Cloudflare API domain validation is active for all four custom domains — **completed**; direct public HTTP/TLS route probes, core-route checks, static-asset checks, and security-header verification remain pending.
-7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status — the Pages Function already does this when the backend URL is absent; the authenticated proxy implementation is pending PR #307 review and deployment.
+7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status — the Pages Function already does this when the backend URL is absent; the authenticated proxy implementation is pending PR #313 review and deployment.
 8. Configure Google Workspace mail DNS only if this domain is intended to host Workspace mail.
