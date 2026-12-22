@@ -3,6 +3,28 @@ from datetime import UTC, datetime, timedelta
 from shadow313.tools.purpleteam.atomicchain import AtomicChain, EngagementAuthorization
 
 
+class MemoryEvidenceLedger:
+    def __init__(self):
+        self.records = []
+
+    def append(self, **record):
+        assert record["receipt_verifier"](record["bind_receipt"]) is True
+        stored = {
+            "status": "committed",
+            "sequence": len(self.records) + 1,
+            "evidence_id": record["evidence_id"],
+        }
+        self.records.append(record)
+        return stored
+
+
+def receipt_issuer(commitment):
+    return {
+        "bind_id": f"bind-{commitment['evidence_id']}",
+        "payload": {"payload": commitment},
+    }
+
+
 def authorization(target="lab-host-01"):
     return EngagementAuthorization(
         engagement_id="ENG-TEST-001", approved_by="security-owner",
@@ -12,11 +34,25 @@ def authorization(target="lab-host-01"):
 
 
 def authorized_chain(**kwargs):
+    kwargs.setdefault("evidence_ledger", MemoryEvidenceLedger())
+    kwargs.setdefault("bind_receipt_issuer", receipt_issuer)
+    kwargs.setdefault("receipt_verifier", lambda _receipt: True)
     return AtomicChain(authorization_verifier=lambda _authorization: True, **kwargs)
 
 
 def executor_result(**overrides):
-    result = {"status": "completed", "evidence_ids": ["evt-1"], "executor_ref": "runner-1"}
+    result = {
+        "status": "completed",
+        "evidence_ids": ["evt-1"],
+        "evidence_records": [
+            {
+                "evidence_id": "evt-1",
+                "evidence_type": "endpoint_event",
+                "evidence": {"source": "authorized-test", "event": "observed"},
+            }
+        ],
+        "executor_ref": "runner-1",
+    }
     result.update(overrides)
     return result
 
@@ -46,6 +82,39 @@ def test_missing_executor_is_not_reported_as_success():
         "T1059.001-validation", "lab-host-01", authorization()
     )
     assert result["status"] == "not_configured"
+
+
+def test_missing_durable_evidence_adapters_fail_closed():
+    chain = AtomicChain(
+        authorization_verifier=lambda _authorization: True,
+        executor=lambda *args: executor_result(),
+    )
+    result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
+    assert result["status"] == "not_configured"
+    assert result["reason"] == "durable_evidence_ledger_and_trusted_313_bind_adapters_required"
+
+
+def test_execution_is_not_completed_until_evidence_is_committed():
+    ledger = MemoryEvidenceLedger()
+    chain = authorized_chain(executor=lambda *args: executor_result(), evidence_ledger=ledger)
+    result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
+    assert result["status"] == "completed"
+    assert len(result["committed_evidence"]) == 1
+    assert len(ledger.records) == 1
+
+
+def test_ledger_failure_prevents_execution_success():
+    class BrokenLedger:
+        def append(self, **_kwargs):
+            raise OSError("ledger unavailable")
+
+    chain = authorized_chain(
+        executor=lambda *args: executor_result(),
+        evidence_ledger=BrokenLedger(),
+    )
+    result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
+    assert result["status"] == "incomplete"
+    assert result["reason"] == "durable_signed_evidence_commit_failed"
 
 
 def test_scope_is_enforced_before_executor_invocation():
