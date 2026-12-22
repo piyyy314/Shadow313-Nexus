@@ -94,8 +94,15 @@ def test_bind_verification_does_not_require_private_keychain(tmp_path, monkeypat
     from shadow313.quantum_platform import binding as binding_module
 
     signer = binding_module.MLDSA65Signer()
-    binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
-    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+
+    def available_keychain(cls, *args, **kwargs):
+        return signer
+
+    monkeypatch.setattr(
+        binding_module.MLDSA65Signer,
+        "load_or_create",
+        classmethod(available_keychain),
+    )
     monkeypatch.setenv(
         "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
         base64.b64encode(signer.public_key).decode("ascii"),
@@ -130,7 +137,6 @@ def test_bind_verification_does_not_require_private_keychain(tmp_path, monkeypat
     assert verification.json()["signature_valid"] is True
     assert verification.json()["chain_valid"] is True
     assert verification.json()["verified"] is True
-
 
 def test_bind_verification_rejects_tampered_persisted_receipt(tmp_path, monkeypatch):
     pytest.importorskip("pqcrypto")
