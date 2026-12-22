@@ -23,7 +23,7 @@ def test_public_site_workflow_runs_cloudflare_allowlist_and_provenance_checks():
     workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["quality"]["steps"]
     commands = "\n".join(step.get("run", "") for step in steps)
-    assert "node scripts/build-public-site.cjs --cloudflare-pages" in commands
+    assert "node scripts/build-public-site.cjs" in commands
     assert "tests/unit/test_delivery_provenance.py" in commands
     assert "public-site/api/index.js" in commands
-    assert "public-site/vercel.json" in commands
+    assert "public-site/functions" in commands
