@@ -344,7 +344,14 @@ class AtomicChain:
                         execution_id=execution_id,
                         evidence_id=evidence_record["evidence_id"],
                         evidence_type=evidence_record["evidence_type"],
-                        evidence=evidence_record["evidence"],
+                        evidence={
+                            "authorization_ref": authorization.authorization_ref,
+                            "target": target,
+                            "test_id": test_id,
+                            "technique_id": spec.technique_id,
+                            "executor_ref": executor_ref,
+                            "executor_evidence": evidence_record["evidence"],
+                        },
                     )
                 )
         except Exception as exc:
@@ -385,6 +392,7 @@ class AtomicChain:
             "technique_id": spec.technique_id,
             "target": target,
             "engagement_id": authorization.engagement_id,
+            "authorization_ref": authorization.authorization_ref,
             "evidence_ids": list(evidence_tuple),
             "committed_evidence": committed_evidence,
             "execution_ticket": ticket,
@@ -495,7 +503,10 @@ class AtomicChain:
                 evidence_id=f"detection-{execution_id}",
                 evidence_type="purple_team_detection_result",
                 evidence={
+                    "authorization_ref": authorization.authorization_ref,
                     "target": target,
+                    "test_id": test_id,
+                    "executor_ref": execution.get("executor_ref"),
                     "technique_id": technique_id,
                     "detected": detected,
                     "detected_techniques": result["detected_techniques"],
