@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
-from math import isfinite
 from typing import Any
 
 MAX_CASE_EVENTS = 1_000
