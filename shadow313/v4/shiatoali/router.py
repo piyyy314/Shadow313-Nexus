@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from shadow313.v4.shiatoali.ml_anomaly import ShiatoAliAnomalyModel
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
@@ -33,6 +34,12 @@ class CaseUpdateRequest(BaseModel):
     status: str | None = None
     assignee: str | None = Field(default=None, max_length=255)
     note: str | None = Field(default=None, max_length=5000)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class AnomalyAnalysisRequest(BaseModel):
+    baseline_event_ids: list[str] = Field(min_length=30, max_length=5000)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -151,6 +158,36 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             raise HTTPException(status_code=404, detail="case not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.post("/cases/{case_id}/ml-anomalies")
+    async def analyze_case_anomalies(
+        case_id: str,
+        request: AnomalyAnalysisRequest,
+        actor: str = Depends(auth_dependency),
+    ) -> dict[str, Any]:
+        telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
+        if telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        try:
+            baseline_events = await run_in_threadpool(
+                store.get_events_by_ids,
+                request.baseline_event_ids,
+            )
+            if len(baseline_events) != len(request.baseline_event_ids):
+                raise ValueError("one or more selected baseline events do not exist")
+            model = ShiatoAliAnomalyModel()
+            training = await run_in_threadpool(model.fit, baseline_events)
+            scoring = await run_in_threadpool(model.score, telemetry["events"])
+            return {
+                "case_id": case_id,
+                "trained_by": actor,
+                "training": training,
+                "analysis": scoring,
+            }
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @router.get("/cases/{case_id}/root-cause")
     async def analyze_case(case_id: str) -> dict[str, Any]:
