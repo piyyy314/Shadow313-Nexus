@@ -4,6 +4,7 @@ The CI workflow provisions an ephemeral PostgreSQL service and applies the
 Alembic schema before running this module. These tests are intentionally kept
 out of the SQLite-only unit-test matrix.
 """
+
 from __future__ import annotations
 
 import os
