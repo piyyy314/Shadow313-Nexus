@@ -259,6 +259,8 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
             target="lab-host-01",
             test_id="T1059.001-validation",
             technique_id="T1059.001",
+            authorization_ref="change-ticket-123",
+            executor_ref="runner-1",
             evidence_ids=["evt-1", "evt-2"],
         )
 
@@ -267,6 +269,12 @@ def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
     path = tmp_path / "concurrent-execution.sqlite3"
     issuer = EvidenceLedger(path)
     workers = [EvidenceLedger(path), EvidenceLedger(path)]
+    append_one(
+        issuer,
+        engagement_id="ENG-1",
+        execution_id="EXEC-CONCURRENT-1",
+        evidence_id="evt-1",
+    )
     issuer.issue_execution_ticket(
         execution_id="EXEC-CONCURRENT-1",
         engagement_id="ENG-1",
@@ -321,6 +329,8 @@ def test_execution_ticket_rejects_context_mismatch(tmp_path):
             target="out-of-scope-host",
             test_id="T1059.001-validation",
             technique_id="T1059.001",
+            authorization_ref="change-ticket-123",
+            executor_ref="runner-1",
             evidence_ids=["evt-1"],
         )
 
@@ -346,6 +356,8 @@ def test_execution_ticket_rejects_expired_authorization(tmp_path):
             target="lab-host-01",
             test_id="T1059.001-validation",
             technique_id="T1059.001",
+            authorization_ref="change-ticket-123",
+            executor_ref="runner-1",
             evidence_ids=["evt-1"],
             now=datetime.now(UTC) + timedelta(minutes=1),
         )
@@ -385,6 +397,8 @@ def test_execution_ticket_requires_committed_evidence(tmp_path):
             target="lab-host-01",
             test_id="T1059.001-validation",
             technique_id="T1059.001",
+            authorization_ref="change-ticket-123",
+            executor_ref="runner-1",
             evidence_ids=["evt-missing"],
             expires_at=datetime.now(UTC) + timedelta(minutes=5),
         )
