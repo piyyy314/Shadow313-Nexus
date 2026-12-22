@@ -5,26 +5,28 @@
 **DEFENSIVE INTELLIGENCE · POST-QUANTUM RESEARCH · LOCAL-FIRST OPERATIONS**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/piyyy314/Shadow313-Nexus/shadow313-ci.yml?branch=master&label=CI)](https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml)
-[![Cloudflare Pages](https://img.shields.io/badge/public%20site-Cloudflare%20Pages-F38020?logo=cloudflare)](https://shadow313.com)
+[![Cloudflare Pages target](https://img.shields.io/badge/hosting-target%3A%20Cloudflare%20Pages-F38020?logo=cloudflare)](docs/hosting/CLOUDFLARE_PAGES.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 *A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
 
-**Operational boundary:** Cloudflare Pages serves the public static site. The Python API and local services are not currently a hosted production backend. Static-site availability does not imply backend availability.
+**Operational boundary:** Cloudflare Pages is the intended static-site host. A pull-request preview deployment has succeeded, but a canonical production deployment and public HTTP/TLS verification of custom domains are not yet recorded. The Python API and local services are not a hosted production backend.
 
 </div>
 
 ---
 
-> **Operational status:** Cloudflare Pages serves the public static site at
-> `https://shadow313-nexus.pages.dev/`. The production deployment is connected
-> to the `master` branch of this repository. The four custom hostnames
-> `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and `www.shadow313.dev`
-> are active and validated in Cloudflare Pages. Both domains use Cloudflare
-> DNS. The Python API and local services are **not deployed as a hosted
-> production backend**. Legacy Vercel files are retained only where required
-> for migration review; Vercel is not the canonical website host.
+> **Deployment status:** The Cloudflare Pages project is configured for this
+> repository and a pull-request preview deployment succeeded. A canonical
+> production deployment from `master` and public HTTP/TLS verification for
+> `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and
+> `www.shadow313.dev` are not yet recorded in the hosting runbook. Treat
+> production serving and custom-domain routing as **pending verification**.
+> The Python API and local services are **not deployed as a hosted production
+> backend**. The GitHub Actions Vercel deployment workflow has been disabled;
+> residual Vercel configuration and gateway code are compatibility artifacts,
+> not an approved production hosting path.
 
 ## Contents
 
@@ -57,23 +59,23 @@ is configured or a hosted service is running.
 | Layer | Platform | Responsibility | State |
 |---|---|---|---|
 | Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
-| Public static website | Cloudflare Pages | Allowlisted static-site build and production delivery | Active; custom domains validated |
+| Public static website | Cloudflare Pages | Allowlisted static-site build and intended production delivery | Project configured; PR preview verified; production/domain checks pending |
 | Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Active; apex and www route to Pages |
-| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Active; apex and www route to Pages |
+| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Cloudflare zone in use; public route verification pending |
+| DNS for `shadow313.dev` | Not yet verified | DNS zone and record management | Current registrar, nameservers, and route require verification |
 | Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
-The four custom hostnames are attached to the same Cloudflare Pages project
-and report active validation. The `.com` and `.dev` domains remain separate
-properties; no cross-domain redirect is assumed.
+The hosting runbook records prior Cloudflare domain-validation signals, but
+current production route status has not been re-verified. The `.com` and `.dev`
+domains remain separate properties; no cross-domain redirect is assumed.
 
 Delivery artifacts are retained as GitHub Actions artifacts. The
-`.github/workflows/deliver.yml` workflow is separate: it builds versioned
-delivery files and preserves them as GitHub Actions artifacts; it is not the
-Cloudflare Pages publisher. Cloudflare Pages is connected directly to this
-GitHub repository and performs production deployments from `master` and
-preview deployments for branches. All repository changes are validated through
-pull-request checks before integration.
+`.github/workflows/deliver.yml` workflow only builds versioned delivery files
+and preserves them as GitHub Actions artifacts; it is not the Cloudflare Pages
+publisher. The Cloudflare Pages project is configured against this repository,
+but only a pull-request preview deployment is currently verified. A canonical
+production deployment and public HTTP/TLS checks remain pending. All repository
+changes are validated through pull-request checks before integration.
 
 **Render, Netlify, and Railway are not part of the intended hosting
 architecture.** Do not add a second frontend host or temporary backend provider
@@ -99,10 +101,11 @@ The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-Legacy gateway code and Vercel-specific environment references remain in the
-repository and are not an approved production hosting path. The backend is
-**not yet deployed** and its target provider has not been selected. Never expose
-a backend key in browser code or public build variables.
+The Vercel deployment workflow has been disabled. Residual `vercel.json`,
+legacy gateway code, and provider-specific references remain for compatibility
+and regression coverage only; they are not an approved production hosting path.
+The backend is **not yet deployed** and its target provider has not been selected.
+Never expose a backend key in browser code or public build variables.
 
 ## Quick start
 
