@@ -14,7 +14,7 @@
 # order is preserved for auditability.
 #
 # Excluded rewrites (do NOT re-add without reading CONVERSION.md):
-#   /api/:path* -> /api/index.js: dynamic; served by functions/api/[[path]].js (Pages Function), NOT by proxying to /api/index.js, which is Node code, not a static file.
+#   /api/* is handled by functions/api/[[path]].js (Cloudflare Pages Function), not a static redirect.
 #   /:path*.env -> /404.html: dynamic; no .env file is in the public-site allowlist, so Cloudflare Pages 404s it naturally (custom 404.html). A 200 rewrite to /404.html would return 200 for a missing file, and a 404 status cannot be set via _redirects (Cloudflare docs: rewrites with other status codes are unsupported).
 #   /:path*.py -> /404.html: dynamic; same as .env — no .py file is in the allowlist, natural 404.
 #   /.git/:path* -> /404.html: dynamic; same — no .git path is in the allowlist, natural 404.
