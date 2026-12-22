@@ -73,10 +73,7 @@ def _entropy(text: str) -> float:
     for char in text:
         counts[char] = counts.get(char, 0) + 1
     length = len(text)
-    return -sum(
-        (count / length) * math.log2(count / length)
-        for count in counts.values()
-    )
+    return -sum((count / length) * math.log2(count / length) for count in counts.values())
 
 
 def event_features(event: dict[str, Any]) -> list[float]:
@@ -172,9 +169,7 @@ class ShiatoAliAnomalyModel:
         )
         model.fit(matrix)
         self._model = model
-        self._baseline_scores = [
-            float(score) for score in model.decision_function(matrix)
-        ]
+        self._baseline_scores = [float(score) for score in model.decision_function(matrix)]
         self._baseline_event_ids = set(event_ids)
 
         return {
@@ -207,19 +202,22 @@ class ShiatoAliAnomalyModel:
             features = event_features(event)
             raw_score = float(self._model.decision_function([features])[0])
             prediction = int(self._model.predict([features])[0])
-            tail_rank = 100.0 * sum(
-                baseline_score >= raw_score
-                for baseline_score in self._baseline_scores
-            ) / len(self._baseline_scores)
-            results.append({
-                "event_id": event_id,
-                "is_anomaly": prediction == -1,
-                "anomaly_tail_rank": round(tail_rank, 2),
-                "raw_decision_score": round(raw_score, 6),
-                "score_semantics": (
-                    "empirical baseline-tail rank; not a probability or risk score"
-                ),
-            })
+            tail_rank = (
+                100.0
+                * sum(baseline_score >= raw_score for baseline_score in self._baseline_scores)
+                / len(self._baseline_scores)
+            )
+            results.append(
+                {
+                    "event_id": event_id,
+                    "is_anomaly": prediction == -1,
+                    "anomaly_tail_rank": round(tail_rank, 2),
+                    "raw_decision_score": round(raw_score, 6),
+                    "score_semantics": (
+                        "empirical baseline-tail rank; not a probability or risk score"
+                    ),
+                }
+            )
 
         results.sort(
             key=lambda item: (
