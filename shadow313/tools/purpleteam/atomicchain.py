@@ -122,8 +122,6 @@ class AtomicChain:
         self.receipt_verifier = receipt_verifier
         self.catalog = dict(catalog or TEST_CATALOG)
         self._initialized = False
-        # Process-local capabilities prevent fabricated completion dictionaries.
-        self._issued_executions: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {}
 
     def initialize(self) -> bool:
         self._initialized = True
@@ -354,14 +352,27 @@ class AtomicChain:
                 "committed_evidence": committed_evidence,
             }
 
+        try:
+            ticket = self.evidence_ledger.issue_execution_ticket(
+                execution_id=execution_id,
+                engagement_id=authorization.engagement_id,
+                target=target,
+                test_id=test_id,
+                technique_id=spec.technique_id,
+                evidence_ids=list(evidence_ids),
+                expires_at=authorization.expires_at,
+            )
+        except Exception as exc:
+            return {
+                "tool": self.name,
+                "status": "incomplete",
+                "reason": "durable_execution_ticket_issue_failed",
+                "error_type": type(exc).__name__,
+                "execution_id": execution_id,
+                "committed_evidence": committed_evidence,
+            }
+
         evidence_tuple = tuple(evidence_ids)
-        self._issued_executions[execution_id] = (
-            target,
-            test_id,
-            spec.technique_id,
-            authorization.engagement_id,
-            evidence_tuple,
-        )
         return {
             "tool": self.name,
             "status": "completed",
@@ -372,6 +383,7 @@ class AtomicChain:
             "engagement_id": authorization.engagement_id,
             "evidence_ids": list(evidence_tuple),
             "committed_evidence": committed_evidence,
+            "execution_ticket": ticket,
             "executor_ref": executor_ref,
         }
 
@@ -396,25 +408,21 @@ class AtomicChain:
                 "status": "rejected",
                 "reason": "execution_not_issued_by_this_coordinator",
             }
-        issued = self._issued_executions.get(execution_id)
-        if issued is None:
-            return {
-                "status": "rejected",
-                "reason": "execution_not_issued_by_this_coordinator",
-            }
-
-        expected_target, test_id, technique_id, engagement_id, evidence_ids = issued
+        test_id = execution.get("test_id")
+        technique_id = execution.get("technique_id")
+        engagement_id = execution.get("engagement_id")
+        evidence_ids = execution.get("evidence_ids")
         if (
             execution.get("status") != "completed"
             or execution.get("tool") != self.name
-            or target != expected_target
-            or execution.get("target") != expected_target
-            or execution.get("test_id") != test_id
-            or execution.get("technique_id") != technique_id
-            or execution.get("engagement_id") != engagement_id
+            or execution.get("target") != target
+            or not isinstance(test_id, str)
+            or not isinstance(technique_id, str)
+            or not isinstance(engagement_id, str)
+            or not isinstance(evidence_ids, list)
             or authorization is None
             or authorization.engagement_id != engagement_id
-            or execution.get("evidence_ids") != list(evidence_ids)
+            or not all(isinstance(item, str) and item for item in evidence_ids)
         ):
             return {"status": "rejected", "reason": "execution_context_mismatch"}
 
@@ -425,9 +433,21 @@ class AtomicChain:
                 "evidence_ids": list(evidence_ids),
             }
 
-        # Consume the capability before querying so a failed/partial query
-        # cannot be replayed as a second independent validation.
-        self._issued_executions.pop(execution_id, None)
+        try:
+            self.evidence_ledger.consume_execution_ticket(
+                execution_id=execution_id,
+                engagement_id=engagement_id,
+                target=target,
+                test_id=test_id,
+                technique_id=technique_id,
+                evidence_ids=evidence_ids,
+            )
+        except Exception as exc:
+            return {
+                "status": "rejected",
+                "reason": "durable_execution_ticket_invalid_or_already_consumed",
+                "error_type": type(exc).__name__,
+            }
         try:
             result = self.detection_query(list(evidence_ids), target)
         except Exception as exc:
