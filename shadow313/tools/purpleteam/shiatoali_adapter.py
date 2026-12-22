@@ -44,8 +44,7 @@ class ShiatoAliEvidenceStore(ShiatoAliStore):
             or not event_ids
             or len(event_ids) > 100
             or not all(
-                isinstance(item, str) and item and item == item.strip()
-                for item in event_ids
+                isinstance(item, str) and item and item == item.strip() for item in event_ids
             )
             or len(set(event_ids)) != len(event_ids)
         ):
