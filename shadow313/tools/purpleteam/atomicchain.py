@@ -499,6 +499,16 @@ class AtomicChain:
         telemetry_source = result.get("source")
         if not isinstance(telemetry_source, str) or not telemetry_source.strip():
             return {"status": "failed", "reason": "telemetry_source_reference_required"}
+        event_sources = result.get("event_sources")
+        if (
+            not isinstance(event_sources, list)
+            or not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in event_sources
+            )
+            or len(set(event_sources)) != len(event_sources)
+        ):
+            return {"status": "failed", "reason": "invalid_telemetry_event_sources"}
 
         detected = technique_id in detected_techniques
         alert_ids = result.get("alert_ids", [])
@@ -540,6 +550,7 @@ class AtomicChain:
                     "detected": detected,
                     "detected_techniques": detected_techniques,
                     "telemetry_source": telemetry_source,
+                    "event_sources": event_sources,
                     "alert_ids": alert_ids,
                     "detection_latency_seconds": latency,
                     "source_evidence_ids": list(evidence_ids),
