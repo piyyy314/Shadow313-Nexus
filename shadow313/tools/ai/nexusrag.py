@@ -24,6 +24,7 @@ class NexusRAG:
                 self._initialized = False
                 return False
             from shadow313.v2.rag.rag_engine import RAGEngine
+
             self._rag = RAGEngine(ai)
         self._initialized = all(
             callable(getattr(self._rag, name, None))
