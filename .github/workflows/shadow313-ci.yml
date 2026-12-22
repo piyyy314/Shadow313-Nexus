@@ -119,7 +119,7 @@ jobs:
             echo "Quantum package is not part of this change set; targeted coverage gate skipped."
           fi
       - name: Run SentinelOS API bridge tests
-        run: node --test tests/sentinelos-api.test.cjs
+        run: node --test tests/sentinelos-api.test.cjs tests/cloudflare-pages-api.test.cjs
       - name: Check Codecov token availability
         id: codecov-token
         if: matrix.python-version == '3.11'
