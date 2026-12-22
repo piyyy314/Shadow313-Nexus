@@ -6,6 +6,7 @@ import pytest
 
 from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
+
 class _ApprovedTestKeyringBackend:
     pass
 
