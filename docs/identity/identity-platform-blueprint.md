@@ -2,15 +2,17 @@
 
 > Google and Microsoft sign-in • MFA • RBAC • Admin dashboard • Sessions • Audit • SaaS roadmap
 
-**Status:** Design Phase | **Version:** 1.0 | **Date:** 2026-09-25 | **Author:** mohamad — Ottawa, ON, Canada
+**Status:** Design Phase | **Version:** 1.0 | **Date:** 2026-09-25
 
 ---
+
+> **Implementation boundary (2026-12-22):** This is a design blueprint, not evidence that the identity service or its 313-BIND event adapter is deployed. The API implementation under PR #294 (not yet merged or released) signs submitted receipt payloads with ML-DSA-65 (FIPS 204) and stores them in SQLite. It does not automatically capture every login, MFA challenge, OAuth event, or session revocation; it does not provide IPFS anchoring or trusted time. A separate event adapter, pinned signer key, independently retained chain checkpoints, and end-to-end integration tests are required before claiming complete identity-event coverage.
 
 ## 1. Executive Summary
 
 This blueprint defines a production-oriented identity and access management platform built around an Express API, PostgreSQL, a React/Next.js client, and an operations dashboard. It combines local credentials, verified email, password recovery, Google and Microsoft OpenID Connect, TOTP multi-factor authentication, role-based access control, session/device controls, and defensible audit trails.
 
-**Integration with Shadow313 NEXUS:** The identity platform feeds authentication events into the 313-BIND audit chain, enabling cryptographically verifiable proof of every login, MFA challenge, and session revocation.
+**Planned integration with Shadow313 NEXUS:** An identity-event adapter may submit selected authentication events to 313-BIND after authorization, schema, privacy, and delivery controls are implemented and tested. This integration is not currently delivered.
 
 ---
 
@@ -25,7 +27,7 @@ This blueprint defines a production-oriented identity and access management plat
 | RBAC | Delegated administration | Least-privilege access |
 | Audit dashboard | Operational visibility | Evidence for investigations and compliance |
 | Multi-tenant organizations | Team-ready product | Tenant boundaries and scoped authorization |
-| **313-BIND integration** | **Tamper-evident audit trail** | **Post-quantum signed receipts for every auth event** |
+| **Planned 313-BIND integration** | **Tamper-evident receipt trail** | **Post-quantum receipt verification after an event adapter is implemented** |
 
 ---
 
@@ -40,7 +42,7 @@ Identity providers: Google OpenID Connect + Microsoft identity platform
      ↓
 Data: PostgreSQL with encrypted MFA secrets and hashed one-time/recovery tokens
      ↓
-313-BIND: SLH-DSA signed receipts for every auth event → IPFS anchoring
+313-BIND: planned event adapter → ML-DSA-65 (FIPS 204) API receipts; no current IPFS anchor or automatic auth-event capture
      ↓
 Email: SMTP provider for verification and recovery messages
      ↓
@@ -95,7 +97,7 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 | organizations / members | Multi-tenancy | Membership status and role scope |
 | email_action_tokens | Verify/reset actions | Hashed, typed, expiring, single-use |
 | audit_logs | Security evidence | Append-oriented with actor, target, IP and result |
-| **bind_receipts** | **313-BIND cryptographic proof** | **SLH-DSA signed, IPFS anchored, immutable** |
+| **bind_receipts** | **Separate 313-BIND receipt store** | **PR #294 branch uses ML-DSA-65 and SQLite; not WORM or IPFS-anchored** |
 
 ---
 
@@ -110,7 +112,7 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 | Sessions | GET /sessions, DELETE /sessions/:id |
 | Admin | GET /admin/users, PATCH /admin/users/:id, GET /admin/audit |
 | Organizations | POST /organizations, POST /organizations/:id/invitations, PATCH /members/:id |
-| **313-BIND** | **GET /receipts/:bind_id, GET /receipts/verify/:bind_id** |
+| **313-BIND API** | **POST /api/bind/create, GET /api/bind/{bind_id}/verify** |
 
 ---
 
@@ -124,7 +126,7 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 - Require recent authentication/MFA for password, identity-link, billing and administrator changes
 - Validate issuer, audience, signature, nonce, timestamps and provider subject on ID tokens
 - Redact credentials, tokens and secrets from logs; enforce TLS; rotate signing keys
-- **All auth events signed with SLH-DSA (FIPS 205) and anchored to IPFS via 313-BIND**
+- **Planned audit adapter:** when delivered, submit approved auth events to the PR #294 API branch, verify ML-DSA-65 signatures against a pinned public key, and independently retain chain checkpoints. The current API does not capture every auth event, provide trusted time, or anchor to IPFS.
 
 ---
 
@@ -135,7 +137,7 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 - **Audit:** filter by actor, action, result, date and IP; export under authorization
 - **Organizations:** members, invitations, roles and subscription status
 - **Settings:** OAuth configuration status, SMTP status, security policy and key age
-- **313-BIND Receipts:** verify any auth event cryptographically
+- **313-BIND Receipts:** planned integration view; not yet wired to identity events
 
 ---
 
@@ -150,7 +152,7 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 | Email | Azure Communication Services Email or SMTP provider |
 | Monitoring | Application Insights + alerts |
 | Edge | Front Door/WAF and custom domain |
-| **313-BIND** | **Local SLH-DSA signing + IPFS anchoring** |
+| **313-BIND** | **ML-DSA-65 receipt API in PR #294; identity adapter and external anchoring remain future work** |
 
 ---
 
@@ -162,7 +164,7 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 | Identity | Local auth, email flows, Google/Microsoft OIDC | End-to-end sign-in tests pass |
 | Assurance | TOTP, recovery codes, step-up auth | MFA enrollment and recovery tested |
 | Control | RBAC, organizations, admin dashboard | Least-privilege admin scenarios pass |
-| **313-BIND** | **Auth event signing, IPFS anchoring, receipt API** | **All auth events produce verifiable receipts** |
+| **313-BIND** | **Auth-event adapter, receipt verification, pinned signer key, external checkpointing** | **Selected auth-event integration tests pass; scope and coverage documented** |
 | Production | Observability, backups, WAF, runbooks | Security review and restore drill complete |
 
 ---
@@ -181,4 +183,4 @@ Operations: structured logs, metrics, alerts, backups and key rotation
 
 ---
 
-*Document ID: S313-IDENTITY-BLUEPRINT-2026-001 | Ottawa, ON, Canada*
+*Document ID: S313-IDENTITY-BLUEPRINT-2026-001*
