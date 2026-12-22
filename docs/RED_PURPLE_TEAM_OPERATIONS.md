@@ -63,8 +63,11 @@ detection_query = ShiatoAliDetectionQuery(store)
 ```
 
 The approved executor must ingest real telemetry into ShiatoAli and return the
-resulting event IDs as evidence IDs. The adapter only reports a detection when
-a persisted alert is linked to one of those event IDs on the exact target host.
+resulting event IDs as evidence IDs. The adapter returns both the alert IDs and
+the original `EventInput.source` identifiers. It only reports a detection when
+a persisted alert is linked to one of those event IDs on the exact target host;
+the signed detection record preserves the telemetry adapter and source-system
+identities.
 It does not generate telemetry, simulate alerts, or infer detection from a
 successful executor response. The caller still must inject a trusted
 authorization verifier, ML-DSA receipt issuer/verifier, durable evidence
