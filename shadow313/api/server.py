@@ -399,10 +399,15 @@ def create_app(api_key: str | None = None) -> FastAPI:
             previous_chain_hash = None
             if row is not None:
                 previous = connection.execute(
-                    "SELECT chain_hash FROM bind_receipts WHERE sequence < ? ORDER BY sequence DESC LIMIT 1",
+                    (
+                        "SELECT chain_hash FROM bind_receipts "
+                        "WHERE sequence < ? ORDER BY sequence DESC LIMIT 1"
+                    ),
                     (row[0],),
                 ).fetchone()
-                previous_chain_hash = previous[0] if previous else ("0" * 128 if row[0] == 1 else None)
+                previous_chain_hash = (
+                    previous[0] if previous else ("0" * 128 if row[0] == 1 else None)
+                )
         except Exception as exc:
             logger.exception("313-BIND receipt store unavailable during verification")
             raise HTTPException(503, "313-BIND receipt store unavailable.") from exc
