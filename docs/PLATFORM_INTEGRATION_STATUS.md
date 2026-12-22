@@ -37,11 +37,12 @@ A successful workflow run is evidence for that exact commit and job set. It does
 | Component | Current responsibility | Verified state |
 |---|---|---|
 | GitHub | Source control, reviews, CI | In use |
-| Vercel | Public static website and Node API gateway | Workflow checks passing |
-| Cloudflare | DNS for `shadow313.com` | User-designated DNS provider |
-| Vercel DNS | Existing `shadow313.dev` DNS configuration | Retained |
-| GitHub Pages | Secondary delivery portal for generated `dist/` artifacts | Separate from the website |
-| Hetzner | Planned Python API/backend host | Not yet provisioned/deployed |
+| Cloudflare Pages | Intended public static website host | Project configured; PR preview succeeded; canonical production and custom-domain HTTP/TLS checks pending |
+| Cloudflare DNS | `shadow313.com` zone | In use; live route state must be re-verified |
+| `shadow313.dev` DNS | Registrar/nameserver/record state | Not verified in this audit |
+| GitHub Actions artifacts | Versioned delivery manifests and receipts | Artifact retention only; not a website host |
+| Vercel | Legacy deployment configuration and gateway code | GitHub Actions deployment workflow disabled; not an approved host |
+| Backend host | Python API, database, and workers | Provider not selected; not deployed |
 
 The Python backend is not yet deployed as a hosted service. Legacy Vercel gateway code remains in the repository for compatibility review only; its deployment path is disabled. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
 
