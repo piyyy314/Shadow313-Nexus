@@ -10,7 +10,7 @@ This is a historical integration snapshot, not the live hosting authority. Use `
 - **Shadow313-Nexus** is the canonical repository for the Shadow313 Python package, CLI, API, SDK, platform modules, static website, and delivery workflows.
 - **SentinelOS** is retained under `sentinelos/` in this repository. It is a dashboard/UI subsystem with an in-repository NEXUS API bridge; it is not a separate repository or independent backend.
 - **ShiatoAli SOC** is an embedded subsystem under `shadow313/v4/shiatoali/`, with API routing and migration assets in this repository. Do not create a second SOC service or duplicate its event/case data stores without an architecture decision.
-- The Python API is the authoritative service boundary. Cloudflare Pages is the intended static-site host, not the Python backend. The legacy Vercel gateway is not an approved production deployment.
+- The Python API is the authoritative service boundary. Cloudflare Pages is the intended static-site host, not the Python backend. The Cloudflare Pages Function is the only approved public API gateway; legacy Vercel runtime code is being retired.
 
 ## Verified repository state
 
@@ -41,10 +41,10 @@ A successful workflow run is evidence for that exact commit and job set. It does
 | Cloudflare DNS | `shadow313.com` zone | In use; live route state must be re-verified |
 | `shadow313.dev` DNS | Registrar/nameserver/record state | Not verified in this audit |
 | GitHub Actions artifacts | Versioned delivery manifests and receipts | Artifact retention only; not a website host |
-| Vercel | Legacy deployment configuration and gateway code | GitHub Actions deployment workflow disabled; not an approved host |
+| Vercel | Legacy project and integration | Project paused; owner-approved project deletion and GitHub App removal remain pending |
 | Backend host | Python API, database, and workers | Provider not selected; not deployed |
 
-The Python backend is not yet deployed as a hosted service. Legacy Vercel gateway code remains in the repository for compatibility review only; its deployment path is disabled. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
+The Python backend is not yet deployed as a hosted service. The Vercel project linked to this repository is paused and is pending owner-approved deletion. The repository's Cloudflare Pages Function is the sole public API gateway. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
 
 Render, Netlify, and Railway are not part of the approved hosting topology. Do not add another host without an explicit architecture decision.
 
