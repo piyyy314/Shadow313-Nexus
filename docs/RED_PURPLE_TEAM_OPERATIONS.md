@@ -51,6 +51,25 @@ A test that executed but produced no matching alert is a detection gap
 (`not_detected`), not a pass. Missing telemetry connectivity is
 `not_configured`, not zero-gap coverage.
 
+The repository includes `ShiatoAliDetectionQuery`, which queries persisted
+ShiatoAli alerts by the executor's exact event IDs and exact target host:
+
+```python
+from shadow313.tools.purpleteam.shiatoali_adapter import ShiatoAliDetectionQuery
+from shadow313.v4.shiatoali.service import ShiatoAliStore
+
+store = ShiatoAliStore()  # Configure SHIAATOALI_DATABASE_URL for shared PostgreSQL.
+detection_query = ShiatoAliDetectionQuery(store)
+```
+
+The approved executor must ingest real telemetry into ShiatoAli and return the
+resulting event IDs as evidence IDs. The adapter only reports a detection when
+a persisted alert is linked to one of those event IDs on the exact target host.
+It does not generate telemetry, simulate alerts, or infer detection from a
+successful executor response. The caller still must inject a trusted
+authorization verifier, ML-DSA receipt issuer/verifier, durable evidence
+ledger, and an approved executor adapter.
+
 ## Required engagement evidence
 
 Each engagement should preserve:
