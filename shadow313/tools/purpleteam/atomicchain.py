@@ -1,7 +1,8 @@
 """Evidence-driven, scope-gated red/purple-team orchestration.
 
 No attack commands are embedded here. A deployment must inject an approved
-executor and telemetry query adapter. Missing adapters are never success.
+authorization verifier, executor, and telemetry query adapter. Missing
+adapters are never success.
 """
 from __future__ import annotations
 
@@ -24,26 +25,18 @@ class EngagementAuthorization:
     def permits(self, target: str, now: datetime | None = None) -> bool:
         now = now or datetime.now(UTC)
         if (
-            not isinstance(target, str)
-            or not target
-            or target != target.strip()
+            not isinstance(target, str) or not target or target != target.strip()
             or not isinstance(self.targets, frozenset)
             or not all(isinstance(item, str) and item and item == item.strip() for item in self.targets)
             or not isinstance(self.expires_at, datetime)
-            or self.expires_at.tzinfo is None
-            or self.expires_at.utcoffset() is None
-            or not isinstance(now, datetime)
-            or now.tzinfo is None
-            or now.utcoffset() is None
+            or self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None
+            or not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None
         ):
             return False
         return bool(
-            isinstance(self.engagement_id, str)
-            and self.engagement_id.strip()
-            and isinstance(self.approved_by, str)
-            and self.approved_by.strip()
-            and isinstance(self.authorization_ref, str)
-            and self.authorization_ref.strip()
+            isinstance(self.engagement_id, str) and self.engagement_id.strip()
+            and isinstance(self.approved_by, str) and self.approved_by.strip()
+            and isinstance(self.authorization_ref, str) and self.authorization_ref.strip()
             and target in self.targets
             and now.astimezone(UTC) < self.expires_at.astimezone(UTC)
         )
@@ -58,22 +51,19 @@ class AtomicTestSpec:
     risk: str = "low"
 
 
-# Metadata only. Execution is delegated to a separately reviewed adapter.
 TEST_CATALOG: dict[str, AtomicTestSpec] = {
     "T1059.001-validation": AtomicTestSpec(
-        "T1059.001-validation", "PowerShell execution telemetry validation",
-        "T1059.001", "windows"
+        "T1059.001-validation", "PowerShell execution telemetry validation", "T1059.001", "windows"
     ),
     "T1110-validation": AtomicTestSpec(
-        "T1110-validation", "Authentication failure telemetry validation",
-        "T1110", "cross-platform"
+        "T1110-validation", "Authentication failure telemetry validation", "T1110", "cross-platform"
     ),
     "T1078-validation": AtomicTestSpec(
-        "T1078-validation", "Valid account use telemetry validation",
-        "T1078", "cross-platform"
+        "T1078-validation", "Valid account use telemetry validation", "T1078", "cross-platform"
     ),
 }
 
+AuthorizationVerifier = Callable[[EngagementAuthorization], bool]
 Executor = Callable[[AtomicTestSpec, str, EngagementAuthorization], dict[str, Any]]
 DetectionQuery = Callable[[list[str], str], dict[str, Any]]
 
@@ -82,22 +72,22 @@ class AtomicChain:
     """Run approved tests and measure detection using collected evidence."""
 
     name = "atomicchain"
-    version = "7.1.0"
+    version = "7.2.0"
     category = "purple_team"
     description = "Scope-gated adversary emulation with evidence-based detection validation"
 
     def __init__(
-        self, ctx: Any = None, *, executor: Executor | None = None,
-        detection_query: DetectionQuery | None = None,
+        self, ctx: Any = None, *, authorization_verifier: AuthorizationVerifier | None = None,
+        executor: Executor | None = None, detection_query: DetectionQuery | None = None,
         catalog: dict[str, AtomicTestSpec] | None = None,
     ) -> None:
         self.ctx = ctx
+        self.authorization_verifier = authorization_verifier
         self.executor = executor
         self.detection_query = detection_query
         self.catalog = dict(catalog or TEST_CATALOG)
         self._initialized = False
-        # Execution tickets are process-local capabilities. A caller cannot
-        # manufacture a completed execution dictionary and pass it to validation.
+        # Process-local capabilities prevent fabricated completion dictionaries.
         self._issued_executions: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {}
 
     def initialize(self) -> bool:
@@ -108,20 +98,27 @@ class AtomicChain:
         return {
             "name": self.name, "version": self.version, "category": self.category,
             "initialized": self._initialized,
+            "authorization_verifier_configured": self.authorization_verifier is not None,
             "executor_configured": self.executor is not None,
             "detection_query_configured": self.detection_query is not None,
             "execution_mode": "live_adapter_required",
             "methods": ["run_atomic", "chain_tests", "validate_detection"],
         }
 
-    @staticmethod
     def _authorization_error(
-        target: str, authorization: EngagementAuthorization | None
+        self, target: str, authorization: EngagementAuthorization | None
     ) -> str | None:
         if authorization is None:
             return "explicit_engagement_authorization_required"
         if not authorization.permits(target):
             return "target_not_authorized_or_authorization_expired"
+        if self.authorization_verifier is None:
+            return "trusted_authorization_verifier_not_configured"
+        try:
+            if self.authorization_verifier(authorization) is not True:
+                return "engagement_authorization_not_verified"
+        except Exception:
+            return "engagement_authorization_verification_failed"
         return None
 
     def run_atomic(
@@ -150,27 +147,23 @@ class AtomicChain:
         if not isinstance(result, dict) or result.get("status") != "completed":
             return {
                 "tool": self.name, "status": "failed",
-                "reason": "executor_did_not_confirm_completion",
-                "test_id": test_id, "target": target,
+                "reason": "executor_did_not_confirm_completion", "test_id": test_id, "target": target,
             }
         evidence_ids = result.get("evidence_ids")
         if (
-            not isinstance(evidence_ids, list)
-            or not evidence_ids
+            not isinstance(evidence_ids, list) or not evidence_ids
             or not all(isinstance(item, str) and item and item == item.strip() for item in evidence_ids)
             or len(set(evidence_ids)) != len(evidence_ids)
         ):
             return {
                 "tool": self.name, "status": "failed",
-                "reason": "executor_returned_no_valid_evidence_ids",
-                "test_id": test_id, "target": target,
+                "reason": "executor_returned_no_valid_evidence_ids", "test_id": test_id, "target": target,
             }
         executor_ref = result.get("executor_ref")
         if not isinstance(executor_ref, str) or not executor_ref.strip():
             return {
                 "tool": self.name, "status": "failed",
-                "reason": "executor_run_reference_required",
-                "test_id": test_id, "target": target,
+                "reason": "executor_run_reference_required", "test_id": test_id, "target": target,
             }
         assert authorization is not None
         execution_id = str(uuid.uuid4())
@@ -200,14 +193,10 @@ class AtomicChain:
             return {"status": "rejected", "reason": "execution_not_issued_by_this_coordinator"}
         expected_target, test_id, technique_id, engagement_id, evidence_ids = issued
         if (
-            execution.get("status") != "completed"
-            or execution.get("tool") != self.name
-            or target != expected_target
-            or execution.get("target") != expected_target
-            or execution.get("test_id") != test_id
-            or execution.get("technique_id") != technique_id
-            or execution.get("engagement_id") != engagement_id
-            or authorization is None
+            execution.get("status") != "completed" or execution.get("tool") != self.name
+            or target != expected_target or execution.get("target") != expected_target
+            or execution.get("test_id") != test_id or execution.get("technique_id") != technique_id
+            or execution.get("engagement_id") != engagement_id or authorization is None
             or authorization.engagement_id != engagement_id
             or execution.get("evidence_ids") != list(evidence_ids)
         ):
@@ -218,41 +207,32 @@ class AtomicChain:
                 "reason": "defensive_telemetry_query_adapter_not_configured",
                 "evidence_ids": list(evidence_ids),
             }
-        # Consume the capability before querying so a failed/partial query
-        # cannot be replayed as a second independent validation.
         self._issued_executions.pop(execution_id, None)
         try:
             result = self.detection_query(list(evidence_ids), target)
         except Exception as exc:
-            return {
-                "status": "failed", "reason": "detection_query_exception",
-                "error_type": type(exc).__name__,
-            }
-        if not isinstance(result, dict) or not isinstance(
-            result.get("detected_techniques"), list
-        ):
+            return {"status": "failed", "reason": "detection_query_exception", "error_type": type(exc).__name__}
+        if not isinstance(result, dict) or not isinstance(result.get("detected_techniques"), list):
             return {"status": "failed", "reason": "invalid_detection_query_response"}
-        technique_detected = technique_id in result["detected_techniques"]
+        detected = technique_id in result["detected_techniques"]
         alert_ids = result.get("alert_ids", [])
         if not isinstance(alert_ids, list) or not all(
             isinstance(item, str) and item and item == item.strip() for item in alert_ids
         ):
             return {"status": "failed", "reason": "invalid_alert_evidence"}
-        if technique_detected and not alert_ids:
+        if detected and not alert_ids:
             return {"status": "failed", "reason": "detected_technique_missing_alert_evidence"}
         latency = result.get("detection_latency_seconds")
         if latency is not None and (
-            isinstance(latency, bool)
-            or not isinstance(latency, (int, float))
-            or not math.isfinite(latency)
-            or latency < 0
+            isinstance(latency, bool) or not isinstance(latency, (int, float))
+            or not math.isfinite(latency) or latency < 0
         ):
             return {"status": "failed", "reason": "invalid_detection_latency"}
         return {
-            "status": "detected" if technique_detected else "not_detected",
+            "status": "detected" if detected else "not_detected",
             "technique_id": technique_id, "evidence_ids": list(evidence_ids),
             "alert_ids": alert_ids, "detection_latency_seconds": latency,
-            "coverage_pass": technique_detected,
+            "coverage_pass": detected,
         }
 
     def chain_tests(
@@ -262,10 +242,7 @@ class AtomicChain:
         if not isinstance(test_ids, list) or not test_ids or not all(
             isinstance(item, str) and item for item in test_ids
         ):
-            return {
-                "tool": self.name, "status": "rejected",
-                "reason": "non_empty_test_ids_required",
-            }
+            return {"tool": self.name, "status": "rejected", "reason": "non_empty_test_ids_required"}
         executions: list[dict[str, Any]] = []
         validations: list[dict[str, Any]] = []
         for test_id in test_ids:
