@@ -9,37 +9,48 @@ const { build } = require('../scripts/build-public-site.cjs');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
 
-test('public build contains only allowlisted files plus required deployment metadata', () => {
+test('Cloudflare Pages build contains only the explicit public allowlist', () => {
   build();
   const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
   for (const relative of allowlist) {
     assert.ok(fs.statSync(path.join(output, relative)).isFile(), `missing public file: ${relative}`);
   }
-  assert.ok(fs.statSync(path.join(output, 'vercel.json')).isFile());
-  assert.ok(fs.statSync(path.join(output, 'api/index.js')).isFile());
+  assert.ok(fs.existsSync(path.join(output, '_redirects')));
+  assert.ok(fs.existsSync(path.join(output, '_headers')));
   assert.ok(fs.existsSync(path.join(output, '.nojekyll')));
-  for (const privatePath of ['.github', 'scripts', 'tests', 'shadow313', 'local_bundle', 'logs']) {
+  for (const privatePath of [
+    '.github', 'scripts', 'tests', 'shadow313', 'local_bundle', 'logs',
+    'api/index.js', 'vercel.json', 'functions',
+  ]) {
     assert.equal(fs.existsSync(path.join(output, privatePath)), false, `unexpected published path: ${privatePath}`);
   }
 });
 
-test('every Vercel rewrite destination exists in the allowlisted output', () => {
+test('every Cloudflare Pages redirect destination exists in the public allowlist', () => {
   build();
-  const config = JSON.parse(fs.readFileSync(path.join(output, 'vercel.json'), 'utf8'));
-  for (const rewrite of config.rewrites || []) {
-    const destination = rewrite.destination.replace(/^\//, '');
-    assert.ok(fs.existsSync(path.join(output, destination)), `missing rewrite destination: ${rewrite.destination}`);
+  const allowlist = new Set(JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8')));
+  const redirects = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
+  const rules = redirects.split(/\r?\n/).map(line => line.trim())
+    .filter(line => line && !line.startsWith('#'));
+  assert.ok(rules.length >= 140, `unexpectedly small route map: ${rules.length}`);
+
+  const sources = new Set();
+  for (const line of rules) {
+    const [source, destination, status] = line.split(/\s+/);
+    assert.ok(source.startsWith('/'), `route source must be absolute: ${line}`);
+    assert.ok(!sources.has(source), `duplicate route source: ${source}`);
+    sources.add(source);
+    assert.ok(['200', '301', '302', '307', '308'].includes(status), `unsupported redirect status: ${line}`);
+    assert.equal(source === '/api' || source.startsWith('/api/'), false, 'API routes belong to the Pages Function');
+    const target = destination.replace(/^\//, '') || 'index.html';
+    assert.ok(allowlist.has(target), `redirect destination is not public: ${source} -> ${destination}`);
+    assert.ok(fs.existsSync(path.join(output, target)), `missing redirect destination: ${source} -> ${destination}`);
   }
 });
 
-
-test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
-  build({cloudflarePages: true});
+test('the Pages route map does not contain the /docs/ pretty-URL loop', () => {
+  build();
   const redirects = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
-  const redirectLines = redirects.split(String.fromCharCode(10));
-  assert.ok(redirectLines.includes('/docs /docs/index.html 200'));
-  assert.equal(redirectLines.includes('/docs/ /docs/index.html 200'), false);
-  assert.equal(fs.existsSync(path.join(output, 'vercel.json')), false);
-  assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
-  assert.ok(fs.existsSync(path.join(output, 'index.html')));
+  assert.ok(redirects.split(/\r?\n/).includes('/docs /docs/index.html 200'));
+  assert.equal(redirects.split(/\r?\n/).includes('/docs/ /docs/index.html 200'), false);
 });
