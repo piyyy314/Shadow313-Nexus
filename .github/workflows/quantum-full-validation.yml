@@ -1,6 +1,21 @@
 name: Shadow313 Quantum and PQC Validation
 
 on:
+  push:
+    branches: ["master", "fix/**"]
+    paths:
+      - "shadow313/quantum_platform/**"
+      - "tests/unit/quantum_platform/**"
+      - "tests/unit/test_quantum.py"
+      - "tests/unit/test_quantum_submodules.py"
+      - "tests/unit/v1/test_v1_quantum.py"
+      - "tests/unit/v4/test_quantum_nexus_full.py"
+      - "tests/unit/v4/test_quantum_nexus_modules.py"
+      - "tests/unit/v4/test_v4_quantum_nexus_complete.py"
+      - "shadow313/v4/pqc_js/**"
+      - ".github/workflows/quantum-platform.yml"
+      - ".github/workflows/pqc-js.yml"
+      - ".github/workflows/quantum-full-validation.yml"
   pull_request:
     branches: ["**"]
     paths:
