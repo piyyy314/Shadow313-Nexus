@@ -10,6 +10,7 @@ import json
 import math
 import sqlite3
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -18,7 +19,7 @@ class MemoryStore:
     def __init__(self, database: str | Path = "var/memory_soc.sqlite3") -> None:
         self.database = str(database)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        with self._session() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
                     event_id TEXT NOT NULL,
@@ -45,12 +46,20 @@ class MemoryStore:
                     ON entity_events(tenant_id, entity_hash);
             """)
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _session(self):
         db = sqlite3.connect(self.database, timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA journal_mode=WAL")
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     @staticmethod
     def _entity_hash(tenant_id: str, value: str) -> str:
