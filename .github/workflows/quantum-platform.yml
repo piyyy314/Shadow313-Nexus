@@ -63,6 +63,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test runner
-        run: python -m pip install pytest
+        run: python -m pip install pytest pytest-timeout
       - name: Test Windows timestamp and process locking
         run: python -m pytest tests/unit/quantum_platform/test_binding.py -q -k "timestamp_convention or key_file_lock_serializes_processes"
