@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib
 import json
 import os
 import secrets
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -46,6 +48,70 @@ class BindingRecord:
         }
 
 
+@contextmanager
+def _exclusive_key_file_lock(lock_path: Path):
+    """Serialize signer provisioning across processes on POSIX and Windows."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if lock_path.is_symlink():
+        raise RuntimeError("ML-DSA key lock file must not be a symlink.")
+    flags = os.O_CREAT | os.O_RDWR
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    descriptor = os.open(lock_path, flags, 0o600)
+    handle = os.fdopen(descriptor, "r+b", buffering=0)
+    locked = False
+    try:
+        if os.name == "posix":
+            import fcntl
+
+            os.fchmod(handle.fileno(), 0o600)
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            locked = True
+        elif os.name == "nt":
+            import msvcrt
+
+            lock_function_name = "locking"
+            nonblocking_mode_name = "LK_NBLCK"
+            lock_region = getattr(msvcrt, lock_function_name)
+            lock_nonblocking = getattr(msvcrt, nonblocking_mode_name)
+            # Windows byte-range locks can cover the first byte even when
+            # the lock file is empty. Do not read/write that byte before
+            # acquiring the lock: another process may already own the range.
+            deadline = time.monotonic() + 30.0
+            while True:
+                try:
+                    handle.seek(0)
+                    lock_region(handle.fileno(), lock_nonblocking, 1)
+                    locked = True
+                    break
+                except OSError as exc:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(
+                            "Timed out waiting for ML-DSA key provisioning lock."
+                        ) from exc
+                    time.sleep(0.05)
+        else:
+            raise RuntimeError("Cross-process ML-DSA key locking is unsupported on this platform.")
+        yield
+    finally:
+        try:
+            if locked and os.name == "posix":
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            elif locked and os.name == "nt":
+                import msvcrt
+
+                lock_function_name = "locking"
+                unlock_mode_name = "LK_UNLCK"
+                unlock_region = getattr(msvcrt, lock_function_name)
+                unlock_mode = getattr(msvcrt, unlock_mode_name)
+                handle.seek(0)
+                unlock_region(handle.fileno(), unlock_mode, 1)
+        finally:
+            handle.close()
+
+
 class MLDSA65Signer:
     """NIST FIPS 204 ML-DSA-65 signer using the pqcrypto implementation."""
 
@@ -76,6 +142,50 @@ class MLDSA65Signer:
         key_name: str = "ml-dsa-65-wrapping-key",
         key_path: str | Path | None = None,
     ) -> MLDSA65Signer:
+        path = Path(key_path or "~/.shadow313/quantum/ml-dsa-65.json").expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        lock_path = path.with_name(path.name + ".lock")
+        with _exclusive_key_file_lock(lock_path):
+            return cls._load_or_create_unlocked(key_name=key_name, key_path=path)
+
+    @staticmethod
+    def _require_os_keyring_backend(keyring_module: Any) -> None:
+        """Accept only the actual backend class exported by an approved OS module."""
+        get_backend = getattr(keyring_module, "get_keyring", None)
+        if not callable(get_backend):
+            raise RuntimeError("An identifiable OS keyring backend is required.")
+        backend = get_backend()
+        backend_type = type(backend)
+        backend_module = backend_type.__module__
+        approved_modules = (
+            "keyring.backends.Windows",
+            "keyring.backends.macOS",
+            "keyring.backends.SecretService",
+            "keyring.backends.kwallet",
+            "keyring.backends.libsecret",
+        )
+        if not isinstance(backend_module, str) or not any(
+            backend_module == approved or backend_module.startswith(approved + ".")
+            for approved in approved_modules
+        ):
+            raise RuntimeError(
+                "Insecure or unrecognized keyring backend; use an approved OS credential store."
+            )
+        try:
+            trusted_module = importlib.import_module(backend_module)
+        except ImportError as exc:
+            raise RuntimeError("The approved OS keyring module could not be imported.") from exc
+        if getattr(trusted_module, backend_type.__name__, None) is not backend_type:
+            raise RuntimeError(
+                "Keyring backend class identity does not match the approved OS module."
+            )
+
+    @classmethod
+    def _load_or_create_unlocked(
+        cls,
+        key_name: str = "ml-dsa-65-wrapping-key",
+        key_path: str | Path | None = None,
+    ) -> MLDSA65Signer:
         """Load a key only after AEAD, file-mode, metadata and key-pair checks.
 
         The 32-byte AES wrapping key is held in the OS keychain. The ML-DSA
@@ -98,8 +208,15 @@ class MLDSA65Signer:
             raise RuntimeError("ML-DSA key directory must be owner-only (mode 0700).")
 
         try:
+            cls._require_os_keyring_backend(keyring)
             stored_wrap_key = keyring.get_password(service_name, key_name)
             if stored_wrap_key:
+                if not path.exists():
+                    raise RuntimeError(
+                        "Encrypted ML-DSA private-key file is missing while its "
+                        "OS keychain wrapping key still exists; refusing to "
+                        "generate a replacement signing identity."
+                    )
                 wrapping_key = base64.b64decode(stored_wrap_key, validate=True)
             else:
                 if path.exists():
@@ -204,14 +321,13 @@ class TemporalBinder:
         self.max_wait_seconds = max_wait_seconds
 
     def _timestamp(self) -> int:
-        deadline = time.monotonic() + self.max_wait_seconds
-        while time.monotonic() < deadline:
-            timestamp = time.time_ns()
-            if timestamp % 1000 == 313:
-                return timestamp
-        raise BindingError(
-            "Unable to obtain a ...313 nanosecond timestamp within the " "configured budget."
-        )
+        # The ...313 suffix is a serialization convention, not clock precision
+        # or trusted-time evidence. Quantize the wall clock to a microsecond,
+        # then apply the convention deterministically. This avoids a busy-wait
+        # that can never succeed on clocks with 100 ns resolution (for example,
+        # Windows FILETIME-backed clocks).
+        timestamp_ns = (time.time_ns() // 1_000) * 1_000 + 313
+        return timestamp_ns
 
     @staticmethod
     def _canonical_payload(payload: dict[str, Any]) -> bytes:

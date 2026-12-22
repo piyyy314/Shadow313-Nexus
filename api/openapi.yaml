@@ -161,12 +161,45 @@ paths:
                 metadata: {type: [object, "null"], additionalProperties: true}
       responses:
         "200":
-          description: Receipt created
+          description: >-
+            Persisted receipt signed with ML-DSA-65 (NIST FIPS 204). The
+            payload, metadata, application identity and previous chain hash
+            are covered by the signature.
+        "401":
+          description: Unauthorized
+        "503":
+          description: Signing key custody or durable receipt storage unavailable; no unsigned receipt is created
+
+  /api/bind/{bind_id}/verify:
+    get:
+      summary: Verify a signed 313-BIND receipt
+      operationId: verifyBind
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: bind_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: >-
+            Signature and chain integrity result. Trust status is TRUSTED only
+            when SHADOW313_BIND_TRUSTED_PUBLIC_KEY is configured and matches.
+            Without a pinned trust key the result is UNPINNED and verified is false.
+        "401":
+          description: Unauthorized
+        "404":
+          description: Receipt not found
+        "503":
+          description: Verification or receipt storage unavailable
 
   /api/bind/{bind_id}:
     get:
       summary: Get bind receipt
       operationId: getBind
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: bind_id
           in: path

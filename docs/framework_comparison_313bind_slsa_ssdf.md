@@ -4,6 +4,8 @@
 **Classification:** Confidential — Founder / Investor Eyes Only  
 **Confidence:** High for SLSA and SSDF (based on official published specifications as of SLSA v1.2, November 2025, and NIST SP 800-218 v1.1 final). Medium-high for 313-BIND coverage claims (based on implemented simulation code and architecture documents in this repository). Gap analysis is analytical judgment, not third-party audit.
 
+> **Implementation-status correction — 2026-12-22:** This document is a historical analytical draft, not a verified description of the current 313-BIND implementation. Do not use its 313-BIND coverage matrix, “unique” claims, production claims, or attack-performance statements as evidence of implemented controls. The current implementation inspected for PR #294 uses **ML-DSA-65 (NIST FIPS 204)**, not SLH-DSA (FIPS 205); its binding digest is SHA3-256; the `...313` timestamp is an application-level convention and provides no entropy, trusted time, or cryptographic proof; and the API currently records `ipfs_cid: null` and `ipfs_anchored: false`. The Windows timestamp-resolution issue and cross-process key-provisioning race remain open review risks. Every comparison and attack claim below requires revalidation against code and independently reproducible tests before external, investor, customer, or compliance use.
+
 ---
 
 ## 1. Framework Definitions — What Each One Actually Is

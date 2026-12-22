@@ -3,7 +3,7 @@
 ## [4.0.0-NEXUS] — 2026-08-12
 
 ### 🆕 New: V4 NEXUS Modules
-- **313 Temporal Binding Protocol** (`shadow313 temporal`): Nanosecond-precise cryptographic receipts signed with SLH-DSA (FIPS 205), anchored to IPFS. Every computation produces a verifiable 313-BIND receipt.
+- **313 Temporal Binding Protocol** (`shadow313 temporal`): Historical v4 CLI receipt workflow. The legacy `TemporalBindingEngine` can use SPHINCS+/SLH-DSA when a PQC backend is available, may fall back to configured HMAC-SHA256, and can produce explicitly unsigned receipts when no signer is configured; IPFS anchoring is optional and depends on a reachable node. This is separate from the FastAPI `/api/bind/*` implementation in PR #294, which uses ML-DSA-65 (FIPS 204), SHA3-256 payload digests, SHA3-512 chain hashes, and SQLite persistence. Its `...313` timestamp suffix is a formatting convention, not nanosecond clock precision or trusted time; IPFS anchoring is not configured. PR #294 is not yet merged or released.
 - **NEXUS Platform** (`shadow313 nexus`): Platform orchestration, insider attack demonstration, security posture reports, bind-all session outputs.
 - **STIX 2.1 Handler** (`shadow313 stix`): Import/export STIX 2.1 bundles, IOC extraction, ATT&CK STIX integration, threat intel ingestion.
 - **Mobile API** (`shadow313 mobile-api`): FastAPI REST server for iOS/Android companion app with JWT auth support.
