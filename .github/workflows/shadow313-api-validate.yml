@@ -21,7 +21,8 @@ jobs:
     env:
       API_PORT: 8313
       API_BASE: "http://127.0.0.1:8313"
-      SHADOW313_ENV: "production"
+      SHADOW313_ENV: "test"
+      SHADOW313_ALLOW_INSECURE_TEST_KEYRING: "true"
       PYTHON_KEYRING_BACKEND: "keyrings.alt.file.PlaintextKeyring"
       SHADOW313_BIND_DB_PATH: "/tmp/shadow313-bind/receipts.sqlite3"
 
@@ -32,7 +33,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12", cache: pip }
 
-      - name: Generate ephemeral production API key
+      - name: Generate ephemeral CI test API key
         run: |
           API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
           echo "::add-mask::$API_KEY"
