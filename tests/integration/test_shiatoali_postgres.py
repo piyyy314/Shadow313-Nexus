@@ -12,6 +12,10 @@ from uuid import uuid4
 
 import pytest
 
+from shadow313.tools.purpleteam.shiatoali_adapter import (
+    ShiatoAliDetectionQuery,
+    ShiatoAliEvidenceStore,
+)
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
@@ -75,3 +79,29 @@ def test_postgresql_concurrent_duplicate_ingestion_is_idempotent(store: ShiatoAl
         if item["event_id"] == event_id
     ]
     assert len(persisted) == 1
+
+
+
+def test_postgresql_purple_adapter_correlates_exact_event_and_host():
+    if not os.getenv("SHIAATOALI_DATABASE_URL"):
+        pytest.skip("real PostgreSQL integration database is not configured")
+    store = ShiatoAliEvidenceStore()
+    event_id = f"pg-purple-{uuid4().hex}"
+    ingested = store.ingest(
+        EventInput(
+            source="windows-edr",
+            host="pg-purple-endpoint",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand FIXTURE",
+            event_id=event_id,
+        )
+    )
+    assert ingested["status"] == "accepted"
+
+    result = ShiatoAliDetectionQuery(store)([event_id], "pg-purple-endpoint")
+
+    assert "T1059.001" in result["detected_techniques"]
+    assert result["alert_ids"] == [
+        alert["alert_id"] for alert in ingested["alerts_created"]
+    ]
+    assert result["event_source_labels"] == ["windows-edr"]
