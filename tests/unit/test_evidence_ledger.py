@@ -7,6 +7,7 @@ import pytest
 from shadow313.tools.purpleteam.evidence_ledger import (
     EvidenceLedger,
     EvidenceLedgerError,
+    pinned_313_bind_verifier,
 )
 
 
@@ -168,3 +169,27 @@ def test_duplicate_and_malformed_inputs_are_rejected(tmp_path):
         append_one(ledger, execution_id=" ")
     with pytest.raises(EvidenceLedgerError, match="evidence must be"):
         append_one(ledger, evidence=["not", "an", "object"])
+
+
+
+def test_pinned_verifier_uses_temporal_binder_trust_pin(monkeypatch):
+    from shadow313.quantum_platform.binding import TemporalBinder
+
+    calls = []
+    monkeypatch.setattr(
+        TemporalBinder,
+        "verify",
+        lambda value, *, trusted_public_key: calls.append(
+            (value, trusted_public_key)
+        ) or True,
+    )
+    verifier = pinned_313_bind_verifier(b"pinned-public-key")
+    candidate = receipt()
+
+    assert verifier(candidate) is True
+    assert calls == [(candidate, b"pinned-public-key")]
+
+
+def test_pinned_verifier_rejects_missing_trust_anchor():
+    with pytest.raises(EvidenceLedgerError, match="pinned 313-BIND public key"):
+        pinned_313_bind_verifier(b"")
