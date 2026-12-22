@@ -66,19 +66,20 @@ class PluginArtifactSigner:
                     raise ValueError("Plugin signing key file is invalid or too short")
                 return key
 
+        parent = self.key_path.parent
+        if not parent.exists() and create:
+            parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if parent.exists():
+            if parent.is_symlink() or not parent.is_dir():
+                raise ValueError("Plugin signing key directory must be a real directory")
+            if os.name == "posix" and parent.stat().st_mode & 0o077:
+                raise ValueError("Plugin signing key directory permissions must be 0700 or stricter")
         if self.key_path.is_symlink():
             raise ValueError("Plugin signing key must not be a symlink")
         if self.key_path.exists():
             return read_existing_key()
         if not create:
             return None
-
-        parent = self.key_path.parent
-        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if parent.is_symlink() or not parent.is_dir():
-            raise ValueError("Plugin signing key directory must be a real directory")
-        if os.name == "posix" and parent.stat().st_mode & 0o077:
-            raise ValueError("Plugin signing key directory permissions must be 0700 or stricter")
         key = secrets.token_bytes(32)
         try:
             descriptor = os.open(
