@@ -183,7 +183,7 @@ def test_primary_rate_limit_waits_for_exact_reset_window(monkeypatch):
             "X-RateLimit-Remaining": "0",
             "X-RateLimit-Reset": "1300",
         },
-        None,
+        io.BytesIO(b""),
     )
     calls = []
     sleeps = []
@@ -204,6 +204,7 @@ def test_primary_rate_limit_waits_for_exact_reset_window(monkeypatch):
 
 
 def test_secondary_rate_limit_without_retry_after_waits_sixty_seconds(monkeypatch):
+    import io
     import json
     import urllib.error
     from scripts import repo_fleet_audit as audit
@@ -234,6 +235,7 @@ def test_secondary_rate_limit_without_retry_after_waits_sixty_seconds(monkeypatc
 
 
 def test_transient_503_retries_with_bounded_backoff(monkeypatch):
+    import io
     import json
     import urllib.error
     from scripts import repo_fleet_audit as audit
