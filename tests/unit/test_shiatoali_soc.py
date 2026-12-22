@@ -480,8 +480,11 @@ def test_sqlite_database_uses_owner_only_file_permissions(tmp_path):
         assert stat.S_IMODE(database.parent.stat().st_mode) == 0o700
 
 def test_sqlite_database_rejects_symlink_path(tmp_path):
+    import os
     import pytest
 
+    if os.name != "posix":
+        pytest.skip("symlink permission semantics are platform-specific")
     target = tmp_path / "target.sqlite3"
     target.write_bytes(b"not a database")
     link = tmp_path / "linked.sqlite3"
@@ -506,6 +509,9 @@ def test_sqlite_database_rejects_hard_linked_file(tmp_path):
 
     database = tmp_path / "events.sqlite3"
     database.write_bytes(b"not a database")
-    os.link(database, tmp_path / "second-link.sqlite3")
+    try:
+        os.link(database, tmp_path / "second-link.sqlite3")
+    except OSError:
+        pytest.skip("hard links are unavailable in this environment")
     with pytest.raises(ValueError, match="multiple hard links"):
         ShiatoAliStore(database)
