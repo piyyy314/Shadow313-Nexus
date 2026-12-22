@@ -295,6 +295,8 @@ def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
                 target="lab-host-01",
                 test_id="T1059.001-validation",
                 technique_id="T1059.001",
+                authorization_ref="change-ticket-123",
+                executor_ref="runner-1",
                 evidence_ids=["evt-1"],
             )
             return True
