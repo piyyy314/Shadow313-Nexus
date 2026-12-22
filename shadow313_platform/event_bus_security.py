@@ -172,6 +172,17 @@ class SQLiteEventStore:
         return events
 
     def append(self, event: PlatformEvent) -> None:
+        if not isinstance(event, PlatformEvent):
+            raise TypeError("event must be a PlatformEvent")
+        safe_payload = _redact_payload(event.payload)
+        try:
+            payload_json = json.dumps(safe_payload, sort_keys=True, default=str, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Event payload must contain finite JSON values") from exc
+        if len(payload_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Event payload exceeds 64 KiB")
+        safe_event = replace(event, payload=json.loads(payload_json))
+        event_json = json.dumps(safe_event.to_dict(), sort_keys=True, default=str, allow_nan=False)
         with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
@@ -182,11 +193,11 @@ class SQLiteEventStore:
                     VALUES (?, ?, ?, ?, ?)
                     """,
                     (
-                        event.event_id,
-                        event.event_type,
-                        event.severity,
-                        event.timestamp,
-                        event.to_json(),
+                        safe_event.event_id,
+                        safe_event.event_type,
+                        safe_event.severity,
+                        safe_event.timestamp,
+                        event_json,
                     ),
                 )
                 connection.execute(
@@ -194,14 +205,14 @@ class SQLiteEventStore:
                     DELETE FROM platform_events
                     WHERE rowid <= (
                         SELECT rowid FROM platform_events
-                        ORDER BY rowid DESC LIMIT 1 OFFSET ?
-                    )
+                        ORDER BY rowid DESC LIMIT 1
+                    ) - ?
                     """,
                     (self.max_events,),
                 )
-                connection.execute("COMMIT")
+                connection.commit()
             except Exception:
-                connection.execute("ROLLBACK")
+                connection.rollback()
                 raise
 
     def query(
