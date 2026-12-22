@@ -23,9 +23,10 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 
 ## Migration boundaries
 
-- Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions Vercel deployment workflow is disabled; residual Vercel config and gateway code remain only as legacy compatibility artifacts.
-- It does not host the Python FastAPI backend or activate the existing Vercel serverless API routes.
+- Cloudflare Pages serves the allowlisted static public site and the `/api/*` edge function in `functions/api/[[path]].js`.
+- The Pages-specific build excludes the legacy `api/index.js` and `vercel.json`; the disabled Vercel deployment path is not part of production delivery.
+- The Pages Function proxies only allowlisted API methods and paths to a separately hosted FastAPI service when server-side bindings are configured. It does not host FastAPI or provision its database.
+- See [the Cloudflare Pages → FastAPI gateway runbook](../deployment/cloudflare-pages-fastapi-proxy.md) for required bindings, authentication, limits, and validation.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
 - Keep wildcard subdomains unchanged until their individual services are migrated.
@@ -39,5 +40,5 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
 6. Confirm Cloudflare API domain validation is active for all four custom domains — **completed**; direct public HTTP/TLS route probes, core-route checks, static-asset checks, and security-header verification remain pending.
-7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status.
+7. Confirm `/api/health` and `/api/status` report the actual backend connection state; protected routes must remain HTTP 503 until FastAPI and server-side bindings are configured.
 8. Configure Google Workspace mail DNS only if this domain is intended to host Workspace mail.
