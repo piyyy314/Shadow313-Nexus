@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Ruff's S101 rule is intentionally disabled for pytest assertions.
+# ruff: noqa: S101
+
 import pytest
 
 from shadow313.v4.shiatoali.ml_anomaly import (
