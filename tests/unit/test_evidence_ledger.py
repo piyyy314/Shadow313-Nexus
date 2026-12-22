@@ -4,6 +4,7 @@ import sqlite3
 
 import pytest
 
+from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 from shadow313.tools.purpleteam.evidence_ledger import (
     EvidenceLedger,
     EvidenceLedgerError,
@@ -215,3 +216,27 @@ def test_hash_chain_detects_modified_record_after_trigger_bypass(tmp_path):
 
     assert result["valid"] is False
     assert result["invalid_sequences"] == [1]
+
+
+def test_real_mldsa_receipt_is_bound_to_ledger_evidence(tmp_path):
+    pytest.importorskip("pqcrypto")
+    signer = MLDSA65Signer()
+    binder = TemporalBinder(signer=signer)
+    evidence = {"technique_id": "T1059.001", "source": "authorized-lab"}
+    signed_payload = {
+        "payload": commitment(evidence=evidence),
+        "metadata": {"purpose": "purple-team-evidence"},
+        "prev_chain_hash": "0" * 128,
+        "app_id": "shadow313-nexus-api",
+        "app_version": "4.0.0",
+    }
+    bind_receipt = binder.create(signed_payload).to_dict()
+    ledger = EvidenceLedger(tmp_path / "evidence.sqlite3")
+    verifier = pinned_313_bind_verifier(signer.public_key)
+
+    stored = append_one(
+        ledger, evidence=evidence, bind_receipt=bind_receipt, receipt_verifier=verifier
+    )
+
+    assert stored["status"] == "committed"
+    assert ledger.verify(receipt_verifier=verifier)["valid"] is True
