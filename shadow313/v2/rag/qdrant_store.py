@@ -80,6 +80,10 @@ class QdrantVectorStore:
 
     def _embed(self, text: str) -> list[float]:
         vector = self.embedding_fn(text)
+        # Sentence-transformers commonly returns NumPy arrays; normalize without
+        # importing NumPy as a mandatory dependency.
+        if callable(getattr(vector, "tolist", None)):
+            vector = vector.tolist()
         # QdrantStore performs strict dimension, finite-number and zero-vector checks.
         return self.store._vector(vector)
 
