@@ -1,0 +1,79 @@
+"""Validated low-level Qdrant client adapter used by QdrantVectorStore."""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Any
+
+
+class QdrantStore:
+    def __init__(self, client: Any, collection: str, dimensions: int):
+        if not collection or not collection.replace("_", "").replace("-", "").isalnum():
+            raise ValueError("Invalid collection name")
+        if not isinstance(dimensions, int) or isinstance(dimensions, bool) or dimensions < 1:
+            raise ValueError("Vector dimensions must be a positive integer")
+        self.client = client
+        self.collection = collection
+        self.dimensions = dimensions
+
+    @classmethod
+    def connect(cls, *, path=None, url=None, api_key=None, collection="shadow313_knowledge", dimensions=384):
+        if bool(path) == bool(url):
+            raise ValueError("Provide exactly one of path or url")
+        from qdrant_client import QdrantClient
+        if path:
+            client = QdrantClient(path=str(Path(path).expanduser()))
+        else:
+            if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+                raise ValueError("Qdrant URL must be HTTP(S)")
+            client = QdrantClient(url=url, api_key=api_key, timeout=10)
+        return cls(client, collection, dimensions)
+
+    def ensure_collection(self):
+        from qdrant_client.models import Distance, VectorParams
+        if self.client.collection_exists(self.collection):
+            info = self.client.get_collection(self.collection)
+            vectors = info.config.params.vectors
+            if isinstance(vectors, dict) or vectors.size != self.dimensions:
+                raise ValueError("Existing collection vector configuration mismatch")
+            return False
+        self.client.create_collection(
+            collection_name=self.collection,
+            vectors_config=VectorParams(size=self.dimensions, distance=Distance.COSINE),
+        )
+        return True
+
+    def _vector(self, values):
+        if not isinstance(values, (list, tuple)) or len(values) != self.dimensions:
+            raise ValueError(f"Expected {self.dimensions} vector elements")
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in values):
+            raise ValueError("Vector elements must be finite numbers")
+        if not any(values):
+            raise ValueError("Zero vector is not allowed")
+        return [float(x) for x in values]
+
+    def upsert(self, records):
+        from qdrant_client.models import PointStruct
+        points = []
+        for record in records:
+            if not isinstance(record, dict) or not isinstance(record.get("id"), (int, str)) or isinstance(record.get("id"), bool):
+                raise ValueError("Record requires an integer or UUID string id")
+            payload = record.get("payload", {})
+            if not isinstance(payload, dict):
+                raise ValueError("Payload must be an object")
+            points.append(PointStruct(id=record["id"], vector=self._vector(record.get("vector")), payload=payload))
+        if points:
+            self.client.upsert(collection_name=self.collection, points=points, wait=True)
+        return len(points)
+
+    def search(self, vector, limit=5):
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ValueError("Limit must be between 1 and 100")
+        result = self.client.query_points(
+            collection_name=self.collection, query=self._vector(vector),
+            limit=limit, with_payload=True,
+        )
+        return [{"id": point.id, "score": point.score, "payload": point.payload} for point in result.points]
+
+    def close(self):
+        self.client.close()
