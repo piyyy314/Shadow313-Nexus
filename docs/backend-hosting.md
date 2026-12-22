@@ -1,125 +1,91 @@
-# Hosting the Shadow313 NEXUS Python API on Hetzner
+# Hosting the Shadow313 NEXUS FastAPI backend
 
-The public website and Python API are separate services:
+The production architecture separates the public site, edge gateway, application API, and durable SOC database:
 
-- Vercel serves the static website and the Node.js API gateway.
-- Hetzner is the selected destination for the Python API, but the server has
-  **not yet been purchased or provisioned**.
-- The browser calls same-origin `/api/*` routes. The Vercel gateway forwards
-  only explicitly allowlisted routes and adds the API key server-side.
+- **GitHub** is the source-control, review, and CI system.
+- **Cloudflare DNS and Pages** serve the public website and the /api/* edge gateway.
+- **FastAPI** runs as a separate container service on a host that supports persistent application deployment, HTTPS, secret bindings, health checks, and controlled outbound access.
+- **PostgreSQL** is the recommended shared production store for ShiatoAli. SQLite remains suitable for local development or a single-instance deployment with a durable encrypted volume.
 
-Do not deploy this service to Railway or Render. Do not put
-`SHADOW313_API_KEY` or `SHADOW313_BACKEND_API_KEY` in browser JavaScript,
-HTML, public configuration, or a `NEXT_PUBLIC_*` variable.
+The backend hosting provider has not been selected or provisioned. Hetzner is not the current deployment target. Do not create DNS records, deploy a service, or configure production credentials until a provider and recovery plan are approved.
 
-## 1. Prepare the Hetzner host
+## 1. Container and process
 
-Follow [the Hetzner infrastructure plan](../infra/hetzner/README.md). Before
-creating a public API endpoint:
+The repository Dockerfile has a nexus target containing FastAPI, Uvicorn, SQLAlchemy, Psycopg, and Alembic. Build that target from a reviewed commit:
 
-1. Select server resources using measured API, database, worker, and storage
-   requirements; do not assume an archived plan, region, or price.
-2. Add an SSH public key and verify access before changing SSH settings.
-3. Patch the OS, configure a default-deny firewall, and harden SSH.
-4. Decide whether PostgreSQL and workers run on this host or separate private
-   services. Define persistent storage and encrypted off-server backups.
-5. Configure host monitoring, application logging, alerting, and recovery.
-6. Do not expose PostgreSQL, Docker sockets, or internal dashboards publicly.
+~~~sh
+docker build --target nexus -t shadow313-nexus-api:<reviewed-version> .
+~~~
 
-The scripts under `infra/hetzner/` are provisioning aids, not proof that a
-production server exists. Review each script and its side effects before use.
+Run the application factory with the platform's assigned port:
 
-## 2. Deploy the Python API
+~~~sh
+uvicorn shadow313.api:create_app --factory --host 0.0.0.0 --port "${PORT:-8313}"
+~~~
 
-From a reviewed repository checkout on the host, create a dedicated virtual
-environment and install the application dependencies:
+Use a non-root runtime, TLS termination, a health check against /health, and a process manager/orchestrator that restarts unhealthy containers. Keep the database private; do not expose PostgreSQL, Docker sockets, or internal dashboards to the public internet.
 
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[full]"
-```
+## 2. Required FastAPI environment
 
-Run the API behind a hardened reverse proxy with TLS. The application command
-is:
-
-```sh
-uvicorn shadow313.api.server:app --host 127.0.0.1 --port 8313
-```
-
-Use a process manager with a dedicated unprivileged service account. Do not
-bind the Python process to a public interface when the reverse proxy can reach
-it over localhost.
-
-Configure the backend environment:
-
-| Variable | Purpose |
-|---|---|
-| `SHADOW313_ENV` | Set to `production` |
-| `SHADOW313_API_KEY` | Unique random secret of at least 32 characters |
-| `SHADOW313_AI_BACKEND` | `ollama`, `gateway`, `openai`, or `disabled` |
-| `SHADOW313_AI_MODEL` | Model identifier supported by the selected provider |
-| `SHADOW313_AI_ENDPOINT` | Optional provider endpoint reachable from the host |
-
-Only configure provider credentials such as `AI_GATEWAY_API_KEY` or
-`OPENAI_API_KEY` when that provider is deliberately enabled. For Ollama, the
-backend must be able to reach the configured Ollama endpoint over a private
-network or localhost.
-
-Generate a unique key locally and store it in the host's secret environment;
-never commit it:
-
-```sh
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-Verify the backend directly from a trusted host:
-
-- `GET https://YOUR-API-HOST/health` returns `200` with `status: ok`.
-- `GET https://YOUR-API-HOST/api/status` returns `200` with
-  `status: operational`.
-- Protected endpoints reject missing or incorrect API keys.
-
-## 3. Connect Vercel to Hetzner
-
-Only after the host is hardened, TLS is working, and the API health checks pass,
-add these variables to the Vercel project as **server-side** environment
-variables for the required environments:
-
-| Variable | Value | Type |
+| Variable | Requirement | Purpose |
 |---|---|---|
-| `SHADOW313_BACKEND_URL` | HTTPS origin of the Hetzner API, without `/api`, query, or credentials | Plain |
-| `SHADOW313_BACKEND_API_KEY` | Same secret as backend `SHADOW313_API_KEY` | Sensitive |
+| SHADOW313_ENV | production | Enables production security defaults. |
+| SHADOW313_API_KEY | Random secret, at least 32 characters | Authenticates protected FastAPI routes. |
+| SHIAATOALI_DATABASE_URL | Recommended for shared production | PostgreSQL URL using postgresql+psycopg://. |
+| SHIAATOALI_DB_PATH | Only for SQLite deployments | Database file path on a durable volume; parent directory must be private. |
+| SHADOW313_AI_BACKEND | Explicitly configure | Use disabled until an AI provider is configured; do not assume the container can reach a laptop's Ollama instance. |
+| SHADOW313_AI_MODEL | When AI is enabled | Model identifier supported by the selected provider. |
+| SHADOW313_AI_ENDPOINT | When AI is enabled | HTTPS provider endpoint reachable from the backend host. |
 
-The gateway rejects remote HTTP URLs, requires a server-side key for protected
-operations, caps request and response sizes, and applies a timeout. Redeploy
-the Vercel project after changing these variables.
+Generate secrets in a trusted environment and store them only in the backend provider's secret manager. Never commit or print them:
 
-Do not create an API DNS record until TLS, authentication, firewall rules,
-health checks, and monitoring are verified. Keep `shadow313.com` DNS in
-Cloudflare and preserve the existing `shadow313.dev` DNS configuration.
+~~~sh
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+~~~
 
-## 4. Verify the end-to-end connection
+For an external AI gateway, configure its endpoint and provider credential as server-side secrets. For a local Ollama deployment, keep Ollama on a private network accessible to the backend; a public FastAPI host cannot reach the developer laptop through localhost or host.docker.internal.
 
-After the backend and Vercel environment are configured:
+## 3. ShiatoAli database and migrations
 
-1. `GET https://shadow313.dev/api/health` should report
-   `backend_connected: true`.
-2. `GET https://shadow313.dev/api/status` should return the Python API version
-   and `backend_connected: true`.
-3. Test protected endpoints from a trusted API client. Never put the API key
-   into browser code.
-4. Confirm backend logs and Vercel function logs contain no credentials.
-5. Test backup restoration, service restart, TLS renewal, and recovery.
+For shared production use, provision managed PostgreSQL with private networking, encrypted storage, automated backups, point-in-time recovery where available, and tested restore procedures.
 
-A healthy process does not prove optional integrations are configured.
-Reconnaissance workers, vulnerability scan workers, persistence, AI providers,
-and mobile services must be independently configured and tested.
+Set SHIAATOALI_DATABASE_URL on the FastAPI host. The value must use the postgresql+psycopg:// driver. From the reviewed repository root, apply the versioned schema before starting the API:
 
-## Current state
+~~~sh
+alembic -c alembic-shiatoali.ini upgrade head
+~~~
 
-The gateway implementation and automated tests can be reviewed in this PR.
-The Hetzner server, backend deployment, Vercel secrets, and public API hostname
-remain pending. No backend service is claimed to be online until deployment
-and end-to-end acceptance checks are completed.
+The migration runner reads SHIAATOALI_DATABASE_URL directly. Run migrations as a controlled release step, not concurrently in every API replica. The PostgreSQL integration suite in tests/integration/test_shiatoali_postgres.py is the reference verification path.
+
+If SQLite is selected for a single-instance deployment, set SHIAATOALI_DB_PATH to a mounted persistent path, restrict the parent directory to mode 0700, and confirm that restarts and backups preserve the database. Do not use an ephemeral container filesystem.
+
+## 4. Configure the Cloudflare Pages gateway
+
+After the backend has a stable HTTPS origin and its health checks pass, configure the following values as **server-side Cloudflare Pages environment bindings**. Configure production and preview environments separately.
+
+| Pages variable | Value |
+|---|---|
+| SHADOW313_BACKEND_URL | Root HTTPS origin of FastAPI; no path, credentials, query, or fragment. |
+| SHADOW313_BACKEND_API_KEY | Same secret as FastAPI's SHADOW313_API_KEY. |
+| SHADOW313_CLIENT_API_KEY | Separate random key for approved API clients; recommended. |
+
+Clients send SHADOW313_CLIENT_API_KEY in the X-API-Key header. The Pages Function validates that key, discards the incoming credential, and injects SHADOW313_BACKEND_API_KEY for FastAPI. If the separate client key is omitted, the backend key remains the compatibility client key. Never put the backend key in browser code, HTML, static build variables, or public configuration.
+
+The gateway applies a strict method/path allowlist, HTTPS-only upstream validation, a 1 MiB request cap, a 2 MiB response cap, a 15-second timeout, and redirect rejection. It does not make an unconfigured backend appear operational.
+
+See [the Cloudflare Pages to FastAPI gateway runbook](./deployment/cloudflare-pages-fastapi-proxy.md) for exact API behavior and acceptance tests.
+
+## 5. End-to-end acceptance
+
+Before promoting a backend deployment:
+
+1. Verify GET /health directly against the FastAPI origin.
+2. Verify GET /api/status reports status: operational.
+3. Confirm protected routes reject missing and incorrect API keys.
+4. Confirm /api/health and /api/status through the Pages domain report the actual backend state.
+5. Confirm the Pages gateway injects only the server-side backend key and never forwards cookies or caller Authorization headers.
+6. Ingest a test event through /api/shiatoali/events, read it back, verify generated alerts, create/update a case, and confirm persistence after an API restart.
+7. Test database backup restoration, TLS renewal, timeout behavior, oversized payload rejection, and logs for accidental secret disclosure.
+8. Confirm the preview and production deployments use their intended independent backend origins and keys.
+
+A healthy website or Pages Function is not proof that FastAPI, PostgreSQL, AI inference, event ingestion, or case management is online. Each must be independently deployed and verified.
