@@ -428,13 +428,17 @@ class AegisForensicsDumper:
     Captures system state for incident response.
     """
 
+    def __init__(self) -> None:
+        self._collection_errors: list[dict[str, str]] = []
+
     def dump(self, session_id: str = "", threat_posture: str = "LOW") -> dict:
         """Generate a forensics dump matching aegis_forensics_dump_2026-06-25.json."""
         import subprocess
 
-        # Collect system state
+        # Collect system state and preserve collection failures in the report.
+        self._collection_errors = []
         processes = self._get_processes()
-        ports     = self._get_ports()
+        ports = self._get_ports()
 
         # DH handshake simulation (for key negotiation analysis)
         dh_prime = 997
@@ -473,6 +477,7 @@ class AegisForensicsDumper:
             "ebpf_kernel_execution_logs": [],
             "process_list":  processes[:10],
             "listening_ports":ports[:10],
+            "collection_errors": list(self._collection_errors),
             "session_id":    session_id,
             "timestamp":     _now_iso(),
         }
@@ -480,8 +485,13 @@ class AegisForensicsDumper:
     def _get_processes(self) -> list[dict]:
         import subprocess
         try:
-            result = subprocess.run(["ps", "aux", "--no-headers"],
-                                    capture_output=True, text=True, timeout=5)
+            result = subprocess.run(
+                ["ps", "aux", "--no-headers"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
             processes = []
             for line in result.stdout.splitlines()[:20]:
                 parts = line.split(None, 10)
@@ -494,21 +504,32 @@ class AegisForensicsDumper:
                         "command": parts[10][:60],
                     })
             return processes
-        except Exception:
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            self._collection_errors.append(
+                {"collector": "process_list", "status": "error", "error_type": type(exc).__name__}
+            )
             return []
 
     def _get_ports(self) -> list[dict]:
         import subprocess
         try:
-            result = subprocess.run(["ss", "-tlnp"],
-                                    capture_output=True, text=True, timeout=5)
+            result = subprocess.run(
+                ["ss", "-tlnp"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
             ports = []
             for line in result.stdout.splitlines()[1:]:
                 parts = line.split()
                 if len(parts) >= 4:
                     ports.append({"address": parts[3], "state": parts[0]})
             return ports
-        except Exception:
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            self._collection_errors.append(
+                {"collector": "listening_ports", "status": "error", "error_type": type(exc).__name__}
+            )
             return []
 
 
