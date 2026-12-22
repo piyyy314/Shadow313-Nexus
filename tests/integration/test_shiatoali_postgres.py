@@ -24,17 +24,20 @@ def store() -> ShiatoAliStore:
 
 def test_postgresql_event_alert_case_and_note_workflow(store: ShiatoAliStore):
     event_id = f"pg-workflow-{uuid4().hex}"
-    event = store.ingest(EventInput(
-        source="windows",
-        host="pg-integration-endpoint",
-        event_type="process_creation",
-        message="powershell.exe -EncodedCommand AAAA; nmap -sV 192.0.2.10",
-        event_id=event_id,
-    ))
+    event = store.ingest(
+        EventInput(
+            source="windows",
+            host="pg-integration-endpoint",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA; nmap -sV 192.0.2.10",
+            event_id=event_id,
+        )
+    )
 
     assert event["status"] == "accepted"
     assert {item["rule_id"] for item in event["alerts_created"]} == {
-        "SHIA-EXEC-001", "SHIA-DISC-001"
+        "SHIA-EXEC-001",
+        "SHIA-DISC-001",
     }
     alerts = store.list_alerts(limit=500)
     linked_alert = next(item for item in alerts if item["event_id"] == event_id)
@@ -60,9 +63,7 @@ def test_postgresql_event_alert_case_and_note_workflow(store: ShiatoAliStore):
         actor="ci",
     )
     assert review["audit_status"] == "recorded"
-    updated = store.update_case(
-        case["case_id"], actor="ci", note="Integration note only"
-    )
+    updated = store.update_case(case["case_id"], actor="ci", note="Integration note only")
     detail = store.get_case(case["case_id"])
 
     assert updated["updated_at"] == detail["activity"][-1]["created_at"]
@@ -85,8 +86,5 @@ def test_postgresql_concurrent_duplicate_ingestion_is_idempotent(store: ShiatoAl
 
     assert sum(result["status"] == "accepted" for result in results) == 1
     assert sum(result["status"] == "duplicate" for result in results) == 7
-    persisted = [
-        item for item in store.list_events(limit=500)
-        if item["event_id"] == event_id
-    ]
+    persisted = [item for item in store.list_events(limit=500) if item["event_id"] == event_id]
     assert len(persisted) == 1
