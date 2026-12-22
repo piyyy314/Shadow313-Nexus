@@ -68,11 +68,25 @@ class NexusRAG:
                 "error": f"{type(exc).__name__}: {exc}",
             }
 
-    def index_knowledge(self, text: str, *, namespace: str = "general", metadata: dict | None = None) -> dict:
+    def index_knowledge(
+        self,
+        text: str,
+        *,
+        namespace: str = "general",
+        metadata: dict | None = None,
+    ) -> dict:
         if not self._initialized and not self.initialize():
-            return {"tool": self.name, "status": "unavailable", "error": "AI engine or RAG engine is not configured"}
+            return {
+                "tool": self.name,
+                "status": "unavailable",
+                "error": "AI engine or RAG engine is not configured",
+            }
         if not isinstance(text, str) or not text.strip():
-            return {"tool": self.name, "status": "error", "error": "text must be a non-empty string"}
+            return {
+                "tool": self.name,
+                "status": "error",
+                "error": "text must be a non-empty string",
+            }
         try:
             self._rag.ingest_text(text, ns=namespace, meta=metadata)
             return {
@@ -87,7 +101,11 @@ class NexusRAG:
         if not self._initialized and not self.initialize():
             return {"tool": self.name, "status": "unavailable", "error": "AI engine or RAG engine is not configured"}
         if not isinstance(query, str) or not query.strip():
-            return {"tool": self.name, "status": "error", "error": "query must be a non-empty string"}
+            return {
+                "tool": self.name,
+                "status": "error",
+                "error": "query must be a non-empty string",
+            }
         try:
             results = self._rag.kb.query(query, top_k=top_k, namespace=namespace)
             return {"tool": self.name, "status": "ok", "result": results}
