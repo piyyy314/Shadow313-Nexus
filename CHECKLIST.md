@@ -9,12 +9,12 @@
 - [x] 313-BIND protocol (SLH-DSA + IPFS + nanosecond ...313 entropy)
 - [x] CRQC patches 12/14 closed
 - [x] GitHub Actions CI (pytest-timeout fixed, conftest.py)
-- [x] Vercel deployment (45 routes, all working)
+- [x] Cloudflare Pages deployment (static route aliases and security headers verified)
 - [x] Docker Compose (nginx, ollama, openwebui)
 - [x] Ollama model (matarmohamad313/shadow313-nexus pushed)
 - [x] Linear MCP connected
 - [x] Security blind spots patched (BS-02 SSRF, BS-05 timing, BS-06 random, BS-07 path traversal)
-- [x] 45 Vercel routes · 23 HTML dashboards · 44 local bundle files
+- [x] Cloudflare Pages route manifest · 23 HTML dashboards · 44 local bundle files
 
 ## 🔴 PRIORITY 1 — Missing Python Modules
 - [x] Federated Mesh Python module (mesh.py, gossip.py, signing.py, privacy.py, trust.py — 92 tests) (shadow313/v4/federated_mesh/)
@@ -53,7 +53,7 @@
 ## 🔵 PRIORITY 5 — Site/UX Polish
 - [ ] Update index.html with Ghost Watch, Identity, SOAR Builder, Quantum Lab cards
 - [ ] Update local_bundle with all new pages
-- [ ] Update vercel.json with new dashboard routes
+- [ ] Update site/routes.json and regenerate _redirects for new dashboard routes
 - [ ] Update GitHub Pages workflow for new directories
 - [ ] Ollama model retrain with full ATT&CK context
 - [ ] README.md update (45 routes, new modules, install guide)
