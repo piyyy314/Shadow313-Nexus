@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
@@ -150,5 +151,19 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             raise HTTPException(status_code=404, detail="case not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.get("/cases/{case_id}/root-cause")
+    async def analyze_case(case_id: str) -> dict[str, Any]:
+        telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
+        if telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        assessment = analyze_case_root_cause(
+            telemetry["events"],
+            telemetry["alerts"],
+        )
+        return {
+            "case_id": case_id,
+            "assessment": assessment,
+        }
 
     return router
