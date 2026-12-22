@@ -233,6 +233,8 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
         target="lab-host-01",
         test_id="T1059.001-validation",
         technique_id="T1059.001",
+        authorization_ref="change-ticket-123",
+        executor_ref="runner-1",
         evidence_ids=["evt-1", "evt-2"],
         expires_at=expires_at,
     )
@@ -244,6 +246,8 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
         target="lab-host-01",
         test_id="T1059.001-validation",
         technique_id="T1059.001",
+        authorization_ref="change-ticket-123",
+        executor_ref="runner-1",
         evidence_ids=["evt-1", "evt-2"],
     )
     assert consumed["status"] == "consumed"
@@ -269,6 +273,8 @@ def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
         target="lab-host-01",
         test_id="T1059.001-validation",
         technique_id="T1059.001",
+        authorization_ref="change-ticket-123",
+        executor_ref="runner-1",
         evidence_ids=["evt-1"],
         expires_at=datetime.now(UTC) + timedelta(minutes=5),
     )
@@ -303,6 +309,8 @@ def test_execution_ticket_rejects_context_mismatch(tmp_path):
         target="lab-host-01",
         test_id="T1059.001-validation",
         technique_id="T1059.001",
+        authorization_ref="change-ticket-123",
+        executor_ref="runner-1",
         evidence_ids=["evt-1"],
         expires_at=datetime.now(UTC) + timedelta(minutes=5),
     )
@@ -326,6 +334,8 @@ def test_execution_ticket_rejects_expired_authorization(tmp_path):
         target="lab-host-01",
         test_id="T1059.001-validation",
         technique_id="T1059.001",
+        authorization_ref="change-ticket-123",
+        executor_ref="runner-1",
         evidence_ids=["evt-1"],
         expires_at=datetime.now(UTC) + timedelta(seconds=1),
     )
