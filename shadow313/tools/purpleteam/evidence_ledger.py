@@ -20,6 +20,22 @@ ZERO_HASH = "0" * 128
 ReceiptVerifier = Callable[[dict[str, Any]], bool]
 
 
+def pinned_313_bind_verifier(trusted_public_key: bytes) -> ReceiptVerifier:
+    """Build a verifier that checks ML-DSA-65 receipts against a pinned key."""
+    if not isinstance(trusted_public_key, bytes) or not trusted_public_key:
+        raise EvidenceLedgerError("A non-empty pinned 313-BIND public key is required.")
+
+    def verify(receipt: dict[str, Any]) -> bool:
+        from shadow313.quantum_platform.binding import TemporalBinder
+
+        return TemporalBinder.verify(
+            receipt,
+            trusted_public_key=trusted_public_key,
+        )
+
+    return verify
+
+
 class EvidenceLedgerError(RuntimeError):
     """Raised when evidence cannot be safely committed or verified."""
 
