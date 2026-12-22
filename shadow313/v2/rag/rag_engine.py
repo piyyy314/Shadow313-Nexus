@@ -129,6 +129,7 @@ class VectorStore:
         qdrant_api_key: str | None = None,
         qdrant_collection: str = "shadow313_knowledge",
         vector_size: int = 384,
+        embedding_model: str | None = None,
     ) -> None:
         self.namespace = namespace
         self.persist_dir = Path(persist_dir).expanduser()
@@ -160,6 +161,7 @@ class VectorStore:
                 api_key=qdrant_api_key,
                 collection=f"{qdrant_collection}_{namespace}",
                 dimensions=vector_size,
+                embedding_model=embedding_model,
             )
             self._backend = "qdrant"
         else:
@@ -263,6 +265,7 @@ class SecurityKnowledgeBase:
         qdrant_api_key: str | None = None,
         qdrant_collection: str = "shadow313_knowledge",
         vector_size: int = 384,
+        embedding_model: str | None = None,
     ) -> None:
         # Honor the existing constructor alias instead of accidentally writing
         # tests/callers using chroma_path into the default home directory.
@@ -279,6 +282,7 @@ class SecurityKnowledgeBase:
                 qdrant_api_key=qdrant_api_key,
                 qdrant_collection=qdrant_collection,
                 vector_size=vector_size,
+                embedding_model=embedding_model,
             )
             for ns in self.NAMESPACES
         }
@@ -426,6 +430,7 @@ class RAGEngine:
         qdrant_api_key: str | None = None,
         qdrant_collection: str = "shadow313_knowledge",
         vector_size: int = 384,
+        embedding_model: str | None = None,
     ) -> None:
         self.ai = ai_engine
         self.kb = SecurityKnowledgeBase(
@@ -437,6 +442,7 @@ class RAGEngine:
             qdrant_api_key=qdrant_api_key,
             qdrant_collection=qdrant_collection,
             vector_size=vector_size,
+            embedding_model=embedding_model,
         )
         self._hist: list[dict] = []
 
