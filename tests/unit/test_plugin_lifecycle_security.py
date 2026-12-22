@@ -492,3 +492,16 @@ def test_plugin_signer_rejects_symlinked_signature_file(tmp_path):
     result = signer.verify(plugin)
     assert result["valid"] is False
     assert "must not be a symlink" in result["reason"]
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory permission checks are platform-specific")
+def test_plugin_signer_rejects_insecure_key_directory(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    key_dir = tmp_path / "key-dir"
+    key_dir.mkdir(mode=0o700)
+    key_path = key_dir / "signing.key"
+    key_path.write_bytes(b"k" * 32)
+    key_path.chmod(0o600)
+    key_dir.chmod(0o755)
+    signer = PluginArtifactSigner(key_path)
+    result = signer.verify(plugin)
+    assert result["valid"] is False
+    assert "directory permissions must be 0700" in result["reason"]
