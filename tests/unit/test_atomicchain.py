@@ -240,7 +240,9 @@ def test_expired_authorization_is_rejected():
 
 
 def test_naive_or_malformed_authorization_is_rejected():
-    naive = EngagementAuthorization("ENG", "owner", frozenset({"lab-host-01"}), datetime.now(), "ticket")
+    naive = EngagementAuthorization(
+        "ENG", "owner", frozenset({"lab-host-01"}), datetime.now(), "ticket"
+    )
     assert not naive.permits("lab-host-01")
     assert not authorization().permits(" lab-host-01")
     assert not authorization().permits("")
@@ -327,7 +329,10 @@ def test_forged_execution_dictionary_is_rejected():
 def test_missing_alert_evidence_cannot_be_a_detection_pass():
     chain = authorized_chain(
         executor=lambda *args: executor_result(),
-        detection_query=lambda ids, target: {"detected_techniques": ["T1059.001"], "source": "test-siem"},
+        detection_query=lambda ids, target: {
+            "detected_techniques": ["T1059.001"],
+            "source": "test-siem",
+        },
     )
     auth = authorization()
     execution = chain.run_atomic("T1059.001-validation", "lab-host-01", auth)
@@ -339,7 +344,11 @@ def test_missing_alert_evidence_cannot_be_a_detection_pass():
 def test_missing_detection_is_explicit_failure():
     chain = authorized_chain(
         executor=lambda *args: executor_result(),
-        detection_query=lambda ids, target: {"detected_techniques": [], "alert_ids": [], "source": "test-siem"},
+        detection_query=lambda ids, target: {
+            "detected_techniques": [],
+            "alert_ids": [],
+            "source": "test-siem",
+        },
     )
     auth = authorization()
     execution = chain.run_atomic("T1110-validation", "lab-host-01", auth)
