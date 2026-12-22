@@ -62,8 +62,14 @@ class QdrantStore:
         if self.client.collection_exists(self.collection):
             info = self.client.get_collection(self.collection)
             vectors = info.config.params.vectors
-            if isinstance(vectors, dict) or vectors.size != self.dimensions:
-                raise ValueError("Existing collection vector configuration mismatch")
+            if (
+                isinstance(vectors, dict)
+                or vectors.size != self.dimensions
+                or vectors.distance != Distance.COSINE
+            ):
+                raise ValueError(
+                    "Existing collection must use the configured dimensions and cosine distance"
+                )
             return False
         self.client.create_collection(
             collection_name=self.collection,
@@ -108,12 +114,33 @@ class QdrantStore:
             self.client.upsert(collection_name=self.collection, points=points, wait=True)
         return len(points)
 
-    def search(self, vector, limit=5):
+    def search(self, vector, limit=5, where=None):
+        from qdrant_client.models import FieldCondition, Filter, MatchValue
+
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
             raise ValueError("Limit must be between 1 and 100")
+        query_filter = None
+        if where is not None:
+            if not isinstance(where, dict):
+                raise ValueError("where must be a metadata equality mapping")
+            conditions = []
+            for key, value in where.items():
+                if (
+                    not isinstance(key, str)
+                    or not key
+                    or not isinstance(value, (str, int, float, bool))
+                    or isinstance(value, float) and not math.isfinite(value)
+                ):
+                    raise ValueError("where supports non-empty keys and finite scalar values")
+                conditions.append(
+                    FieldCondition(key=f"metadata.{key}", match=MatchValue(value=value))
+                )
+            if conditions:
+                query_filter = Filter(must=conditions)
         result = self.client.query_points(
             collection_name=self.collection,
             query=self._vector(vector),
+            query_filter=query_filter,
             limit=limit,
             with_payload=True,
         )
