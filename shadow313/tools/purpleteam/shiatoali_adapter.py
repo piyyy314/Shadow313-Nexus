@@ -38,9 +38,17 @@ class ShiatoAliDetectionQuery:
                 if isinstance(alert.get("alert_id"), str) and alert["alert_id"]
             }
         )
+        event_sources = sorted(
+            {
+                alert["event_source"]
+                for alert in alerts
+                if isinstance(alert.get("event_source"), str) and alert["event_source"]
+            }
+        )
         return {
             "detected_techniques": techniques,
             "alert_ids": alert_ids,
+            "event_sources": event_sources,
             "detection_latency_seconds": max(0.0, time.perf_counter() - started),
             "source": "shiatoali_persisted_alerts",
         }
