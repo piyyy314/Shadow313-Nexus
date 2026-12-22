@@ -37,14 +37,14 @@ class PluginArtifactSigner:
 
     def _load_key(self, *, create: bool) -> bytes | None:
         if self._configured_key is not None:
-            if len(self._configured_key) < 32:
-                raise ValueError("Plugin signing key must be at least 32 bytes")
+            if not 32 <= len(self._configured_key) <= 4096:
+                raise ValueError("Plugin signing key must be between 32 bytes and 4 KiB")
             return self._configured_key
         configured = os.environ.get("SHADOW313_PLUGIN_SIGNING_KEY")
         if configured:
             key = configured.encode("utf-8")
-            if len(key) < 32:
-                raise ValueError("SHADOW313_PLUGIN_SIGNING_KEY must be at least 32 bytes")
+            if not 32 <= len(key) <= 4096:
+                raise ValueError("SHADOW313_PLUGIN_SIGNING_KEY must be between 32 bytes and 4 KiB")
             return key
 
         def read_existing_key() -> bytes:
@@ -108,13 +108,27 @@ class PluginArtifactSigner:
         root = requested_root.resolve()
         if not root.is_dir():
             raise ValueError("Plugin artifact must be a real directory")
+        if os.name == "posix":
+            root_metadata = root.stat()
+            if root_metadata.st_mode & 0o022:
+                raise ValueError("Plugin artifact root must not be group/world writable")
+            if hasattr(os, "getuid") and root_metadata.st_uid != os.getuid():
+                raise ValueError("Plugin artifact root must be owned by the current user")
 
         digest = hashlib.sha256()
         total_bytes = 0
         for item in sorted(root.rglob("*")):
             if item.is_symlink():
                 raise ValueError(f"Plugin artifact contains a symlink: {item.relative_to(root)}")
-            if item == root / SIGNATURE_NAME or item.is_dir():
+            if item == root / SIGNATURE_NAME:
+                continue
+            if item.is_dir():
+                if os.name == "posix":
+                    directory_metadata = item.stat()
+                    if directory_metadata.st_mode & 0o022:
+                        raise ValueError(f"Plugin directory is group/world writable: {item.relative_to(root)}")
+                    if hasattr(os, "getuid") and directory_metadata.st_uid != os.getuid():
+                        raise ValueError(f"Plugin directory has unexpected owner: {item.relative_to(root)}")
                 continue
 
             flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
@@ -126,6 +140,11 @@ class PluginArtifactSigner:
                         "Plugin artifact contains a non-regular file: "
                         f"{item.relative_to(root)}"
                     )
+                if os.name == "posix":
+                    if metadata.st_mode & 0o022:
+                        raise ValueError(f"Plugin file is group/world writable: {item.relative_to(root)}")
+                    if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                        raise ValueError(f"Plugin file has unexpected owner: {item.relative_to(root)}")
                 if metadata.st_size > MAX_FILE_BYTES:
                     raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
                 total_bytes += metadata.st_size
