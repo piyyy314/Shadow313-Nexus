@@ -98,7 +98,7 @@ class _SQLAlchemyConnection:
         ignore_conflict = bool(re.match(r"INSERT\s+OR\s+IGNORE\s+INTO", sql, re.I))
         if ignore_conflict:
             sql = re.sub(
-                r"INSERT\\s+OR\\s+IGNORE\\s+INTO",
+                r"INSERT\s+OR\s+IGNORE\s+INTO",
                 "INSERT INTO",
                 sql,
                 count=1,
