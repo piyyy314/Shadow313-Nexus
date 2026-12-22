@@ -4,13 +4,12 @@ import json
 
 import pytest
 
-from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
-
-
 try:
     from keyring.backends import SecretService as _secret_service_backend
 except ImportError:
     _secret_service_backend = None
+
+from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
 
 def _approved_test_keyring_backend():
