@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sqlite3
+import stat
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -183,9 +184,48 @@ class ShiatoAliStore:
                 self._memory_uri, uri=True, timeout=10, check_same_thread=False
             )
         else:
-            self.database_path = str(Path(configured).expanduser())
-            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
+            self.database_path = self._prepare_sqlite_path(configured)
         self._initialize()
+
+    @staticmethod
+    def _prepare_sqlite_path(configured: str | Path) -> str:
+        requested = Path(os.path.abspath(os.fspath(Path(configured).expanduser())))
+        if requested.is_symlink():
+            raise ValueError("ShiatoAli database path must not be a symlink")
+        parent = requested.parent
+        parent_existed = parent.exists()
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if not parent_existed:
+            parent.chmod(0o700)
+        if parent.is_symlink() or not parent.is_dir():
+            raise ValueError("ShiatoAli database directory must be a real directory")
+        resolved_parent = parent.resolve()
+        if resolved_parent != parent:
+            raise ValueError("ShiatoAli database path must not traverse symlinked directories")
+        if os.name == "posix":
+            parent_metadata = parent.stat()
+            if parent_metadata.st_mode & 0o077:
+                raise ValueError("ShiatoAli database directory permissions must be 0700 or stricter")
+            if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
+                raise ValueError("ShiatoAli database directory must be owned by the current user")
+        database = resolved_parent / requested.name
+        if database.is_symlink():
+            raise ValueError("ShiatoAli database file must not be a symlink")
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        descriptor = os.open(database, flags, 0o600)
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ValueError("ShiatoAli database must be a regular file")
+            if metadata.st_nlink > 1:
+                raise ValueError("ShiatoAli database must not have multiple hard links")
+            if os.name == "posix":
+                if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                    raise ValueError("ShiatoAli database must be owned by the current user")
+                os.fchmod(descriptor, 0o600)
+        finally:
+            os.close(descriptor)
+        return str(database)
 
     def _connect(self) -> sqlite3.Connection:
         if self._memory_uri is not None:
