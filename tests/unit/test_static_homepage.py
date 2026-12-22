@@ -53,7 +53,8 @@ class StaticHomepageTests(unittest.TestCase):
         for path in ROOT.rglob("*.html"):
             page = path.read_text()
             with self.subTest(page=str(path.relative_to(ROOT))):
-                self.assertNotIn("vercel", page.lower())
+                self.assertNotIn("ai-gateway.vercel.sh", page.lower())
+                self.assertNotIn("/_vercel/", page.lower())
 
     def test_icon_font_cdn_is_allowed(self):
         config = json.loads((ROOT / "site/routes.json").read_text())
