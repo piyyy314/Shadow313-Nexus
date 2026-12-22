@@ -362,7 +362,11 @@ class EvidenceLedger:
         ):
             raise EvidenceLedgerError("evidence_ids must be unique non-empty strings.")
         current = now or datetime.now(UTC)
-        if not isinstance(current, datetime) or current.tzinfo is None:
+        if (
+            not isinstance(current, datetime)
+            or current.tzinfo is None
+            or current.utcoffset() is None
+        ):
             raise EvidenceLedgerError("ticket consumption time must be timezone-aware.")
         current_text = current.astimezone(UTC).isoformat()
         evidence_ids_json = json.dumps(evidence_ids, separators=(",", ":"), ensure_ascii=False)
