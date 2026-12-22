@@ -4,14 +4,41 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import sqlite3
 import stat
 from collections.abc import Iterator
+from dataclasses import replace
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal
 
 from .event_bus import FASTAPI_AVAILABLE, EventPublisher, PlatformEvent
+
+_SENSITIVE_PAYLOAD_KEY = re.compile(r"(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)", re.I)
+_SENSITIVE_PAYLOAD_ASSIGNMENT = re.compile(r"""(?i)\\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\\b(\\s*[:=]\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s,;]+)""")
+_BEARER_PAYLOAD = re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]+=*")
+_PRIVATE_KEY_PAYLOAD = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
+
+def _redact_payload_text(value: str) -> str:
+    value = _SENSITIVE_PAYLOAD_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
+    value = _BEARER_PAYLOAD.sub("Bearer [REDACTED]", value)
+    return _PRIVATE_KEY_PAYLOAD.sub("[REDACTED PRIVATE KEY]", value)
+
+def _redact_payload(value: Any, *, depth: int = 0) -> Any:
+    if depth > 20:
+        raise ValueError("Event payload nesting exceeds 20 levels")
+    if isinstance(value, dict):
+        if len(value) > 5000:
+            raise ValueError("Event payload object contains too many fields")
+        return {str(key)[:256]: "[REDACTED]" if _SENSITIVE_PAYLOAD_KEY.search(str(key)) else _redact_payload(item, depth=depth + 1) for key, item in value.items()}
+    if isinstance(value, list):
+        if len(value) > 5000:
+            raise ValueError("Event payload array contains too many items")
+        return [_redact_payload(item, depth=depth + 1) for item in value]
+    if isinstance(value, str):
+        return _redact_payload_text(value[:20_000])
+    return value
 
 DEFAULT_DB_PATH = "~/.shadow313/platform-events.sqlite3"
 VALID_SEVERITIES = {"INFO", "MEDIUM", "HIGH", "CRITICAL"}
@@ -292,6 +319,34 @@ class SecureEventPublisher(EventPublisher):
         max_events: int = 10_000,
     ) -> None:
         super().__init__(store=SQLiteEventStore(db_path, max_events=max_events))
+
+    def publish(self, event: PlatformEvent) -> None:
+        if not isinstance(event, PlatformEvent):
+            raise TypeError("event must be a PlatformEvent")
+        if event.severity not in VALID_SEVERITIES:
+            raise ValueError("Invalid event severity")
+        if not isinstance(event.event_type, str) or not 1 <= len(event.event_type) <= 128:
+            raise ValueError("Invalid event type")
+        if not isinstance(event.source, str) or not 1 <= len(event.source) <= 128:
+            raise ValueError("Invalid event source")
+        if not isinstance(event.payload, dict):
+            raise ValueError("Event payload must be an object")
+        safe_payload = _redact_payload(event.payload)
+        try:
+            payload_json = json.dumps(safe_payload, sort_keys=True, default=str, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Event payload must contain finite JSON values") from exc
+        if len(payload_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Event payload exceeds 64 KiB")
+        safe_event = replace(event, payload=json.loads(payload_json))
+        super().publish(safe_event)
+
+    def publish_detection(
+        self, source: str, technique_id: str, score: float, details: dict[str, Any],
+        bind_id: str | None = None,
+    ) -> PlatformEvent:
+        event = super().publish_detection(source, technique_id, score, details, bind_id)
+        return replace(event, payload=_redact_payload(event.payload))
 
     def get_events(
         self,
