@@ -104,7 +104,6 @@ COLLECTION_RULES = {
 ALWAYS_INCLUDE = [
     "README.md",
     "pyproject.toml",
-    "vercel.json",
     ".env.example",
     "requirements.txt",
     ".github/workflows/deploy.yml",
