@@ -511,6 +511,11 @@ class AtomicChain:
             return {"status": "failed", "reason": "invalid_telemetry_event_sources"}
 
         detected = technique_id in detected_techniques
+        if detected and not event_sources:
+            return {
+                "status": "failed",
+                "reason": "detected_technique_missing_source_system_evidence",
+            }
         alert_ids = result.get("alert_ids", [])
         if (
             not isinstance(alert_ids, list)
