@@ -1,5 +1,6 @@
 """Regression coverage for classification, code scans and TLS/certificate audits."""
 
+import ssl
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -133,7 +134,7 @@ def test_tls_scan_reports_connection_error_without_network(monkeypatch):
 def test_tls_scan_preserves_default_hostname_and_ca_verification(monkeypatch):
     context = SimpleNamespace(
         check_hostname=True,
-        verify_mode=__import__("ssl").CERT_REQUIRED,
+        verify_mode=ssl.CERT_REQUIRED,
     )
     monkeypatch.setattr(
         "shadow313.modules.quantum.tls_scanner.ssl.create_default_context",
