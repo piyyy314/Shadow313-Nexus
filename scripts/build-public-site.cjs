@@ -110,6 +110,15 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
         .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
       html = addNoopener(injectMeta(html, relative));
       fs.writeFileSync(dest, html);
+    } else if (cloudflarePages && relative === '_redirects') {
+      // Pages already resolves directory index files. This legacy Vercel
+      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+      const redirects = fs.readFileSync(file, 'utf8').split(/\\r?\\n/);
+      const safeRedirects = redirects.filter(line => {
+        const [source, destination, status] = line.trim().split(/\\s+/);
+        return !(source === '/docs/' && destination === '/docs/index.html' && status === '200');
+      });
+      fs.writeFileSync(dest, safeRedirects.join('\\n').replace(/\\n*$/, '\\n'));
     } else {
       fs.copyFileSync(file, dest);
     }
