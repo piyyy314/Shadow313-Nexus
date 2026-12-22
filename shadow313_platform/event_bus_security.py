@@ -21,8 +21,8 @@ _BEARER_PAYLOAD = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
 _PRIVATE_KEY_PAYLOAD = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
 
 def _redact_payload_text(value: str) -> str:
-    value = _SENSITIVE_PAYLOAD_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
     value = _BEARER_PAYLOAD.sub("Bearer [REDACTED]", value)
+    value = _SENSITIVE_PAYLOAD_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
     return _PRIVATE_KEY_PAYLOAD.sub("[REDACTED PRIVATE KEY]", value)
 
 def _redact_payload(value: Any, *, depth: int = 0) -> Any:
@@ -41,7 +41,7 @@ def _redact_payload(value: Any, *, depth: int = 0) -> Any:
     return value
 
 DEFAULT_DB_PATH = "~/.shadow313/platform-events.sqlite3"
-VALID_SEVERITIES = {"INFO", "MEDIUM", "HIGH", "CRITICAL"}
+VALID_SEVERITIES = {"INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"}
 
 
 class SQLiteEventStore:
@@ -92,6 +92,15 @@ class SQLiteEventStore:
             raise ValueError("Event database path must not traverse symlinked directories")
         if os.name == "posix":
             parent_metadata = parent.stat()
+            private_home_dir = Path.home() / ".shadow313"
+            if (
+                parent == private_home_dir
+                and hasattr(os, "getuid")
+                and parent_metadata.st_uid == os.getuid()
+                and parent_metadata.st_mode & 0o077
+            ):
+                parent.chmod(0o700)
+                parent_metadata = parent.stat()
             if parent_metadata.st_mode & 0o077:
                 raise ValueError("Event database directory permissions must be 0700 or stricter")
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
