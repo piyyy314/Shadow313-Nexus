@@ -113,12 +113,12 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
     } else if (cloudflarePages && relative === '_redirects') {
       // Pages already resolves directory index files. This legacy Vercel
       // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
-      const redirects = fs.readFileSync(file, 'utf8').split(/\\r?\\n/);
+      const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
-        const [source, destination, status] = line.trim().split(/\\s+/);
+        const [source, destination, status] = line.trim().split(' ').filter(Boolean);
         return !(source === '/docs/' && destination === '/docs/index.html' && status === '200');
       });
-      fs.writeFileSync(dest, safeRedirects.join('\\n').replace(/\\n*$/, '\\n'));
+      fs.writeFileSync(dest, safeRedirects.join(String.fromCharCode(10)) + String.fromCharCode(10));
     } else {
       fs.copyFileSync(file, dest);
     }
