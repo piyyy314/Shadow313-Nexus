@@ -147,7 +147,9 @@ def test_nexusrag_converts_transport_failures_to_structured_errors():
             raise OSError("transport down")
         def ingest_text(self, text, ns="general", meta=None):
             raise OSError("transport down")
-        kb = SimpleNamespace(query=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("transport down")))
+        kb = SimpleNamespace(
+            query=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("transport down"))
+        )
 
     tool = NexusRAG(rag_engine=UnavailableRAG())
     assert tool.query("question")["status"] == "error"
@@ -182,3 +184,20 @@ def test_security_knowledge_base_isolates_failed_namespaces():
     results = kb.query_all("security", top_k=2)
     assert [item["text"] for item in results] == ["healthy"]
     assert kb._last_query_errors == {"cve": "OSError"}
+
+
+
+def test_security_knowledge_base_stats_reports_failed_count_sources():
+    from shadow313.v2.rag.rag_engine import SecurityKnowledgeBase
+
+    class FailedStore:
+        backend = "qdrant"
+        def count(self):
+            raise OSError("transport unavailable")
+
+    kb = SecurityKnowledgeBase.__new__(SecurityKnowledgeBase)
+    kb._stores = {"cve": FailedStore()}
+    kb._last_query_errors = {}
+    stats = kb.stats()
+    assert stats["cve"] is None
+    assert stats["count_errors"] == {"cve": "OSError"}
