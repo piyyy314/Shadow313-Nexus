@@ -44,6 +44,7 @@ function resolveBackend(env) {
   }
   if (
     url.protocol !== "https:" ||
+    url.pathname !== "/" ||
     !url.hostname ||
     url.username ||
     url.password ||
@@ -285,7 +286,7 @@ function createHandler(options = {}) {
         }, {}, head);
       }
 
-      return new Response(head ? null : responseBody, {
+      return new Response(head || upstream.status === 204 || upstream.status === 304 ? null : responseBody, {
         status: upstream.status,
         headers: safeUpstreamHeaders(upstream),
       });
