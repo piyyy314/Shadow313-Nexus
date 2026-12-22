@@ -505,3 +505,18 @@ def test_plugin_signer_rejects_insecure_key_directory(tmp_path):
     result = signer.verify(plugin)
     assert result["valid"] is False
     assert "directory permissions must be 0700" in result["reason"]
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and mode checks are platform-specific")
+def test_plugin_signer_rejects_group_world_writable_artifact_root(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    plugin.chmod(0o777)
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    with pytest.raises(ValueError, match="artifact root must not be group/world writable"):
+        signer.sign(plugin)
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and mode checks are platform-specific")
+def test_plugin_signer_rejects_group_world_writable_artifact_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    (plugin / "plugin.py").chmod(0o666)
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    with pytest.raises(ValueError, match="Plugin file is group/world writable"):
+        signer.sign(plugin)
