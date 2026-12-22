@@ -21,23 +21,25 @@ class MemoryStore:
         with self._connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
-                    event_id TEXT PRIMARY KEY,
+                    event_id TEXT NOT NULL,
                     tenant_id TEXT NOT NULL,
                     observed_at REAL NOT NULL,
                     event_type TEXT NOT NULL,
                     tactic TEXT,
                     severity REAL NOT NULL,
                     payload_json TEXT NOT NULL,
-                    embedding_json TEXT
+                    embedding_json TEXT,
+                    PRIMARY KEY(tenant_id, event_id)
                 );
                 CREATE INDEX IF NOT EXISTS idx_events_tenant_time
                     ON events(tenant_id, observed_at DESC);
                 CREATE TABLE IF NOT EXISTS entity_events (
                     tenant_id TEXT NOT NULL,
                     entity_hash TEXT NOT NULL,
-                    event_id TEXT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+                    event_id TEXT NOT NULL,
                     role TEXT NOT NULL,
-                    PRIMARY KEY(tenant_id, entity_hash, event_id, role)
+                    PRIMARY KEY(tenant_id, entity_hash, event_id, role),
+                    FOREIGN KEY(tenant_id, event_id) REFERENCES events(tenant_id, event_id) ON DELETE CASCADE
                 );
                 CREATE INDEX IF NOT EXISTS idx_entity_history
                     ON entity_events(tenant_id, entity_hash);
