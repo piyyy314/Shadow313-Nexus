@@ -906,7 +906,7 @@ footer {
 <section class="hero" id="hero">
     <div class="hero-badges">
         <span class="hero-badge"><i class="fa-solid fa-shield-halved"></i> SHA-3 / PQC Concepts</span>
-        <span class="hero-badge"><i class="fa-solid fa-stopwatch"></i> Nanosecond-Precision Binding</span>
+        <span class="hero-badge"><i class="fa-solid fa-stopwatch"></i> Local Provenance Demo</span>
         <span class="hero-badge"><i class="fa-solid fa-laptop"></i> Local CLI + Optional Services</span>
         <span class="hero-badge"><i class="fa-solid fa-brain"></i> Optional AI integrations</span>
         <span class="hero-badge"><i class="fa-solid fa-lock"></i> Optional Integrations May Send Data</span>
@@ -946,20 +946,20 @@ footer {
 
     <div class="stats-strip">
         <div class="stat-item">
-            <div class="stat-num" id="stat-binds">48,291</div>
-            <div class="stat-label">313 Binds Created</div>
+            <div class="stat-num" id="stat-binds">0</div>
+            <div class="stat-label">Demo records this page session</div>
         </div>
         <div class="stat-item">
-            <div class="stat-num">6</div>
-            <div class="stat-label">Quantum Backends</div>
+            <div class="stat-num">0</div>
+            <div class="stat-label">Connected quantum backends</div>
         </div>
         <div class="stat-item">
-            <div class="stat-num">23</div>
-            <div class="stat-label">Algorithms in Library</div>
+            <div class="stat-num">12</div>
+            <div class="stat-label">Illustrative catalogue entries</div>
         </div>
         <div class="stat-item">
-            <div class="stat-num">100%</div>
-            <div class="stat-label">Integrations may send network data.</div>
+            <div class="stat-num">Opt-in</div>
+            <div class="stat-label">Remote integrations may transmit configured data.</div>
         </div>
     </div>
 </section>
@@ -967,8 +967,8 @@ footer {
 <!-- ============================================================ ARCHITECTURE -->
 <section class="section" id="architecture">
     <div class="section-label"><i class="fa-solid fa-sitemap"></i> System Architecture</div>
-    <div class="section-title underline-glow">A Layered Quantum Platform</div>
-    <p class="section-desc">Every layer is independently replaceable. From your terminal to real IBM Quantum hardware — SHADOW313 is the intelligent bridge.</p>
+    <div class="section-title underline-glow">Quantum Research & Integration Blueprint</div>
+    <p class="section-desc">This is a target architecture diagram, not a deployment map. The public website is a static demo; no IBM, AWS, Google, or other quantum execution backend is connected here.</p>
 
     <div class="arch-diagram">
         <!-- Layer 1: User Interfaces -->
@@ -1081,8 +1081,8 @@ footer {
 <!-- ============================================================ FEATURES BENTO -->
 <section class="section" id="features">
     <div class="section-label"><i class="fa-solid fa-puzzle-piece"></i> Platform Features</div>
-    <div class="section-title underline-glow">Everything. Built from scratch.</div>
-    <p class="section-desc">No off-the-shelf wrappers. Every component of SHADOW313 is purpose-built for quantum-first development.</p>
+    <div class="section-title underline-glow">Modular Toolkit & Research Prototypes</div>
+    <p class="section-desc">The repository combines original Python tooling, established libraries, and experimental modules. Judge each capability by its implementation, tests, and documented limitations.</p>
 
     <div class="bento-grid">
         <!-- Feature 1: 313 Binding -->
@@ -1096,14 +1096,14 @@ footer {
                 <div class="hash-row"><span class="hash-key">sig</span><span class="hash-val hash" id="bh-sig">a1b2c3d4e5f6...</span></div>
                 <div class="hash-row"><span class="hash-key">bind_id</span><span class="hash-val accent" id="bh-bid">313-BIND-7829af</span></div>
             </div>
-            <span class="bento-tag">Core Feature · All Tiers</span>
+            <span class="bento-tag">Unsigned local demo only</span>
         </div>
 
         <!-- Feature 2: QTE -->
         <div class="bento-card">
             <div class="bento-icon cyan"><i class="fa-solid fa-brain"></i></div>
             <div class="bento-title">Quantum Thought Engine</div>
-            <div class="bento-desc">Tell it your goal in plain English. It selects the algorithm, generates the circuit, manages the hybrid loop, and returns verified results.</div>
+            <div class="bento-desc">Illustrative assistant concept. The public page does not generate validated circuits, execute quantum jobs, or return independently verified results.</div>
             <div class="algo-chips">
                 <span class="algo-chip active">Shor's</span>
                 <span class="algo-chip">Grover's</span>
@@ -1112,28 +1112,28 @@ footer {
                 <span class="algo-chip">QRNG</span>
                 <span class="algo-chip">QML</span>
             </div>
-            <span class="bento-tag">AI-Powered</span>
+            <span class="bento-tag">Concept demonstration</span>
         </div>
 
         <!-- Feature 3: Multi-Backend -->
         <div class="bento-card">
             <div class="bento-icon green"><i class="fa-solid fa-arrows-split-up-and-left"></i></div>
-            <div class="bento-title">Intelligent Multi-Backend Routing</div>
-            <div class="bento-desc">Cost-aware, performance-aware, and fault-tolerant. SHADOW313 automatically picks the optimal quantum backend for each circuit.</div>
+            <div class="bento-title">Optional Backend Integration Design</div>
+            <div class="bento-desc">Provider selection is a roadmap concept. The public demo does not connect to IBM, AWS, Google, or other quantum services and does not submit jobs.</div>
             <div class="backend-grid">
                 <div class="backend-pill"><div class="backend-dot green"></div> Aer (local)</div>
                 <div class="backend-pill"><div class="backend-dot cyan"></div> IBM</div>
                 <div class="backend-pill"><div class="backend-dot amber"></div> AWS Braket</div>
                 <div class="backend-pill"><div class="backend-dot purple"></div> Google</div>
             </div>
-            <span class="bento-tag">Pro + Enterprise</span>
+            <span class="bento-tag">No paid tiers currently offered</span>
         </div>
 
         <!-- Feature 4: Circuit Optimizer -->
         <div class="bento-card">
             <div class="bento-icon amber"><i class="fa-solid fa-sliders"></i></div>
-            <div class="bento-title">Circuit Optimizer & Error Mitigation</div>
-            <div class="bento-desc">ZNE, PEC, Readout Error Mitigation, Mitiq integration. Noise models baked in. Automatic transpilation for every target backend topology.</div>
+            <div class="bento-title">Circuit Export & Noise Simulation Prototypes</div>
+            <div class="bento-desc">The repository contains simulator and exporter prototypes. This page does not demonstrate validated ZNE/PEC performance, hardware transpilation, or measured error mitigation.</div>
             <div class="profiler-card" style="margin-top:16px;">
                 <div class="profiler-row"><span class="profiler-key">Qubits</span><span class="profiler-val ok">7</span></div>
                 <div class="profiler-row"><span class="profiler-key">Depth</span><span class="profiler-val warn">42</span></div>
@@ -1141,7 +1141,7 @@ footer {
                 <div class="profiler-row"><span class="profiler-key">2Q Gates</span><span class="profiler-val ok">14</span></div>
                 <div class="profiler-row"><span class="profiler-key">Illustrative value</span><span class="profiler-val ok">Not measured</span></div>
             </div>
-            <span class="bento-tag">Built-in Mitiq</span>
+            <span class="bento-tag">Prototype — not benchmarked</span>
         </div>
 
         <!-- Feature 5: Verifiable Records -->
@@ -1163,8 +1163,8 @@ footer {
         <!-- Feature 7: QML Full Width -->
         <div class="bento-card full">
             <div class="bento-icon amber"><i class="fa-solid fa-network-wired"></i></div>
-            <div class="bento-title">Quantum Machine Learning Framework</div>
-            <div class="bento-desc">Integrate quantum layers directly into classical neural networks through PennyLane and Qiskit ML bridges. Train QML models for classification, generation, and hybrid optimization from a single CLI command. Every training run is 313-bound for reproducibility.</div>
+            <div class="bento-title">Quantum Machine Learning Research Prototypes</div>
+            <div class="bento-desc">The repository includes classical simulators and experimental model code. No quantum-hardware training, validated quantum advantage, or signed reproducibility record is demonstrated by this website.</div>
             <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
                 <span style="font-family:var(--font-mono);font-size:12px;color:var(--green);background:rgba(0,245,160,0.06);border:1px solid rgba(0,245,160,0.15);padding:4px 12px;border-radius:20px;">PennyLane Bridge</span>
                 <span style="font-family:var(--font-mono);font-size:12px;color:var(--cyan);background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.15);padding:4px 12px;border-radius:20px;">Qiskit ML</span>
@@ -1172,7 +1172,7 @@ footer {
                 <span style="font-family:var(--font-mono);font-size:12px;color:var(--amber);background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.15);padding:4px 12px;border-radius:20px;">Quantum Kernels</span>
                 <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);background:rgba(255,255,255,0.04);border:1px solid var(--border);padding:4px 12px;border-radius:20px;">Data Re-uploading</span>
             </div>
-            <span class="bento-tag">313-Bound Training Runs</span>
+            <span class="bento-tag">Research concept — not verified</span>
         </div>
     </div>
 </section>
@@ -1181,7 +1181,7 @@ footer {
 <section class="section" id="terminal-demo">
     <div class="section-label"><i class="fa-solid fa-terminal"></i> Interactive Demo</div>
     <div class="section-title underline-glow">Explore Interactive Demonstrations</div>
-    <p class="section-desc">Click a command to see exactly what SHADOW313 outputs. Every result is 313-bound in the real tool.</p>
+    <p class="section-desc">Click a command to view illustrative browser output. These examples are not live CLI executions, backend health checks, or signed receipts.</p>
 
     <div class="terminal-layout">
         <div class="term-menu">
@@ -1189,14 +1189,14 @@ footer {
                 <span class="tcb-icon">📊</span>
                 <div class="tcb-text">
                     <span class="tcb-cmd">shadow313 status</span>
-                    <span class="tcb-desc">System health, binds, active backends</span>
+                    <span class="tcb-desc">Illustrative status output; not live health</span>
                 </div>
             </div>
             <div class="term-cmd-btn" data-cmd="chat" id="tcb-chat">
                 <span class="tcb-icon">💬</span>
                 <div class="tcb-text">
                     <span class="tcb-cmd">shadow313 chat</span>
-                    <span class="tcb-desc">Activate Quantum Chat UX</span>
+                    <span class="tcb-desc">Conceptual assistant interface; not connected</span>
                 </div>
             </div>
             <div class="term-cmd-btn" data-cmd="run" id="tcb-run">
@@ -1217,7 +1217,7 @@ footer {
                 <span class="tcb-icon">🔐</span>
                 <div class="tcb-text">
                     <span class="tcb-cmd">shadow313 temporal --verify 313-BIND-7a2f</span>
-                    <span class="tcb-desc">Verify a temporal binding</span>
+                    <span class="tcb-desc">Show unsigned demo verification flow</span>
                 </div>
             </div>
             <div class="term-cmd-btn" data-cmd="history" id="tcb-history">
@@ -1502,7 +1502,7 @@ footer {
         <a href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank">GitHub</a>
         <a href="/docs/">Docs</a>
     </div>
-    <div class="footer-copy">© 2026 SHADOW313. Quantum-Ready. Verifiable by Design.</div>
+    <div class="footer-copy">© 2026 SHADOW313. Research-led. Evidence-first. Open source.</div>
 <div class="shadow313-contact" style="padding:0.75rem 1rem;text-align:center;font-size:0.875rem;">Contact: <a href="mailto:pitty313@proton.me" aria-label="Email Shadow313 at pitty313@proton.me">pitty313@proton.me</a></div>
 </footer>
 </div><!-- content-wrap -->
