@@ -100,6 +100,12 @@ class MLDSA65Signer:
         try:
             stored_wrap_key = keyring.get_password(service_name, key_name)
             if stored_wrap_key:
+                if not path.exists():
+                    raise RuntimeError(
+                        "Encrypted ML-DSA private-key file is missing while its "
+                        "OS keychain wrapping key still exists; refusing to "
+                        "generate a replacement signing identity."
+                    )
                 wrapping_key = base64.b64decode(stored_wrap_key, validate=True)
             else:
                 if path.exists():
