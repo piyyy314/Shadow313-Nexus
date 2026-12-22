@@ -63,7 +63,7 @@ detection_query = ShiatoAliDetectionQuery(store)
 ```
 
 The approved executor must ingest real telemetry into ShiatoAli and return the
-resulting event IDs as evidence IDs. The adapter first verifies that every
+resulting event IDs as evidence IDs (maximum 100 per atomic execution). The adapter first verifies that every
 event ID exists for the exact target host, then queries alerts linked to those
 events. Missing or out-of-scope event IDs fail validation; they are not counted
 as detection gaps. A valid ingested event with no matching alert is reported as
