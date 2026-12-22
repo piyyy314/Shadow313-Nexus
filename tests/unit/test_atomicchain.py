@@ -298,7 +298,7 @@ def test_purple_validation_requires_observed_technique_and_alert_evidence():
             "detected_techniques": ["T1059.001"], "alert_ids": ["alert-7"],
             "detection_latency_seconds": 2.4,
             "source": "test-siem",
-            "event_sources": ["test-fixture-siem"],
+            "event_source_labels": ["test-fixture-siem"],
         },
     )
     auth = authorization()
@@ -328,7 +328,7 @@ def test_detection_evidence_commit_failure_prevents_detection_outcome():
             "detected_techniques": ["T1059.001"],
             "alert_ids": ["alert-7"],
             "source": "test-siem",
-            "event_sources": ["test-fixture-siem"],
+            "event_source_labels": ["test-fixture-siem"],
         },
         evidence_ledger=DetectionCommitFailureLedger(),
     )
@@ -363,7 +363,7 @@ def test_missing_alert_evidence_cannot_be_a_detection_pass():
         detection_query=lambda ids, target: {
             "detected_techniques": ["T1059.001"],
             "source": "test-siem",
-            "event_sources": ["test-fixture-siem"],
+            "event_source_labels": ["test-fixture-siem"],
         },
     )
     auth = authorization()
@@ -380,7 +380,7 @@ def test_missing_detection_is_explicit_failure():
             "detected_techniques": [],
             "alert_ids": [],
             "source": "test-siem",
-            "event_sources": ["test-fixture-siem"],
+            "event_source_labels": ["test-fixture-siem"],
         },
     )
     auth = authorization()
