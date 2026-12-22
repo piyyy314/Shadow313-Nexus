@@ -74,6 +74,8 @@ class AIEngine:
             and configured_endpoint.rstrip("/") in local_defaults
         ):
             configured_endpoint = endpoint_default
+        if self.backend == "gateway" and not configured_endpoint:
+            raise ValueError("AI_GATEWAY_ENDPOINT is required when backend=gateway")
         raw_endpoint = configured_endpoint.rstrip("/")
         self.endpoint: str = self._validate_endpoint(raw_endpoint)
         if self.backend == "gateway":
