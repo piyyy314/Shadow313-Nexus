@@ -300,8 +300,7 @@ class EvidenceLedger:
             not isinstance(evidence_ids, list)
             or not evidence_ids
             or not all(
-                isinstance(item, str) and item and item == item.strip()
-                for item in evidence_ids
+                isinstance(item, str) and item and item == item.strip() for item in evidence_ids
             )
             or len(set(evidence_ids)) != len(evidence_ids)
         ):
