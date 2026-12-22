@@ -459,7 +459,8 @@ def create_app(api_key: str | None = None) -> FastAPI:
                         and current_receipt.get("prev_chain_hash") == previous_chain_hash
                         and signed_payload.get("prev_chain_hash") == previous_chain_hash
                         and current_receipt.get("app_id") == signed_payload.get("app_id")
-                        and current_receipt.get("app_version") == signed_payload.get("app_version")
+                        and current_receipt.get("app_version")
+                        == signed_payload.get("app_version")
                     )
                 except (KeyError, TypeError, ValueError, UnicodeDecodeError):
                     current_row_valid = False
