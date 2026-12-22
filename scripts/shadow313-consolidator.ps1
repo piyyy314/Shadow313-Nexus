@@ -67,7 +67,7 @@ $rules = @(
     @{ Match={ $_.Name -match "docker|nginx|compose" -or $_.Extension -eq ".dockerfile" }; Dest="docker"; Label="Docker Config" },
 
     # Config files → root
-    @{ Match={ $_.Name -in @("vercel.json","pyproject.toml","setup.py","requirements.txt",".gitignore") }; Dest="config"; Label="Project Config" },
+    @{ Match={ $_.Name -in @("_redirects","_headers","pyproject.toml","setup.py","requirements.txt",".gitignore") }; Dest="config"; Label="Project Config" },
 
     # PowerShell scripts → scripts/
     @{ Match={ $_.Extension -eq ".ps1" };                                   Dest="scripts"; Label="PowerShell Script" },
@@ -101,7 +101,7 @@ $searchRoots = @(
 $s313Patterns = @(
     "shadow313*","*shadow313*","*nexus*","*s313*",
     "*vsat*","*aegis*","*ghost-watch*","*ghost_watch*",
-    "*313-bind*","*nvsm*","Modelfile","vercel.json",
+    "*313-bind*","*nvsm*","Modelfile","_redirects","_headers",
     "pyproject.toml","docker-compose.yml","*.shadow313sig"
 )
 
