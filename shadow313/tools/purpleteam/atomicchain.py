@@ -487,10 +487,27 @@ class AtomicChain:
                 "reason": "invalid_detection_query_response",
             }
 
-        detected = technique_id in result["detected_techniques"]
+        detected_techniques = result["detected_techniques"]
+        if (
+            not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in detected_techniques
+            )
+            or len(set(detected_techniques)) != len(detected_techniques)
+        ):
+            return {"status": "failed", "reason": "invalid_detected_technique_evidence"}
+        telemetry_source = result.get("source")
+        if not isinstance(telemetry_source, str) or not telemetry_source.strip():
+            return {"status": "failed", "reason": "telemetry_source_reference_required"}
+
+        detected = technique_id in detected_techniques
         alert_ids = result.get("alert_ids", [])
-        if not isinstance(alert_ids, list) or not all(
-            isinstance(item, str) and item and item == item.strip() for item in alert_ids
+        if (
+            not isinstance(alert_ids, list)
+            or not all(
+                isinstance(item, str) and item and item == item.strip() for item in alert_ids
+            )
+            or len(set(alert_ids)) != len(alert_ids)
         ):
             return {"status": "failed", "reason": "invalid_alert_evidence"}
         if detected and not alert_ids:
@@ -521,7 +538,8 @@ class AtomicChain:
                     "executor_ref": execution.get("executor_ref"),
                     "technique_id": technique_id,
                     "detected": detected,
-                    "detected_techniques": result["detected_techniques"],
+                    "detected_techniques": detected_techniques,
+                    "telemetry_source": telemetry_source,
                     "alert_ids": alert_ids,
                     "detection_latency_seconds": latency,
                     "source_evidence_ids": list(evidence_ids),
