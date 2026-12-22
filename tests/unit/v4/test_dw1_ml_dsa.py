@@ -10,7 +10,6 @@ follow-up noted in the PR.
 from __future__ import annotations
 
 import base64
-import sys
 import types
 
 import pytest
