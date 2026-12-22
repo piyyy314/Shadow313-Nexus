@@ -290,6 +290,29 @@ class TestPEAnalyzer:
         assert result.file_name == "suspicious.bin"
         assert result.sha256    != ""
 
+    def test_parse_exceptions_remain_explicit_and_never_become_clean(self, tmp_path, monkeypatch):
+        from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+        analyzer = PEAnalyzer()
+
+        def fail_parse(data, result):
+            raise ValueError("malformed PE header")
+
+        monkeypatch.setattr(analyzer, "_parse_pe", fail_parse)
+        data = b"MZ" + b"\\x00" * 128
+
+        from_bytes = analyzer.analyze_bytes(data, "broken.bin")
+        assert from_bytes.threat_level == "PARSE_ERROR"
+        assert from_bytes.analysis_status == "error"
+        assert from_bytes.analysis_error == "ValueError"
+
+        path = tmp_path / "broken.exe"
+        path.write_bytes(data)
+        from_file = analyzer.analyze(str(path))
+        assert from_file.threat_level == "PARSE_ERROR"
+        assert from_file.analysis_status == "error"
+        assert from_file.analysis_error == "ValueError"
+
     def test_threat_level_assessment(self):
         from shadow313.v4.aegis.pe_analyzer import PEAnalyzer, PEAnalysisResult
         analyzer = PEAnalyzer()
