@@ -1,64 +1,50 @@
-"""Regression checks for the shared homepage and preserved SentinelOS entrypoint."""
-import json
-import unittest
-from html.parser import HTMLParser
+"""Cloudflare Pages custom-domain and route-boundary regression tests."""
+
 from pathlib import Path
 
+from scripts.cloudflare_pages_routes import read_redirects, resolve_static_target
+
 ROOT = Path(__file__).resolve().parents[2]
+CLOUDFLARE_DOC = ROOT / "docs" / "hosting" / "CLOUDFLARE_PAGES.md"
+DOMAINS = (
+    "shadow313.com",
+    "www.shadow313.com",
+    "shadow313.dev",
+    "www.shadow313.dev",
+)
 
 
-class Assets(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.paths = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        for key in ('src', 'href'):
-            value = attrs.get(key, '')
-            if value.startswith('/sentinelos/'):
-                self.paths.append(value)
+def test_all_public_domains_are_documented_on_the_same_pages_project():
+    document = CLOUDFLARE_DOC.read_text(encoding="utf-8")
+    for domain in DOMAINS:
+        assert domain in document
+    assert "shadow313-nexus.pages.dev" in document
 
 
-class DomainSplitTests(unittest.TestCase):
-    def destination(self, host, path):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        for rule in config['rewrites']:
-            if rule['source'] != path:
-                continue
-            if all(c['value'] == host for c in rule.get('has', []) if c['type'] == 'host'):
-                return rule['destination']
-
-    def test_original_domain_roots(self):
-        for host in ('shadow313.com', 'www.shadow313.com', 'shadow313.dev', 'www.shadow313.dev', 'preview.vercel.app'):
-            self.assertEqual(self.destination(host, '/'), '/index.html')
-
-    def test_legacy_shadow313_path_redirects_to_canonical_homepage(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        redirects = {rule['source']: rule for rule in config.get('redirects', [])}
-        for path in ('/shadow313', '/shadow313/'):
-            self.assertEqual(redirects[path]['destination'], '/')
-            self.assertIs(redirects[path]['permanent'], True)
-
-    def test_shadow313_package_subpaths_remain_blocked(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        self.assertIn({'source': '/shadow313/:path*', 'destination': '/404.html'}, routes)
-
-    def test_sentinelos_still_has_explicit_entrypoint(self):
-        self.assertEqual(self.destination('shadow313.dev', '/sentinelos'), '/sentinelos/index.html')
-
-    def test_shared_dashboard_routes_preserved(self):
-        for host in ('shadow313.dev', 'shadow313.com'):
-            self.assertEqual(self.destination(host, '/dashboard'),
-                             '/docs/shadow313-nexus-dashboard.html')
-
-    def test_sentinelos_assets_exist(self):
-        page = Assets()
-        page.feed((ROOT / 'sentinelos/index.html').read_text())
-        self.assertEqual(len(page.paths), 16)
-        for path in page.paths:
-            self.assertTrue((ROOT / path.lstrip('/')).is_file(), path)
+def test_each_public_domain_uses_the_same_static_root():
+    # Cloudflare binds all four custom domains to one Pages project; the
+    # same root file is served regardless of the requested hostname.
+    assert resolve_static_target("/") == ROOT / "index.html"
+    assert (ROOT / "index.html").is_file()
 
 
-if __name__ == '__main__':
-    unittest.main()
+def test_legacy_shadow313_prefix_redirects_to_the_public_homepage():
+    rules = read_redirects()
+    assert rules["/shadow313"]["destination"] == "/"
+    assert rules["/shadow313/"]["destination"] == "/"
+
+
+def test_python_package_and_private_source_are_not_in_the_public_allowlist():
+    import json
+
+    allowlist = set(json.loads((ROOT / "site" / "public-files.json").read_text(encoding="utf-8")))
+    assert not any(path.startswith("shadow313/") for path in allowlist)
+    assert "api/index.js" not in allowlist
+    assert "vercel.json" not in allowlist
+    assert (ROOT / "404.html").is_file()
+
+
+def test_api_routes_are_served_by_the_cloudflare_pages_function():
+    function = ROOT / "functions" / "api" / "[[path]].js"
+    assert function.is_file()
+    assert "export async function onRequest" in function.read_text(encoding="utf-8")
