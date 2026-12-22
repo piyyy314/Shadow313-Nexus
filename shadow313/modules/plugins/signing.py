@@ -72,8 +72,12 @@ class PluginArtifactSigner:
         if parent.exists():
             if parent.is_symlink() or not parent.is_dir():
                 raise ValueError("Plugin signing key directory must be a real directory")
-            if os.name == "posix" and parent.stat().st_mode & 0o077:
-                raise ValueError("Plugin signing key directory permissions must be 0700 or stricter")
+            if os.name == "posix":
+                parent_metadata = parent.stat()
+                if parent_metadata.st_mode & 0o077:
+                    raise ValueError("Plugin signing key directory permissions must be 0700 or stricter")
+                if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
+                    raise ValueError("Plugin signing key directory must be owned by the current user")
         if self.key_path.is_symlink():
             raise ValueError("Plugin signing key must not be a symlink")
         if self.key_path.exists():
