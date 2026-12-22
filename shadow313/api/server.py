@@ -442,9 +442,11 @@ def create_app(api_key: str | None = None) -> FastAPI:
                     expected_chain_hash = (
                         "sha3_512:"
                         + hashlib.sha3_512(
-                            f"{current_receipt['payload_hash']}:{current_receipt['prev_chain_hash']}:{timestamp_ns}".encode(
-                                "ascii"
-                            )
+                            (
+                                f"{current_receipt['payload_hash']}:"
+                                f"{current_receipt['prev_chain_hash']}:"
+                                f"{timestamp_ns}"
+                            ).encode("ascii")
                         ).hexdigest()
                     )
                     current_row_valid = bool(
