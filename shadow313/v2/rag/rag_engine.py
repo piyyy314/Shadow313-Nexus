@@ -153,6 +153,8 @@ class VectorStore:
         elif selected == "qdrant":
             if not callable(embedding_fn):
                 raise ValueError("Qdrant backend requires an embedding_fn callable")
+            if not isinstance(embedding_model, str) or not embedding_model.strip():
+                raise ValueError("Qdrant backend requires an embedding_model identity")
             from .qdrant_store import QdrantVectorStore
 
             self._qdrant = QdrantVectorStore.connect(
