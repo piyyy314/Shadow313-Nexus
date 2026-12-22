@@ -698,10 +698,11 @@ class ShiatoAliStore:
             raise ValueError("event IDs must be non-empty strings")
         if len(set(event_ids)) != len(event_ids):
             raise ValueError("event IDs must be unique")
+        # Placeholder count is derived from the validated list length; values stay bound.
         placeholders = ",".join("?" for _ in event_ids)
         with self._session() as db:
             rows = db.execute(
-                f"SELECT * FROM shiatoali_events WHERE event_id IN ({placeholders}) "
+                f"SELECT * FROM shiatoali_events WHERE event_id IN ({placeholders}) "  # noqa: S608
                 "ORDER BY timestamp ASC",
                 tuple(event_ids),
             ).fetchall()
