@@ -227,10 +227,11 @@ def test_root_cause_review_is_authenticated_case_scoped_and_audited(tmp_path, mo
 
     client = TestClient(create_app(api_key="rca-review-key"))
     endpoint = f"/api/shiatoali/cases/{case['case_id']}/root-cause/review"
+    rationale = "Need endpoint process lineage; password=DoNotStoreThis"
     payload = {
         "candidate_event_id": "review-event-1",
         "decision": "request_more_evidence",
-        "rationale": "Need endpoint process lineage before accepting attribution; " "password=DoNotStoreThis",
+        "rationale": rationale,
     }
 
     denied = client.post(endpoint, json=payload)
