@@ -194,10 +194,13 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
         telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
         if telemetry is None:
             raise HTTPException(status_code=404, detail="case not found")
-        assessment = analyze_case_root_cause(
-            telemetry["events"],
-            telemetry["alerts"],
-        )
+        try:
+            assessment = analyze_case_root_cause(
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {
             "case_id": case_id,
             "assessment": assessment,
