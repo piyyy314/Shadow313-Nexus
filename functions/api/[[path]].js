@@ -1,11 +1,11 @@
-// Cloudflare Pages Function — DRAFT, not yet deployed.
-// Route: /api/* at any depth (catch-all [[path]]; see CONVERSION.md).
-// Location when installed: <repo root>/functions/api/[[path]].js
-// (functions/ must sit at the Pages project root, NOT in public-site/.)
+// Cloudflare Pages Function — deployed static-only API gateway.
+// Route: /api/* at any depth (catch-all [[path]]).
+// Location: <repo root>/functions/api/[[path]].js. Pages discovers this
+// directory at the project root; it is not copied into public-site/.
 //
-// Purpose: stand in for the Vercel serverless gateway (api/index.js) until
-// the Python FastAPI backend exists (migration plan Phase 3). The backend
-// is NOT deployed anywhere, so there is nothing to proxy to yet.
+// Current production boundary: the Pages Function is deployed, but the
+// Python FastAPI backend is not deployed/configured. Health/status report
+// that truthfully; known backend routes fail closed with HTTP 503.
 //
 // Behaviour mirrors api/index.js (repo clone, commit ccee518) in its
 // no-backend branch, so clients see the same statuses and bodies they
@@ -18,8 +18,8 @@
 // All responses: application/json, Cache-Control: no-store.
 // HEAD is treated as GET, as in api/index.js.
 //
-// When the backend is deployed, replace this file with a proxy that reads
-// SHADOW313_BACKEND_URL / SHADOW313_BACKEND_API_KEY from the environment
+// Next implementation gate: add a bounded HTTPS proxy that reads
+// SHADOW313_BACKEND_URL / SHADOW313_BACKEND_API_KEY from Pages environment
 // (server-side only) and forwards to it — do NOT just flip a flag here,
 // and do NOT proxy /api/* to the static api/index.js file in public-site/:
 // that file is Node gateway code, not a static asset, and serving it would
