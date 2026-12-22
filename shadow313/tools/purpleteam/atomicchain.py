@@ -1,10 +1,12 @@
-""""Evidence-driven, scope-gated red/purple-team orchestration.
+"""Evidence-driven, scope-gated red/purple-team orchestration.
 
 No attack commands are embedded here. A deployment must inject an approved
 executor and telemetry query adapter. Missing adapters are never success.
 """
 from __future__ import annotations
 
+import math
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,14 +23,29 @@ class EngagementAuthorization:
 
     def permits(self, target: str, now: datetime | None = None) -> bool:
         now = now or datetime.now(UTC)
-        if self.expires_at.tzinfo is None:
+        if (
+            not isinstance(target, str)
+            or not target
+            or target != target.strip()
+            or not isinstance(self.targets, frozenset)
+            or not all(isinstance(item, str) and item and item == item.strip() for item in self.targets)
+            or not isinstance(self.expires_at, datetime)
+            or self.expires_at.tzinfo is None
+            or self.expires_at.utcoffset() is None
+            or not isinstance(now, datetime)
+            or now.tzinfo is None
+            or now.utcoffset() is None
+        ):
             return False
         return bool(
-            self.engagement_id.strip()
+            isinstance(self.engagement_id, str)
+            and self.engagement_id.strip()
+            and isinstance(self.approved_by, str)
             and self.approved_by.strip()
+            and isinstance(self.authorization_ref, str)
             and self.authorization_ref.strip()
             and target in self.targets
-            and now < self.expires_at.astimezone(UTC)
+            and now.astimezone(UTC) < self.expires_at.astimezone(UTC)
         )
 
 
@@ -65,7 +82,7 @@ class AtomicChain:
     """Run approved tests and measure detection using collected evidence."""
 
     name = "atomicchain"
-    version = "7.0.0"
+    version = "7.1.0"
     category = "purple_team"
     description = "Scope-gated adversary emulation with evidence-based detection validation"
 
@@ -79,6 +96,9 @@ class AtomicChain:
         self.detection_query = detection_query
         self.catalog = dict(catalog or TEST_CATALOG)
         self._initialized = False
+        # Execution tickets are process-local capabilities. A caller cannot
+        # manufacture a completed execution dictionary and pass it to validation.
+        self._issued_executions: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {}
 
     def initialize(self) -> bool:
         self._initialized = True
@@ -108,7 +128,7 @@ class AtomicChain:
         self, test_id: str, target: str,
         authorization: EngagementAuthorization | None = None,
     ) -> dict[str, Any]:
-        spec = self.catalog.get(test_id)
+        spec = self.catalog.get(test_id) if isinstance(test_id, str) else None
         if spec is None:
             return {"tool": self.name, "status": "rejected", "reason": "unknown_test_id"}
         denied = self._authorization_error(target, authorization)
@@ -134,19 +154,35 @@ class AtomicChain:
                 "test_id": test_id, "target": target,
             }
         evidence_ids = result.get("evidence_ids")
-        if not isinstance(evidence_ids, list) or not evidence_ids or not all(
-            isinstance(item, str) and item.strip() for item in evidence_ids
+        if (
+            not isinstance(evidence_ids, list)
+            or not evidence_ids
+            or not all(isinstance(item, str) and item and item == item.strip() for item in evidence_ids)
+            or len(set(evidence_ids)) != len(evidence_ids)
         ):
             return {
                 "tool": self.name, "status": "failed",
                 "reason": "executor_returned_no_valid_evidence_ids",
                 "test_id": test_id, "target": target,
             }
+        executor_ref = result.get("executor_ref")
+        if not isinstance(executor_ref, str) or not executor_ref.strip():
+            return {
+                "tool": self.name, "status": "failed",
+                "reason": "executor_run_reference_required",
+                "test_id": test_id, "target": target,
+            }
+        assert authorization is not None
+        execution_id = str(uuid.uuid4())
+        evidence_tuple = tuple(evidence_ids)
+        self._issued_executions[execution_id] = (
+            target, test_id, spec.technique_id, authorization.engagement_id, evidence_tuple
+        )
         return {
-            "tool": self.name, "status": "completed", "test_id": test_id,
-            "technique_id": spec.technique_id, "target": target,
-            "engagement_id": authorization.engagement_id,  # type: ignore[union-attr]
-            "evidence_ids": evidence_ids, "executor_ref": result.get("executor_ref"),
+            "tool": self.name, "status": "completed", "execution_id": execution_id,
+            "test_id": test_id, "technique_id": spec.technique_id, "target": target,
+            "engagement_id": authorization.engagement_id,
+            "evidence_ids": list(evidence_tuple), "executor_ref": executor_ref,
         }
 
     def validate_detection(
@@ -156,16 +192,37 @@ class AtomicChain:
         denied = self._authorization_error(target, authorization)
         if denied:
             return {"status": "rejected", "reason": denied}
-        if execution.get("status") != "completed" or execution.get("target") != target:
+        if not isinstance(execution, dict):
             return {"status": "rejected", "reason": "completed_execution_for_target_required"}
+        execution_id = execution.get("execution_id")
+        issued = self._issued_executions.get(execution_id) if isinstance(execution_id, str) else None
+        if issued is None:
+            return {"status": "rejected", "reason": "execution_not_issued_by_this_coordinator"}
+        expected_target, test_id, technique_id, engagement_id, evidence_ids = issued
+        if (
+            execution.get("status") != "completed"
+            or execution.get("tool") != self.name
+            or target != expected_target
+            or execution.get("target") != expected_target
+            or execution.get("test_id") != test_id
+            or execution.get("technique_id") != technique_id
+            or execution.get("engagement_id") != engagement_id
+            or authorization is None
+            or authorization.engagement_id != engagement_id
+            or execution.get("evidence_ids") != list(evidence_ids)
+        ):
+            return {"status": "rejected", "reason": "execution_context_mismatch"}
         if self.detection_query is None:
             return {
                 "status": "not_configured",
                 "reason": "defensive_telemetry_query_adapter_not_configured",
-                "evidence_ids": execution.get("evidence_ids", []),
+                "evidence_ids": list(evidence_ids),
             }
+        # Consume the capability before querying so a failed/partial query
+        # cannot be replayed as a second independent validation.
+        self._issued_executions.pop(execution_id, None)
         try:
-            result = self.detection_query(execution["evidence_ids"], target)
+            result = self.detection_query(list(evidence_ids), target)
         except Exception as exc:
             return {
                 "status": "failed", "reason": "detection_query_exception",
@@ -175,21 +232,36 @@ class AtomicChain:
             result.get("detected_techniques"), list
         ):
             return {"status": "failed", "reason": "invalid_detection_query_response"}
-        technique = execution["technique_id"]
-        detected = technique in result["detected_techniques"]
+        technique_detected = technique_id in result["detected_techniques"]
+        alert_ids = result.get("alert_ids", [])
+        if not isinstance(alert_ids, list) or not all(
+            isinstance(item, str) and item and item == item.strip() for item in alert_ids
+        ):
+            return {"status": "failed", "reason": "invalid_alert_evidence"}
+        if technique_detected and not alert_ids:
+            return {"status": "failed", "reason": "detected_technique_missing_alert_evidence"}
+        latency = result.get("detection_latency_seconds")
+        if latency is not None and (
+            isinstance(latency, bool)
+            or not isinstance(latency, (int, float))
+            or not math.isfinite(latency)
+            or latency < 0
+        ):
+            return {"status": "failed", "reason": "invalid_detection_latency"}
         return {
-            "status": "detected" if detected else "not_detected",
-            "technique_id": technique, "evidence_ids": execution["evidence_ids"],
-            "alert_ids": result.get("alert_ids", []),
-            "detection_latency_seconds": result.get("detection_latency_seconds"),
-            "coverage_pass": detected,
+            "status": "detected" if technique_detected else "not_detected",
+            "technique_id": technique_id, "evidence_ids": list(evidence_ids),
+            "alert_ids": alert_ids, "detection_latency_seconds": latency,
+            "coverage_pass": technique_detected,
         }
 
     def chain_tests(
         self, test_ids: list[str], target: str,
         authorization: EngagementAuthorization | None = None,
     ) -> dict[str, Any]:
-        if not isinstance(test_ids, list) or not test_ids:
+        if not isinstance(test_ids, list) or not test_ids or not all(
+            isinstance(item, str) and item for item in test_ids
+        ):
             return {
                 "tool": self.name, "status": "rejected",
                 "reason": "non_empty_test_ids_required",
@@ -202,7 +274,7 @@ class AtomicChain:
             if execution.get("status") != "completed":
                 break
             validations.append(self.validate_detection(execution, target, authorization))
-            if validations[-1].get("status") in {"failed", "rejected"}:
+            if validations[-1].get("status") != "detected":
                 break
         all_executed = len(executions) == len(test_ids) and all(
             item.get("status") == "completed" for item in executions
