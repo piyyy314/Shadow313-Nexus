@@ -670,7 +670,6 @@ VAULT_CONFIG = {
         "shadow313/api": "Shadow313 API keys",
         "shadow313/ledger": "Ledger service tokens",
         "shadow313/hetzner": "Hetzner Cloud API tokens",
-        "shadow313/vercel": "Vercel deployment tokens",
         "shadow313/threat-intel": "Threat intel API keys (Shodan, GreyNoise)",
         "shadow313/pqc": "Post-quantum crypto keys (SLH-DSA private keys)",
     },
