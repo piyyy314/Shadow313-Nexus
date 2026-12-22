@@ -119,13 +119,22 @@ class TestDependencyAuditor:
         assert "lodash"  in packages
         assert "jest"    in packages
 
-    def test_parse_go_mod(self, tmp_path):
+    def test_parse_go_mod_preserves_full_module_paths(self, tmp_path):
         db = CVEDatabase(db_path=tmp_path / "test.db")
         auditor = DependencyAuditor(db)
-        go_mod = "module example.com/myapp\n\nrequire (\n\tgithub.com/gin-gonic/gin v1.9.1\n\tgolang.org/x/crypto v0.14.0\n)\n"
+        go_mod = (
+            "module example.com/myapp\n\nrequire (\n"
+            "\texample.org/team-a/common v1.2.3\n"
+            "\texample.org/team-b/common v2.3.4\n"
+            "\tgithub.com/acme/library/v2 v2.0.1\n"
+            ")\n"
+        )
         packages = auditor._parse_go_mod(go_mod)
-        assert "gin"    in packages
-        assert "crypto" in packages
+        assert packages == {
+            "example.org/team-a/common": "v1.2.3",
+            "example.org/team-b/common": "v2.3.4",
+            "github.com/acme/library/v2": "v2.0.1",
+        }
 
     def test_audit_nonexistent_file(self, tmp_path):
         db = CVEDatabase(db_path=tmp_path / "test.db")
