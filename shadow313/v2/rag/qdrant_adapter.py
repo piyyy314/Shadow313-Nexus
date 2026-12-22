@@ -131,7 +131,8 @@ class QdrantStore:
                     not isinstance(key, str)
                     or not key
                     or not isinstance(value, (str, int, float, bool))
-                    or isinstance(value, float) and not math.isfinite(value)
+                    or isinstance(value, float)
+                    and not math.isfinite(value)
                 ):
                     raise ValueError("where supports non-empty keys and finite scalar values")
                 conditions.append(
