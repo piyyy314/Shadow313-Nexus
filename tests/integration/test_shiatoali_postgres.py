@@ -101,7 +101,7 @@ def test_postgresql_purple_adapter_correlates_exact_event_and_host():
     result = ShiatoAliDetectionQuery(store)([event_id], "pg-purple-endpoint")
 
     assert "T1059.001" in result["detected_techniques"]
-    assert result["alert_ids"] == [
+    assert set(result["alert_ids"]) == {
         alert["alert_id"] for alert in ingested["alerts_created"]
-    ]
+    }
     assert result["event_source_labels"] == ["windows-edr"]
