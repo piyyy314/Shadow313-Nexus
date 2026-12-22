@@ -152,10 +152,11 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
 def test_repository_root_is_not_a_second_github_pages_publisher():
     assert not (ROOT / ".github/workflows/github-pages.yml").exists()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Cloudflare Pages serves the public static site" in readme
-    assert "four custom hostnames" in readme
-    assert "Legacy Vercel files are retained only where required" in readme
-    assert "workflow is separate" in readme
+    assert "Cloudflare Pages is the intended static-site host" in readme
+    assert "production serving and custom-domain routing as **pending verification**" in readme
+    assert "The GitHub Actions Vercel deployment workflow has been disabled" in readme
+    assert "`.github/workflows/deliver.yml` workflow only builds versioned delivery files" in readme
+    assert "it is not the Cloudflare Pages publisher" in readme
 
 
 def test_provenance_coverage_does_not_count_unclassified_as_classified():
