@@ -1,23 +1,30 @@
-# Shadow313 NEXUS
+<div align="center">
 
-**A local-first security engineering toolkit with a Python CLI, modular analysis capabilities, and a static web presence.**
+# ⌬ SHADOW313 NEXUS // SECURITY ENGINEERING PLATFORM
+
+**DEFENSIVE INTELLIGENCE · POST-QUANTUM RESEARCH · LOCAL-FIRST OPERATIONS**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/piyyy314/Shadow313-Nexus/shadow313-ci.yml?branch=master&label=CI)](https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![GitHub Pages](https://img.shields.io/badge/public%20site-GitHub%20Pages-222222?logo=githubpages)](https://piyyy314.github.io/Shadow313-Nexus/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Shadow313 NEXUS is a modular toolkit for authorized security assessment,
-defensive engineering, security research, and controlled lab work. This
-repository contains the Python package, command-line interface, optional API
-and local AI integrations, tests, deployment configuration, and public static
-website.
+*A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
 
-> **Operational status:** The public website is hosted by Vercel. Cloudflare
-> manages DNS for `shadow313.com`; `shadow313.dev` uses its existing Vercel
-> DNS configuration. The Python backend is **not yet deployed as a hosted
-> service**. Hetzner is the planned backend host and remains pending purchase,
-> provisioning, hardening, and deployment validation. Website availability
-> does not mean backend-dependent features are online.
+**Operational boundary:** GitHub Pages serves static content only. The Python API and local services are not currently a hosted production backend. The Pages source setting and live custom-domain routing must be verified separately.
+
+</div>
+
+---
+
+> **Operational status:** GitHub Pages is enabled for the public static site at
+> `https://piyyy314.github.io/Shadow313-Nexus/`. The Python backend is **not
+> deployed as a hosted production service**. Cloudflare is the intended DNS
+> control plane for the custom domains; current registrar nameservers and all
+> `.com` / `.dev` records must be verified before declaring migration
+> complete. Legacy Vercel configuration remains in the repository pending a
+> separately validated cleanup. Website availability does not imply backend
+> availability.
 
 ## Contents
 
@@ -50,20 +57,25 @@ is configured or a hosted service is running.
 | Layer | Platform | Responsibility | State |
 |---|---|---|---|
 | Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
-| Public website | Vercel | Static build, previews, production hosting | In use |
-| Delivery artifact portal | GitHub Pages | Versioned `dist/` manifest and receipt artifacts only | Secondary |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | In use |
-| DNS for `shadow313.dev` | Vercel DNS | Existing domain DNS configuration | In use |
-| Backend infrastructure | Hetzner | Planned API and service host | Pending purchase and setup |
+| Public static website | GitHub Pages | Public documentation and static project site | Enabled; source settings require verification |
+| Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
+| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Previously migrated; verify live records |
+| DNS for `shadow313.dev` | Cloudflare target | DNS zone and record management | Migration state not verified |
+| Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
-The `www` hostnames are configured to redirect to their respective apex
-hostnames. Both domains are connected to the Vercel website project; this is
-not a cross-domain redirect from `.com` to `.dev`.
+The `www` hostnames and apex redirects must be verified against the active DNS
+and Pages configuration before any domain migration is considered complete.
+The `.com` and `.dev` domains are separate properties; no cross-domain redirect
+is assumed.
 
-Delivery artifacts are retained as GitHub Actions artifacts; the repository
-does not publish a GitHub Pages site. The `.github/workflows/deliver.yml`
-workflow builds versioned files in `dist/` and stores them as CI artifacts.
-Vercel remains the canonical public website host. Delivery artifacts are accessible from their workflow runs and expire according to the configured artifact retention period; no public Pages endpoint is created, and delivery artifacts remain private to authorized workflow access. The delivery workflow is not a website publisher. All repository changes are validated through pull-request checks before integration. Feature-branch validation is PR-driven; push-triggered full scans are reserved for the default branch and scheduled runs.
+The repository has GitHub Pages enabled for its public static site. The
+`.github/workflows/deliver.yml` workflow is separate: it builds versioned
+delivery files and preserves them as GitHub Actions artifacts; it is not the
+Pages publisher. The exact Pages source setting must be verified in repository
+settings before changing the publishing path. All repository changes are
+validated through pull-request checks before integration. Feature-branch
+validation is PR-driven; push-triggered full scans are reserved for the default
+branch and scheduled runs.
 
 **Render, Netlify, and Railway are not part of the intended hosting
 architecture.** Do not add a second frontend host or temporary backend provider
@@ -71,7 +83,7 @@ without an explicit architecture decision.
 
 ### Static website build
 
-The Vercel project runs:
+The static public-site build runs:
 
 ```bash
 node scripts/build-public-site.cjs
@@ -85,15 +97,14 @@ loosening the publishing allowlist without review.
 ### Backend boundary
 
 The repository includes Python API code and local Docker Compose services.
-The static Vercel website is not the Python backend. Backend-dependent routes
+The GitHub Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-The Vercel Node.js API gateway can forward a reviewed allowlist of `/api/*`
-requests to the Python API when `SHADOW313_BACKEND_URL` and
-`SHADOW313_BACKEND_API_KEY` are configured as server-side Vercel environment
-variables. The backend is **not yet deployed**; Hetzner remains the planned
-host. Never expose the backend key in browser code or public build variables.
+Legacy gateway code and Vercel-specific environment references remain in the
+repository and are not an approved production hosting path. The backend is
+**not yet deployed** and its target provider has not been selected. Never expose
+a backend key in browser code or public build variables.
 
 ## Quick start
 
@@ -203,7 +214,7 @@ machine; review provider terms and data handling before enabling them.
 | `site/` | Public-site allowlist and metadata |
 | `index.html`, `assets/`, `about/`, `blog/`, `marketplace/`, `platform/`, `pricing/`, `tools/` | Public website source pages and assets |
 | `docs/` | Technical documentation, runbooks, reports, and dashboards |
-| `infra/hetzner/` | Planned Hetzner host preparation and server scripts |
+| `infra/hetzner/` | Legacy host-preparation material; not the approved deployment target |
 | `docker/`, `Dockerfile`, `docker-compose*.yml`, `nginx.conf` | Container and local service configuration |
 | `.github/workflows/` | CI, validation, security, release, and deployment workflows |
 | `scripts/` | Build, validation, maintenance, and repository automation |
@@ -275,18 +286,18 @@ compliance with a security framework. Validate those properties independently.
 
 The public static site and hosted backend are separate systems.
 
-Before the Hetzner backend is considered operational, the project must complete:
+Before a hosted backend is considered operational, the project must complete:
 
 1. Server selection based on API, database, worker, and storage requirements.
 2. SSH-key access, firewall policy, OS updates, and host hardening.
 3. Runtime and database deployment with persistent storage and backups.
 4. Backend configuration, secret management, TLS, and restricted network access.
 5. Health checks, logs, monitoring, restore testing, and incident procedures.
-6. Vercel-to-backend integration tests using production-safe credentials.
+6. Static Pages route validation and backend integration tests using production-safe credentials.
 
-The current scripts are documented in
-[`infra/hetzner/README.md`](infra/hetzner/README.md). Review them before
-running; a bootstrap script is not proof of a finished production deployment.
+Legacy host-specific scripts are documented in
+[`infra/hetzner/README.md`](infra/hetzner/README.md). They are not an approved
+provider decision; do not run them as a production deployment plan.
 
 For release and integration decisions, see
 [`docs/PLATFORM_INTEGRATION_STATUS.md`](docs/PLATFORM_INTEGRATION_STATUS.md)
