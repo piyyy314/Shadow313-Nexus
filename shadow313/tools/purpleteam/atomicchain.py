@@ -27,7 +27,10 @@ class EngagementAuthorization:
         if (
             not isinstance(target, str) or not target or target != target.strip()
             or not isinstance(self.targets, frozenset)
-            or not all(isinstance(item, str) and item and item == item.strip() for item in self.targets)
+            or not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in self.targets
+            )
             or not isinstance(self.expires_at, datetime)
             or self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None
             or not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None
@@ -147,17 +150,24 @@ class AtomicChain:
         if not isinstance(result, dict) or result.get("status") != "completed":
             return {
                 "tool": self.name, "status": "failed",
-                "reason": "executor_did_not_confirm_completion", "test_id": test_id, "target": target,
+                "reason": "executor_did_not_confirm_completion",
+                "test_id": test_id,
+                "target": target,
             }
         evidence_ids = result.get("evidence_ids")
         if (
             not isinstance(evidence_ids, list) or not evidence_ids
-            or not all(isinstance(item, str) and item and item == item.strip() for item in evidence_ids)
+            or not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in evidence_ids
+            )
             or len(set(evidence_ids)) != len(evidence_ids)
         ):
             return {
                 "tool": self.name, "status": "failed",
-                "reason": "executor_returned_no_valid_evidence_ids", "test_id": test_id, "target": target,
+                "reason": "executor_returned_no_valid_evidence_ids",
+                "test_id": test_id,
+                "target": target,
             }
         executor_ref = result.get("executor_ref")
         if not isinstance(executor_ref, str) or not executor_ref.strip():
@@ -165,7 +175,12 @@ class AtomicChain:
                 "tool": self.name, "status": "failed",
                 "reason": "executor_run_reference_required", "test_id": test_id, "target": target,
             }
-        assert authorization is not None
+        if authorization is None:
+            return {
+                "tool": self.name,
+                "status": "rejected",
+                "reason": "explicit_engagement_authorization_required",
+            }
         execution_id = str(uuid.uuid4())
         evidence_tuple = tuple(evidence_ids)
         self._issued_executions[execution_id] = (
@@ -188,7 +203,11 @@ class AtomicChain:
         if not isinstance(execution, dict):
             return {"status": "rejected", "reason": "completed_execution_for_target_required"}
         execution_id = execution.get("execution_id")
-        issued = self._issued_executions.get(execution_id) if isinstance(execution_id, str) else None
+        issued = (
+            self._issued_executions.get(execution_id)
+            if isinstance(execution_id, str)
+            else None
+        )
         if issued is None:
             return {"status": "rejected", "reason": "execution_not_issued_by_this_coordinator"}
         expected_target, test_id, technique_id, engagement_id, evidence_ids = issued
@@ -211,7 +230,11 @@ class AtomicChain:
         try:
             result = self.detection_query(list(evidence_ids), target)
         except Exception as exc:
-            return {"status": "failed", "reason": "detection_query_exception", "error_type": type(exc).__name__}
+            return {
+                "status": "failed",
+                "reason": "detection_query_exception",
+                "error_type": type(exc).__name__,
+            }
         if not isinstance(result, dict) or not isinstance(result.get("detected_techniques"), list):
             return {"status": "failed", "reason": "invalid_detection_query_response"}
         detected = technique_id in result["detected_techniques"]
@@ -242,7 +265,11 @@ class AtomicChain:
         if not isinstance(test_ids, list) or not test_ids or not all(
             isinstance(item, str) and item for item in test_ids
         ):
-            return {"tool": self.name, "status": "rejected", "reason": "non_empty_test_ids_required"}
+            return {
+                "tool": self.name,
+                "status": "rejected",
+                "reason": "non_empty_test_ids_required",
+            }
         executions: list[dict[str, Any]] = []
         validations: list[dict[str, Any]] = []
         for test_id in test_ids:
