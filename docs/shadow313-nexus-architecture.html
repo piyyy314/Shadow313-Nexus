@@ -206,7 +206,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="comp-icon">🌐</div>
 <div class="comp-name">IPFS Network</div>
 <div class="comp-port">ipfs.io:443</div>
-<div class="comp-desc">313-BIND receipt anchoring. Public data only.</div>
+<div class="comp-desc">Optional legacy CLI integration; the current API branch does not connect 313-BIND to IPFS.</div>
 </div>
 <div class="comp" onclick="showDetail('hetzner')">
 <div class="comp-status status-ready"></div>
@@ -287,8 +287,8 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="comp-status status-demo"></div>
 <div class="comp-icon">🔗</div>
 <div class="comp-name">313-BIND Protocol</div>
-<div class="comp-port">Internal + IPFS</div>
-<div class="comp-desc">SLH-DSA + SHA3-512 + nanosecond ...313 timestamp.</div>
+<div class="comp-port">Internal + SQLite</div>
+<div class="comp-desc">ML-DSA-65 (FIPS 204), SHA3-256 payload digest, SHA3-512 chain; ...313 is a format suffix.</div>
 </div>
 <div class="comp" onclick="showDetail('kali')">
 <div class="comp-status status-demo"></div>
@@ -369,8 +369,8 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="bind-arrow">→</div>
 <div class="bind-step">
 <div class="bind-step-num">STEP 5</div>
-<div class="bind-step-name">SLH-DSA Sign</div>
-<div class="bind-step-detail">API receipt is UNSIGNED-SHA3-512-DEMO; process-local only, no SLH-DSA signature</div>
+<div class="bind-step-name">ML-DSA-65 Sign</div>
+<div class="bind-step-detail">PR #294 API branch signs the canonical receipt; trusted verification requires a pinned public key.</div>
 </div>
 <div class="bind-arrow">→</div>
 <div class="bind-step">
@@ -381,8 +381,8 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="bind-arrow">→</div>
 <div class="bind-step">
 <div class="bind-step-num">STEP 7</div>
-<div class="bind-step-name">IPFS Anchor</div>
-<div class="bind-step-detail">Optional: CIDv1 anchor for external verification</div>
+<div class="bind-step-name">External Anchor</div>
+<div class="bind-step-detail">Not configured in the API branch: ipfs_cid=null and ipfs_anchored=false.</div>
 </div>
 <div class="bind-arrow">→</div>
 <div class="bind-step" style="border-color:rgba(34,197,94,.5)">
@@ -409,7 +409,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div>
 <div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;">Outbound Flows</div>
 <div class="flow-row"><span class="flow-from">WireGuard</span><span class="flow-arrow">→</span><span class="flow-to">Hetzner VPS</span><span class="flow-port">51820</span><span class="flow-proto">UDP/Enc</span></div>
-<div class="flow-row"><span class="flow-from">313-BIND</span><span class="flow-arrow">→</span><span class="flow-to">IPFS</span><span class="flow-port">443</span><span class="flow-proto">HTTPS</span></div>
+<div class="flow-row"><span class="flow-from">313-BIND</span><span class="flow-arrow">→</span><span class="flow-to">SQLite</span><span class="flow-port">local</span><span class="flow-proto">database</span></div>
 <div class="flow-row"><span class="flow-from">Windows DNS</span><span class="flow-arrow">→</span><span class="flow-to">Quad9</span><span class="flow-port">443</span><span class="flow-proto">DoH</span></div>
 <div class="flow-row"><span class="flow-from">Ollama</span><span class="flow-arrow">→</span><span class="flow-to">Ollama.com</span><span class="flow-port">443</span><span class="flow-proto">HTTPS</span></div>
 <div class="flow-row"><span class="flow-from">Git Push</span><span class="flow-arrow">→</span><span class="flow-to">GitHub</span><span class="flow-port">443</span><span class="flow-proto">HTTPS</span></div>
@@ -474,8 +474,8 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div style="font-size:10px;font-family:monospace;line-height:2;color:var(--muted)">
 <span style="color:var(--cyan)">FIPS 203</span> ML-KEM-768 → Key Encapsulation<br/>
 <span style="color:var(--cyan)">FIPS 204</span> ML-DSA-65 → Digital Signatures<br/>
-<span style="color:var(--cyan)">FIPS 205</span> SLH-DSA-SHAKE-128f → Root of Trust<br/>
-<span style="color:var(--green)">313-BIND</span> ts...313 + SHA3-512 + IPFS<br/>
+<span style="color:var(--cyan)">FIPS 204</span> ML-DSA-65 → 313-BIND API signer<br/>
+<span style="color:var(--green)">313-BIND</span> SHA3-256 + SHA3-512 chain + SQLite; ...313 suffix is formatting only; no API IPFS anchor<br/>
 <span style="color:var(--amber)">HNDL</span> Harvest-Now-Decrypt-Later defense<br/>
 <span style="color:var(--red)">CRQC</span> Timeline: 2030-2035 (plan NOW)<br/>
 <span style="color:var(--green)">pyspx</span> Optional pyspx dependency; API signing is not connected<br/>
@@ -488,7 +488,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div style="text-align:center;padding:20px 0;font-size:10px;color:var(--dim);font-family:monospace">
   Shadow313 NEXUS v4.0.0 · Architecture Dashboard · Ottawa, ON, Canada · 2026 ·
   <span style="color:var(--green)">Test status: see live CI results</span> ·
-  <span style="color:var(--cyan)">313-BIND demo workflow</span>
+  <span style="color:var(--cyan)">313-BIND signed receipt workflow (PR #294 branch; pending merge)</span>
 </div>
 </div><!-- /main -->
 <script>
@@ -597,13 +597,14 @@ const DETAILS = {
     {label:'File', value:'nexus_toolkit/engine_v2.py'},
     {label:'Status', value:'✅ Active'},
   ]},
-  '313-bind': { title: '🔗 313-BIND Protocol', items: [
-    {label:'Algorithm', value:'SLH-DSA-SHAKE-128f (FIPS 205)'},
-    {label:'Chain hash', value:'SHA3-512 linked chain'},
-    {label:'Timestamp', value:'Nanosecond ending in ...313'},
-    {label:'Gap detection', value:'bind_index sequential verification'},
-    {label:'IPFS anchor', value:'Optional CIDv1 external anchor'},
-    {label:'Attack resistance', value:'0.2199ms SHA-3 bypass: BLOCKED'},
+  '313-bind': { title: '🔗 313-BIND Protocol (PR #294 branch)', items: [
+    {label:'Algorithm', value:'ML-DSA-65 (FIPS 204)'},
+    {label:'Payload digest', value:'SHA3-256 canonical payload digest'},
+    {label:'Chain hash', value:'SHA3-512 linked chain in SQLite'},
+    {label:'Timestamp', value:'Microsecond wall-clock + 313 format suffix; not trusted time'},
+    {label:'Verification', value:'Persisted sequence, predecessor links, signature, and optional signer pin'},
+    {label:'IPFS anchor', value:'Not configured; ipfs_cid=null and ipfs_anchored=false'},
+    {label:'Assurance', value:'Unit-tested branch implementation; not third-party audited or released'},
   ]},
   'kali': { title: '🐉 Kali Linux 2026.2', items: [
     {label:'User', value:'shia313'},

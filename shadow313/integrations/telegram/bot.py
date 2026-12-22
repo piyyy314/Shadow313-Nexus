@@ -319,10 +319,10 @@ def _handle_update(update: dict) -> None:
             bind_id = html.escape(str(receipt.get("bind_id", "unknown")))
             _send_command_reply(
                 chat_id,
-                "<b>313-BIND demo receipt created</b>\n"
+                "<b>313-BIND signed receipt created</b>\n"
                 f"Bind ID: <code>{bind_id}</code>\n"
                 f"Algorithm: <code>{algorithm}</code>\n"
-                "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
+                "<i>Trusted verification requires a pinned signer public key. The 313 suffix is formatting only; IPFS anchoring is not configured.</i>",
             )
         except Exception as exc:
             _send_command_reply(
@@ -590,7 +590,7 @@ def send_startup_message() -> None:
         f"Monitoring: <code>{html.escape(API_URL)}</code>\n"
         f"Min severity: <b>{MIN_SEVERITY}</b>\n"
         f"Poll interval: <b>{POLL_INTERVAL}s</b>\n\n"
-        "313-BIND · FIPS 205 · Ottawa, ON, Canada"
+        "313-BIND · ML-DSA-65 (FIPS 204) · timestamp suffix is formatting only"
     )
     send_message(text)
 

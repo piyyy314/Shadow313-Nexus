@@ -133,6 +133,8 @@ Commands:
 
 ## 7. Verify PQC stack (optional)
 
+> **Legacy CLI scope:** The commands below exercise `shadow313.v4.temporal_binding.TemporalBindingEngine`. This is a separate v4 CLI path, not the FastAPI `/api/bind/*` signer. The legacy path may select SPHINCS+/SLH-DSA, configured HMAC-SHA256, or an explicitly unsigned mode depending on installed backends and configuration. HMAC is not post-quantum. IPFS anchoring is optional and only reported when a CID is actually returned. The pending API implementation in PR #294 uses ML-DSA-65 (FIPS 204), persists receipts in SQLite, and does not currently anchor to IPFS.
+
 ```bash
 python3 - << 'EOF'
 from shadow313.v4.temporal_binding.temporal_binding import TemporalBindingEngine, _sign_slh_dsa
@@ -152,14 +154,12 @@ print(f"PQC stack: ACTIVE")
 EOF
 ```
 
-**Expected output:**
-```
-Signing algorithm: SLH-DSA-SHAKE-128f (FIPS 205, pyspx pure-Python)
-Signature length: 17088 bytes
-Receipt ID: 313-v4-XXXXXXXX
-Timestamp ends in 313: True
-PQC stack: ACTIVE
-```
+**Possible signing outcomes:**
+- `SPHINCS+-SHA2-128f-simple (pqcrypto)` or `SPHINCS+-SHAKE-128f (pyspx)`: a public-key PQC backend was selected.
+- `HMAC-SHA256 (shared-secret)`: the configured fallback is active; this is **not** a post-quantum signature.
+- `UNSIGNED (no signing backend configured)`: no signature was created. Do not label this receipt signed or PQC-protected.
+
+Signature length and IPFS status depend on the selected backend and whether an IPFS node is reachable. A timestamp ending in `313` is a formatting convention, not trusted time.
 
 ---
 
@@ -233,7 +233,7 @@ shadow313/
 │   ├── binding_sdk/         ← 313-BIND SDK (Binder313, BindReceipt)
 │   └── intelligence_graph.py
 ├── v4/                      ← NEXUS v4 modules (103 total)
-│   ├── temporal_binding/    ← 313-BIND + SLH-DSA + IPFS anchoring
+│   ├── temporal_binding/    ← legacy v4 receipt engine (SPHINCS+/HMAC/unsigned modes; optional IPFS)
 │   ├── ghost_watch/         ← ACTS/WE-FORGE + CADL + TARTARUS + VALKYRIE
 │   ├── aegis/               ← CADL engine + PE analyzer + DNS intercept
 │   ├── detection/           ← NEXUS ML + LIF + enforcement + zero-evasion

@@ -44,7 +44,7 @@ MODULE_DOCS: dict[str, ModuleDoc] = {
     },
     "quantum": {
         "name": "Quantum Module",
-        "desc": "FIPS 203/204/205, SLH-DSA, 313-BIND receipts",
+        "desc": "PQC standards overview (FIPS 203/204/205); the PR #294 313-BIND API branch uses ML-DSA-65 (FIPS 204) receipts.",
         "cmds": ["shadow313 quantum --target example.com --audit"],
         "outputs": ["quantum_audit.json"],
     },
