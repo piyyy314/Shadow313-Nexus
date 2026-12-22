@@ -458,7 +458,7 @@ class ShiatoAliStore:
             "SELECT event_id, host, source "
             "FROM shiatoali_events "
             "WHERE event_id IN ("
-            f"{placeholders}) AND host = ? "  # noqa: S608 - only placeholder count is interpolated.
+            f"{placeholders}) AND host = ? "  # noqa: S608 - placeholder count only.
             "ORDER BY event_id ASC"
         )
         with self._session() as db:
@@ -489,7 +489,7 @@ class ShiatoAliStore:
             "FROM shiatoali_alerts AS alerts "
             "JOIN shiatoali_events AS events ON events.event_id = alerts.event_id "
             "WHERE alerts.event_id IN ("
-            f"{placeholders}) AND events.host = ? "  # noqa: S608 - only placeholder count is interpolated.
+            f"{placeholders}) AND events.host = ? "  # noqa: S608 - placeholder count only.
             "ORDER BY alerts.created_at ASC, alerts.alert_id ASC"
         )
         with self._session() as db:
