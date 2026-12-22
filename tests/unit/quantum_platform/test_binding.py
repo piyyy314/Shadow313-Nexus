@@ -45,39 +45,55 @@ def test_timestamp_convention_is_deterministic_and_uses_wall_clock(monkeypatch):
     assert binder._timestamp() == 1_700_000_000_000_000_313
 
 
-def test_key_file_lock_serializes_threads(tmp_path):
+def _child_holds_key_file_lock(lock_path, entered, release):
+    from pathlib import Path
+
+    from shadow313.quantum_platform.binding import _exclusive_key_file_lock
+
+    with _exclusive_key_file_lock(Path(lock_path)):
+        entered.set()
+        if not release.wait(10):
+            raise TimeoutError("Parent did not release the process-lock test.")
+
+
+def test_key_file_lock_serializes_processes(tmp_path):
+    import multiprocessing
     import threading
 
     from shadow313.quantum_platform.binding import _exclusive_key_file_lock
 
+    context = multiprocessing.get_context("spawn")
+    child_entered = context.Event()
+    release_child = context.Event()
     lock_path = tmp_path / "signer.lock"
-    first_holds_lock = threading.Event()
-    release_first = threading.Event()
-    second_entered = threading.Event()
+    child = context.Process(
+        target=_child_holds_key_file_lock,
+        args=(str(lock_path), child_entered, release_child),
+    )
+    parent_attempted = threading.Event()
+    parent_acquired = threading.Event()
 
-    def first_worker():
+    def parent_worker():
+        parent_attempted.set()
         with _exclusive_key_file_lock(lock_path):
-            first_holds_lock.set()
-            assert release_first.wait(5)
+            parent_acquired.set()
 
-    def second_worker():
-        assert first_holds_lock.wait(5)
-        with _exclusive_key_file_lock(lock_path):
-            second_entered.set()
+    parent = threading.Thread(target=parent_worker, daemon=True)
+    child.start()
+    try:
+        assert child_entered.wait(10)
+        parent.start()
+        assert parent_attempted.wait(5)
+        assert not parent_acquired.wait(0.2)
+    finally:
+        release_child.set()
+        child.join(10)
+        if parent.ident is not None:
+            parent.join(10)
 
-    first = threading.Thread(target=first_worker)
-    second = threading.Thread(target=second_worker)
-    first.start()
-    second.start()
-    assert first_holds_lock.wait(5)
-    assert not second_entered.wait(0.1)
-    release_first.set()
-    first.join(5)
-    second.join(5)
-
-    assert not first.is_alive()
-    assert not second.is_alive()
-    assert second_entered.is_set()
+    assert child.exitcode == 0
+    assert not parent.is_alive()
+    assert parent_acquired.is_set()
 
 
 def test_mldsa_signature_is_not_hmac():
