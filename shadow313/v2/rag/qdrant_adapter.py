@@ -1,4 +1,5 @@
 """Validated low-level Qdrant client adapter used by QdrantVectorStore."""
+
 from __future__ import annotations
 
 import math
@@ -29,6 +30,7 @@ class QdrantStore:
         if bool(path) == bool(url):
             raise ValueError("Provide exactly one of path or url")
         from qdrant_client import QdrantClient
+
         if path:
             client = QdrantClient(path=str(Path(path).expanduser()))
         else:
@@ -39,6 +41,7 @@ class QdrantStore:
 
     def ensure_collection(self):
         from qdrant_client.models import Distance, VectorParams
+
         if self.client.collection_exists(self.collection):
             info = self.client.get_collection(self.collection)
             vectors = info.config.params.vectors
@@ -65,6 +68,7 @@ class QdrantStore:
 
     def upsert(self, records):
         from qdrant_client.models import PointStruct
+
         points = []
         for record in records:
             if (
