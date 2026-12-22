@@ -52,7 +52,7 @@ class ShiatoAliEvidenceStore(ShiatoAliStore):
         if not isinstance(host, str) or not host or host != host.strip():
             raise ValueError("host must be a non-empty exact host identifier")
 
-        alerts = []
+        alerts: list[dict[str, Any]] = []
         with self._session() as db:
             for event_id in event_ids:
                 rows = db.execute(
