@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
@@ -466,3 +468,44 @@ def test_soc_database_calls_run_in_worker_threads(tmp_path, monkeypatch):
         "update_case",
     } <= set(dispatched)
 
+
+def test_sqlite_database_uses_owner_only_file_permissions(tmp_path):
+    import os
+    import stat
+
+    store = make_store(tmp_path)
+    database = Path(store.database_path)
+    if os.name == "posix":
+        assert stat.S_IMODE(database.stat().st_mode) == 0o600
+        assert stat.S_IMODE(database.parent.stat().st_mode) == 0o700
+
+def test_sqlite_database_rejects_symlink_path(tmp_path):
+    import pytest
+
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"not a database")
+    link = tmp_path / "linked.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        ShiatoAliStore(link)
+
+def test_sqlite_database_rejects_shared_writable_directory(tmp_path):
+    import os
+    import pytest
+
+    shared = tmp_path / "shared"
+    shared.mkdir(mode=0o700)
+    if os.name == "posix":
+        shared.chmod(0o777)
+        with pytest.raises(ValueError, match="permissions must be 0700"):
+            ShiatoAliStore(shared / "events.sqlite3")
+
+def test_sqlite_database_rejects_hard_linked_file(tmp_path):
+    import os
+    import pytest
+
+    database = tmp_path / "events.sqlite3"
+    database.write_bytes(b"not a database")
+    os.link(database, tmp_path / "second-link.sqlite3")
+    with pytest.raises(ValueError, match="multiple hard links"):
+        ShiatoAliStore(database)
