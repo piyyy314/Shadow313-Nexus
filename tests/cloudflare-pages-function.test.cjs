@@ -44,8 +44,10 @@ test("known API routes fail closed when the FastAPI backend is not configured", 
 test("unknown routes and unsupported methods are rejected before proxying", async () => {
   const handler = createHandler();
   const unknown = await handler(context("https://shadow313.com/api/admin"));
+  const unknownShiatoAli = await handler(context("https://shadow313.com/api/shiatoali/admin"));
   const wrongMethod = await handler(context("https://shadow313.com/api/chat", { method: "GET" }));
   assert.equal(unknown.status, 404);
+  assert.equal(unknownShiatoAli.status, 404);
   assert.equal(wrongMethod.status, 405);
   assert.match(wrongMethod.headers.get("allow"), /POST/);
 });
