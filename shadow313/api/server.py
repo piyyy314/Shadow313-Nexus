@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
+import json
 import logging
 import os
+import sqlite3
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import uvicorn
@@ -15,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from shadow313 import __version__
 from shadow313.api.access import authorize, insecure_local_dev_enabled, install_limits
+from shadow313.quantum_platform.binding import TemporalBinder as _TemporalBinder
 
 HAS_FASTAPI = True
 logger = logging.getLogger(__name__)
@@ -109,6 +115,48 @@ def create_app(api_key: str | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    # 313-BIND uses a real ML-DSA-65 signer and durable SQLite receipt store.
+    # The signer is initialized lazily on first signing/verification request;
+    # failure to load its OS-keychain-wrapped private key fails the request closed.
+    _bind_signer = None
+
+    def _get_bind_signer():
+        nonlocal _bind_signer
+        if _bind_signer is None:
+            from shadow313.quantum_platform.binding import TemporalBinder
+
+            _bind_signer = TemporalBinder()
+        return _bind_signer
+
+    def _bind_db():
+        db_path = Path(
+            os.environ.get(
+                "SHADOW313_BIND_DB_PATH",
+                "~/.shadow313/bind/receipts.sqlite3",
+            )
+        ).expanduser()
+        db_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if db_path.is_symlink():
+            raise RuntimeError("313-BIND database path must not be a symlink.")
+        if os.name == "posix":
+            if db_path.parent.stat().st_mode & 0o077:
+                raise RuntimeError("313-BIND database directory must be owner-only (0700).")
+            if db_path.exists() and db_path.stat().st_mode & 0o077:
+                raise RuntimeError("313-BIND database file permissions must be owner-only (0600).")
+        database_previously_existed = db_path.exists()
+        connection = sqlite3.connect(db_path, timeout=10, isolation_level=None)
+        if os.name == "posix" and not database_previously_existed:
+            os.chmod(db_path, 0o600)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS bind_receipts (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                bind_id TEXT NOT NULL UNIQUE,
+                chain_hash TEXT NOT NULL,
+                receipt_json TEXT NOT NULL
+            )
+            """)
+        return connection
+
     # ── Auth dependency ───────────────────────────────────────────
     def verify_api_key(request: Request) -> str:
         authorize(request, api_key)
@@ -149,7 +197,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 "detection": "available",
                 "webshell_scan": "available",
                 "shiatoali_soc": "available",
-                "bind_receipts": "disabled_unsigned_api_until_signed_provider",
+                "bind_receipts": "ML-DSA-65 signed; persistent SQLite; signer keychain required",
             },
         }
 
@@ -271,33 +319,221 @@ def create_app(api_key: str | None = None) -> FastAPI:
 
     @app.post("/api/bind/create")
     async def bind_create(req: BindCreateRequest, _: str = Depends(verify_api_key)):
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Signed 313-BIND is not configured. Unsigned receipt creation is disabled; "
-                "configure the trusted ML-DSA-65 signer and durable receipt store."
-            ),
-        )
+        connection = None
+        try:
+            binder = _get_bind_signer()
+            connection = _bind_db()
+            connection.execute("BEGIN IMMEDIATE")
+            previous = connection.execute(
+                "SELECT chain_hash FROM bind_receipts ORDER BY sequence DESC LIMIT 1"
+            ).fetchone()
+            prev_hash = previous[0] if previous else "0" * 128
+
+            # All business-relevant fields, including the prior chain link, are
+            # inside the ML-DSA-signed canonical payload.
+            signed_payload = {
+                "payload": req.payload,
+                "metadata": req.metadata or {},
+                "prev_chain_hash": prev_hash,
+                "app_id": "shadow313-nexus-api",
+                "app_version": __version__,
+            }
+            record = binder.create(signed_payload).to_dict()
+            timestamp_ns = int(record["timestamp_ns"])
+            chain_hash = (
+                "sha3_512:"
+                + hashlib.sha3_512(
+                    f"{record['payload_hash']}:{prev_hash}:{timestamp_ns}".encode("ascii")
+                ).hexdigest()
+            )
+            receipt = {
+                **record,
+                "timestamp_iso": datetime.fromtimestamp(
+                    timestamp_ns / 1_000_000_000, UTC
+                ).isoformat(),
+                "chain_hash": chain_hash,
+                "prev_chain_hash": prev_hash,
+                "app_id": "shadow313-nexus-api",
+                "app_version": __version__,
+                "signature_status": "SIGNED",
+                "ipfs_cid": None,
+                "ipfs_anchored": False,
+            }
+            connection.execute(
+                "INSERT INTO bind_receipts (bind_id, chain_hash, receipt_json) VALUES (?, ?, ?)",
+                (
+                    receipt["bind_id"],
+                    chain_hash,
+                    json.dumps(receipt, sort_keys=True, separators=(",", ":")),
+                ),
+            )
+            connection.execute("COMMIT")
+            return receipt
+        except HTTPException:
+            if connection is not None:
+                connection.execute("ROLLBACK")
+            raise
+        except Exception as exc:
+            if connection is not None:
+                try:
+                    connection.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+            logger.exception("313-BIND signing or durable receipt write failed")
+            raise HTTPException(
+                status_code=503,
+                detail="313-BIND signing/storage unavailable; no unsigned receipt was created.",
+            ) from exc
+        finally:
+            if connection is not None:
+                connection.close()
+
+    @app.get("/api/bind/{bind_id}/verify")
+    async def bind_verify(bind_id: str, _: str = Depends(verify_api_key)):
+        connection = None
+        try:
+            connection = _bind_db()
+            row = connection.execute(
+                "SELECT sequence FROM bind_receipts WHERE bind_id = ?",
+                (bind_id,),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail=f"Receipt {bind_id} not found")
+            sequence = row[0]
+            rows = connection.execute(
+                "SELECT sequence, chain_hash, receipt_json FROM bind_receipts "
+                "WHERE sequence <= ? ORDER BY sequence ASC",
+                (sequence,),
+            ).fetchall()
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.exception("313-BIND receipt store unavailable during verification")
+            raise HTTPException(503, "313-BIND receipt store unavailable.") from exc
+        finally:
+            if connection is not None:
+                connection.close()
+
+        try:
+            # Receipt verification is public-key-only; it must remain available
+            # when the private signing key or OS keychain is unavailable.
+            previous_chain_hash = "0" * 128
+            previous_sequence = 0
+            chain_valid = True
+            receipt = None
+            signature_valid = False
+
+            # Verify every persisted predecessor, not merely the immediately
+            # preceding database hash. A tampered/deleted ancestor invalidates
+            # the chain even when the requested receipt is individually valid.
+            for row_sequence, stored_chain_hash, receipt_json in rows:
+                current_receipt = None
+                current_signature_valid = False
+                current_row_valid = False
+                try:
+                    current_receipt = json.loads(receipt_json)
+                    if not isinstance(current_receipt, dict):
+                        raise ValueError("Receipt JSON must be an object.")
+                    current_signature_valid = _TemporalBinder.verify(current_receipt)
+                    timestamp_ns = current_receipt.get("timestamp_ns")
+                    if isinstance(timestamp_ns, bool) or not isinstance(timestamp_ns, int):
+                        raise ValueError("Receipt timestamp is invalid.")
+                    signed_payload = current_receipt.get("payload")
+                    if not isinstance(signed_payload, dict):
+                        raise ValueError("Signed payload is invalid.")
+                    expected_chain_hash = (
+                        "sha3_512:"
+                        + hashlib.sha3_512(
+                            (
+                                f"{current_receipt['payload_hash']}:"
+                                f"{current_receipt['prev_chain_hash']}:"
+                                f"{timestamp_ns}"
+                            ).encode("ascii")
+                        ).hexdigest()
+                    )
+                    current_row_valid = bool(
+                        row_sequence == previous_sequence + 1
+                        and current_signature_valid
+                        and current_receipt.get("chain_hash") == expected_chain_hash
+                        and stored_chain_hash == expected_chain_hash
+                        and current_receipt.get("prev_chain_hash") == previous_chain_hash
+                        and signed_payload.get("prev_chain_hash") == previous_chain_hash
+                        and current_receipt.get("app_id") == signed_payload.get("app_id")
+                        and current_receipt.get("app_version") == signed_payload.get("app_version")
+                    )
+                except (KeyError, TypeError, ValueError, UnicodeDecodeError):
+                    current_row_valid = False
+
+                chain_valid = chain_valid and current_row_valid
+                previous_chain_hash = stored_chain_hash
+                previous_sequence = row_sequence
+                if row_sequence == sequence:
+                    receipt = current_receipt
+                    signature_valid = current_signature_valid
+
+            trusted_key_b64 = os.environ.get("SHADOW313_BIND_TRUSTED_PUBLIC_KEY", "").strip()
+            if trusted_key_b64:
+                trusted_key = base64.b64decode(trusted_key_b64, validate=True)
+                trusted_signer = bool(
+                    receipt is not None
+                    and _TemporalBinder.verify(
+                        receipt,
+                        trusted_public_key=trusted_key,
+                    )
+                )
+                trust_status = "TRUSTED" if trusted_signer else "UNTRUSTED"
+            else:
+                trusted_signer = False
+                trust_status = "UNPINNED"
+            return {
+                "bind_id": bind_id,
+                "signature_valid": signature_valid,
+                "chain_valid": chain_valid,
+                "trusted_signer": trusted_signer,
+                "trust_status": trust_status,
+                "verified": bool(signature_valid and chain_valid and trusted_signer),
+                "signature_algorithm": (
+                    receipt.get("signature_algorithm") if isinstance(receipt, dict) else None
+                ),
+            }
+        except Exception as exc:
+            logger.exception("313-BIND verification failed")
+            raise HTTPException(503, "313-BIND verification unavailable.") from exc
 
     @app.get("/api/bind/{bind_id}")
     async def bind_get(bind_id: str, _: str = Depends(verify_api_key)):
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Signed 313-BIND receipt retrieval is unavailable until the durable store "
-                "is configured."
-            ),
-        )
+        connection = None
+        try:
+            connection = _bind_db()
+            row = connection.execute(
+                "SELECT receipt_json FROM bind_receipts WHERE bind_id = ?",
+                (bind_id,),
+            ).fetchone()
+        except Exception as exc:
+            logger.exception("313-BIND receipt store unavailable")
+            raise HTTPException(503, "313-BIND receipt store unavailable.") from exc
+        finally:
+            if connection is not None:
+                connection.close()
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"Receipt {bind_id} not found")
+        return json.loads(row[0])
 
     @app.get("/api/bind")
     async def bind_list(_: str = Depends(verify_api_key)):
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Signed 313-BIND receipt listing is unavailable until the durable store "
-                "is configured."
-            ),
-        )
+        connection = None
+        try:
+            connection = _bind_db()
+            rows = connection.execute(
+                "SELECT receipt_json FROM bind_receipts ORDER BY sequence ASC"
+            ).fetchall()
+            return {"count": len(rows), "receipts": [json.loads(row[0]) for row in rows]}
+        except Exception as exc:
+            logger.exception("313-BIND receipt store unavailable")
+            raise HTTPException(503, "313-BIND receipt store unavailable.") from exc
+        finally:
+            if connection is not None:
+                connection.close()
 
     # Keep unavailable integrations explicit without fabricating successful work.
     @app.post("/api/scan/recon", dependencies=[Depends(verify_api_key)])
