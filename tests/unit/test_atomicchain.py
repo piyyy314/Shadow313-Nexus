@@ -174,11 +174,6 @@ def test_execution_is_not_completed_until_evidence_is_committed():
     assert result["status"] == "completed"
     assert len(result["committed_evidence"]) == 1
     assert len(ledger.records) == 1
-    committed_payload = ledger.records[0]["evidence"]
-    assert committed_payload["authorization_ref"] == "change-ticket-123"
-    assert committed_payload["target"] == "lab-host-01"
-    assert committed_payload["test_id"] == "T1059.001-validation"
-    assert committed_payload["executor_ref"] == "runner-1"
     committed = ledger.records[0]
     assert committed["evidence"]["target"] == "lab-host-01"
     assert committed["evidence"]["test_id"] == "T1059.001-validation"
