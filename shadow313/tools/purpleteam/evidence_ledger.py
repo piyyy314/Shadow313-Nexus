@@ -13,6 +13,7 @@ import json
 import os
 import sqlite3
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -117,6 +118,19 @@ class EvidenceLedger:
                 BEGIN
                     SELECT RAISE(ABORT, 'purple evidence ledger is append-only');
                 END;
+                CREATE TABLE IF NOT EXISTS purple_execution_tickets (
+                    execution_id TEXT PRIMARY KEY,
+                    engagement_id TEXT NOT NULL,
+                    target TEXT NOT NULL,
+                    test_id TEXT NOT NULL,
+                    technique_id TEXT NOT NULL,
+                    evidence_ids_json TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    issued_at TEXT NOT NULL,
+                    consumed_at TEXT
+                );
+                CREATE INDEX IF NOT EXISTS purple_execution_tickets_engagement
+                ON purple_execution_tickets (engagement_id, expires_at);
                 """)
         finally:
             connection.close()
@@ -242,6 +256,164 @@ class EvidenceLedger:
             raise
         finally:
             connection.close()
+
+    def issue_execution_ticket(
+        self,
+        *,
+        execution_id: str,
+        engagement_id: str,
+        target: str,
+        test_id: str,
+        technique_id: str,
+        evidence_ids: list[str],
+        expires_at: datetime,
+    ) -> dict[str, Any]:
+        """Persist a single-use execution capability until its authorization expires."""
+        execution_id = _required_text(execution_id, "execution_id")
+        engagement_id = _required_text(engagement_id, "engagement_id")
+        target = _required_text(target, "target")
+        test_id = _required_text(test_id, "test_id")
+        technique_id = _required_text(technique_id, "technique_id")
+        if (
+            not isinstance(evidence_ids, list)
+            or not evidence_ids
+            or not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in evidence_ids
+            )
+            or len(set(evidence_ids)) != len(evidence_ids)
+        ):
+            raise EvidenceLedgerError("evidence_ids must be unique non-empty strings.")
+        if (
+            not isinstance(expires_at, datetime)
+            or expires_at.tzinfo is None
+            or expires_at.utcoffset() is None
+        ):
+            raise EvidenceLedgerError("expires_at must be timezone-aware.")
+        now = datetime.now(UTC)
+        expiry = expires_at.astimezone(UTC)
+        if expiry <= now:
+            raise EvidenceLedgerError("execution ticket authorization is already expired.")
+        issued_at = now.isoformat()
+        expires_at_text = expiry.isoformat()
+        evidence_ids_json = json.dumps(evidence_ids, separators=(",", ":"), ensure_ascii=False)
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                INSERT INTO purple_execution_tickets (
+                    execution_id, engagement_id, target, test_id, technique_id,
+                    evidence_ids_json, expires_at, issued_at, consumed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                """,
+                (
+                    execution_id,
+                    engagement_id,
+                    target,
+                    test_id,
+                    technique_id,
+                    evidence_ids_json,
+                    expires_at_text,
+                    issued_at,
+                ),
+            )
+            connection.execute("COMMIT")
+        except sqlite3.IntegrityError as exc:
+            connection.execute("ROLLBACK")
+            raise EvidenceLedgerError("execution ticket already exists.") from exc
+        except Exception:
+            try:
+                connection.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            connection.close()
+        return {
+            "execution_id": execution_id,
+            "engagement_id": engagement_id,
+            "expires_at": expires_at_text,
+            "status": "issued",
+        }
+
+    def consume_execution_ticket(
+        self,
+        *,
+        execution_id: str,
+        engagement_id: str,
+        target: str,
+        test_id: str,
+        technique_id: str,
+        evidence_ids: list[str],
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Atomically consume a matching, unexpired ticket exactly once across workers."""
+        execution_id = _required_text(execution_id, "execution_id")
+        engagement_id = _required_text(engagement_id, "engagement_id")
+        target = _required_text(target, "target")
+        test_id = _required_text(test_id, "test_id")
+        technique_id = _required_text(technique_id, "technique_id")
+        if (
+            not isinstance(evidence_ids, list)
+            or not evidence_ids
+            or not all(isinstance(item, str) and item for item in evidence_ids)
+            or len(set(evidence_ids)) != len(evidence_ids)
+        ):
+            raise EvidenceLedgerError("evidence_ids must be unique non-empty strings.")
+        current = now or datetime.now(UTC)
+        if not isinstance(current, datetime) or current.tzinfo is None:
+            raise EvidenceLedgerError("ticket consumption time must be timezone-aware.")
+        current_text = current.astimezone(UTC).isoformat()
+        evidence_ids_json = json.dumps(evidence_ids, separators=(",", ":"), ensure_ascii=False)
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            cursor = connection.execute(
+                """
+                UPDATE purple_execution_tickets
+                SET consumed_at = ?
+                WHERE execution_id = ?
+                  AND engagement_id = ?
+                  AND target = ?
+                  AND test_id = ?
+                  AND technique_id = ?
+                  AND evidence_ids_json = ?
+                  AND consumed_at IS NULL
+                  AND expires_at > ?
+                """,
+                (
+                    current_text,
+                    execution_id,
+                    engagement_id,
+                    target,
+                    test_id,
+                    technique_id,
+                    evidence_ids_json,
+                    current_text,
+                ),
+            )
+            if cursor.rowcount != 1:
+                connection.execute("ROLLBACK")
+                raise EvidenceLedgerError(
+                    "execution ticket is invalid, expired, mismatched, or already consumed."
+                )
+            connection.execute("COMMIT")
+        except EvidenceLedgerError:
+            raise
+        except Exception:
+            try:
+                connection.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            connection.close()
+        return {
+            "execution_id": execution_id,
+            "consumed_at": current_text,
+            "status": "consumed",
+        }
 
     def verify(
         self,
