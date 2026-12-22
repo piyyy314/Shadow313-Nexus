@@ -12,6 +12,7 @@ import hmac
 import json
 import os
 import secrets
+import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -46,30 +47,52 @@ class PluginArtifactSigner:
                 raise ValueError("SHADOW313_PLUGIN_SIGNING_KEY must be at least 32 bytes")
             return key
 
+        def read_existing_key() -> bytes:
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(self.key_path, flags)
+            with os.fdopen(descriptor, "rb") as key_file:
+                metadata = os.fstat(key_file.fileno())
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError("Plugin signing key must be a regular file")
+                if os.name == "posix":
+                    if metadata.st_mode & 0o077:
+                        raise ValueError("Plugin signing key permissions must be 0600 or stricter")
+                    if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                        raise ValueError("Plugin signing key must be owned by the current user")
+                key = key_file.read(4097)
+                if len(key) > 4096:
+                    raise ValueError("Plugin signing key file exceeds 4 KiB")
+                if len(key) < 32:
+                    raise ValueError("Plugin signing key file is invalid or too short")
+                return key
+
         if self.key_path.is_symlink():
             raise ValueError("Plugin signing key must not be a symlink")
-        if self.key_path.is_file():
-            key = self.key_path.read_bytes()
-            if len(key) < 32:
-                raise ValueError("Plugin signing key file is invalid or too short")
-            return key
-
+        if self.key_path.exists():
+            return read_existing_key()
         if not create:
             return None
 
-        self.key_path.parent.mkdir(parents=True, exist_ok=True)
+        parent = self.key_path.parent
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if parent.is_symlink() or not parent.is_dir():
+            raise ValueError("Plugin signing key directory must be a real directory")
+        if os.name == "posix" and parent.stat().st_mode & 0o077:
+            raise ValueError("Plugin signing key directory permissions must be 0700 or stricter")
         key = secrets.token_bytes(32)
         try:
             descriptor = os.open(
                 self.key_path,
-                os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
                 0o600,
             )
         except FileExistsError:
-            return self._load_key(create=False)
+            return read_existing_key()
 
         with os.fdopen(descriptor, "wb") as key_file:
             key_file.write(key)
+            key_file.flush()
+            os.fsync(key_file.fileno())
         return key
 
     @staticmethod
