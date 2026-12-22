@@ -159,3 +159,42 @@ def test_bind_verification_rejects_broken_predecessor_link(tmp_path, monkeypatch
     assert verification.json()["signature_valid"] is True
     assert verification.json()["chain_valid"] is False
     assert verification.json()["verified"] is False
+
+
+def test_bind_verification_rejects_tampered_ancestor_receipt_json(tmp_path, monkeypatch):
+    pytest.importorskip("pqcrypto")
+    from shadow313.quantum_platform import binding as binding_module
+
+    signer = binding_module.MLDSA65Signer()
+    binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
+    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setenv(
+        "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
+        base64.b64encode(signer.public_key).decode("ascii"),
+    )
+
+    db_path = tmp_path / "bind" / "receipts.sqlite3"
+    client = _client(monkeypatch, db_path)
+    headers = {"X-API-Key": "bind-api-test-key"}
+    first = client.post("/api/bind/create", headers=headers, json={"payload": {"n": 1}})
+    second = client.post("/api/bind/create", headers=headers, json={"payload": {"n": 2}})
+    assert first.status_code == second.status_code == 200
+
+    tampered = dict(first.json())
+    tampered["payload"] = dict(tampered["payload"])
+    tampered["payload"]["payload"] = {"n": "forged"}
+    with sqlite3.connect(db_path) as connection:
+        # Leave the separately stored chain_hash untouched: only the ancestor
+        # receipt body is corrupted, which a one-link check would miss.
+        connection.execute(
+            "UPDATE bind_receipts SET receipt_json = ? WHERE bind_id = ?",
+            (json.dumps(tampered), first.json()["bind_id"]),
+        )
+
+    verification = client.get(
+        f"/api/bind/{second.json()['bind_id']}/verify", headers=headers
+    )
+    assert verification.status_code == 200
+    assert verification.json()["signature_valid"] is True
+    assert verification.json()["chain_valid"] is False
+    assert verification.json()["verified"] is False
