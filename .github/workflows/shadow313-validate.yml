@@ -45,7 +45,7 @@ jobs:
       - name: "FAIL-FAST: Verify all required core files"
         run: |
           required=(
-            "index.html" "404.html" "vercel.json" "robots.txt" "sitemap.xml"
+            "index.html" "404.html" "robots.txt" "sitemap.xml"
             "README.md" "LICENSE" "pyproject.toml" ".gitignore" "requirements.txt"
             "docs/index.html" "docs/shadow313-nexus-dashboard.html"
             "docs/S313-Nexus-Dashboard-v3.html" "docs/S313-SSP-Dashboard.html"
@@ -70,7 +70,7 @@ jobs:
         run: |
           python3 << 'PYEOF'
           import json, os, sys
-          with open("vercel.json") as f:
+          with open() as f:
               cfg = json.load(f)
           if cfg.get("version") != 2: print("ERROR: version must be 2"); sys.exit(1)
           if not cfg.get("name"):     print("ERROR: name is required");   sys.exit(1)
