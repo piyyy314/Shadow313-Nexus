@@ -127,6 +127,7 @@ def test_nexusrag_rejects_unknown_namespace_without_writing():
     class FakeRAG:
         def __init__(self):
             self.writes = []
+
         def chat_with_context(self, query, namespace="general", top_k=5):
             return "answer"
 
