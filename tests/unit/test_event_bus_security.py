@@ -228,3 +228,37 @@ def test_event_bus_api_normalizes_configured_key_whitespace(tmp_path, monkeypatc
     )
 
     assert response.status_code == 200
+
+def test_event_store_rejects_symlink_database_path(tmp_path):
+    import pytest
+
+    if os.name != "posix":
+        pytest.skip("symlink permission semantics are platform-specific")
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"not a database")
+    link = tmp_path / "linked.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        SQLiteEventStore(link)
+
+def test_event_store_rejects_hard_linked_database(tmp_path):
+    import pytest
+
+    database = tmp_path / "events.sqlite3"
+    database.write_bytes(b"not a database")
+    try:
+        os.link(database, tmp_path / "second-link.sqlite3")
+    except OSError:
+        pytest.skip("hard links are unavailable in this environment")
+    with pytest.raises(ValueError, match="multiple hard links"):
+        SQLiteEventStore(database)
+
+def test_event_store_rejects_shared_writable_parent(tmp_path):
+    import pytest
+
+    shared = tmp_path / "shared"
+    shared.mkdir(mode=0o700)
+    if os.name == "posix":
+        shared.chmod(0o777)
+        with pytest.raises(ValueError, match="permissions must be 0700"):
+            SQLiteEventStore(shared / "events.sqlite3")
