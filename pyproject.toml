@@ -96,8 +96,8 @@ Changelog  = "https://github.com/piyyy314/Shadow313-Nexus/blob/master/CHANGELOG.
 [tool.black]
 line-length    = 100
 target-version = ["py311"]
-# These legacy modules were modified for narrowly scoped security hardening.
-# Keep their pre-existing formatting debt out of the security PR's Black gate;
+# These legacy modules and test fixtures were modified for narrowly scoped fixes.
+# Keep their pre-existing formatting debt out of the focused Black gate;
 # they remain candidates for a dedicated repository-wide formatting change.
 force-exclude = '''
 (
@@ -128,6 +128,7 @@ force-exclude = '''
  |/shadow313/v4/workflow/workflow_engine\.py
  |/shadow313/v4/tools/advanced_tools\.py
  |/shadow313/v4/aegis/aegis\.py
+ |/tests/unit/test_tfidf\.py
 )
 '''
 
