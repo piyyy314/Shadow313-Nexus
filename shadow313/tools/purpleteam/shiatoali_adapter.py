@@ -23,6 +23,11 @@ class ShiatoAliDetectionQuery:
 
     def __call__(self, evidence_ids: list[str], target: str) -> dict[str, Any]:
         started = time.perf_counter()
+        events = self.store.list_events_for_ids(evidence_ids, host=target)
+        if len(events) != len(evidence_ids):
+            raise ValueError(
+                "one or more evidence events are missing or outside the exact target host"
+            )
         alerts = self.store.list_alerts_for_events(evidence_ids, host=target)
         techniques = sorted(
             {
@@ -40,9 +45,9 @@ class ShiatoAliDetectionQuery:
         )
         event_sources = sorted(
             {
-                alert["event_source"]
-                for alert in alerts
-                if isinstance(alert.get("event_source"), str) and alert["event_source"]
+                event["source"]
+                for event in events
+                if isinstance(event.get("source"), str) and event["source"]
             }
         )
         return {
