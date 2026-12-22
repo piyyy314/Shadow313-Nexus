@@ -13,6 +13,34 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 - Cloudflare API read-back: all four custom domains have `status=active` and `validation_data.status=active` with HTTP validation.
 - Direct public HTTP/TLS route probes and security-header verification are still required; API domain validation is not a substitute for an external browser/client test.
 
+
+## Pages-to-FastAPI gateway boundary
+
+The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. It does not serve the Node/Vercel legacy function. The implementation uses an explicit method/path allowlist and fails closed.
+
+When a separately hosted FastAPI service is ready, configure these as **Cloudflare Pages environment secrets**, separately for Production and Preview only when each environment has a trusted backend:
+
+| Pages secret | Purpose |
+| --- | --- |
+| `SHADOW313_BACKEND_URL` | HTTPS origin only, e.g. `https://api.example-host.tld`; no path, credentials, query, or fragment |
+| `SHADOW313_BACKEND_API_KEY` | Server-side service credential; must equal FastAPI's `SHADOW313_API_KEY` |
+| `SHADOW313_CLIENT_API_KEY` | Separate client credential presented as `X-API-Key`; never reuse or expose the backend service key |
+
+Security properties implemented in the Pages Function:
+
+- `/api/health` and `/api/status` are public; protected routes require the client key.
+- The backend credential is injected only after successful client authentication and is never returned to the browser.
+- Only HTTPS backend origins are accepted. Redirects are rejected; requests are not redirected to a different host.
+- Request bodies are capped at 1 MiB, upstream response bodies at 2 MiB, and upstream calls time out after 15 seconds.
+- Only JSON request/response content is accepted for proxied API operations.
+- CORS is restricted to the four configured Shadow313 apex/www origins; cookies and credentialed CORS are not enabled.
+- Only explicitly allowlisted API methods and paths are forwarded. Unlisted routes fail with 404; unsupported methods fail with 405.
+- Health/status do not claim a live backend until FastAPI responds successfully.
+
+Do not set these secrets until the backend host is selected, deployed with TLS, and its FastAPI `SHADOW313_API_KEY` is configured. The client key must be delivered through an approved private channel to the operator using the SOC console; do not hardcode it in HTML, JavaScript, source control, or public build output.
+
+The gateway change is validated in PR #307 (draft; based on PR #306). It is not production-active until the PR chain is reviewed, merged, and a Cloudflare Pages production deployment is confirmed. No Cloudflare secrets, DNS, production environment variables, or backend host have been changed by this work.
+
 ## Domain and DNS state
 
 - Both Cloudflare DNS zones (`shadow313.com` and `shadow313.dev`) are active and not paused. DNSSEC is disabled on both zones.
@@ -39,5 +67,5 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
 6. Confirm Cloudflare API domain validation is active for all four custom domains — **completed**; direct public HTTP/TLS route probes, core-route checks, static-asset checks, and security-header verification remain pending.
-7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status.
+7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status — the Pages Function already does this when the backend URL is absent; the authenticated proxy implementation is pending PR #307 review and deployment.
 8. Configure Google Workspace mail DNS only if this domain is intended to host Workspace mail.
