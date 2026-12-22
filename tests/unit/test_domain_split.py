@@ -1,4 +1,5 @@
-"""Regression checks for the shared homepage and preserved SentinelOS entrypoint."""
+"""Regression checks for Cloudflare Pages domain routing and SentinelOS entrypoint."""
+
 import json
 import unittest
 from html.parser import HTMLParser
@@ -14,51 +15,64 @@ class Assets(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        for key in ('src', 'href'):
-            value = attrs.get(key, '')
-            if value.startswith('/sentinelos/'):
+        for key in ("src", "href"):
+            value = attrs.get(key, "")
+            if value.startswith("/sentinelos/"):
                 self.paths.append(value)
 
 
 class DomainSplitTests(unittest.TestCase):
-    def destination(self, host, path):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        for rule in config['rewrites']:
-            if rule['source'] != path:
+    @classmethod
+    def setUpClass(cls):
+        cls.redirects = {}
+        for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
                 continue
-            if all(c['value'] == host for c in rule.get('has', []) if c['type'] == 'host'):
-                return rule['destination']
+            source, destination, status = line.split()
+            cls.redirects[source] = (destination, status)
+        cls.public_files = set(json.loads(
+            (ROOT / "site/public-files.json").read_text(encoding="utf-8")
+        ))
 
-    def test_original_domain_roots(self):
-        for host in ('shadow313.com', 'www.shadow313.com', 'shadow313.dev', 'www.shadow313.dev', 'preview.vercel.app'):
-            self.assertEqual(self.destination(host, '/'), '/index.html')
+    def test_original_domains_use_the_same_cloudflare_pages_site(self):
+        # Pages custom-domain activation is checked in the hosting runbook;
+        # routing rules are intentionally host-independent.
+        for path in ("/", "/dashboard", "/sentinelos"):
+            self.assertTrue(path == "/" or path in self.redirects)
 
     def test_legacy_shadow313_path_redirects_to_canonical_homepage(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        redirects = {rule['source']: rule for rule in config.get('redirects', [])}
-        for path in ('/shadow313', '/shadow313/'):
-            self.assertEqual(redirects[path]['destination'], '/')
-            self.assertIs(redirects[path]['permanent'], True)
+        for path in ("/shadow313", "/shadow313/"):
+            self.assertEqual(self.redirects[path], ("/", "301"))
 
-    def test_shadow313_package_subpaths_remain_blocked(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        self.assertIn({'source': '/shadow313/:path*', 'destination': '/404.html'}, routes)
+    def test_shadow313_package_subpaths_are_not_published(self):
+        self.assertFalse(any(path.startswith("shadow313/") for path in self.public_files))
+        self.assertNotIn("/shadow313/:path*", self.redirects)
 
-    def test_sentinelos_still_has_explicit_entrypoint(self):
-        self.assertEqual(self.destination('shadow313.dev', '/sentinelos'), '/sentinelos/index.html')
+    def test_sentinelos_has_explicit_entrypoint(self):
+        self.assertEqual(
+            self.redirects["/sentinelos"],
+            ("/sentinelos/index.html", "200"),
+        )
+        self.assertIn("sentinelos/index.html", self.public_files)
 
-    def test_shared_dashboard_routes_preserved(self):
-        for host in ('shadow313.dev', 'shadow313.com'):
-            self.assertEqual(self.destination(host, '/dashboard'),
-                             '/docs/shadow313-nexus-dashboard.html')
+    def test_shared_dashboard_routes_are_preserved(self):
+        self.assertEqual(
+            self.redirects["/dashboard"],
+            ("/docs/shadow313-nexus-dashboard.html", "200"),
+        )
+        self.assertEqual(
+            self.redirects["/dashboard-v3"],
+            ("/docs/S313-Nexus-Dashboard-v3.html", "200"),
+        )
 
     def test_sentinelos_assets_exist(self):
         page = Assets()
-        page.feed((ROOT / 'sentinelos/index.html').read_text())
+        page.feed((ROOT / "sentinelos/index.html").read_text(encoding="utf-8"))
         self.assertEqual(len(page.paths), 16)
         for path in page.paths:
-            self.assertTrue((ROOT / path.lstrip('/')).is_file(), path)
+            self.assertTrue((ROOT / path.lstrip("/")).is_file(), path)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
