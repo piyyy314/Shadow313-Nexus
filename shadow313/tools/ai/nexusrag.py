@@ -109,7 +109,7 @@ class NexusRAG:
                 "status": "ok",
                 "result": {"indexed": True, "namespace": namespace},
             }
-        except (TypeError, ValueError, RuntimeError) as exc:
+        except Exception as exc:
             return {"tool": self.name, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
 
     def retrieve_context(self, query: str, *, namespace: str | None = None, top_k: int = 5) -> dict:
