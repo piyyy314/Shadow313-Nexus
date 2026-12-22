@@ -188,11 +188,8 @@ class PluginArtifactSigner:
             }
         root = requested_root.resolve()
         signature_path = root / SIGNATURE_NAME
-        if not signature_path.is_file() or signature_path.is_symlink():
-            return {"valid": False, "reason": "Plugin artifact signature is missing"}
-
-        if signature_path.stat().st_size > 64 * 1024:
-            return {"valid": False, "reason": "Plugin signature file exceeds 64 KiB"}
+        if signature_path.is_symlink():
+            return {"valid": False, "reason": "Plugin signature file must not be a symlink"}
         try:
             key = self._load_key(create=False)
             if key is None:
@@ -200,7 +197,18 @@ class PluginArtifactSigner:
                     "valid": False,
                     "reason": "Plugin signing trust key is not configured",
                 }
-            record = json.loads(signature_path.read_text(encoding="utf-8"))
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            try:
+                descriptor = os.open(signature_path, flags)
+            except FileNotFoundError:
+                return {"valid": False, "reason": "Plugin artifact signature is missing"}
+            with os.fdopen(descriptor, "r", encoding="utf-8") as signature_file:
+                metadata = os.fstat(signature_file.fileno())
+                if not stat.S_ISREG(metadata.st_mode):
+                    return {"valid": False, "reason": "Plugin signature must be a regular file"}
+                if metadata.st_size > 64 * 1024:
+                    return {"valid": False, "reason": "Plugin signature file exceeds 64 KiB"}
+                record = json.load(signature_file)
             if not isinstance(record, dict):
                 return {
                     "valid": False,
