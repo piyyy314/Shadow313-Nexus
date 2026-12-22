@@ -99,7 +99,11 @@ class NexusRAG:
 
     def retrieve_context(self, query: str, *, namespace: str | None = None, top_k: int = 5) -> dict:
         if not self._initialized and not self.initialize():
-            return {"tool": self.name, "status": "unavailable", "error": "AI engine or RAG engine is not configured"}
+            return {
+                "tool": self.name,
+                "status": "unavailable",
+                "error": "AI engine or RAG engine is not configured",
+            }
         if not isinstance(query, str) or not query.strip():
             return {
                 "tool": self.name,
