@@ -19,8 +19,7 @@
 
 > **Operational status:** GitHub Pages is enabled for the public static site at
 > `https://piyyy314.github.io/Shadow313-Nexus/`. The Python backend is **not
-> deployed as a hosted production service**. Cloudflare is the intended DNS
-> control plane for the custom domains; current registrar nameservers and all
+> deployed as a hosted production service**. Cloudflare is the intended DNS control plane for the custom domains; current registrar nameservers and all
 > `.com` / `.dev` records must be verified before declaring migration
 > complete. Legacy Vercel configuration remains in the repository pending a
 > separately validated cleanup. Website availability does not imply backend
