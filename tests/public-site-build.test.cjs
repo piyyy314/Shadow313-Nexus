@@ -31,3 +31,14 @@ test('every Vercel rewrite destination exists in the allowlisted output', () => 
     assert.ok(fs.existsSync(path.join(output, destination)), `missing rewrite destination: ${rewrite.destination}`);
   }
 });
+
+
+test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
+  build({cloudflarePages: true});
+  const redirects = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
+  assert.match(redirects, /^\\/docs \\/docs\\/index\\.html 200$/m);
+  assert.doesNotMatch(redirects, /^\\/docs\\/ \\/docs\\/index\\.html 200$/m);
+  assert.equal(fs.existsSync(path.join(output, 'vercel.json')), false);
+  assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
+  assert.ok(fs.existsSync(path.join(output, 'index.html')));
+});
