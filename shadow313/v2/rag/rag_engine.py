@@ -274,7 +274,7 @@ class SecurityKnowledgeBase:
                 persist_dir=persist_dir,
                 backend=backend,
                 embedding_fn=embedding_fn,
-                qdrant_path=qdrant_path,
+                qdrant_path=(str(Path(qdrant_path).expanduser() / ns) if qdrant_path else None),
                 qdrant_url=qdrant_url,
                 qdrant_api_key=qdrant_api_key,
                 qdrant_collection=qdrant_collection,
@@ -389,7 +389,7 @@ class SecurityKnowledgeBase:
 
     def stats(self) -> dict:
         result: dict[str, Any] = {ns: s.count() for ns, s in self._stores.items()}
-        result["backend"] = "tfidf"
+        result["backend"] = self._stores["cve"].backend
         result["namespaces"] = self.NAMESPACES
         return result
 
