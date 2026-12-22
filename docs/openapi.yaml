@@ -503,6 +503,43 @@ paths:
         "404": {description: Case not found}
         "422": {description: Invalid update}
 
+  /api/shiatoali/cases/{case_id}/ml-anomalies:
+    post:
+      summary: Train and apply an IsolationForest model to a case
+      description: >
+        Requires an analyst-selected baseline of 30 to 5000 stored events.
+        The model is fitted for this request only. Anomaly tail ranks are
+        empirical baseline comparisons, not probabilities or risk scores.
+      operationId: shiatoaliAnalyzeCaseAnomalies
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [baseline_event_ids]
+              properties:
+                baseline_event_ids:
+                  type: array
+                  minItems: 30
+                  maxItems: 5000
+                  uniqueItems: true
+                  items: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        "200": {description: Baseline training metadata and anomaly analysis}
+        "401": {description: Unauthorized}
+        "404": {description: Case not found}
+        "422": {description: Invalid baseline or event selection}
+        "503": {description: Optional ML dependency is unavailable}
+
   /api/shiatoali/cases/{case_id}/root-cause:
     get:
       summary: Generate an explainable root-cause assessment for a case
