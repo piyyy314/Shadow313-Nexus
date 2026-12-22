@@ -88,3 +88,14 @@ def test_remote_qdrant_requires_tls_and_api_key(monkeypatch):
             embedding_model="test-embedder",
             url="https://qdrant.example",
         )
+
+
+def test_qdrant_adapter_accepts_array_like_embedding():
+    class ArrayLike:
+        def tolist(self):
+            return [1.0, 0.0, 0.0]
+
+    store = FakeStore()
+    adapter = QdrantVectorStore(store, lambda text: ArrayLike(), "test-embedder")
+    adapter.upsert("nexus-doc-array", "array embedding", {})
+    assert store.records[0]["vector"] == [1.0, 0.0, 0.0]
