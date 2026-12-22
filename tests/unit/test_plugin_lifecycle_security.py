@@ -451,3 +451,44 @@ def test_plugin_signature_policy_rejects_non_object_config():
     from shadow313.modules.plugins.manager import plugin_require_signed
     with pytest.raises(ValueError, match="plugins configuration must be an object"):
         plugin_require_signed(None)
+@pytest.mark.skipif(os.name != "posix", reason="POSIX key permission checks are platform-specific")
+def test_plugin_signer_rejects_group_or_world_readable_key(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin)
+    signer.key_path.chmod(0o644)
+    result = signer.verify(plugin)
+    assert result["valid"] is False
+    assert "permissions must be 0600" in result["reason"]
+
+def test_plugin_signer_rejects_symlink_key_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    real_key = tmp_path / "real.key"
+    real_key.write_bytes(b"k" * 32)
+    linked_key = tmp_path / "linked.key"
+    linked_key.symlink_to(real_key)
+    signer = PluginArtifactSigner(linked_key)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        signer.sign(plugin)
+
+def test_plugin_signer_rejects_oversized_key_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    key_path = tmp_path / "signing.key"
+    key_path.write_bytes(b"k" * 4097)
+    key_path.chmod(0o600)
+    signer = PluginArtifactSigner(key_path)
+    with pytest.raises(ValueError, match="exceeds 4 KiB"):
+        signer.sign(plugin)
+
+def test_plugin_signer_rejects_symlinked_signature_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin)
+    signature = plugin / "plugin.shadow313sig"
+    signature.unlink()
+    outside = tmp_path / "outside.sig"
+    outside.write_text("{}", encoding="utf-8")
+    signature.symlink_to(outside)
+    result = signer.verify(plugin)
+    assert result["valid"] is False
+    assert "must not be a symlink" in result["reason"]
