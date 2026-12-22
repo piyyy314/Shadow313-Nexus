@@ -11,6 +11,14 @@ def authorization(target="lab-host-01"):
     )
 
 
+def executor_result(**overrides):
+    result = {
+        "status": "completed", "evidence_ids": ["evt-1"], "executor_ref": "runner-1"
+    }
+    result.update(overrides)
+    return result
+
+
 def test_missing_executor_is_not_reported_as_success():
     result = AtomicChain().run_atomic(
         "T1059.001-validation", "lab-host-01", authorization()
@@ -20,9 +28,7 @@ def test_missing_executor_is_not_reported_as_success():
 
 def test_scope_is_enforced_before_executor_invocation():
     called = []
-    chain = AtomicChain(executor=lambda *args: called.append(args) or {
-        "status": "completed", "evidence_ids": ["evt-1"]
-    })
+    chain = AtomicChain(executor=lambda *args: called.append(args) or executor_result())
     result = chain.run_atomic("T1059.001-validation", "out-of-scope", authorization())
     assert result["status"] == "rejected"
     assert called == []
@@ -39,20 +45,33 @@ def test_expired_authorization_is_rejected():
     assert result["status"] == "rejected"
 
 
+def test_naive_or_malformed_authorization_is_rejected():
+    naive = EngagementAuthorization(
+        "ENG", "owner", frozenset({"lab-host-01"}),
+        datetime.now(), "ticket"
+    )
+    assert not naive.permits("lab-host-01")
+    assert not authorization().permits(" lab-host-01")
+    assert not authorization().permits("")
+
+
 def test_executor_must_return_completion_and_evidence():
-    chain = AtomicChain(executor=lambda *args: {
-        "status": "completed", "evidence_ids": []
-    })
+    chain = AtomicChain(executor=lambda *args: executor_result(evidence_ids=[]))
     result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
     assert result["status"] == "failed"
     assert result["reason"] == "executor_returned_no_valid_evidence_ids"
 
 
-def test_purple_validation_requires_observed_technique():
+def test_executor_run_reference_is_required():
+    chain = AtomicChain(executor=lambda *args: executor_result(executor_ref=" "))
+    result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
+    assert result["status"] == "failed"
+    assert result["reason"] == "executor_run_reference_required"
+
+
+def test_purple_validation_requires_observed_technique_and_alert_evidence():
     chain = AtomicChain(
-        executor=lambda *args: {
-            "status": "completed", "evidence_ids": ["evt-42"], "executor_ref": "runner-1"
-        },
+        executor=lambda *args: executor_result(),
         detection_query=lambda ids, target: {
             "detected_techniques": ["T1059.001"], "alert_ids": ["alert-7"],
             "detection_latency_seconds": 2.4,
@@ -64,11 +83,42 @@ def test_purple_validation_requires_observed_technique():
     assert result["status"] == "detected"
     assert result["coverage_pass"] is True
     assert result["alert_ids"] == ["alert-7"]
+    assert chain.validate_detection(execution, "lab-host-01", auth)["status"] == "rejected"
+
+
+def test_forged_execution_dictionary_is_rejected():
+    chain = AtomicChain(
+        detection_query=lambda ids, target: {
+            "detected_techniques": ["T1059.001"], "alert_ids": ["alert-7"]
+        }
+    )
+    auth = authorization()
+    forged = {
+        "tool": "atomicchain", "status": "completed", "test_id": "T1059.001-validation",
+        "technique_id": "T1059.001", "target": "lab-host-01",
+        "engagement_id": auth.engagement_id, "evidence_ids": ["attacker-invented"],
+        "executor_ref": "fabricated",
+    }
+    result = chain.validate_detection(forged, "lab-host-01", auth)
+    assert result["status"] == "rejected"
+    assert result["reason"] == "execution_not_issued_by_this_coordinator"
+
+
+def test_missing_alert_evidence_cannot_be_a_detection_pass():
+    chain = AtomicChain(
+        executor=lambda *args: executor_result(),
+        detection_query=lambda ids, target: {"detected_techniques": ["T1059.001"]},
+    )
+    auth = authorization()
+    execution = chain.run_atomic("T1059.001-validation", "lab-host-01", auth)
+    result = chain.validate_detection(execution, "lab-host-01", auth)
+    assert result["status"] == "failed"
+    assert result["coverage_pass"] is not True
 
 
 def test_missing_detection_is_explicit_failure():
     chain = AtomicChain(
-        executor=lambda *args: {"status": "completed", "evidence_ids": ["evt-9"]},
+        executor=lambda *args: executor_result(),
         detection_query=lambda ids, target: {"detected_techniques": [], "alert_ids": []},
     )
     auth = authorization()
@@ -76,3 +126,13 @@ def test_missing_detection_is_explicit_failure():
     result = chain.validate_detection(execution, "lab-host-01", auth)
     assert result["status"] == "not_detected"
     assert result["coverage_pass"] is False
+
+
+def test_chain_stops_when_telemetry_is_unavailable():
+    chain = AtomicChain(executor=lambda *args: executor_result())
+    result = chain.chain_tests(
+        ["T1059.001-validation", "T1110-validation"], "lab-host-01", authorization()
+    )
+    assert result["status"] == "incomplete"
+    assert len(result["executions"]) == 1
+    assert result["validations"][0]["status"] == "not_configured"
