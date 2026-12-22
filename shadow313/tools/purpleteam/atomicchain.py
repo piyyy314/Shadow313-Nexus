@@ -316,9 +316,7 @@ class AtomicChain:
                 "error_type": type(exc).__name__,
             }
 
-        if not isinstance(result, dict) or not isinstance(
-            result.get("detected_techniques"), list
-        ):
+        if not isinstance(result, dict) or not isinstance(result.get("detected_techniques"), list):
             return {
                 "status": "failed",
                 "reason": "invalid_detection_query_response",
