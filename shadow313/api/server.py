@@ -146,16 +146,14 @@ def create_app(api_key: str | None = None) -> FastAPI:
         connection = sqlite3.connect(db_path, timeout=10, isolation_level=None)
         if os.name == "posix" and not database_previously_existed:
             os.chmod(db_path, 0o600)
-        connection.execute(
-            """
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS bind_receipts (
                 sequence INTEGER PRIMARY KEY AUTOINCREMENT,
                 bind_id TEXT NOT NULL UNIQUE,
                 chain_hash TEXT NOT NULL,
                 receipt_json TEXT NOT NULL
             )
-            """
-        )
+            """)
         return connection
 
     # ── Auth dependency ───────────────────────────────────────────
@@ -341,9 +339,12 @@ def create_app(api_key: str | None = None) -> FastAPI:
             }
             record = binder.create(signed_payload).to_dict()
             timestamp_ns = int(record["timestamp_ns"])
-            chain_hash = "sha3_512:" + hashlib.sha3_512(
-                f"{record['payload_hash']}:{prev_hash}:{timestamp_ns}".encode("ascii")
-            ).hexdigest()
+            chain_hash = (
+                "sha3_512:"
+                + hashlib.sha3_512(
+                    f"{record['payload_hash']}:{prev_hash}:{timestamp_ns}".encode("ascii")
+                ).hexdigest()
+            )
             receipt = {
                 **record,
                 "timestamp_iso": datetime.fromtimestamp(
@@ -407,16 +408,17 @@ def create_app(api_key: str | None = None) -> FastAPI:
             binder = _get_bind_signer()
             signature_valid = binder.verify(receipt)
             timestamp_ns = int(receipt["timestamp_ns"])
-            expected_chain = "sha3_512:" + hashlib.sha3_512(
-                f"{receipt['payload_hash']}:{receipt['prev_chain_hash']}:{timestamp_ns}".encode(
-                    "ascii"
-                )
-            ).hexdigest()
-            chain_valid = (
-                receipt.get("chain_hash") == expected_chain
-                and receipt.get("payload", {}).get("prev_chain_hash")
-                == receipt.get("prev_chain_hash")
+            expected_chain = (
+                "sha3_512:"
+                + hashlib.sha3_512(
+                    f"{receipt['payload_hash']}:{receipt['prev_chain_hash']}:{timestamp_ns}".encode(
+                        "ascii"
+                    )
+                ).hexdigest()
             )
+            chain_valid = receipt.get("chain_hash") == expected_chain and receipt.get(
+                "payload", {}
+            ).get("prev_chain_hash") == receipt.get("prev_chain_hash")
             trusted_key_b64 = os.environ.get("SHADOW313_BIND_TRUSTED_PUBLIC_KEY", "").strip()
             if trusted_key_b64:
                 trusted_key = base64.b64decode(trusted_key_b64, validate=True)
