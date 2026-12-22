@@ -1918,18 +1918,18 @@ bindBtn.addEventListener('click', () => {
 
 // --- ALGORITHM LIBRARY ---
 const algorithms = [
-    { name: "Shor's Factoring Algorithm", cat: "math", desc: "Prime factorization of integers using quantum Fourier transform and period finding. Exponential speedup over classical.", qubits: "2n+3", gates: "O(n³)", runs: null, key: "shors_15" },
-    { name: "Grover's Search", cat: "search", desc: "Quadratic speedup for searching unsorted databases. √N iterations vs N classical.", qubits: "log₂N", gates: "O(√N)", runs: null, key: "grovers_search" },
+    { name: "Shor's Factoring Algorithm", cat: "math", desc: "Quantum period-finding algorithm with asymptotic advantage under fault-tolerant quantum-computing assumptions; not executed here.", qubits: "2n+3", gates: "O(n³)", runs: null, key: "shors_15" },
+    { name: "Grover's Search", cat: "search", desc: "Quadratic query-complexity improvement for unstructured search under oracle assumptions; no practical speedup is measured here.", qubits: "log₂N", gates: "O(√N)", runs: null, key: "grovers_search" },
     { name: "QRNG", cat: "crypto", desc: "Illustrative browser-side circuit demonstration; it does not generate certified quantum randomness or connect to quantum hardware.", qubits: "N", gates: "O(N)", runs: null, key: "bell_state" },
-    { name: "VQE (Variational Quantum Eigensolver)", cat: "opt", desc: "Hybrid quantum-classical algorithm for finding ground state energies in quantum chemistry simulations.", qubits: "6-20", gates: "Variable", runs: null, key: "bell_state" },
-    { name: "QAOA", cat: "opt", desc: "Quantum Approximate Optimization Algorithm for combinatorial optimization problems like MaxCut and TSP.", qubits: "N", gates: "2p·N", runs: null, key: "bell_state" },
+    { name: "VQE (Variational Quantum Eigensolver)", cat: "opt", desc: "Hybrid variational algorithm for estimating ground-state energies; this page does not run VQE or report measured chemistry results.", qubits: "6-20", gates: "Variable", runs: null, key: "bell_state" },
+    { name: "QAOA", cat: "opt", desc: "Hybrid heuristic for combinatorial optimization; no solution quality or advantage is measured by this demonstration.", qubits: "N", gates: "2p·N", runs: null, key: "bell_state" },
     { name: "QKD Protocol (BB84)", cat: "crypto", desc: "Illustrative BB84 protocol visualization; it does not perform physical quantum key distribution.", qubits: "2n", gates: "O(n)", runs: null, key: "bell_state" },
-    { name: "VQC Image Classifier", cat: "ml", desc: "Variational quantum circuit as a neural network layer for image classification tasks.", qubits: "4-16", gates: "O(L·n)", runs: null, key: "bell_state" },
-    { name: "Quantum Phase Estimation", cat: "math", desc: "Estimate eigenvalues of unitary operators with exponential precision advantage.", qubits: "n+t", gates: "O(t²)", runs: null, key: "bell_state" },
-    { name: "Quantum Walk Search", cat: "search", desc: "Quantum random walk-based search achieving quadratic speedup on structured graphs.", qubits: "log N", gates: "O(√N)", runs: null, key: "bell_state" },
-    { name: "QSVM Kernel", cat: "ml", desc: "Quantum Support Vector Machine using quantum kernel evaluation for enhanced classification boundaries.", qubits: "n", gates: "O(n²)", runs: null, key: "bell_state" },
+    { name: "VQC Image Classifier", cat: "ml", desc: "Variational circuit model concept; no hardware training or validated predictive benchmark is shown.", qubits: "4-16", gates: "O(L·n)", runs: null, key: "bell_state" },
+    { name: "Quantum Phase Estimation", cat: "math", desc: "Eigenphase-estimation algorithm; complexity depends on precision and controlled-unitary assumptions. No execution is shown.", qubits: "n+t", gates: "O(t²)", runs: null, key: "bell_state" },
+    { name: "Quantum Walk Search", cat: "search", desc: "Algorithm family whose performance depends on graph structure and model assumptions; no speedup is measured here.", qubits: "log N", gates: "O(√N)", runs: null, key: "bell_state" },
+    { name: "QSVM Kernel", cat: "ml", desc: "Quantum-kernel method concept; no measured classification advantage or benchmark is provided.", qubits: "n", gates: "O(n²)", runs: null, key: "bell_state" },
     { name: "HHL Linear Solver", cat: "math", desc: "Exponential speedup for solving sparse linear systems of equations Ax=b.", qubits: "O(log n)", gates: "Poly(log n)", runs: null, key: "bell_state" },
-    { name: "Bernstein-Vazirani", cat: "search", desc: "Find hidden bit string in a single query — exponential speedup over classical O(n) queries.", qubits: "n+1", gates: "O(n)", runs: null, key: "bell_state" },
+    { name: "Bernstein-Vazirani", cat: "search", desc: "One-query result in a specific oracle model; this is not a general practical speedup claim.", qubits: "n+1", gates: "O(n)", runs: null, key: "bell_state" },
 ];
 
 let activeFilter = 'all';
