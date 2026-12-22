@@ -300,6 +300,20 @@ class EvidenceLedger:
         connection = self._connect()
         try:
             connection.execute("BEGIN IMMEDIATE")
+            committed_rows = connection.execute(
+                """
+                SELECT evidence_id
+                FROM purple_evidence
+                WHERE engagement_id = ? AND execution_id = ?
+                ORDER BY evidence_id ASC
+                """,
+                (engagement_id, execution_id),
+            ).fetchall()
+            committed_ids = [row["evidence_id"] for row in committed_rows]
+            if committed_ids != sorted(evidence_ids):
+                raise EvidenceLedgerError(
+                    "execution ticket requires matching committed evidence records."
+                )
             connection.execute(
                 """
                 INSERT INTO purple_execution_tickets (
