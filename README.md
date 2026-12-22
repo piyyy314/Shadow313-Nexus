@@ -1,5 +1,3 @@
-<div align="center">
-
 # ⌬ SHADOW313 NEXUS // SECURITY ENGINEERING PLATFORM
 
 **DEFENSIVE INTELLIGENCE · POST-QUANTUM RESEARCH · LOCAL-FIRST OPERATIONS**
@@ -13,7 +11,6 @@
 
 **Operational boundary:** Cloudflare Pages is the intended static-site host. A pull-request preview deployment has succeeded, but a canonical production deployment and public HTTP/TLS verification of custom domains are not yet recorded. The Python API and local services are not a hosted production backend.
 
-</div>
 
 ---
 
@@ -71,8 +68,7 @@ domains remain separate properties; no cross-domain redirect is assumed.
 
 Delivery artifacts are retained as GitHub Actions artifacts. The
 `.github/workflows/deliver.yml` workflow only builds versioned delivery files
-and preserves them as GitHub Actions artifacts; it is not the Cloudflare Pages
-publisher. The Cloudflare Pages project is configured against this repository,
+and preserves them as GitHub Actions artifacts; it is not the Cloudflare Pages publisher. The Cloudflare Pages project is configured against this repository,
 but only a pull-request preview deployment is currently verified. A canonical
 production deployment and public HTTP/TLS checks remain pending. All repository
 changes are validated through pull-request checks before integration.
