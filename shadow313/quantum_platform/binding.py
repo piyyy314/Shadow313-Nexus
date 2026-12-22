@@ -8,13 +8,13 @@ ML-DSA-65 provides public-key authenticity and integrity.
 from __future__ import annotations
 
 import base64
-from contextlib import contextmanager
 import hashlib
 import json
 import os
 import secrets
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -81,9 +81,11 @@ def _exclusive_key_file_lock(lock_path: Path):
                     msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
                     locked = True
                     break
-                except OSError:
+                except OSError as exc:
                     if time.monotonic() >= deadline:
-                        raise TimeoutError("Timed out waiting for ML-DSA key provisioning lock.")
+                        raise TimeoutError(
+                            "Timed out waiting for ML-DSA key provisioning lock."
+                        ) from exc
                     time.sleep(0.05)
         else:
             raise RuntimeError("Cross-process ML-DSA key locking is unsupported on this platform.")
