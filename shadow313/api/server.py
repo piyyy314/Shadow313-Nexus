@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from shadow313 import __version__
 from shadow313.api.access import authorize, insecure_local_dev_enabled, install_limits
+from shadow313.quantum_platform.binding import TemporalBinder as _TemporalBinder
 
 HAS_FASTAPI = True
 logger = logging.getLogger(__name__)
@@ -416,8 +417,6 @@ def create_app(api_key: str | None = None) -> FastAPI:
         try:
             # Receipt verification is public-key-only; it must remain available
             # when the private signing key or OS keychain is unavailable.
-            from shadow313.quantum_platform.binding import TemporalBinder
-
             previous_chain_hash = "0" * 128
             previous_sequence = 0
             chain_valid = True
@@ -435,7 +434,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
                     current_receipt = json.loads(receipt_json)
                     if not isinstance(current_receipt, dict):
                         raise ValueError("Receipt JSON must be an object.")
-                    current_signature_valid = TemporalBinder.verify(current_receipt)
+                    current_signature_valid = _TemporalBinder.verify(current_receipt)
                     timestamp_ns = current_receipt.get("timestamp_ns")
                     if isinstance(timestamp_ns, bool) or not isinstance(timestamp_ns, int):
                         raise ValueError("Receipt timestamp is invalid.")
@@ -477,7 +476,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 trusted_key = base64.b64decode(trusted_key_b64, validate=True)
                 trusted_signer = bool(
                     receipt is not None
-                    and TemporalBinder.verify(
+                    and _TemporalBinder.verify(
                         receipt,
                         trusted_public_key=trusted_key,
                     )
