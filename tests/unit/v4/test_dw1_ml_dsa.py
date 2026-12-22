@@ -177,18 +177,24 @@ class TestLedgerMLDSA:
     def test_persistent_keypair_wrapped_at_rest(self, tmp_path, monkeypatch):
         monkeypatch.delenv("SHADOW313_LEDGER_HMAC_KEY", raising=False)
         pytest.importorskip("cryptography")
-        store: dict[str, str] = {}
-        class ApprovedTestBackend:
-            pass
+        keyring_module = pytest.importorskip("keyring")
+        from keyring.backends import SecretService
 
-        ApprovedTestBackend.__module__ = "keyring.backends.SecretService"
-        fake_keyring = types.SimpleNamespace(
-            get_password=lambda service, name: store.get(f"{service}:{name}"),
-            set_password=lambda service, name, value: store.__setitem__(
-                f"{service}:{name}", value),
-            get_keyring=lambda: ApprovedTestBackend(),
+        store: dict[str, str] = {}
+        backend = object.__new__(SecretService.Keyring)
+        monkeypatch.setattr(keyring_module, "get_keyring", lambda: backend)
+        monkeypatch.setattr(
+            keyring_module,
+            "get_password",
+            lambda service, name: store.get(f"{service}:{name}"),
         )
-        monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+        monkeypatch.setattr(
+            keyring_module,
+            "set_password",
+            lambda service, name, value: store.__setitem__(
+                f"{service}:{name}", value
+            ),
+        )
 
         ledger_dir = tmp_path / "ledger"
         first = LedgerSyncEngine(
