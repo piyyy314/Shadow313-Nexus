@@ -66,6 +66,8 @@ def test_postgresql_event_alert_case_and_note_workflow(store: ShiatoAliStore):
     assert review["audit_status"] == "recorded"
     updated = store.update_case(case["case_id"], actor="ci", note="Integration note only")
     detail = store.get_case(case["case_id"])
+    assert updated is not None
+    assert detail is not None
 
     assert updated["updated_at"] == detail["activity"][-1]["created_at"]
     assert detail["alerts"][0]["alert_id"] == linked_alert["alert_id"]
