@@ -23,7 +23,7 @@ class Links(HTMLParser):
 
 class StaticHomepageTests(unittest.TestCase):
     def test_root_serves_recovered_purple_homepage(self):
-        config = json.loads((ROOT / "vercel.json").read_text())
+        config = json.loads((ROOT / "site/routes.json").read_text())
         route = next(r for r in config["rewrites"] if r["source"] == "/" and not r.get("has"))
         self.assertEqual(route["destination"], "/index.html")
         page = (ROOT / "index.html").read_text()
@@ -32,7 +32,7 @@ class StaticHomepageTests(unittest.TestCase):
         self.assertNotIn('http-equiv="refresh"', page)
 
     def test_all_rewrite_destinations_exist(self):
-        config = json.loads((ROOT / "vercel.json").read_text())
+        config = json.loads((ROOT / "site/routes.json").read_text())
         for route in config["rewrites"]:
             with self.subTest(source=route["source"]):
                 self.assertTrue((ROOT / route["destination"].lstrip("/")).is_file())
@@ -58,7 +58,7 @@ class StaticHomepageTests(unittest.TestCase):
                     self.assertIn('/_vercel/speed-insights/script.js', page)
 
     def test_icon_font_cdn_is_allowed(self):
-        config = json.loads((ROOT / "vercel.json").read_text())
+        config = json.loads((ROOT / "site/routes.json").read_text())
         csp = next(h["value"] for group in config["headers"] for h in group["headers"]
                    if h["key"] == "Content-Security-Policy")
         fonts = next(part for part in csp.split(";") if part.strip().startswith("font-src"))
