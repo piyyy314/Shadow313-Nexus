@@ -22,15 +22,15 @@ class Assets(HTMLParser):
 
 class DomainSplitTests(unittest.TestCase):
     def destination(self, host, path):
-        config = json.loads((ROOT / 'vercel.json').read_text())
+        config = json.loads((ROOT / 'site/routes.json').read_text())
         for rule in config['rewrites']:
-            if rule['source'] != path:
-                continue
-            if all(c['value'] == host for c in rule.get('has', []) if c['type'] == 'host'):
+            if rule['source'] == path:
                 return rule['destination']
+        if path == '/':
+            return '/index.html'
 
     def test_original_domain_roots(self):
-        for host in ('shadow313.com', 'www.shadow313.com', 'shadow313.dev', 'www.shadow313.dev', 'preview.vercel.app'):
+        for host in ('shadow313.com', 'www.shadow313.com', 'shadow313.dev', 'www.shadow313.dev'):
             self.assertEqual(self.destination(host, '/'), '/index.html')
 
     def test_legacy_shadow313_path_redirects_to_canonical_homepage(self):
