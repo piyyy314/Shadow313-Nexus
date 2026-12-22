@@ -1092,10 +1092,10 @@ footer {
             <div class="bento-title">313 Temporal Binding — Provenance Concept</div>
             <div class="bento-desc">Concept illustration of a provenance workflow. The current API creates unsigned, process-local SHA3-512 demo receipts; it does not provide durable signatures, IPFS anchoring, or proof of quantum execution.</div>
             <div class="hash-stream" id="bento-hash-stream">
-                <div class="hash-row"><span class="hash-key">timestamp_ns</span><span class="hash-val" id="bh-ts">1749384918312...313</span></div>
-                <div class="hash-row"><span class="hash-key">payload_hash</span><span class="hash-val hash" id="bh-ph">sha3_256(circuit.qasm + args)</span></div>
-                <div class="hash-row"><span class="hash-key">sig</span><span class="hash-val hash" id="bh-sig">a1b2c3d4e5f6...</span></div>
-                <div class="hash-row"><span class="hash-key">bind_id</span><span class="hash-val accent" id="bh-bid">313-BIND-7829af</span></div>
+                <div class="hash-row"><span class="hash-key">timestamp_ns</span><span class="hash-val" id="bh-ts">NOT A TRUSTED TIMESTAMP</span></div>
+                <div class="hash-row"><span class="hash-key">payload_hash</span><span class="hash-val hash" id="bh-ph">DEMO ONLY — NO HASH RECEIPT</span></div>
+                <div class="hash-row"><span class="hash-key">sig</span><span class="hash-val hash" id="bh-sig">NOT SIGNED</span></div>
+                <div class="hash-row"><span class="hash-key">bind_id</span><span class="hash-val accent" id="bh-bid">UNSIGNED-DEMO</span></div>
             </div>
             <span class="bento-tag">Unsigned local demo only</span>
         </div>
@@ -1297,10 +1297,10 @@ footer {
         <div class="binding-visualizer">
             <div class="bind-glow-bg"></div>
             <div class="bind-counter" id="bind-main-count">0</div>
-            <div class="bind-counter-label">TOTAL BINDS GENERATED</div>
+            <div class="bind-counter-label">UNSIGNED DEMO RECORDS THIS SESSION</div>
             <div class="bind-fields">
                 <div class="bind-field">
-                    <div class="bf-label">Nanosecond Timestamp</div>
+                    <div class="bf-label">Local display timestamp</div>
                     <div class="bf-value" id="bind-ts">Waiting...</div>
                 </div>
                 <div class="bind-field">
@@ -1320,7 +1320,7 @@ footer {
                     <div class="bf-value accent" id="bind-id">—</div>
                 </div>
             </div>
-            <button class="bind-btn" id="bind-generate-btn">⬡ Generate 313 Bind</button>
+            <button class="bind-btn" id="bind-generate-btn">Generate unsigned demo record</button>
         </div>
 
         <div class="bind-explain">
@@ -1330,8 +1330,8 @@ footer {
                 <div class="bind-step">
                     <div class="bind-step-num">1</div>
                     <div class="bind-step-content">
-                        <h5>Nanosecond Wait</h5>
-                        <p>A timestamp suffix ending in <code>...313</code> is only a display convention. It is not a trusted clock, entropy source, or guarantee of uniqueness.</p>
+                        <h5>Local display timestamp</h5>
+                        <p>The displayed local time is not a trusted timestamp, secure clock, entropy source, or guarantee of uniqueness.</p>
                     </div>
                 </div>
                 <div class="bind-step">
@@ -1485,11 +1485,8 @@ footer {
     <div class="cta-box">
         <h2>Ready to go Quantum?</h2>
         <p>Early-access requests are not collected by this website yet. Please use the direct email link on Contact.</p>
-        <div class="waitlist-form">
-            <input type="email" class="waitlist-input" id="waitlist-email" placeholder="your@email.com">
-            <button class="waitlist-btn" id="waitlist-btn"><i class="fa-solid fa-bolt"></i> Join Waitlist</button>
-        </div>
-        <div class="waitlist-note">No spam. Unsubscribe any time. Optional integrations can send data externally. Website forms are not connected.</div>
+        <a class="waitlist-btn" href="mailto:pitty313@proton.me?subject=Shadow313%20NEXUS%20inquiry"><i class="fa-solid fa-envelope"></i> Contact by email</a>
+        <div class="waitlist-note">Do not email passwords, API keys, private keys, or confidential incident evidence.</div>
     </div>
 </section>
 
@@ -1628,13 +1625,7 @@ function typeLine() {
 }
 setTimeout(typeLine, 1800);
 
-// --- STATS COUNTER ANIMATION ---
-let bindsCount = 48291;
-setInterval(() => {
-    bindsCount += Math.floor(Math.random() * 3);
-    const el = document.getElementById('stat-binds');
-    if(el) el.textContent = bindsCount.toLocaleString();
-}, 4000);
+// Demo counters remain static unless an unsigned local demo record is generated.
 
 // --- BENTO HASH STREAM LIVE ---
 function randHex(len) { return Array.from({length:len}, () => Math.floor(Math.random()*16).toString(16)).join(''); }
@@ -1652,7 +1643,7 @@ function updateBentoHash() {
         el.classList.add('blink-anim');
     });
 }
-setInterval(updateBentoHash, 2800);
+// No random-looking timestamps, hashes, signatures, or CIDs are generated for display.
 
 // --- INTERACTIVE TERMINAL COMMANDS ---
 const termOutputs = {
@@ -1899,49 +1890,29 @@ document.getElementById('qte-input').addEventListener('keydown', e => { if(e.key
 window.qteQuickSend = (msg) => { document.getElementById('qte-input').value = msg; sendQteMessage(msg); document.getElementById('qte-section').scrollIntoView({behavior:'smooth'}); };
 
 // --- 313 BINDING DEMO ---
-let totalBinds = 48291;
-document.getElementById('bind-main-count').textContent = totalBinds.toLocaleString();
+let totalBinds = 0;
+document.getElementById('bind-main-count').textContent = '0';
 const bindBtn = document.getElementById('bind-generate-btn');
 let binding = false;
 
 bindBtn.addEventListener('click', () => {
-    if(binding) return;
+    if (binding) return;
     binding = true;
-    bindBtn.textContent = '⏳ Searching for ...313 timestamp...';
-    bindBtn.classList.remove('active');
-
-    let attempts = 0;
-    const search = setInterval(() => {
-        const ns = Date.now() * 1e6 + Math.floor(Math.random() * 1e6);
-        const fakeTs = ns.toString().replace(/.$/, '') + (Math.random() > 0.97 ? '313' : Math.floor(Math.random()*1000).toString().padStart(3,'0'));
-        document.getElementById('bind-ts').textContent = fakeTs.slice(0,16) + '...';
-        attempts++;
-
-        if(attempts > 15 || fakeTs.endsWith('313')) {
-            clearInterval(search);
-            const finalTs = Date.now() * 1000000 + '313';
-            document.getElementById('bind-ts').textContent = finalTs.toString().slice(0,16) + '...313 ✓';
-
-            setTimeout(() => {
-                const ph = randHex(16) + '...' + randHex(8);
-                const sig = randHex(8) + '...' + randHex(6);
-                const cid = 'Qm' + randHex(20) + '...' + randHex(4);
-                const bid = '313-BIND-' + randHex(7);
-                document.getElementById('bind-hash').textContent = 'sha3_256:' + ph;
-                document.getElementById('bind-sig').textContent = 'dilithium3:' + sig;
-                document.getElementById('bind-cid').textContent = cid;
-                document.getElementById('bind-id').textContent = bid;
-
-                totalBinds++;
-                document.getElementById('bind-main-count').textContent = totalBinds.toLocaleString();
-                bindBtn.textContent = '✓ Bound! — ' + bid;
-                bindBtn.classList.add('active');
-                showToast('313 Bind created: ' + bid);
-                binding = false;
-                setTimeout(() => { bindBtn.textContent = '⬡ Generate 313 Bind'; bindBtn.classList.remove('active'); }, 4000);
-            }, 600);
-        }
-    }, 80);
+    bindBtn.disabled = true;
+    bindBtn.textContent = 'Creating unsigned local demo record...';
+    const localTime = new Date().toISOString();
+    const demoId = 'UNSIGNED-DEMO-' + Date.now().toString(36).toUpperCase();
+    document.getElementById('bind-ts').textContent = localTime + ' (local display only)';
+    document.getElementById('bind-hash').textContent = 'NOT COMPUTED — DEMO ONLY';
+    document.getElementById('bind-sig').textContent = 'UNSIGNED — NO PQC SIGNATURE';
+    document.getElementById('bind-cid').textContent = 'NOT PINNED — NO IPFS CID';
+    document.getElementById('bind-id').textContent = demoId;
+    totalBinds += 1;
+    document.getElementById('bind-main-count').textContent = String(totalBinds);
+    bindBtn.textContent = 'Unsigned demo record created';
+    showToast('Local demo only: no trusted timestamp, signature, hash receipt, or IPFS write.');
+    binding = false;
+    setTimeout(() => { bindBtn.disabled = false; bindBtn.textContent = 'Generate unsigned demo record'; }, 2500);
 });
 
 // --- ALGORITHM LIBRARY ---
@@ -2081,13 +2052,7 @@ updateLandingCodeExporterUI();
 
 
 
-// --- WAITLIST ---
-document.getElementById('waitlist-btn').addEventListener('click', () => {
-    const email = document.getElementById('waitlist-email').value;
-    if(!email.includes('@')) { showToast('Please enter a valid email.'); return; }
-    showToast('Waitlist signup is not connected. Please use the Contact page.');
-    window.location.href = '/contact';
-});
+// Contact is handled through the explicit mailto link; no waitlist form is submitted.
 
 // Nav scroll highlight
 window.addEventListener('scroll', () => {
