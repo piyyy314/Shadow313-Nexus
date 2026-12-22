@@ -45,6 +45,21 @@ def test_postgresql_event_alert_case_and_note_workflow(store: ShiatoAliStore):
         created_by="ci",
         alert_id=linked_alert["alert_id"],
     )
+    selected_events = store.get_events_by_ids([event_id])
+    assert [item["event_id"] for item in selected_events] == [event_id]
+
+    telemetry = store.get_case_telemetry(case["case_id"])
+    assert telemetry is not None
+    assert [item["event_id"] for item in telemetry["events"]] == [event_id]
+
+    review = store.record_root_cause_review(
+        case_id=case["case_id"],
+        candidate_event_id=event_id,
+        decision="request_more_evidence",
+        rationale="Review process lineage before attribution.",
+        actor="ci",
+    )
+    assert review["audit_status"] == "recorded"
     updated = store.update_case(
         case["case_id"], actor="ci", note="Integration note only"
     )
