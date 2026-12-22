@@ -89,7 +89,11 @@ class NexusRAG:
                 "error": "text must be a non-empty string",
             }
         if not isinstance(namespace, str) or namespace not in (
-            "cve", "mitre", "owasp", "session", "general"
+            "cve",
+            "mitre",
+            "owasp",
+            "session",
+            "general",
         ):
             return {
                 "tool": self.name,
