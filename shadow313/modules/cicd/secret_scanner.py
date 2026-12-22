@@ -45,11 +45,15 @@ class SecretScanner:
         """Return secret findings from eligible files recursively below path.
 
         Skip ignored directories, extensions, and files larger than
-        max_file_size bytes. File read failures yield no findings; filesystem
-        errors during traversal or size checks can propagate.
+        max_file_size bytes. Missing roots, traversal failures, and file-read
+        failures raise instead of being reported as a clean scan.
         """
         findings = []
         base = Path(path)
+        if not base.exists():
+            raise FileNotFoundError(f"Secret scan root does not exist: {base}")
+        if not base.is_dir():
+            raise NotADirectoryError(f"Secret scan root is not a directory: {base}")
         for fpath in base.rglob("*"):
             if fpath.is_file():
                 if any(part in self.IGNORE_DIRS for part in fpath.parts):
@@ -97,16 +101,15 @@ class SecretScanner:
         return findings
 
     def _scan_file(self, path: Path) -> list[dict]:
-        """Return findings with one-based source line numbers, or [] on read failure.
+        """Return findings with one-based source line numbers.
 
-        Content is truncated and partially redacted; some secrets may remain.
+        Filesystem read errors propagate so callers cannot mistake an incomplete
+        scan for a clean result. Content is truncated and partially redacted;
+        some secrets may remain.
         """
         findings = []
-        try:
-            text  = path.read_text(encoding="utf-8", errors="replace")
-            lines = text.splitlines()
-        except Exception:
-            return []
+        text = path.read_text(encoding="utf-8", errors="replace")
+        lines = text.splitlines()
         for lineno, line in enumerate(lines, 1):
             for rule_id, desc, pattern in PATTERNS:
                 if re.search(pattern, line):
