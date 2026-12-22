@@ -118,13 +118,28 @@ class VectorStore:
     """
 
     def __init__(
-        self, namespace: str = "default", persist_dir: str = "~/.shadow313/vectordb"
+        self,
+        namespace: str = "default",
+        persist_dir: str = "~/.shadow313/vectordb",
+        *,
+        backend: str = "auto",
+        embedding_fn: Any | None = None,
+        qdrant_path: str | None = None,
+        qdrant_url: str | None = None,
+        qdrant_api_key: str | None = None,
+        qdrant_collection: str = "shadow313_knowledge",
+        vector_size: int = 384,
     ) -> None:
         self.namespace = namespace
         self.persist_dir = Path(persist_dir).expanduser()
         self.persist_dir.mkdir(parents=True, exist_ok=True)
+        if backend not in {"auto", "chromadb", "tfidf", "qdrant"}:
+            raise ValueError("backend must be auto, chromadb, tfidf, or qdrant")
 
-        if _HAS_CHROMA:
+        selected = ("chromadb" if _HAS_CHROMA else "tfidf") if backend == "auto" else backend
+        if selected == "chromadb":
+            if not _HAS_CHROMA:
+                raise RuntimeError("ChromaDB backend requested but chromadb is not installed")
             self._client = chromadb.PersistentClient(
                 path=str(self.persist_dir),
                 settings=Settings(anonymized_telemetry=False),
@@ -134,6 +149,19 @@ class VectorStore:
                 metadata={"hnsw:space": "cosine"},
             )
             self._backend = "chromadb"
+        elif selected == "qdrant":
+            if not callable(embedding_fn):
+                raise ValueError("Qdrant backend requires an embedding_fn callable")
+            from .qdrant_store import QdrantVectorStore
+            self._qdrant = QdrantVectorStore.connect(
+                embedding_fn=embedding_fn,
+                path=qdrant_path,
+                url=qdrant_url,
+                api_key=qdrant_api_key,
+                collection=f"{qdrant_collection}_{namespace}",
+                dimensions=vector_size,
+            )
+            self._backend = "qdrant"
         else:
             self._fallback = _FallbackVectorStore()
             self._backend = "fallback"
@@ -147,7 +175,9 @@ class VectorStore:
         namespace: str = "default",
     ) -> None:
         meta = metadata or {}
-        if self._backend == "chromadb":
+        if self._backend == "qdrant":
+            self._qdrant.upsert(doc_id, text, meta)
+        elif self._backend == "chromadb":
             # Chroma rejects empty metadata dictionaries. Omit the optional
             # argument rather than invent a field in the user's metadata.
             kwargs: dict[str, Any] = {"ids": [doc_id], "documents": [text]}
@@ -158,6 +188,8 @@ class VectorStore:
             self._fallback.add(doc_id, text, meta)
 
     def query(self, text: str, top_k: int = 5, where: dict | None = None) -> list[dict]:
+        if self._backend == "qdrant":
+            return self._qdrant.query(text, top_k=top_k, where=where)
         if self._backend == "chromadb":
             kwargs: dict[str, Any] = {
                 "query_texts": [text],
@@ -186,12 +218,16 @@ class VectorStore:
             return self._fallback.query(text, top_k)
 
     def count(self) -> int:
+        if self._backend == "qdrant":
+            return self._qdrant.count()
         if self._backend == "chromadb":
             return self._col.count()
         return self._fallback.count()
 
     def delete(self, doc_id: str) -> None:
-        if self._backend == "chromadb":
+        if self._backend == "qdrant":
+            self._qdrant.delete(doc_id)
+        elif self._backend == "chromadb":
             try:
                 self._col.delete(ids=[doc_id])
             except Exception as exc:
@@ -219,13 +255,32 @@ class SecurityKnowledgeBase:
         self,
         persist_dir: str = "~/.shadow313/vectordb",
         chroma_path: str | None = None,
+        *,
+        backend: str = "auto",
+        embedding_fn: Any | None = None,
+        qdrant_path: str | None = None,
+        qdrant_url: str | None = None,
+        qdrant_api_key: str | None = None,
+        qdrant_collection: str = "shadow313_knowledge",
+        vector_size: int = 384,
     ) -> None:
         # Honor the existing constructor alias instead of accidentally writing
         # tests/callers using chroma_path into the default home directory.
         if chroma_path is not None:
             persist_dir = chroma_path
         self._stores: dict[str, VectorStore] = {
-            ns: VectorStore(namespace=ns, persist_dir=persist_dir) for ns in self.NAMESPACES
+            ns: VectorStore(
+                namespace=ns,
+                persist_dir=persist_dir,
+                backend=backend,
+                embedding_fn=embedding_fn,
+                qdrant_path=qdrant_path,
+                qdrant_url=qdrant_url,
+                qdrant_api_key=qdrant_api_key,
+                qdrant_collection=qdrant_collection,
+                vector_size=vector_size,
+            )
+            for ns in self.NAMESPACES
         }
 
     def store(self, ns: str) -> VectorStore:
@@ -359,9 +414,30 @@ class RAGEngine:
                                         namespace="cve")
     """
 
-    def __init__(self, ai_engine: Any, persist_dir: str = "~/.shadow313/vectordb") -> None:
+    def __init__(
+        self,
+        ai_engine: Any,
+        persist_dir: str = "~/.shadow313/vectordb",
+        *,
+        backend: str = "auto",
+        embedding_fn: Any | None = None,
+        qdrant_path: str | None = None,
+        qdrant_url: str | None = None,
+        qdrant_api_key: str | None = None,
+        qdrant_collection: str = "shadow313_knowledge",
+        vector_size: int = 384,
+    ) -> None:
         self.ai = ai_engine
-        self.kb = SecurityKnowledgeBase(persist_dir=persist_dir)
+        self.kb = SecurityKnowledgeBase(
+            persist_dir=persist_dir,
+            backend=backend,
+            embedding_fn=embedding_fn,
+            qdrant_path=qdrant_path,
+            qdrant_url=qdrant_url,
+            qdrant_api_key=qdrant_api_key,
+            qdrant_collection=qdrant_collection,
+            vector_size=vector_size,
+        )
         self._hist: list[dict] = []
 
     # ── Core API ───────────────────────────────────────────────────────────
