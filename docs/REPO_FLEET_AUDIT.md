@@ -7,7 +7,7 @@ The tool is **read-only**. It does not merge, close, rebase, delete, push, chang
 ## Requirements
 
 - Python 3.11 or later; standard library only.
-- A GitHub token in `GH_TOKEN` is strongly recommended. Use a fine-grained token with read-only repository metadata and pull-request permissions for the repositories to include. Without a token, only public repositories are visible and the unauthenticated API rate limit may be insufficient for a large account.
+- A GitHub token in `GH_TOKEN` is strongly recommended. Use a fine-grained token with read-only repository metadata and pull-request permissions for the repositories to include. Without a token, only public repositories are visible and the unauthenticated API rate limit may be insufficient for a large account. A token-backed scan is still **token-scoped**: GitHub only returns repositories the token can access, and this tool cannot independently prove that every private repository is included.
 
 ## Run
 
@@ -24,7 +24,7 @@ Add `--include-branches` to include branch names, protection flags, and head SHA
 
 ## Exit status
 
-- `0`: inventory completed without repository-level API errors.
-- `1`: one or more repositories could not be scanned; inspect each repository's `error` field in the report.
+- `0`: inventory completed without repository-level API errors. This does not certify account-wide completeness.
+- `1`: the account inventory failed or one or more repositories could not be scanned; inspect `inventory_error` and each repository's `error` field.
 
-Rate limits and transient network errors are retried with bounded backoff. The report records whether authentication was supplied so a public-only inventory is not mistaken for a complete private-repository scan.
+All requests use the fixed `api.github.com` origin; absolute URLs are rejected, response bodies and pagination are bounded, and concurrency is capped. Rate limits and transient network errors are retried with bounded backoff. An authenticated inventory failure is reported as incomplete; the tool never silently falls back to a public-only listing while claiming authenticated coverage.
