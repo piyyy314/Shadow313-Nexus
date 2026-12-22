@@ -55,6 +55,16 @@ def test_candidate_ranking_is_explainable_and_alert_linked():
     assert result["leading_candidate"]["ranking_score"] == 25
 
 
+def test_weak_temporal_only_signals_do_not_create_leading_candidate():
+    result = analyze_case_root_cause([
+        event("evt-1", "2026-12-22T10:00:00Z", severity="low"),
+        event("evt-2", "2026-12-22T10:05:00Z", severity="low"),
+    ], [])
+
+    assert result["status"] == "insufficient_evidence"
+    assert result["leading_candidate"] is None
+
+
 def test_shared_host_relationship_is_not_causal_proof():
     result = analyze_case_root_cause([
         event("evt-1", "2026-12-22T10:00:00Z", host="host-a"),
