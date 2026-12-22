@@ -24,8 +24,8 @@ class Links(HTMLParser):
 class StaticHomepageTests(unittest.TestCase):
     def test_root_serves_recovered_purple_homepage(self):
         config = json.loads((ROOT / "site/routes.json").read_text())
-        route = next(r for r in config["rewrites"] if r["source"] == "/" and not r.get("has"))
-        self.assertEqual(route["destination"], "/index.html")
+        self.assertFalse(any(r["source"] == "/" for r in config["rewrites"]))
+        self.assertTrue((ROOT / "index.html").is_file())
         page = (ROOT / "index.html").read_text()
         self.assertIn("--accent:         #7b61ff", page)
         self.assertIn("Python Security-Intelligence Toolkit", page)
@@ -53,9 +53,7 @@ class StaticHomepageTests(unittest.TestCase):
         for path in ROOT.rglob("*.html"):
             page = path.read_text()
             with self.subTest(page=str(path.relative_to(ROOT))):
-                self.assertNotIn("cdn.jsdelivr.net/npm/@vercel/speed-insights", page)
-                if "window.siq" in page:
-                    self.assertIn('/_vercel/speed-insights/script.js', page)
+                self.assertNotIn("vercel", page.lower())
 
     def test_icon_font_cdn_is_allowed(self):
         config = json.loads((ROOT / "site/routes.json").read_text())
