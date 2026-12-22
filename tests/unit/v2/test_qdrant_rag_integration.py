@@ -102,3 +102,15 @@ def test_qdrant_adapter_accepts_array_like_embedding():
     adapter = QdrantVectorStore(store, lambda text: ArrayLike(), "test-embedder")
     adapter.upsert("nexus-doc-array", "array embedding", {})
     assert store.records[0]["vector"] == [1.0, 0.0, 0.0]
+
+
+
+def test_low_level_qdrant_connection_enforces_tls_and_api_key():
+    from shadow313.v2.rag.qdrant_adapter import QdrantStore
+
+    with pytest.raises(ValueError, match="HTTPS"):
+        QdrantStore.connect(url="http://qdrant.example:6333", api_key="test-key")
+    with pytest.raises(ValueError, match="API key"):
+        QdrantStore.connect(url="https://qdrant.example")
+    with pytest.raises(ValueError, match="userinfo"):
+        QdrantStore.connect(url="https://user:pass@qdrant.example", api_key="test-key")
