@@ -299,7 +299,7 @@ class EvidenceLedger:
         if (
             not isinstance(evidence_ids, list)
             or not evidence_ids
-            or len(evidence_ids) > 500
+            or len(evidence_ids) > 100
             or not all(
                 isinstance(item, str) and item and item == item.strip() for item in evidence_ids
             )
