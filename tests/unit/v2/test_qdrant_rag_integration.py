@@ -153,3 +153,32 @@ def test_nexusrag_converts_transport_failures_to_structured_errors():
     assert tool.query("question")["status"] == "error"
     assert tool.index_knowledge("document")["status"] == "error"
     assert tool.retrieve_context("question")["status"] == "error"
+
+
+
+def test_security_knowledge_base_isolates_failed_namespaces():
+    from shadow313.v2.rag.rag_engine import SecurityKnowledgeBase
+
+    class HealthyStore:
+        backend = "qdrant"
+        def query(self, question, top_k):
+            return [{"id": "ok", "text": "healthy", "score": 0.8}]
+        def count(self):
+            return 1
+
+    class FailedStore:
+        backend = "qdrant"
+        def query(self, question, top_k):
+            raise OSError("transport unavailable")
+        def count(self):
+            return 0
+
+    kb = SecurityKnowledgeBase.__new__(SecurityKnowledgeBase)
+    kb._stores = {
+        "cve": FailedStore(),
+        "mitre": HealthyStore(),
+    }
+    kb._last_query_errors = {}
+    results = kb.query_all("security", top_k=2)
+    assert [item["text"] for item in results] == ["healthy"]
+    assert kb._last_query_errors == {"cve": "OSError"}
