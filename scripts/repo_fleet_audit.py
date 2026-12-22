@@ -25,11 +25,19 @@ class GitHubApiError(RuntimeError):
     """Raised when GitHub returns a non-retryable API error."""
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Prevent Authorization headers from following redirects to another origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class GitHubClient:
     def __init__(self, token: str | None = None, timeout: int = 30, retries: int = 3):
         self.token = token
         self.timeout = timeout
         self.retries = retries
+        self._opener = urllib.request.build_opener(_NoRedirect())
 
     def get_json(self, path: str) -> Any:
         # All requests use the fixed GitHub API origin. Never accept an absolute
@@ -48,11 +56,16 @@ class GitHubClient:
                 headers["Authorization"] = f"Bearer {self.token}"
             request = urllib.request.Request(url, headers=headers, method="GET")
             try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                with self._opener.open(request, timeout=self.timeout) as response:
                     body = response.read(MAX_RESPONSE_BYTES + 1)
                     if len(body) > MAX_RESPONSE_BYTES:
                         raise GitHubApiError(f"GitHub API response exceeded {MAX_RESPONSE_BYTES} bytes")
-                    return json.loads(body.decode("utf-8"))
+                    try:
+                        return json.loads(body.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        raise GitHubApiError(
+                            f"GitHub API returned malformed JSON for {url}: {exc}"
+                        ) from exc
             except urllib.error.HTTPError as exc:
                 retry_after = exc.headers.get("Retry-After")
                 remaining = exc.headers.get("X-RateLimit-Remaining")
@@ -66,7 +79,9 @@ class GitHubClient:
                         delay = max(1, int(reset) - int(time.time()) + 1)
                     time.sleep(min(delay, 120))
                     continue
-                detail = exc.read().decode("utf-8", errors="replace")[:1000]
+                # Bound the read itself; slicing after read() still buffers the
+                # entire response body before truncation.
+                detail = exc.read(1001).decode("utf-8", errors="replace")[:1000]
                 raise GitHubApiError(f"GitHub API {exc.code} for {url}: {detail}") from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 if attempt < self.retries:
