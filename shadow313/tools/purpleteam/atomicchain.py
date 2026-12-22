@@ -393,7 +393,7 @@ class AtomicChain:
             "target": target,
             "engagement_id": authorization.engagement_id,
             "authorization_ref": authorization.authorization_ref,
-            "evidence_ids": list(evidence_tuple),
+            "evidence_ids": list(evidence_ids),
             "committed_evidence": committed_evidence,
             "execution_ticket": ticket,
             "executor_ref": executor_ref,
