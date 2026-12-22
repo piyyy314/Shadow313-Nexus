@@ -93,9 +93,7 @@ The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-The Vercel deployment workflow has been disabled. Residual `vercel.json`,
-legacy gateway code, and provider-specific references remain for compatibility
-and regression coverage only; they are not an approved production hosting path.
+Cloudflare Pages is the only configured public-site deployment path. The Python backend and local services are not deployed as hosted production services.
 The backend is **not yet deployed** and its target provider has not been selected.
 Never expose a backend key in browser code or public build variables.
 
