@@ -69,6 +69,9 @@ def _exclusive_key_file_lock(lock_path: Path):
         elif os.name == "nt":
             import msvcrt
 
+            lock_region = getattr(msvcrt, "locking")
+            lock_nonblocking = getattr(msvcrt, "LK_NBLCK")
+            unlock_region = getattr(msvcrt, "LK_UNLCK")
             handle.seek(0)
             if not handle.read(1):
                 handle.seek(0)
@@ -78,7 +81,7 @@ def _exclusive_key_file_lock(lock_path: Path):
             while True:
                 try:
                     handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    lock_region(handle.fileno(), lock_nonblocking, 1)
                     locked = True
                     break
                 except OSError as exc:
@@ -99,8 +102,10 @@ def _exclusive_key_file_lock(lock_path: Path):
             elif locked and os.name == "nt":
                 import msvcrt
 
+                unlock_region = getattr(msvcrt, "locking")
+                unlock_mode = getattr(msvcrt, "LK_UNLCK")
                 handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                unlock_region(handle.fileno(), unlock_mode, 1)
         finally:
             handle.close()
 
