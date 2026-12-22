@@ -63,9 +63,7 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch, tm
     )
 
 
-def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(
-    monkeypatch, tmp_path
-):
+def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(monkeypatch, tmp_path):
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "disabled")
     # Keep app construction isolated from runner-level home permissions.
     tmp_path.chmod(0o700)
