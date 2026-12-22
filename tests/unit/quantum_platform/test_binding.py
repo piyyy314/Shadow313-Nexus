@@ -226,6 +226,8 @@ def test_missing_encrypted_key_file_does_not_rotate_existing_identity(
 
 def test_plaintext_keyring_backend_is_rejected(tmp_path, monkeypatch):
     import sys
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.delenv("SHADOW313_ALLOW_INSECURE_TEST_KEYRING", raising=False)
     from types import SimpleNamespace
 
     pytest.importorskip("pqcrypto")
@@ -243,3 +245,20 @@ def test_plaintext_keyring_backend_is_rejected(tmp_path, monkeypatch):
 
     with pytest.raises(RuntimeError, match="OS keychain or encrypted ML-DSA key storage failed"):
         MLDSA65Signer.load_or_create(key_path=tmp_path / "ml-dsa-65.json")
+
+
+def test_plaintext_keyring_requires_explicit_ci_test_opt_in(monkeypatch):
+    from types import SimpleNamespace
+
+    from shadow313.quantum_platform.binding import MLDSA65Signer
+
+    class PlaintextBackend:
+        pass
+
+    PlaintextBackend.__module__ = "keyrings.alt.file"
+    backend_module = SimpleNamespace(get_keyring=lambda: PlaintextBackend())
+    monkeypatch.setenv("CI", "true")
+    monkeypatch.setenv("SHADOW313_ENV", "test")
+    monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_TEST_KEYRING", "true")
+
+    MLDSA65Signer._require_os_keyring_backend(backend_module)
