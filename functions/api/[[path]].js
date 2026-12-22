@@ -67,6 +67,7 @@ function resolveBackend(env) {
   const host = url.hostname.toLowerCase();
   const privateHost =
     host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+    host.endsWith(".internal") || host.endsWith(".svc") || host.endsWith(".cluster.local") ||
     /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":");
   if (url.protocol !== "https:" || privateHost || url.username || url.password ||
       url.pathname !== "/" || url.search || url.hash) {
@@ -80,7 +81,8 @@ async function sha256(value) {
 }
 
 async function constantTimeEqual(left, right) {
-  if (typeof left !== "string" || typeof right !== "string" || !left || !right) return false;
+  if (typeof left !== "string" || typeof right !== "string" || !left || !right ||
+      left.length > 256 || right.length > 256) return false;
   const [a, b] = await Promise.all([sha256(left), sha256(right)]);
   let difference = 0;
   for (let i = 0; i < a.length; i += 1) difference |= a[i] ^ b[i];
@@ -217,8 +219,9 @@ export async function onRequest({ request, env }) {
 
   const backendKey = env.SHADOW313_BACKEND_API_KEY;
   const clientKey = env.SHADOW313_CLIENT_API_KEY;
-  if (typeof backendKey !== "string" || backendKey.length < 32 ||
-      typeof clientKey !== "string" || clientKey.length < 32) {
+  if (typeof backendKey !== "string" || backendKey.length < 32 || backendKey.length > 256 ||
+      typeof clientKey !== "string" || clientKey.length < 32 || clientKey.length > 256 ||
+      backendKey === clientKey) {
     return json(503, {
       status: "unavailable",
       backend_connected: false,
