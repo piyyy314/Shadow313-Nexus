@@ -12,6 +12,10 @@ def test_persistent_entity_history_and_tenant_isolation(tmp_path):
                      "src_ip": "192.0.2.10", "severity": 0.4, "tactic": "credential_access"})
     assert len(store.entity_history("tenant-a", "192.0.2.10")) == 1
     assert store.entity_history("tenant-b", "192.0.2.10") == []
+    store.add_event({"event_id": "e1", "tenant_id": "tenant-b", "event_type": "probe",
+                     "src_ip": "192.0.2.10", "severity": 0.2})
+    assert len(store.entity_history("tenant-a", "192.0.2.10")) == 1
+    assert len(store.entity_history("tenant-b", "192.0.2.10")) == 1
     reopened = MemoryStore(db)
     assert len(reopened.entity_history("tenant-a", "192.0.2.10")) == 1
 
