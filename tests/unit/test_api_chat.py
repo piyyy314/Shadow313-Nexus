@@ -31,6 +31,7 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(
     monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
     # Keep the test independent of the runner's home-directory permissions
     # and never create or reuse a developer's persistent SOC database.
+    tmp_path.chmod(0o700)
     monkeypatch.setenv(
         "SHIAATOALI_DB_PATH", str(tmp_path / "shiatoali.sqlite3")
     )
@@ -71,6 +72,7 @@ def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(
 ):
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "disabled")
     # Keep app construction isolated from runner-level home permissions.
+    tmp_path.chmod(0o700)
     monkeypatch.setenv(
         "SHIAATOALI_DB_PATH", str(tmp_path / "shiatoali.sqlite3")
     )
