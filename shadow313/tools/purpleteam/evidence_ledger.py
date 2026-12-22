@@ -124,6 +124,8 @@ class EvidenceLedger:
                     target TEXT NOT NULL,
                     test_id TEXT NOT NULL,
                     technique_id TEXT NOT NULL,
+                    authorization_ref TEXT NOT NULL,
+                    executor_ref TEXT NOT NULL,
                     evidence_ids_json TEXT NOT NULL,
                     expires_at TEXT NOT NULL,
                     issued_at TEXT NOT NULL,
@@ -265,6 +267,8 @@ class EvidenceLedger:
         target: str,
         test_id: str,
         technique_id: str,
+        authorization_ref: str,
+        executor_ref: str,
         evidence_ids: list[str],
         expires_at: datetime,
     ) -> dict[str, Any]:
@@ -274,6 +278,8 @@ class EvidenceLedger:
         target = _required_text(target, "target")
         test_id = _required_text(test_id, "test_id")
         technique_id = _required_text(technique_id, "technique_id")
+        authorization_ref = _required_text(authorization_ref, "authorization_ref")
+        executor_ref = _required_text(executor_ref, "executor_ref")
         if (
             not isinstance(evidence_ids, list)
             or not evidence_ids
@@ -318,8 +324,9 @@ class EvidenceLedger:
                 """
                 INSERT INTO purple_execution_tickets (
                     execution_id, engagement_id, target, test_id, technique_id,
-                    evidence_ids_json, expires_at, issued_at, consumed_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                    authorization_ref, executor_ref, evidence_ids_json,
+                    expires_at, issued_at, consumed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
                 """,
                 (
                     execution_id,
@@ -327,6 +334,8 @@ class EvidenceLedger:
                     target,
                     test_id,
                     technique_id,
+                    authorization_ref,
+                    executor_ref,
                     evidence_ids_json,
                     expires_at_text,
                     issued_at,
@@ -359,6 +368,8 @@ class EvidenceLedger:
         target: str,
         test_id: str,
         technique_id: str,
+        authorization_ref: str,
+        executor_ref: str,
         evidence_ids: list[str],
         now: datetime | None = None,
     ) -> dict[str, Any]:
@@ -368,6 +379,8 @@ class EvidenceLedger:
         target = _required_text(target, "target")
         test_id = _required_text(test_id, "test_id")
         technique_id = _required_text(technique_id, "technique_id")
+        authorization_ref = _required_text(authorization_ref, "authorization_ref")
+        executor_ref = _required_text(executor_ref, "executor_ref")
         if (
             not isinstance(evidence_ids, list)
             or not evidence_ids
@@ -396,6 +409,8 @@ class EvidenceLedger:
                   AND target = ?
                   AND test_id = ?
                   AND technique_id = ?
+                  AND authorization_ref = ?
+                  AND executor_ref = ?
                   AND evidence_ids_json = ?
                   AND consumed_at IS NULL
                   AND expires_at > ?
@@ -407,6 +422,8 @@ class EvidenceLedger:
                     target,
                     test_id,
                     technique_id,
+                    authorization_ref,
+                    executor_ref,
                     evidence_ids_json,
                     current_text,
                 ),
