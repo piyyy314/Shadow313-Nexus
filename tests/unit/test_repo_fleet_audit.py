@@ -165,6 +165,7 @@ def test_redirect_handler_refuses_all_redirects():
 
 
 def test_primary_rate_limit_waits_for_exact_reset_window(monkeypatch):
+    import io
     import json
     import urllib.error
     from scripts import repo_fleet_audit as audit
@@ -213,7 +214,7 @@ def test_secondary_rate_limit_without_retry_after_waits_sixty_seconds(monkeypatc
         def read(self, size=-1): return json.dumps({"ok": True}).encode()
 
     error = urllib.error.HTTPError(
-        "https://api.github.com/test", 429, "secondary rate limit", {}, None
+        "https://api.github.com/test", 429, "secondary rate limit", {}, io.BytesIO(b"")
     )
     calls = []
     sleeps = []
@@ -243,7 +244,7 @@ def test_transient_503_retries_with_bounded_backoff(monkeypatch):
         def read(self, size=-1): return json.dumps({"ok": True}).encode()
 
     error = urllib.error.HTTPError(
-        "https://api.github.com/test", 503, "upstream unavailable", {}, None
+        "https://api.github.com/test", 503, "upstream unavailable", {}, io.BytesIO(b"")
     )
     calls = []
     sleeps = []
