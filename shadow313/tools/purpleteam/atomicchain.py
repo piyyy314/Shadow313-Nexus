@@ -4,6 +4,7 @@ No attack commands are embedded here. A deployment must inject an approved
 authorization verifier, executor, and telemetry query adapter. Missing
 adapters are never success.
 """
+
 from __future__ import annotations
 
 import math
@@ -30,8 +31,7 @@ class EngagementAuthorization:
             or target != target.strip()
             or not isinstance(self.targets, frozenset)
             or not all(
-                isinstance(item, str) and item and item == item.strip()
-                for item in self.targets
+                isinstance(item, str) and item and item == item.strip() for item in self.targets
             )
             or not isinstance(self.expires_at, datetime)
             or self.expires_at.tzinfo is None
@@ -97,9 +97,7 @@ class AtomicChain:
     name = "atomicchain"
     version = "7.2.0"
     category = "purple_team"
-    description = (
-        "Scope-gated adversary emulation with evidence-based detection validation"
-    )
+    description = "Scope-gated adversary emulation with evidence-based detection validation"
 
     def __init__(
         self,
@@ -117,9 +115,7 @@ class AtomicChain:
         self.catalog = dict(catalog or TEST_CATALOG)
         self._initialized = False
         # Process-local capabilities prevent fabricated completion dictionaries.
-        self._issued_executions: dict[
-            str, tuple[str, str, str, str, tuple[str, ...]]
-        ] = {}
+        self._issued_executions: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {}
 
     def initialize(self) -> bool:
         self._initialized = True
@@ -131,9 +127,7 @@ class AtomicChain:
             "version": self.version,
             "category": self.category,
             "initialized": self._initialized,
-            "authorization_verifier_configured": (
-                self.authorization_verifier is not None
-            ),
+            "authorization_verifier_configured": (self.authorization_verifier is not None),
             "executor_configured": self.executor is not None,
             "detection_query_configured": self.detection_query is not None,
             "execution_mode": "live_adapter_required",
@@ -214,8 +208,7 @@ class AtomicChain:
             not isinstance(evidence_ids, list)
             or not evidence_ids
             or not all(
-                isinstance(item, str) and item and item == item.strip()
-                for item in evidence_ids
+                isinstance(item, str) and item and item == item.strip() for item in evidence_ids
             )
             or len(set(evidence_ids)) != len(evidence_ids)
         ):
@@ -281,9 +274,7 @@ class AtomicChain:
 
         execution_id = execution.get("execution_id")
         issued = (
-            self._issued_executions.get(execution_id)
-            if isinstance(execution_id, str)
-            else None
+            self._issued_executions.get(execution_id) if isinstance(execution_id, str) else None
         )
         if issued is None:
             return {
@@ -325,9 +316,7 @@ class AtomicChain:
                 "error_type": type(exc).__name__,
             }
 
-        if not isinstance(result, dict) or not isinstance(
-            result.get("detected_techniques"), list
-        ):
+        if not isinstance(result, dict) or not isinstance(result.get("detected_techniques"), list):
             return {
                 "status": "failed",
                 "reason": "invalid_detection_query_response",
@@ -336,8 +325,7 @@ class AtomicChain:
         detected = technique_id in result["detected_techniques"]
         alert_ids = result.get("alert_ids", [])
         if not isinstance(alert_ids, list) or not all(
-            isinstance(item, str) and item and item == item.strip()
-            for item in alert_ids
+            isinstance(item, str) and item and item == item.strip() for item in alert_ids
         ):
             return {"status": "failed", "reason": "invalid_alert_evidence"}
         if detected and not alert_ids:
@@ -370,8 +358,10 @@ class AtomicChain:
         target: str,
         authorization: EngagementAuthorization | None = None,
     ) -> dict[str, Any]:
-        if not isinstance(test_ids, list) or not test_ids or not all(
-            isinstance(item, str) and item for item in test_ids
+        if (
+            not isinstance(test_ids, list)
+            or not test_ids
+            or not all(isinstance(item, str) and item for item in test_ids)
         ):
             return {
                 "tool": self.name,
@@ -386,9 +376,7 @@ class AtomicChain:
             executions.append(execution)
             if execution.get("status") != "completed":
                 break
-            validations.append(
-                self.validate_detection(execution, target, authorization)
-            )
+            validations.append(self.validate_detection(execution, target, authorization))
             if validations[-1].get("status") != "detected":
                 break
 
