@@ -7,11 +7,16 @@ import pytest
 from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
 
-class _ApprovedTestKeyringBackend:
-    pass
+try:
+    from keyring.backends import SecretService as _secret_service_backend
+except ImportError:
+    _secret_service_backend = None
 
 
-_ApprovedTestKeyringBackend.__module__ = "keyring.backends.SecretService"
+def _approved_test_keyring_backend():
+    if _secret_service_backend is None:
+        pytest.skip("keyring SecretService backend is unavailable")
+    return object.__new__(_secret_service_backend.Keyring)
 
 
 def test_binding_round_trip_and_tamper_rejection():
@@ -140,7 +145,7 @@ def test_load_or_create_uses_keychain_wrapped_encrypted_file(tmp_path, monkeypat
     fake_keyring = SimpleNamespace(
         get_password=get_password,
         set_password=set_password,
-        get_keyring=lambda: _ApprovedTestKeyringBackend(),
+        get_keyring=_approved_test_keyring_backend,
     )
     monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
 
@@ -184,7 +189,7 @@ def test_key_file_algorithm_metadata_tampering_is_rejected(tmp_path, monkeypatch
         SimpleNamespace(
             get_password=get_password,
             set_password=set_password,
-            get_keyring=lambda: _ApprovedTestKeyringBackend(),
+            get_keyring=_approved_test_keyring_backend,
         ),
     )
     key_path = tmp_path / "ml-dsa-65.json"
@@ -216,12 +221,25 @@ def test_missing_encrypted_key_file_does_not_rotate_existing_identity(
         set_password=lambda service, username, value: secrets_store.__setitem__(
             (service, username), value
         ),
-        get_keyring=lambda: _ApprovedTestKeyringBackend(),
+        get_keyring=_approved_test_keyring_backend,
     )
     monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
 
     with pytest.raises(RuntimeError, match="storage failed"):
         MLDSA65Signer.load_or_create(key_path=tmp_path / "missing" / "ml-dsa-65.json")
+
+
+def test_spoofed_approved_keyring_module_name_is_rejected():
+    from types import SimpleNamespace
+
+    class SpoofedBackend:
+        pass
+
+    SpoofedBackend.__module__ = "keyring.backends.SecretService"
+    fake_keyring = SimpleNamespace(get_keyring=lambda: SpoofedBackend())
+
+    with pytest.raises(RuntimeError, match="class identity"):
+        MLDSA65Signer._require_os_keyring_backend(fake_keyring)
 
 
 def test_plaintext_keyring_backend_is_rejected(tmp_path, monkeypatch):

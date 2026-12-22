@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib
 import json
 import os
 import secrets
@@ -149,19 +150,13 @@ class MLDSA65Signer:
 
     @staticmethod
     def _require_os_keyring_backend(keyring_module: Any) -> None:
-        """Reject insecure backends except in explicitly opted-in CI tests."""
-        test_keyring_opt_in = (
-            os.environ.get("CI") == "true"
-            and os.environ.get("SHADOW313_ENV", "production").lower() == "test"
-            and os.environ.get("SHADOW313_ALLOW_INSECURE_TEST_KEYRING") == "true"
-        )
-        if test_keyring_opt_in:
-            return
+        """Accept only the actual backend class exported by an approved OS module."""
         get_backend = getattr(keyring_module, "get_keyring", None)
         if not callable(get_backend):
             raise RuntimeError("An identifiable OS keyring backend is required.")
         backend = get_backend()
-        backend_module = type(backend).__module__
+        backend_type = type(backend)
+        backend_module = backend_type.__module__
         approved_modules = (
             "keyring.backends.Windows",
             "keyring.backends.macOS",
@@ -175,6 +170,14 @@ class MLDSA65Signer:
         ):
             raise RuntimeError(
                 "Insecure or unrecognized keyring backend; use an approved OS credential store."
+            )
+        try:
+            trusted_module = importlib.import_module(backend_module)
+        except ImportError as exc:
+            raise RuntimeError("The approved OS keyring module could not be imported.") from exc
+        if getattr(trusted_module, backend_type.__name__, None) is not backend_type:
+            raise RuntimeError(
+                "Keyring backend class identity does not match the approved OS module."
             )
 
     @classmethod
