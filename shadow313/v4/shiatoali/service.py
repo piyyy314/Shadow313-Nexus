@@ -649,6 +649,32 @@ class ShiatoAliStore:
         result["activity"] = [dict(row) for row in activity]
         return result
 
+    def get_case_telemetry(self, case_id: str) -> dict[str, Any] | None:
+        """Return only event and alert telemetry explicitly linked to a case."""
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?", (case_id,)
+            ).fetchone()
+            if case is None:
+                return None
+            event_rows = db.execute(
+                """SELECT DISTINCT events.* FROM shiatoali_events AS events
+                JOIN shiatoali_alerts AS alerts ON alerts.event_id = events.event_id
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? ORDER BY events.timestamp ASC""",
+                (case_id,),
+            ).fetchall()
+            alert_rows = db.execute(
+                """SELECT alerts.* FROM shiatoali_alerts AS alerts
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? ORDER BY alerts.created_at ASC""",
+                (case_id,),
+            ).fetchall()
+        return {
+            "events": [self._serialize_event(row) for row in event_rows],
+            "alerts": [dict(row) for row in alert_rows],
+        }
+
     def update_case(
         self, case_id: str, actor: str = "analyst",
         status: str | None = None, assignee: str | None = None,
