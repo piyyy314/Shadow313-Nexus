@@ -132,7 +132,7 @@ def test_missing_alert_evidence_cannot_be_a_detection_pass():
     execution = chain.run_atomic("T1059.001-validation", "lab-host-01", auth)
     result = chain.validate_detection(execution, "lab-host-01", auth)
     assert result["status"] == "failed"
-    assert result["coverage_pass"] is not True
+    assert result.get("coverage_pass") is not True
 
 
 def test_missing_detection_is_explicit_failure():
