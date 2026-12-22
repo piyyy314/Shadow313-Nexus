@@ -515,3 +515,35 @@ def test_sqlite_database_rejects_hard_linked_file(tmp_path):
         pytest.skip("hard links are unavailable in this environment")
     with pytest.raises(ValueError, match="multiple hard links"):
         ShiatoAliStore(database)
+def test_ingestion_redacts_credentials_from_messages_and_raw_payloads(tmp_path):
+    import json
+
+    store = make_store(tmp_path)
+    result = store.ingest(EventInput(
+        source="windows",
+        host="redaction-host",
+        event_type="process_creation",
+        message="powershell.exe -EncodedCommand AAAA password=hunter2 Authorization: Bearer abc.def.ghi",
+        event_id="redaction-event",
+        raw={"password": "hunter2", "nested": {"api_key": "secret-key", "safe": "password=visible-secret"}},
+    ))
+    stored = store.list_events()[0]
+    serialized = json.dumps(stored)
+    assert result["status"] == "accepted"
+    assert "hunter2" not in serialized
+    assert "abc.def.ghi" not in serialized
+    assert stored["raw"]["password"] == "[REDACTED]"
+    assert stored["raw"]["nested"]["api_key"] == "[REDACTED]"
+    assert "[REDACTED]" in stored["message"]
+
+def test_ingestion_rejects_invalid_source_ip_and_non_json_raw_values(tmp_path):
+    import pytest
+
+    store = make_store(tmp_path)
+    base = dict(source="linux", host="host-1", event_type="system", message="event")
+    with pytest.raises(ValueError, match="src_ip must be a valid IP address"):
+        store.ingest(EventInput(**base, src_ip="not-an-ip"))
+    with pytest.raises(ValueError, match="finite JSON values"):
+        store.ingest(EventInput(**base, raw={"score": float("nan")}))
+    with pytest.raises(ValueError, match="raw event payload must be an object"):
+        store.ingest(EventInput(**base, raw=["not", "an", "object"]))
