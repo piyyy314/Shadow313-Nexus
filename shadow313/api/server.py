@@ -8,11 +8,9 @@ import hashlib
 import json
 import logging
 import os
-import secrets
 import sqlite3
-import time
-from pathlib import Path
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import uvicorn
@@ -144,8 +142,9 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 raise RuntimeError("313-BIND database directory must be owner-only (0700).")
             if db_path.exists() and db_path.stat().st_mode & 0o077:
                 raise RuntimeError("313-BIND database file permissions must be owner-only (0600).")
+        database_previously_existed = db_path.exists()
         connection = sqlite3.connect(db_path, timeout=10, isolation_level=None)
-        if os.name == "posix" and not db_path.exists():
+        if os.name == "posix" and not database_previously_existed:
             os.chmod(db_path, 0o600)
         connection.execute(
             """
