@@ -123,7 +123,7 @@ class EvidenceLedger:
 
     @staticmethod
     def _verify_receipt(
-        receipt: dict[str, Any],
+        receipt: object,
         receipt_verifier: ReceiptVerifier | None,
         commitment: dict[str, Any],
     ) -> str:
