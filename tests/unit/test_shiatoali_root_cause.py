@@ -44,11 +44,13 @@ def test_candidate_ranking_is_explainable_and_alert_linked():
         event("evt-early", "2026-12-22T10:00:00Z", severity="medium"),
         event("evt-later", "2026-12-22T10:03:00Z", severity="high"),
     ]
-    alerts = [{
-        "event_id": "evt-later",
-        "alert_id": "alert-1",
-        "technique": "T1059.001",
-    }]
+    alerts = [
+        {
+            "event_id": "evt-later",
+            "alert_id": "alert-1",
+            "technique": "T1059.001",
+        }
+    ]
 
     result = analyze_case_root_cause(events, alerts)
 
@@ -60,30 +62,39 @@ def test_candidate_ranking_is_explainable_and_alert_linked():
 
 
 def test_weak_temporal_only_signals_do_not_create_leading_candidate():
-    result = analyze_case_root_cause([
-        event("evt-1", "2026-12-22T10:00:00Z", severity="low"),
-        event("evt-2", "2026-12-22T10:05:00Z", severity="low"),
-    ], [])
+    result = analyze_case_root_cause(
+        [
+            event("evt-1", "2026-12-22T10:00:00Z", severity="low"),
+            event("evt-2", "2026-12-22T10:05:00Z", severity="low"),
+        ],
+        [],
+    )
 
     assert result["status"] == "insufficient_evidence"
     assert result["leading_candidate"] is None
 
 
 def test_shared_host_relationship_is_not_causal_proof():
-    result = analyze_case_root_cause([
-        event("evt-1", "2026-12-22T10:00:00Z", host="host-a"),
-        event("evt-2", "2026-12-22T10:05:00Z", host="HOST-A"),
-    ], [])
+    result = analyze_case_root_cause(
+        [
+            event("evt-1", "2026-12-22T10:00:00Z", host="host-a"),
+            event("evt-2", "2026-12-22T10:05:00Z", host="HOST-A"),
+        ],
+        [],
+    )
 
     assert result["relationships"][0]["relationship"] == "shared_host"
     assert result["relationships"][0]["causal_claim"] is False
 
 
 def test_relationship_outside_window_is_omitted():
-    result = analyze_case_root_cause([
-        event("evt-1", "2026-12-20T10:00:00Z", host="host-a"),
-        event("evt-2", "2026-12-22T10:00:00Z", host="host-a"),
-    ], [])
+    result = analyze_case_root_cause(
+        [
+            event("evt-1", "2026-12-20T10:00:00Z", host="host-a"),
+            event("evt-2", "2026-12-22T10:00:00Z", host="host-a"),
+        ],
+        [],
+    )
 
     assert result["relationships"] == []
 
@@ -113,8 +124,7 @@ def test_invalid_timestamp_is_rejected():
 def test_event_limit_and_window_bounds_are_enforced():
     try:
         analyze_case_root_cause(
-            [event(f"evt-{index}", "2026-12-22T10:00:00Z")
-             for index in range(1001)],
+            [event(f"evt-{index}", "2026-12-22T10:00:00Z") for index in range(1001)],
             [],
         )
     except ValueError as exc:
@@ -130,32 +140,34 @@ def test_event_limit_and_window_bounds_are_enforced():
         raise AssertionError("invalid correlation window must be rejected")
 
 
-def test_case_root_cause_api_is_authenticated_and_uses_case_linked_events(
-    tmp_path, monkeypatch
-):
+def test_case_root_cause_api_is_authenticated_and_uses_case_linked_events(tmp_path, monkeypatch):
     from shadow313.api.server import create_app
     from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
     database = tmp_path / "rca-api.sqlite3"
     monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
     store = ShiatoAliStore(database)
-    first = store.ingest(EventInput(
-        source="windows",
-        host="endpoint-01",
-        event_type="process_creation",
-        message="service started",
-        timestamp="2026-12-22T10:00:00+00:00",
-        event_id="rca-event-1",
-    ))
-    second = store.ingest(EventInput(
-        source="windows",
-        host="endpoint-01",
-        event_type="process_creation",
-        message="powershell.exe -EncodedCommand AAAA",
-        severity="high",
-        timestamp="2026-12-22T10:03:00+00:00",
-        event_id="rca-event-2",
-    ))
+    first = store.ingest(
+        EventInput(
+            source="windows",
+            host="endpoint-01",
+            event_type="process_creation",
+            message="service started",
+            timestamp="2026-12-22T10:00:00+00:00",
+            event_id="rca-event-1",
+        )
+    )
+    second = store.ingest(
+        EventInput(
+            source="windows",
+            host="endpoint-01",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA",
+            severity="high",
+            timestamp="2026-12-22T10:03:00+00:00",
+            event_id="rca-event-2",
+        )
+    )
     alert_id = second["alerts_created"][0]["alert_id"]
     case = store.create_case(
         title="RCA API test",
@@ -187,9 +199,7 @@ def test_case_root_cause_api_is_authenticated_and_uses_case_linked_events(
     assert missing.status_code == 404
 
 
-def test_root_cause_review_is_authenticated_case_scoped_and_audited(
-    tmp_path, monkeypatch
-):
+def test_root_cause_review_is_authenticated_case_scoped_and_audited(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from shadow313.api.server import create_app
@@ -198,15 +208,17 @@ def test_root_cause_review_is_authenticated_case_scoped_and_audited(
     database = tmp_path / "rca-review.sqlite3"
     monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
     store = ShiatoAliStore(database)
-    ingested = store.ingest(EventInput(
-        source="windows",
-        host="endpoint-review",
-        event_type="process_creation",
-        message="powershell.exe -EncodedCommand AAAA",
-        severity="high",
-        timestamp="2026-12-22T10:03:00+00:00",
-        event_id="review-event-1",
-    ))
+    ingested = store.ingest(
+        EventInput(
+            source="windows",
+            host="endpoint-review",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA",
+            severity="high",
+            timestamp="2026-12-22T10:03:00+00:00",
+            event_id="review-event-1",
+        )
+    )
     case = store.create_case(
         title="RCA review audit test",
         alert_id=ingested["alerts_created"][0]["alert_id"],
@@ -218,10 +230,7 @@ def test_root_cause_review_is_authenticated_case_scoped_and_audited(
     payload = {
         "candidate_event_id": "review-event-1",
         "decision": "request_more_evidence",
-        "rationale": (
-            "Need endpoint process lineage before accepting attribution; "
-            "password=DoNotStoreThis"
-        ),
+        "rationale": "Need endpoint process lineage before accepting attribution; " "password=DoNotStoreThis",
     }
 
     denied = client.post(endpoint, json=payload)
@@ -238,8 +247,7 @@ def test_root_cause_review_is_authenticated_case_scoped_and_audited(
 
     audited_case = store.get_case(case["case_id"])
     review = next(
-        item for item in audited_case["activity"]
-        if item["action"] == "root_cause_review"
+        item for item in audited_case["activity"] if item["action"] == "root_cause_review"
     )
     details = json.loads(review["details"])
     assert details["candidate_event_id"] == "review-event-1"
