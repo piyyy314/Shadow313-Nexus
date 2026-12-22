@@ -80,19 +80,21 @@ def _build_relationships(
             if identity in seen:
                 continue
             seen.add(identity)
-            relationships.append({
-                "from_event_id": previous_id,
-                "to_event_id": current_id,
-                "relationship": f"shared_{field}",
-                "shared_entity_type": field,
-                "shared_entity_value": value,
-                "time_delta_seconds": int(delta.total_seconds()),
-                "causal_claim": False,
-                "interpretation": (
-                    "Time-ordered entity association; investigate, "
-                    "but do not treat as proof of causation."
-                ),
-            })
+            relationships.append(
+                {
+                    "from_event_id": previous_id,
+                    "to_event_id": current_id,
+                    "relationship": f"shared_{field}",
+                    "shared_entity_type": field,
+                    "shared_entity_value": value,
+                    "time_delta_seconds": int(delta.total_seconds()),
+                    "causal_claim": False,
+                    "interpretation": (
+                        "Time-ordered entity association; investigate, "
+                        "but do not treat as proof of causation."
+                    ),
+                }
+            )
             if len(relationships) >= MAX_RELATIONSHIPS:
                 return relationships
     return relationships
@@ -172,35 +174,37 @@ def analyze_case_root_cause(
             reasons.append(f"Linked detection alert(s): {len(event_alerts)}")
         components["linked_alerts"] = alert_points
 
-        technique_ids = sorted({
-            str(alert.get("technique"))
-            for alert in event_alerts
-            if isinstance(alert.get("technique"), str) and alert.get("technique")
-        })
+        technique_ids = sorted(
+            {
+                str(alert.get("technique"))
+                for alert in event_alerts
+                if isinstance(alert.get("technique"), str) and alert.get("technique")
+            }
+        )
         technique_points = min(5, len(technique_ids) * 5)
         if technique_points:
             reasons.append("Linked alert contains ATT&CK technique mapping metadata")
         components["attack_mapping_context"] = technique_points
 
         score = min(100, sum(components.values()))
-        candidates.append({
-            "event_id": event_id,
-            "host": event.get("host"),
-            "event_type": event.get("event_type"),
-            "observed_at": parsed_times[event_id].isoformat(),
-            "ranking_score": score,
-            "score_semantics": "heuristic ranking points; not a probability",
-            "score_components": components,
-            "reasons": reasons,
-            "evidence_ids": [event_id],
-            "alert_ids": sorted({
-                str(alert.get("alert_id"))
-                for alert in event_alerts
-                if alert.get("alert_id")
-            }),
-            "attack_techniques": technique_ids,
-            "causal_status": "unproven_candidate",
-        })
+        candidates.append(
+            {
+                "event_id": event_id,
+                "host": event.get("host"),
+                "event_type": event.get("event_type"),
+                "observed_at": parsed_times[event_id].isoformat(),
+                "ranking_score": score,
+                "score_semantics": "heuristic ranking points; not a probability",
+                "score_components": components,
+                "reasons": reasons,
+                "evidence_ids": [event_id],
+                "alert_ids": sorted(
+                    {str(alert.get("alert_id")) for alert in event_alerts if alert.get("alert_id")}
+                ),
+                "attack_techniques": technique_ids,
+                "causal_status": "unproven_candidate",
+            }
+        )
 
     candidates.sort(
         key=lambda item: (
@@ -235,9 +239,7 @@ def analyze_case_root_cause(
     enough_independent_observations = len(normalized) >= 2
     leading = candidates[0] if candidates else None
     reviewable = (
-        enough_independent_observations
-        and leading is not None
-        and leading["ranking_score"] >= 25
+        enough_independent_observations and leading is not None and leading["ranking_score"] >= 25
     )
     return {
         "status": "requires_analyst_review" if reviewable else "insufficient_evidence",
@@ -253,10 +255,14 @@ def analyze_case_root_cause(
         "relationships": relationships,
         "timeline": timeline,
         "alternative_hypotheses": [
-            ("The earliest observed event may be downstream activity; "
-             "earlier telemetry may be missing."),
-            ("The correlated events may share an entity without belonging "
-             "to the same attack chain."),
+            (
+                "The earliest observed event may be downstream activity; "
+                "earlier telemetry may be missing."
+            ),
+            (
+                "The correlated events may share an entity without belonging "
+                "to the same attack chain."
+            ),
             "The alert may reflect legitimate administration, automation, or a false positive.",
         ],
         "limitations": [
