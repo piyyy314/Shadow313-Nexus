@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Ruff's S101 rule is intentionally disabled for pytest assertions.
+# ruff: noqa: S101
+
 from fastapi.testclient import TestClient
 
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
