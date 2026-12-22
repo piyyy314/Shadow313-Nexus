@@ -1,9 +1,12 @@
-from shadow313.tools.purpleteam.shiatoali_adapter import ShiatoAliDetectionQuery
-from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+from shadow313.tools.purpleteam.shiatoali_adapter import (
+    ShiatoAliDetectionQuery,
+    ShiatoAliEvidenceStore,
+)
+from shadow313.v4.shiatoali.service import EventInput
 
 
 def test_detection_query_uses_persisted_alerts_for_exact_event_and_host(tmp_path):
-    store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
+    store = ShiatoAliEvidenceStore(tmp_path / "shiatoali.sqlite3")
     ingested = store.ingest(
         EventInput(
             source="endpoint-edr",
@@ -29,7 +32,7 @@ def test_detection_query_uses_persisted_alerts_for_exact_event_and_host(tmp_path
 def test_detection_query_rejects_unknown_or_out_of_scope_events(tmp_path):
     import pytest
 
-    store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
+    store = ShiatoAliEvidenceStore(tmp_path / "shiatoali.sqlite3")
     store.ingest(
         EventInput(
             source="endpoint-edr",
@@ -48,7 +51,7 @@ def test_detection_query_rejects_unknown_or_out_of_scope_events(tmp_path):
 
 
 def test_detection_query_distinguishes_ingested_events_without_alerts(tmp_path):
-    store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
+    store = ShiatoAliEvidenceStore(tmp_path / "shiatoali.sqlite3")
     store.ingest(
         EventInput(
             source="endpoint-edr",
