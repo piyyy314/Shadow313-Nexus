@@ -17,7 +17,15 @@ class QdrantStore:
         self.dimensions = dimensions
 
     @classmethod
-    def connect(cls, *, path=None, url=None, api_key=None, collection="shadow313_knowledge", dimensions=384):
+    def connect(
+        cls,
+        *,
+        path=None,
+        url=None,
+        api_key=None,
+        collection="shadow313_knowledge",
+        dimensions=384,
+    ):
         if bool(path) == bool(url):
             raise ValueError("Provide exactly one of path or url")
         from qdrant_client import QdrantClient
@@ -46,7 +54,10 @@ class QdrantStore:
     def _vector(self, values):
         if not isinstance(values, (list, tuple)) or len(values) != self.dimensions:
             raise ValueError(f"Expected {self.dimensions} vector elements")
-        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in values):
+        if any(
+            isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x)
+            for x in values
+        ):
             raise ValueError("Vector elements must be finite numbers")
         if not any(values):
             raise ValueError("Zero vector is not allowed")
@@ -56,12 +67,22 @@ class QdrantStore:
         from qdrant_client.models import PointStruct
         points = []
         for record in records:
-            if not isinstance(record, dict) or not isinstance(record.get("id"), (int, str)) or isinstance(record.get("id"), bool):
+            if (
+                not isinstance(record, dict)
+                or not isinstance(record.get("id"), (int, str))
+                or isinstance(record.get("id"), bool)
+            ):
                 raise ValueError("Record requires an integer or UUID string id")
             payload = record.get("payload", {})
             if not isinstance(payload, dict):
                 raise ValueError("Payload must be an object")
-            points.append(PointStruct(id=record["id"], vector=self._vector(record.get("vector")), payload=payload))
+            points.append(
+                PointStruct(
+                    id=record["id"],
+                    vector=self._vector(record.get("vector")),
+                    payload=payload,
+                )
+            )
         if points:
             self.client.upsert(collection_name=self.collection, points=points, wait=True)
         return len(points)
@@ -70,10 +91,15 @@ class QdrantStore:
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
             raise ValueError("Limit must be between 1 and 100")
         result = self.client.query_points(
-            collection_name=self.collection, query=self._vector(vector),
-            limit=limit, with_payload=True,
+            collection_name=self.collection,
+            query=self._vector(vector),
+            limit=limit,
+            with_payload=True,
         )
-        return [{"id": point.id, "score": point.score, "payload": point.payload} for point in result.points]
+        return [
+            {"id": point.id, "score": point.score, "payload": point.payload}
+            for point in result.points
+        ]
 
     def close(self):
         self.client.close()
