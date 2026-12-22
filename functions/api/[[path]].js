@@ -18,7 +18,9 @@
 // All responses: application/json, Cache-Control: no-store.
 // HEAD is treated as GET, as in api/index.js.
 //
-// Next implementation gate: add a bounded HTTPS proxy that reads
+// Next implementation gate: add a bounded HTTPS proxy (with client
+// X-API-Key auth, as in api/index.js — never inject the server key for
+// anonymous callers) that reads
 // SHADOW313_BACKEND_URL / SHADOW313_BACKEND_API_KEY from Pages environment
 // (server-side only) and forwards to it — do NOT just flip a flag here,
 // and do NOT proxy /api/* to the static api/index.js file in public-site/:
@@ -28,10 +30,10 @@
 // allowlist or it will be served as a downloadable file. See CONVERSION.md.)
 
 const BACKEND_ROUTES = [
-  ["GET", /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|docs|openapi\.json)$/],
+  ["GET", /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|events\/stats|docs|openapi\.json)$/],
   ["GET", /^\/api\/bind\/(?!create$)[^/]+$/],
   ["GET", /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
-  ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
+  ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat|events)$/],
   ["GET", /^\/api\/shiatoali(?:\/.*)?$/],
   ["POST", /^\/api\/shiatoali(?:\/.*)?$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
