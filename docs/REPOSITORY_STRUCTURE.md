@@ -9,7 +9,7 @@ optional integration is enabled or every deployment target is live.
 Shadow313-Nexus/
 ├── .github/                 # Workflows, CODEOWNERS, issue and PR templates
 ├── ci/                      # CI templates and reusable validation assets
-├── api/                     # Static-site API adapters and API contracts
+├── api/                     # OpenAPI contract assets
 ├── assets/                  # Shared public-site assets
 ├── about/                   # Public about pages
 ├── blog/                    # Public technical articles
@@ -39,7 +39,9 @@ Shadow313-Nexus/
 ├── docker-compose.yml        # Local multi-service development stack
 ├── index.html               # Public website entry page
 ├── pyproject.toml            # Python package, extras, CLI entry points
-├── vercel.json               # Vercel routes, headers, and static build
+├── _redirects               # Cloudflare Pages static route aliases
+├── _headers                 # Cloudflare Pages response security headers
+├── functions/api/            # Cloudflare Pages API gateway
 └── README.md                 # Project entry point
 ```
 
@@ -52,7 +54,7 @@ Shadow313-Nexus/
 | Platform extensions | `shadow313_platform/` | Platform-level package functionality |
 | Website | `index.html`, public page folders, `assets/` | Static content only; no secrets or private source |
 | Published file selection | `site/public-files.json` | Explicit allowlist; review every addition |
-| Vercel routing/build | `vercel.json`, `scripts/build-public-site.cjs` | Keep routes and published output aligned |
+| Cloudflare Pages routing/build | `_redirects`, `_headers`, `functions/api/`, `scripts/build-public-site.cjs` | Keep static routes, API gateway, and published output aligned |
 | CI and security | `.github/workflows/` | Keep validation reproducible and branch-aware |
 | Infrastructure | `infra/` and `docker/` | Separate local development from production provisioning |
 | Tests | `tests/` | Mirror package boundaries where practical |
@@ -70,7 +72,7 @@ Shadow313-Nexus/
 5. Public pages and assets must be added to the static-site allowlist only after
    review for secrets, private source, and unsafe paths.
 6. Keep root-level configuration only when a tool requires that conventional
-   location (for example `pyproject.toml`, `vercel.json`, Docker files, and
+   location (for example `pyproject.toml`, `_redirects`, Cloudflare Pages Functions, Docker files, and
    GitHub metadata).
 7. Treat historical scripts and compatibility entry points as legacy until
    their callers and CI references have been checked. Do not bulk-move them
@@ -80,7 +82,7 @@ Shadow313-Nexus/
 
 ## Hosting boundaries
 
-- **Vercel:** public static website and deployment previews.
+- **Cloudflare Pages:** public static website, static redirects, response headers, and the API edge gateway.
 - **Cloudflare:** DNS management for `shadow313.com`.
 - **GitHub:** source control and CI/CD.
 - **GitHub Pages:** secondary delivery portal for generated `dist/` manifests and receipts only; `.github/workflows/deliver.yml` is the sole publisher.
