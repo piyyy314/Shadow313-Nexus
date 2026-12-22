@@ -122,9 +122,13 @@ def test_313_bind_routes_still_require_api_key(monkeypatch):
     monkeypatch.setenv("SHADOW313_ENV", "development")
     client = TestClient(create_app(api_key="test-api-key"))
 
-    response = client.post(
-        "/api/bind/create",
-        json={"payload": {"test": "data"}},
-    )
+    responses = [
+        client.post(
+            "/api/bind/create",
+            json={"payload": {"test": "data"}},
+        ),
+        client.get("/api/bind"),
+        client.get("/api/bind/313-API-EXAMPLE"),
+    ]
 
-    assert response.status_code == 401
+    assert [response.status_code for response in responses] == [401, 401, 401]
