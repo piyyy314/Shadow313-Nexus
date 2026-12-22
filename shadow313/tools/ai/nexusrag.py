@@ -62,7 +62,7 @@ class NexusRAG:
         try:
             answer = self._rag.chat_with_context(query, namespace=namespace, top_k=top_k)
             return {"tool": self.name, "status": "ok", "result": answer}
-        except (TypeError, ValueError, RuntimeError) as exc:
+        except Exception as exc:
             return {
                 "tool": self.name,
                 "status": "error",
@@ -87,6 +87,20 @@ class NexusRAG:
                 "tool": self.name,
                 "status": "error",
                 "error": "text must be a non-empty string",
+            }
+        if not isinstance(namespace, str) or namespace not in (
+            "cve", "mitre", "owasp", "session", "general"
+        ):
+            return {
+                "tool": self.name,
+                "status": "error",
+                "error": "namespace must be one of: cve, mitre, owasp, session, general",
+            }
+        if metadata is not None and not isinstance(metadata, dict):
+            return {
+                "tool": self.name,
+                "status": "error",
+                "error": "metadata must be an object",
             }
         try:
             self._rag.ingest_text(text, ns=namespace, meta=metadata)
@@ -114,7 +128,7 @@ class NexusRAG:
         try:
             results = self._rag.kb.query(query, top_k=top_k, namespace=namespace)
             return {"tool": self.name, "status": "ok", "result": results}
-        except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
+        except Exception as exc:
             return {"tool": self.name, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
 
     def __repr__(self) -> str:
