@@ -1,6 +1,5 @@
-"""Prevent accidental deployment and regression of the public-site layout."""
+"""Prevent accidental legacy hosting and protect the public-site layout."""
 
-import json
 from pathlib import Path
 
 import yaml
@@ -8,17 +7,21 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_vercel_deployment_is_not_available_from_github_actions():
-    workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
-    assert "workflow_dispatch" not in workflow.get("on", workflow.get(True))
+def test_cloudflare_pages_is_the_only_public_site_deployment_target():
+    workflow_path = ROOT / ".github/workflows/deploy.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    assert "workflow_dispatch" not in triggers
     assert set(workflow["jobs"]) == {"quality"}
-    assert "vercel deploy" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
-    assert "VERCEL_TOKEN" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+    assert "vercel" not in workflow_path.read_text(encoding="utf-8").lower()
 
 
-def test_api_nested_paths_reach_the_legacy_handler_contract():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert {"source": "/api/:path*", "destination": "/api/index.js"} in config["rewrites"]
+def test_api_paths_use_the_cloudflare_pages_function():
+    function = (ROOT / "functions/api/[[path]].js").read_text(encoding="utf-8")
+    assert "export async function onRequest(context)" in function
+    assert "SHADOW313_BACKEND_URL" in function
+    assert "SHADOW313_BACKEND_API_KEY" in function
+    assert "BACKEND_ROUTES" in function
 
 
 def test_mobile_roadmap_has_one_column_per_visible_child():
