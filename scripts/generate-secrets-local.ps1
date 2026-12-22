@@ -49,7 +49,7 @@ $desktopContent = @"
 # STEP 3: DELETE THIS FILE after completing steps 1 and 2!
 # ══════════════════════════════════════════════════════════════════
 
-═══ GITHUB SECRETS (add each one individually) ═══
+═══ GITHUB SECRETS (CI/release only; not Cloudflare Pages bindings) ═══
 
 Secret name: SHADOW313_JWT_SECRET
 Secret value: $jwtSecret
@@ -59,15 +59,6 @@ Secret value: $webuiKey
 
 Secret name: SHADOW313_API_KEY
 Secret value: $apiKey
-
-Secret name: VERCEL_TOKEN
-Secret value: <get from vercel.com → Account Settings → Tokens>
-
-Secret name: VERCEL_ORG_ID
-Secret value: <get from vercel.com → Team Settings → General → Team ID>
-
-Secret name: VERCEL_PROJECT_ID
-Secret value: <get from vercel.com → Project → Settings → General → Project ID>
 
 Secret name: TELEGRAM_BOT_TOKEN
 Secret value: <get from @BotFather on Telegram → /newbot>
