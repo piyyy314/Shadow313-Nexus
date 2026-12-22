@@ -69,10 +69,14 @@ def test_bind_api_creates_real_mldsa65_signature_and_persists_receipt(
 def test_bind_api_fails_closed_when_signer_is_unavailable(tmp_path, monkeypatch):
     from shadow313.quantum_platform import binding as binding_module
 
-    def unavailable_signer():
+    def unavailable_signer(cls, *args, **kwargs):
         raise RuntimeError("signing key unavailable")
 
-    monkeypatch.setattr(binding_module, "TemporalBinder", unavailable_signer)
+    monkeypatch.setattr(
+        binding_module.MLDSA65Signer,
+        "load_or_create",
+        classmethod(unavailable_signer),
+    )
     client = _client(monkeypatch, tmp_path / "bind" / "receipts.sqlite3")
     response = client.post(
         "/api/bind/create",
