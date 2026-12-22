@@ -84,9 +84,29 @@ hash chain detects ordinary row tampering and sequence gaps; it does not by
 itself prove that an attacker with database-level control did not roll back or
 replace the entire file. Production deployments must periodically export and
 sign ledger checkpoints or anchor them in an independently administered
-append-only store. The ledger component is not yet automatically wired into
-AtomicChain's execution lifecycle; deployment integration and end-to-end
-tests remain required.
+append-only store. AtomicChain now accepts an injected evidence ledger, 313-BIND receipt
+issuer, and pinned receipt verifier. It requires the executor to return the
+full evidence objects corresponding one-to-one with its evidence IDs. For
+each object, AtomicChain computes the SHA3-256 evidence digest, requests a
+receipt over the exact engagement/execution/evidence commitment, and appends
+the record through the ledger. It does not return execution status
+`completed` unless every evidence append reports `committed`. A ledger or
+signing failure returns `incomplete`; partial commits remain visible and are
+not represented as a successful execution.
+
+After telemetry correlation, AtomicChain also commits a signed
+`purple_team_detection_result` record containing the expected technique,
+observed technique list, alert IDs, latency, target, and source evidence IDs.
+A detection result is not returned as a final `detected` or `not_detected`
+outcome if that evidence commit fails.
+
+This lifecycle integration is adapter-driven and covered by unit tests, but
+it is not a live deployment: the production BIND receipt issuer, pinned
+public-key verifier, authoritative authorization service, executor, and
+SIEM/EDR query adapter must still be provisioned and validated together in an
+authorized lab. Execution capabilities remain process-local in this version;
+durable cross-worker replay prevention and authoritative engagement state
+transitions are still required.
 
 ## Current implementation boundary
 
