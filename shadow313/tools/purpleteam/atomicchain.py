@@ -448,7 +448,7 @@ class AtomicChain:
             }
 
         try:
-            self.evidence_ledger.consume_execution_ticket(
+            consumed_ticket = self.evidence_ledger.consume_execution_ticket(
                 execution_id=execution_id,
                 engagement_id=engagement_id,
                 target=target,
