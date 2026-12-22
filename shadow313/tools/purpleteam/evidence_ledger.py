@@ -134,6 +134,22 @@ class EvidenceLedger:
                 CREATE INDEX IF NOT EXISTS purple_execution_tickets_engagement
                 ON purple_execution_tickets (engagement_id, expires_at);
                 """)
+            ticket_columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(purple_execution_tickets)"
+                ).fetchall()
+            }
+            if "authorization_ref" not in ticket_columns:
+                connection.execute(
+                    "ALTER TABLE purple_execution_tickets "
+                    "ADD COLUMN authorization_ref TEXT NOT NULL DEFAULT ''"
+                )
+            if "executor_ref" not in ticket_columns:
+                connection.execute(
+                    "ALTER TABLE purple_execution_tickets "
+                    "ADD COLUMN executor_ref TEXT NOT NULL DEFAULT ''"
+                )
         finally:
             connection.close()
 
