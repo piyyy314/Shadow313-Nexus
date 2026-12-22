@@ -690,6 +690,23 @@ class ShiatoAliStore:
         result["activity"] = [dict(row) for row in activity]
         return result
 
+    def get_events_by_ids(self, event_ids: list[str]) -> list[dict[str, Any]]:
+        """Fetch a bounded set of explicitly selected baseline events."""
+        if not isinstance(event_ids, list) or not 1 <= len(event_ids) <= 5000:
+            raise ValueError("event_ids must contain between 1 and 5000 IDs")
+        if any(not isinstance(value, str) or not value.strip() for value in event_ids):
+            raise ValueError("event IDs must be non-empty strings")
+        if len(set(event_ids)) != len(event_ids):
+            raise ValueError("event IDs must be unique")
+        placeholders = ",".join("?" for _ in event_ids)
+        with self._session() as db:
+            rows = db.execute(
+                f"SELECT * FROM shiatoali_events WHERE event_id IN ({placeholders}) "
+                "ORDER BY timestamp ASC",
+                tuple(event_ids),
+            ).fetchall()
+        return [self._serialize_event(row) for row in rows]
+
     def get_case_telemetry(self, case_id: str) -> dict[str, Any] | None:
         """Return only event and alert telemetry explicitly linked to a case."""
         with self._session() as db:
