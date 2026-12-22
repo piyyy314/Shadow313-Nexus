@@ -152,8 +152,10 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
 def test_repository_root_is_not_a_second_github_pages_publisher():
     assert not (ROOT / ".github/workflows/github-pages.yml").exists()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Delivery artifacts are retained as GitHub Actions artifacts" in readme
-    assert "Vercel remains the canonical public website host" in readme
+    assert "GitHub Pages is enabled for the public static site" in readme
+    assert "Cloudflare is the intended DNS control plane" in readme
+    assert "Legacy Vercel configuration remains in the repository" in readme
+    assert "workflow is separate" in readme
 
 
 def test_provenance_coverage_does_not_count_unclassified_as_classified():
