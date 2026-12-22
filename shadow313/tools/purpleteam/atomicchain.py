@@ -145,6 +145,51 @@ class AtomicChain:
             "methods": ["run_atomic", "chain_tests", "validate_detection"],
         }
 
+    def _commit_evidence_record(
+        self,
+        *,
+        engagement_id: str,
+        execution_id: str,
+        evidence_id: str,
+        evidence_type: str,
+        evidence: dict[str, Any],
+    ) -> dict[str, Any]:
+        if (
+            self.evidence_ledger is None
+            or self.bind_receipt_issuer is None
+            or self.receipt_verifier is None
+        ):
+            raise RuntimeError("durable_signed_evidence_adapters_not_configured")
+        evidence_json = json.dumps(
+            evidence,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        commitment = {
+            "engagement_id": engagement_id,
+            "execution_id": execution_id,
+            "evidence_id": evidence_id,
+            "evidence_type": evidence_type,
+            "evidence_sha3_256": hashlib.sha3_256(
+                evidence_json.encode("utf-8")
+            ).hexdigest(),
+        }
+        receipt = self.bind_receipt_issuer(commitment)
+        stored = self.evidence_ledger.append(
+            engagement_id=engagement_id,
+            execution_id=execution_id,
+            evidence_id=evidence_id,
+            evidence_type=evidence_type,
+            evidence=evidence,
+            bind_receipt=receipt,
+            receipt_verifier=self.receipt_verifier,
+        )
+        if not isinstance(stored, dict) or stored.get("status") != "committed":
+            raise RuntimeError("evidence_ledger_did_not_confirm_commit")
+        return stored
+
     def _authorization_error(
         self,
         target: str,
@@ -289,36 +334,15 @@ class AtomicChain:
                     or not isinstance(evidence_record.get("evidence_type"), str)
                 ):
                     raise ValueError("invalid_evidence_record")
-                evidence_object = evidence_record["evidence"]
-                evidence_json = json.dumps(
-                    evidence_object,
-                    sort_keys=True,
-                    separators=(",", ":"),
-                    ensure_ascii=False,
-                    allow_nan=False,
+                committed_evidence.append(
+                    self._commit_evidence_record(
+                        engagement_id=authorization.engagement_id,
+                        execution_id=execution_id,
+                        evidence_id=evidence_record["evidence_id"],
+                        evidence_type=evidence_record["evidence_type"],
+                        evidence=evidence_record["evidence"],
+                    )
                 )
-                commitment = {
-                    "engagement_id": authorization.engagement_id,
-                    "execution_id": execution_id,
-                    "evidence_id": evidence_record["evidence_id"],
-                    "evidence_type": evidence_record["evidence_type"],
-                    "evidence_sha3_256": hashlib.sha3_256(
-                        evidence_json.encode("utf-8")
-                    ).hexdigest(),
-                }
-                bind_receipt = self.bind_receipt_issuer(commitment)
-                stored = self.evidence_ledger.append(
-                    engagement_id=authorization.engagement_id,
-                    execution_id=execution_id,
-                    evidence_id=evidence_record["evidence_id"],
-                    evidence_type=evidence_record["evidence_type"],
-                    evidence=evidence_object,
-                    bind_receipt=bind_receipt,
-                    receipt_verifier=self.receipt_verifier,
-                )
-                if not isinstance(stored, dict) or stored.get("status") != "committed":
-                    raise ValueError("ledger_did_not_confirm_commit")
-                committed_evidence.append(stored)
         except Exception as exc:
             return {
                 "tool": self.name,
@@ -439,8 +463,33 @@ class AtomicChain:
         ):
             return {"status": "failed", "reason": "invalid_detection_latency"}
 
+        try:
+            detection_record = self._commit_evidence_record(
+                engagement_id=engagement_id,
+                execution_id=execution_id,
+                evidence_id=f"detection-{execution_id}",
+                evidence_type="purple_team_detection_result",
+                evidence={
+                    "target": target,
+                    "technique_id": technique_id,
+                    "detected": detected,
+                    "detected_techniques": result["detected_techniques"],
+                    "alert_ids": alert_ids,
+                    "detection_latency_seconds": latency,
+                    "source_evidence_ids": list(evidence_ids),
+                },
+            )
+        except Exception as exc:
+            return {
+                "status": "incomplete",
+                "reason": "signed_detection_evidence_commit_failed",
+                "error_type": type(exc).__name__,
+                "execution_id": execution_id,
+            }
+
         return {
             "status": "detected" if detected else "not_detected",
+            "detection_evidence": detection_record,
             "technique_id": technique_id,
             "evidence_ids": list(evidence_ids),
             "alert_ids": alert_ids,
