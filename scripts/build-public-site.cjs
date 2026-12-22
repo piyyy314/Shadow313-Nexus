@@ -124,7 +124,7 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
   // Generated sitemap overrides the copied one in the build output.
   fs.writeFileSync(path.join(output, 'sitemap.xml'), sitemapXml(files));
   fs.writeFileSync(path.join(output, '.nojekyll'), '');
-  console.log(`Published ${files.length} allowlisted static files (${cloudflarePages ? 'Cloudflare Pages' : 'Cloudflare Pages'} output).`);
+  console.log(`Published ${files.length} allowlisted Cloudflare Pages static files.`);
 }
 
 if (require.main === module) build();
