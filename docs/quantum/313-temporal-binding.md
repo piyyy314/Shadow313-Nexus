@@ -8,7 +8,7 @@ The current implementation uses ML-DSA-65 (NIST FIPS 204) through the `pqcrypto`
 
 ## Timestamp semantics
 
-The convention accepts a Unix nanosecond timestamp where `timestamp_ns % 1000 == 313`. This convention is intended for product identity and record formatting. It does not increase cryptographic entropy, establish trusted time, prove execution, or guarantee uniqueness. A deployment requiring trusted time must add a trusted timestamp authority or independently auditable clock source.
+The convention stores a value where `timestamp_ns % 1000 == 313`. The implementation reads the local Unix wall clock, truncates it to a microsecond boundary, then adds 313 nanoseconds as a deterministic formatting suffix. The resulting integer is **not a measurement of clock precision to the nanosecond** and must not be presented as one. This convention is intended for product identity and record formatting only. It does not increase cryptographic entropy, establish trusted time, prove execution, or guarantee uniqueness. A deployment requiring trusted time must add a trusted timestamp authority or independently auditable clock source.
 
 ## Verification and trust
 
