@@ -38,3 +38,4 @@ The main FastAPI application now reads and writes the same SQLite event store:
 These main API routes use the main API's existing API-key authorization dependency.
 The standalone event-bus service uses `SHADOW313_EVENT_BUS_API_KEY` for its own
 HTTP routes. Both paths share `SHADOW313_EVENT_STORE_PATH`.
+SQLite storage additionally rejects symlinked database paths, hard-linked database files, and shared writable parent directories. On POSIX, the database file is forced to mode 0600 and the database directory must be owner-only (0700). Windows ACL enforcement is not yet equivalent; use a dedicated user-only data directory and validate its ACLs before production use.
