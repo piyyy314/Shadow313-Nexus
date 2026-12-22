@@ -139,6 +139,11 @@ class AtomicChain:
             "evidence_ledger_configured": self.evidence_ledger is not None,
             "bind_receipt_issuer_configured": self.bind_receipt_issuer is not None,
             "receipt_verifier_configured": self.receipt_verifier is not None,
+            "durable_execution_ticket_store_configured": (
+                self.evidence_ledger is not None
+                and callable(getattr(self.evidence_ledger, "issue_execution_ticket", None))
+                and callable(getattr(self.evidence_ledger, "consume_execution_ticket", None))
+            ),
             "execution_mode": "live_adapter_required",
             "methods": ["run_atomic", "chain_tests", "validate_detection"],
         }
@@ -372,7 +377,6 @@ class AtomicChain:
                 "committed_evidence": committed_evidence,
             }
 
-        evidence_tuple = tuple(evidence_ids)
         return {
             "tool": self.name,
             "status": "completed",
