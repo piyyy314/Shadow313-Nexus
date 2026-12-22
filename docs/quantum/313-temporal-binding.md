@@ -28,4 +28,4 @@ A CID is recorded only after the configured local IPFS API confirms it. A local 
 
 ## Key custody
 
-Private keys must be stored in an OS keychain or encrypted local key store with restrictive permissions, backup/rotation procedures and recovery documentation. Keys must never be embedded in source, workflow YAML, examples or telemetry. Key rotation must retain the public keys required to verify historical records.
+Private keys must be stored in an OS keychain or encrypted local key store with restrictive permissions, backup/rotation procedures and recovery documentation. First-use key provisioning must be serialized across processes with an OS-level lock so workers cannot create competing identities. The implementation uses an owner-only lock file and POSIX `flock` or Windows byte-range locking; unsupported locking platforms fail closed. Keys must never be embedded in source, workflow YAML, examples or telemetry. Key rotation must retain the public keys required to verify historical records.
