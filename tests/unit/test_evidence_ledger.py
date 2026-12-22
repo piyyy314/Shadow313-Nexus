@@ -404,3 +404,35 @@ def test_execution_ticket_requires_committed_evidence(tmp_path):
             evidence_ids=["evt-missing"],
             expires_at=datetime.now(UTC) + timedelta(minutes=5),
         )
+
+
+
+def test_execution_ticket_rejects_evidence_for_different_target(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
+    append_one(
+        ledger,
+        engagement_id="ENG-1",
+        execution_id="EXEC-CONTEXT-1",
+        evidence_id="evt-1",
+        evidence={
+            "authorization_ref": "change-ticket-123",
+            "target": "lab-host-01",
+            "test_id": "T1059.001-validation",
+            "technique_id": "T1059.001",
+            "executor_ref": "runner-1",
+            "executor_evidence": {"source": "lab-siem"},
+        },
+    )
+
+    with pytest.raises(EvidenceLedgerError, match="does not match committed signed evidence"):
+        ledger.issue_execution_ticket(
+            execution_id="EXEC-CONTEXT-1",
+            engagement_id="ENG-1",
+            target="different-host",
+            test_id="T1059.001-validation",
+            technique_id="T1059.001",
+            authorization_ref="change-ticket-123",
+            executor_ref="runner-1",
+            evidence_ids=["evt-1"],
+            expires_at=datetime.now(UTC) + timedelta(minutes=5),
+        )
