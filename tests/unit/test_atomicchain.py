@@ -146,6 +146,20 @@ def test_ledger_failure_prevents_execution_success():
     assert result["reason"] == "durable_signed_evidence_commit_failed"
 
 
+def test_execution_ticket_issue_failure_prevents_completion():
+    class BrokenTicketLedger(MemoryEvidenceLedger):
+        def issue_execution_ticket(self, **_ticket):
+            raise OSError("ticket database unavailable")
+
+    chain = authorized_chain(
+        executor=lambda *args: executor_result(),
+        evidence_ledger=BrokenTicketLedger(),
+    )
+    result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
+    assert result["status"] == "incomplete"
+    assert result["reason"] == "durable_execution_ticket_issue_failed"
+
+
 def test_scope_is_enforced_before_executor_invocation():
     called = []
     chain = authorized_chain(executor=lambda *args: called.append(args) or executor_result())
