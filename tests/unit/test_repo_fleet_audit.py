@@ -128,3 +128,105 @@ def test_inventory_api_failure_returns_explicit_incomplete_report(monkeypatch):
     assert report["inventory_complete"] is False
     assert "inventory_error" in report
     assert report["warnings"]
+
+
+def test_redirect_handler_refuses_all_redirects():
+    from scripts.repo_fleet_audit import _NoRedirect
+
+    handler = _NoRedirect()
+    assert handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.example/steal") is None
+
+
+def test_http_error_body_read_is_bounded(monkeypatch):
+    import io
+    import urllib.error
+    from scripts.repo_fleet_audit import GitHubApiError, GitHubClient
+
+    class BoundedBody(io.BytesIO):
+        requested = None
+        def read(self, size=-1):
+            self.requested = size
+            return super().read(size)
+
+    body = BoundedBody(b"x" * 5000)
+    error = urllib.error.HTTPError(
+        "https://api.github.com/test", 400, "Bad Request",
+        {"X-GitHub-Api-Version": "2022-11-28"}, body,
+    )
+    client = GitHubClient()
+    monkeypatch.setattr(client._opener, "open", lambda *a, **k: (_ for _ in ()).throw(error))
+
+    import pytest
+    with pytest.raises(GitHubApiError):
+        client.get_json("/test")
+    assert body.requested == 1001
+
+
+def test_malformed_json_is_reported_as_github_api_error(monkeypatch):
+    from scripts import repo_fleet_audit as audit
+    import pytest
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1): return b"not-json"
+
+    client = audit.GitHubClient()
+    monkeypatch.setattr(client._opener, "open", lambda *a, **k: Response())
+    with pytest.raises(audit.GitHubApiError, match="malformed JSON"):
+        client.get_json("/test")
+
+
+def test_response_size_limit_is_enforced(monkeypatch):
+    from scripts import repo_fleet_audit as audit
+    import pytest
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1):
+            assert size == audit.MAX_RESPONSE_BYTES + 1
+            return b"x" * size
+
+    client = audit.GitHubClient()
+    monkeypatch.setattr(client._opener, "open", lambda *a, **k: Response())
+    with pytest.raises(audit.GitHubApiError, match="exceeded"):
+        client.get_json("/test")
+
+
+def test_pagination_limit_fails_closed(monkeypatch):
+    from scripts import repo_fleet_audit as audit
+    import pytest
+
+    client = audit.GitHubClient()
+    calls = []
+    def full_page(path):
+        calls.append(path)
+        return [{}] * 100
+    monkeypatch.setattr(client, "get_json", full_page)
+    monkeypatch.setattr(audit, "MAX_PAGES", 2)
+    with pytest.raises(audit.GitHubApiError, match="safety limit"):
+        client.paginate("/repos/owner/repo/pulls")
+    assert len(calls) == 2
+
+
+def test_worker_count_is_clamped_to_safety_limit(monkeypatch):
+    from scripts import repo_fleet_audit as audit
+
+    observed = {}
+    class FakePool:
+        def __init__(self, max_workers): observed["workers"] = max_workers
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def submit(self, fn, *args):
+            class Done:
+                def result(self): return {"full_name": "owner/repo", "pull_requests": []}
+            return Done()
+    class FakeClient:
+        def __init__(self, token=None): pass
+        def list_owned_repositories(self, owner): return [{"full_name": "owner/repo"}]
+    monkeypatch.setattr(audit, "GitHubClient", FakeClient)
+    monkeypatch.setattr(audit.concurrent.futures, "ThreadPoolExecutor", FakePool)
+    monkeypatch.setattr(audit.concurrent.futures, "as_completed", lambda futures: futures)
+    audit.build_report("owner", None, workers=10_000)
+    assert observed["workers"] == audit.MAX_WORKERS
