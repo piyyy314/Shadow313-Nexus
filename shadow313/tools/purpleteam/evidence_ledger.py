@@ -95,8 +95,7 @@ class EvidenceLedger:
     def _initialize(self) -> None:
         connection = self._connect()
         try:
-            connection.executescript(
-                """
+            connection.executescript("""
                 CREATE TABLE IF NOT EXISTS purple_evidence (
                     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
                     engagement_id TEXT NOT NULL,
@@ -118,8 +117,7 @@ class EvidenceLedger:
                 BEGIN
                     SELECT RAISE(ABORT, 'purple evidence ledger is append-only');
                 END;
-                """
-            )
+                """)
         finally:
             connection.close()
 
@@ -155,9 +153,7 @@ class EvidenceLedger:
         evidence = record.get("evidence")
         if not isinstance(evidence, dict):
             raise EvidenceLedgerError("Evidence record payload must be a JSON object.")
-        evidence_hash = hashlib.sha3_256(
-            _canonical_json(evidence).encode("utf-8")
-        ).hexdigest()
+        evidence_hash = hashlib.sha3_256(_canonical_json(evidence).encode("utf-8")).hexdigest()
         return {
             "engagement_id": record.get("engagement_id"),
             "execution_id": record.get("execution_id"),
@@ -192,9 +188,7 @@ class EvidenceLedger:
             "evidence": evidence,
             "bind_receipt": bind_receipt,
         }
-        bind_id = self._verify_receipt(
-            bind_receipt, receipt_verifier, self._commitment(record)
-        )
+        bind_id = self._verify_receipt(bind_receipt, receipt_verifier, self._commitment(record))
         record_json = _canonical_json(record)
         connection = self._connect()
         try:
