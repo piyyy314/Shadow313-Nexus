@@ -43,3 +43,5 @@ SQLite storage additionally rejects symlinked database paths, hard-linked databa
 The persistent publisher redacts common credential keys, bearer tokens, authorization/cookie values, and PEM private-key blocks from event payloads before storage and subscriber delivery. Direct publisher calls are subject to the same 64 KiB, JSON-finiteness, metadata, and redaction checks as API calls. Treat redaction as defense-in-depth; do not ingest unredacted secrets as incident evidence.
 
 The legacy `shadow313.v4.core.event_bus` remains an in-process best-effort queue. It is not durable, does not replay after restart, and must not be treated as the audit ledger. Use `shadow313_platform.event_bus.EventPublisher` for persistent evidence and audit events.
+
+Do not call `SQLiteEventStore.append` with untrusted event payloads outside the validated publisher path. The store repeats payload redaction and size/JSON checks as a final persistence-boundary safeguard.
