@@ -5,25 +5,26 @@
 **DEFENSIVE INTELLIGENCE · POST-QUANTUM RESEARCH · LOCAL-FIRST OPERATIONS**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/piyyy314/Shadow313-Nexus/shadow313-ci.yml?branch=master&label=CI)](https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml)
-[![GitHub Pages](https://img.shields.io/badge/public%20site-GitHub%20Pages-222222?logo=githubpages)](https://piyyy314.github.io/Shadow313-Nexus/)
+[![Cloudflare Pages](https://img.shields.io/badge/public%20site-Cloudflare%20Pages-F38020?logo=cloudflare)](https://shadow313.com)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 *A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
 
-**Operational boundary:** GitHub Pages serves static content only. The Python API and local services are not currently a hosted production backend. The Pages source setting and live custom-domain routing must be verified separately.
+**Operational boundary:** Cloudflare Pages serves the public static site. The Python API and local services are not currently a hosted production backend. Static-site availability does not imply backend availability.
 
 </div>
 
 ---
 
-> **Operational status:** GitHub Pages is enabled for the public static site at
-> `https://piyyy314.github.io/Shadow313-Nexus/`. The Python backend is **not
-> deployed as a hosted production service**. Cloudflare is the intended DNS control plane for the custom domains; current registrar nameservers and all
-> `.com` / `.dev` records must be verified before declaring migration
-> complete. Legacy Vercel configuration remains in the repository pending a
-> separately validated cleanup. Website availability does not imply backend
-> availability.
+> **Operational status:** Cloudflare Pages serves the public static site at
+> `https://shadow313-nexus.pages.dev/`. The production deployment is connected
+> to the `master` branch of this repository. The four custom hostnames
+> `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and `www.shadow313.dev`
+> are active and validated in Cloudflare Pages. Both domains use Cloudflare
+> DNS. The Python API and local services are **not deployed as a hosted
+> production backend**. Legacy Vercel files are retained only where required
+> for migration review; Vercel is not the canonical website host.
 
 ## Contents
 
@@ -56,25 +57,23 @@ is configured or a hosted service is running.
 | Layer | Platform | Responsibility | State |
 |---|---|---|---|
 | Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
-| Public static website | GitHub Pages | Public documentation and static project site | Enabled; source settings require verification |
+| Public static website | Cloudflare Pages | Allowlisted static-site build and production delivery | Active; custom domains validated |
 | Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Previously migrated; verify live records |
-| DNS for `shadow313.dev` | Cloudflare target | DNS zone and record management | Migration state not verified |
+| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Active; apex and www route to Pages |
+| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Active; apex and www route to Pages |
 | Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
-The `www` hostnames and apex redirects must be verified against the active DNS
-and Pages configuration before any domain migration is considered complete.
-The `.com` and `.dev` domains are separate properties; no cross-domain redirect
-is assumed.
+The four custom hostnames are attached to the same Cloudflare Pages project
+and report active validation. The `.com` and `.dev` domains remain separate
+properties; no cross-domain redirect is assumed.
 
-Delivery artifacts are retained as GitHub Actions artifacts. The repository has GitHub Pages enabled for its public static site. The
+Delivery artifacts are retained as GitHub Actions artifacts. The
 `.github/workflows/deliver.yml` workflow is separate: it builds versioned
 delivery files and preserves them as GitHub Actions artifacts; it is not the
-Pages publisher. The exact Pages source setting must be verified in repository
-settings before changing the publishing path. All repository changes are
-validated through pull-request checks before integration. Feature-branch
-validation is PR-driven; push-triggered full scans are reserved for the default
-branch and scheduled runs.
+Cloudflare Pages publisher. Cloudflare Pages is connected directly to this
+GitHub repository and performs production deployments from `master` and
+preview deployments for branches. All repository changes are validated through
+pull-request checks before integration.
 
 **Render, Netlify, and Railway are not part of the intended hosting
 architecture.** Do not add a second frontend host or temporary backend provider
@@ -82,10 +81,10 @@ without an explicit architecture decision.
 
 ### Static website build
 
-The static public-site build runs:
+Cloudflare Pages runs the allowlisted static-site build:
 
 ```bash
-node scripts/build-public-site.cjs
+node scripts/build-public-site.cjs --cloudflare-pages
 ```
 
 The build publishes the files allowlisted by `site/public-files.json` into
@@ -96,7 +95,7 @@ loosening the publishing allowlist without review.
 ### Backend boundary
 
 The repository includes Python API code and local Docker Compose services.
-The GitHub Pages website is not the Python backend. Backend-dependent routes
+The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
@@ -292,7 +291,7 @@ Before a hosted backend is considered operational, the project must complete:
 3. Runtime and database deployment with persistent storage and backups.
 4. Backend configuration, secret management, TLS, and restricted network access.
 5. Health checks, logs, monitoring, restore testing, and incident procedures.
-6. Static Pages route validation and backend integration tests using production-safe credentials.
+6. Cloudflare Pages route validation and backend integration tests using production-safe credentials.
 
 Legacy host-specific scripts are documented in
 [`infra/hetzner/README.md`](infra/hetzner/README.md). They are not an approved
