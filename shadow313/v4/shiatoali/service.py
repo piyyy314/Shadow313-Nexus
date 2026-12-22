@@ -146,8 +146,7 @@ _SENSITIVE_ASSIGNMENT = re.compile(
 )
 _BEARER_TOKEN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
 _PRIVATE_KEY_BLOCK = re.compile(
-    r"-----BEGIN [^-]*PRIVATE KEY-----.*?"
-    r"-----END [^-]*PRIVATE KEY-----",
+    r"-----BEGIN [^-]*PRIVATE KEY-----.*?" r"-----END [^-]*PRIVATE KEY-----",
     re.S,
 )
 
@@ -194,17 +193,13 @@ class ShiatoAliStore:
     """SQLite/PostgreSQL event and alert store with idempotent ingestion."""
 
     def __init__(self, database_path: str | Path | None = None) -> None:
-        configured_url = (
-            None if database_path is not None else os.getenv("SHIAATOALI_DATABASE_URL")
-        )
+        configured_url = None if database_path is not None else os.getenv("SHIAATOALI_DATABASE_URL")
         self._engine: Any | None = None
         self._memory_uri: str | None = None
         self._memory_anchor: sqlite3.Connection | None = None
         if configured_url:
             if not configured_url.startswith("postgresql+psycopg://"):
-                raise ValueError(
-                    "SHIAATOALI_DATABASE_URL must use postgresql+psycopg://"
-                )
+                raise ValueError("SHIAATOALI_DATABASE_URL must use postgresql+psycopg://")
             try:
                 from sqlalchemy import create_engine, text
             except ImportError as exc:
@@ -272,9 +267,7 @@ class ShiatoAliStore:
                     "ShiatoAli database directory permissions must be 0700 or stricter"
                 )
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
-                raise ValueError(
-                    "ShiatoAli database directory must be owned by the current user"
-                )
+                raise ValueError("ShiatoAli database directory must be owned by the current user")
             for ancestor in parent.parents:
                 if ancestor == Path(ancestor.anchor):
                     continue
@@ -286,12 +279,7 @@ class ShiatoAliStore:
         database = resolved_parent / requested.name
         if database.is_symlink():
             raise ValueError("ShiatoAli database file must not be a symlink")
-        flags = (
-            os.O_CREAT
-            | os.O_RDWR
-            | getattr(os, "O_NOFOLLOW", 0)
-            | getattr(os, "O_NONBLOCK", 0)
-        )
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         descriptor = os.open(database, flags, 0o600)
         try:
             metadata = os.fstat(descriptor)
@@ -359,8 +347,7 @@ class ShiatoAliStore:
 
         with self._session() as db:
             db.execute("PRAGMA journal_mode = WAL")
-            db.executescript(
-                """
+            db.executescript("""
                 CREATE TABLE IF NOT EXISTS shiatoali_events (
                     event_id TEXT PRIMARY KEY,
                     source TEXT NOT NULL,
@@ -420,8 +407,7 @@ class ShiatoAliStore:
                     details TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
-                """
-            )
+                """)
 
     @staticmethod
     def _event_dict(event: EventInput) -> dict[str, Any]:
@@ -489,9 +475,17 @@ class ShiatoAliStore:
                  src_ip, timestamp, raw_json, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
-                    data["event_id"], data["source"], data["host"], data["event_type"],
-                    data["message"], data["severity"], data["username"], data["src_ip"],
-                    data["timestamp"], json.dumps(data["raw"], sort_keys=True), created_at,
+                    data["event_id"],
+                    data["source"],
+                    data["host"],
+                    data["event_type"],
+                    data["message"],
+                    data["severity"],
+                    data["username"],
+                    data["src_ip"],
+                    data["timestamp"],
+                    json.dumps(data["raw"], sort_keys=True),
+                    created_at,
                 ),
             )
             inserted = cursor.rowcount == 1
@@ -524,14 +518,16 @@ class ShiatoAliStore:
                 (event["host"], event["username"], cutoff, event["timestamp"]),
             ).fetchone()[0]
             if failures >= 5:
-                matches.append({
-                    "id": "SHIA-ID-001",
-                    "name": "Repeated authentication failures",
-                    "severity": "high",
-                    "risk": 80,
-                    "tactic": "Credential Access",
-                    "technique": "T1110",
-                })
+                matches.append(
+                    {
+                        "id": "SHIA-ID-001",
+                        "name": "Repeated authentication failures",
+                        "severity": "high",
+                        "risk": 80,
+                        "tactic": "Credential Access",
+                        "technique": "T1110",
+                    }
+                )
 
         created_alerts: list[dict[str, Any]] = []
         for rule in matches:
@@ -543,9 +539,16 @@ class ShiatoAliStore:
                  risk_score, tactic, technique, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
-                    str(uuid.uuid4()), fingerprint, event["event_id"], rule["id"],
-                    rule["name"], rule["severity"], rule["risk"], rule["tactic"],
-                    rule["technique"], _now().isoformat(),
+                    str(uuid.uuid4()),
+                    fingerprint,
+                    event["event_id"],
+                    rule["id"],
+                    rule["name"],
+                    rule["severity"],
+                    rule["risk"],
+                    rule["tactic"],
+                    rule["technique"],
+                    _now().isoformat(),
                 ),
             )
             row = db.execute(
@@ -600,12 +603,20 @@ class ShiatoAliStore:
         with self._session() as db:
             events = db.execute("SELECT COUNT(*) FROM shiatoali_events").fetchone()[0]
             alerts = db.execute("SELECT COUNT(*) FROM shiatoali_alerts").fetchone()[0]
-        return {"service": "shiatoali-event-detection", "status": "ok",
-                "events": events, "alerts": alerts}
+        return {
+            "service": "shiatoali-event-detection",
+            "status": "ok",
+            "events": events,
+            "alerts": alerts,
+        }
 
     def create_case(
-        self, title: str, description: str = "", priority: str = "medium",
-        created_by: str = "system", alert_id: str | None = None,
+        self,
+        title: str,
+        description: str = "",
+        priority: str = "medium",
+        created_by: str = "system",
+        alert_id: str | None = None,
     ) -> dict[str, Any]:
         title = title.strip()
         if not title:
@@ -641,8 +652,12 @@ class ShiatoAliStore:
 
     @staticmethod
     def _record_case_activity(
-        db: sqlite3.Connection, case_id: str, actor: str, action: str,
-        details: str, created_at: str,
+        db: sqlite3.Connection,
+        case_id: str,
+        actor: str,
+        action: str,
+        details: str,
+        created_at: str,
     ) -> None:
         db.execute(
             """INSERT INTO shiatoali_case_activity
@@ -700,20 +715,17 @@ class ShiatoAliStore:
             raise ValueError("event IDs must be unique")
         with self._session() as db:
             db.execute(
-                "CREATE TEMP TABLE requested_ml_baseline_event_ids "
-                "(event_id TEXT PRIMARY KEY)"
+                "CREATE TEMP TABLE requested_ml_baseline_event_ids " "(event_id TEXT PRIMARY KEY)"
             )
             try:
                 db.executemany(
                     "INSERT INTO requested_ml_baseline_event_ids (event_id) VALUES (?)",
                     ((value,) for value in event_ids),
                 )
-                rows = db.execute(
-                    """SELECT events.* FROM shiatoali_events AS events
+                rows = db.execute("""SELECT events.* FROM shiatoali_events AS events
                     JOIN requested_ml_baseline_event_ids AS requested
                     ON requested.event_id = events.event_id
-                    ORDER BY events.timestamp ASC"""
-                ).fetchall()
+                    ORDER BY events.timestamp ASC""").fetchall()
             finally:
                 db.execute("DROP TABLE IF EXISTS requested_ml_baseline_event_ids")
         return [self._serialize_event(row) for row in rows]
@@ -820,8 +832,11 @@ class ShiatoAliStore:
         }
 
     def update_case(
-        self, case_id: str, actor: str = "analyst",
-        status: str | None = None, assignee: str | None = None,
+        self,
+        case_id: str,
+        actor: str = "analyst",
+        status: str | None = None,
+        assignee: str | None = None,
         note: str | None = None,
     ) -> dict[str, Any]:
         allowed_statuses = {"open", "investigating", "contained", "resolved", "closed"}
@@ -842,8 +857,12 @@ class ShiatoAliStore:
                     (status, now, case_id),
                 )
                 self._record_case_activity(
-                    db, case_id, actor, "status_changed",
-                    f'{row["status"]} -> {status}', now,
+                    db,
+                    case_id,
+                    actor,
+                    "status_changed",
+                    f'{row["status"]} -> {status}',
+                    now,
                 )
             if assignee is not None and assignee != row["assignee"]:
                 db.execute(
@@ -851,7 +870,12 @@ class ShiatoAliStore:
                     (assignee, now, case_id),
                 )
                 self._record_case_activity(
-                    db, case_id, actor, "assigned", assignee or "unassigned", now,
+                    db,
+                    case_id,
+                    actor,
+                    "assigned",
+                    assignee or "unassigned",
+                    now,
                 )
             if note:
                 db.execute(
