@@ -14,7 +14,7 @@ import re
 import sqlite3
 import stat
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
@@ -80,6 +80,38 @@ class _SQLAlchemyConnection:
         values = {f"p{index}": value for index, value in enumerate(parameters)}
         index = iter(range(len(parameters)))
         sql = re.sub(r"\?", lambda _: f":p{next(index)}", sql)
+        return _CompatResult(self._connection.execute(self._text(sql), values))
+
+    def executemany(
+        self,
+        statement: str,
+        parameters: Iterable[tuple[Any, ...]],
+    ) -> _CompatResult:
+        parameter_sets = [tuple(values) for values in parameters]
+        if not parameter_sets:
+            return _CompatResult(_EmptyResult())
+        expected_count = len(parameter_sets[0])
+        if any(len(values) != expected_count for values in parameter_sets):
+            raise ValueError("executemany parameter sets must have equal lengths")
+
+        sql = statement.strip()
+        ignore_conflict = bool(re.match(r"INSERT\\s+OR\\s+IGNORE\\s+INTO", sql, re.I))
+        if ignore_conflict:
+            sql = re.sub(
+                r"INSERT\\s+OR\\s+IGNORE\\s+INTO",
+                "INSERT INTO",
+                sql,
+                count=1,
+                flags=re.I,
+            )
+            sql = sql.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+
+        index = iter(range(expected_count))
+        sql = re.sub(r"\\?", lambda _: f":p{next(index)}", sql)
+        values = [
+            {f"p{index}": value for index, value in enumerate(parameter_set)}
+            for parameter_set in parameter_sets
+        ]
         return _CompatResult(self._connection.execute(self._text(sql), values))
 
 
