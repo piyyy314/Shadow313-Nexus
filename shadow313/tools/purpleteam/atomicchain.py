@@ -1,13 +1,14 @@
-"""Evidence-driven, scope-gated red/purple-team orchestration.
+""""Evidence-driven, scope-gated red/purple-team orchestration.
 
 No attack commands are embedded here. A deployment must inject an approved
 executor and telemetry query adapter. Missing adapters are never success.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Callable
+from typing import Any
 
 
 @dataclass(frozen=True)
