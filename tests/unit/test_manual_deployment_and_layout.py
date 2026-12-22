@@ -13,7 +13,10 @@ def test_cloudflare_pages_is_the_only_public_site_deployment_target():
     triggers = workflow.get("on", workflow.get(True))
     assert "workflow_dispatch" not in triggers
     assert set(workflow["jobs"]) == {"quality"}
-    assert "vercel" not in workflow_path.read_text(encoding="utf-8").lower()
+    source = workflow_path.read_text(encoding="utf-8")
+    assert "vercel deploy" not in source.lower()
+    assert "VERCEL_TOKEN" not in source
+    assert "node scripts/build-public-site.cjs --cloudflare-pages" in source
 
 
 def test_api_paths_use_the_cloudflare_pages_function():
