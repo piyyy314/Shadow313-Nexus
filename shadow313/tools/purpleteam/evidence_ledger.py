@@ -323,7 +323,7 @@ class EvidenceLedger:
             connection.execute("BEGIN IMMEDIATE")
             committed_rows = connection.execute(
                 """
-                SELECT evidence_id
+                SELECT evidence_id, record_json
                 FROM purple_evidence
                 WHERE engagement_id = ? AND execution_id = ?
                 ORDER BY evidence_id ASC
@@ -335,6 +335,27 @@ class EvidenceLedger:
                 raise EvidenceLedgerError(
                     "execution ticket requires matching committed evidence records."
                 )
+            for row in committed_rows:
+                try:
+                    committed_record = json.loads(row["record_json"])
+                    committed_evidence = committed_record.get("evidence")
+                except (TypeError, ValueError, AttributeError) as exc:
+                    raise EvidenceLedgerError(
+                        "execution ticket references malformed committed evidence."
+                    ) from exc
+                if not isinstance(committed_evidence, dict) or any(
+                    committed_evidence.get(field) != expected
+                    for field, expected in (
+                        ("authorization_ref", authorization_ref),
+                        ("target", target),
+                        ("test_id", test_id),
+                        ("technique_id", technique_id),
+                        ("executor_ref", executor_ref),
+                    )
+                ):
+                    raise EvidenceLedgerError(
+                        "execution ticket context does not match committed signed evidence."
+                    )
             connection.execute(
                 """
                 INSERT INTO purple_execution_tickets (
