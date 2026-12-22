@@ -41,7 +41,7 @@ small{color:var(--text-muted)}
       <li>Cloudflare may process network and request metadata (such as IP address, request time, URL, and security signals) to deliver and protect the site. Cloudflare's own terms and privacy documentation govern its processing and retention. Shadow313 does not claim a fixed retention period for Cloudflare edge logs.</li>
       <li>The website does not currently provide account registration or a working contact-form submission endpoint. The visible contact form is informational only; messages are not submitted or stored by the site.</li>
       <li>Pages may load third-party presentation assets such as fonts or libraries. Those providers may receive ordinary connection metadata when a browser requests their assets.</li>
-      <li>No first-party advertising or marketing analytics service is configured in the current Pages project configuration reviewed for this notice. This statement is not a guarantee about browser extensions or third-party network behavior.</li>
+      <li>This notice does not make a blanket no-tracking or no-telemetry guarantee. Review browser network requests and the exact deployment configuration if you need a complete third-party data-flow inventory.</li>
     </ul>
   </div>
 
@@ -49,7 +49,7 @@ small{color:var(--text-muted)}
   <div class="panel">
     <ul>
       <li>Core CLI operations are designed to run locally. Local configuration, session data, logs, and evidence files remain on the machine unless the operator exports or transmits them.</li>
-      <li>No central CLI telemetry service is configured by default in the project. Optional integrations can transmit prompts, queries, hashes, or other user-selected data to the provider configured by the operator.</li>
+      <li>The CLI and its optional integrations have different data flows. Do not assume every command is offline: inspect the exact telemetry, AI-provider, threat-feed, and storage settings used by your installation before processing sensitive information.</li>
       <li>Local Ollama inference can remain on the local machine. OpenAI-compatible gateways, hosted model providers, threat-intelligence feeds, IPFS, and other remote integrations may process data outside the machine.</li>
       <li>Before enabling an integration, review its provider, endpoint, privacy terms, and the exact data being sent. Do not submit secrets or personal information unless you have a lawful basis and have configured the service to protect it.</li>
     </ul>
