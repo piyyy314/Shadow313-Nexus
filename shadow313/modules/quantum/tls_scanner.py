@@ -53,8 +53,8 @@ class TLSScanner:
     def _parse_cert(self, cert: dict | None) -> dict:
         """Summarize peer certificate names, expiry, and up to ten SAN entries.
 
-        Return {} for an absent certificate. days_left is whole days until
-        expiry, or -1 when the expiry cannot be parsed.
+        Return {} for an absent certificate. Expiry parse failures are
+        explicit in expiry_status/expiry_error and never use a sentinel day count.
         """
         if not cert:
             return {}
@@ -62,19 +62,25 @@ class TLSScanner:
         issuer   = dict(x[0] for x in cert.get("issuer", []))
         san      = [v for _, v in cert.get("subjectAltName", [])]
         not_after = cert.get("notAfter", "")
-        days_left = -1
+        from datetime import datetime as dt
         try:
-            from datetime import datetime as dt
-            expires   = dt.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
+            expires = dt.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
+        except ValueError as exc:
+            days_left = None
+            expiry_status = "error"
+            expiry_error = type(exc).__name__
+        else:
             days_left = (expires - dt.utcnow()).days
-        except Exception:
-            pass
+            expiry_status = "complete"
+            expiry_error = None
         return {
             "subject":   subject.get("commonName", ""),
             "issuer":    issuer.get("organizationName", ""),
             "san":       san[:10],
             "not_after": not_after,
             "days_left": days_left,
+            "expiry_status": expiry_status,
+            "expiry_error": expiry_error,
         }
 
     def _analyse_cipher(self, cipher: str, tls_ver: str) -> list[dict]:
