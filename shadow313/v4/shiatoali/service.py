@@ -3,6 +3,7 @@
 The service supports SQLite for local use and an optional PostgreSQL backend
 for shared deployments. PostgreSQL requires the versioned schema migration.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -150,6 +151,7 @@ _PRIVATE_KEY_BLOCK = re.compile(
     re.S,
 )
 
+
 def _redact_text(value: str) -> str:
     value = _BEARER_TOKEN.sub("Bearer [REDACTED]", value)
     value = _SENSITIVE_ASSIGNMENT.sub(
@@ -157,6 +159,7 @@ def _redact_text(value: str) -> str:
         value,
     )
     return _PRIVATE_KEY_BLOCK.sub("[REDACTED PRIVATE KEY]", value)
+
 
 def _redact_raw(value: Any, *, depth: int = 0) -> Any:
     if depth > 20:
@@ -179,6 +182,7 @@ def _redact_raw(value: Any, *, depth: int = 0) -> Any:
     if isinstance(value, str):
         return _redact_text(value[:20_000])
     return value
+
 
 def _parse_time(value: str | None) -> datetime:
     if not value:
