@@ -1,6 +1,5 @@
 """Prevent accidental deployment and regression of the public-site layout."""
 
-import json
 from pathlib import Path
 
 import yaml
@@ -8,7 +7,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_vercel_deployment_is_not_available_from_github_actions():
+def test_public_site_has_no_legacy_hosting_deployment_job():
     workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     assert "workflow_dispatch" not in workflow.get("on", workflow.get(True))
     assert set(workflow["jobs"]) == {"quality"}
@@ -16,9 +15,12 @@ def test_vercel_deployment_is_not_available_from_github_actions():
     assert "VERCEL_TOKEN" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
 
 
-def test_api_nested_paths_reach_the_legacy_handler_contract():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert {"source": "/api/:path*", "destination": "/api/index.js"} in config["rewrites"]
+def test_api_nested_paths_are_handled_by_cloudflare_pages_function():
+    function = ROOT / "functions" / "api" / "[[path]].js"
+    assert function.is_file()
+    source = function.read_text(encoding="utf-8")
+    assert "BACKEND_ROUTES" in source
+    assert "export async function onRequest" in source
 
 
 def test_mobile_roadmap_has_one_column_per_visible_child():
