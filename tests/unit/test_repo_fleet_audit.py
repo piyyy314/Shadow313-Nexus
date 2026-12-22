@@ -215,7 +215,11 @@ def test_secondary_rate_limit_without_retry_after_waits_sixty_seconds(monkeypatc
         def read(self, size=-1): return json.dumps({"ok": True}).encode()
 
     error = urllib.error.HTTPError(
-        "https://api.github.com/test", 429, "secondary rate limit", {}, io.BytesIO(b"")
+        "https://api.github.com/test",
+        403,
+        "secondary rate limit",
+        {"X-RateLimit-Remaining": "4999"},
+        io.BytesIO(b"You have exceeded a secondary rate limit."),
     )
     calls = []
     sleeps = []
