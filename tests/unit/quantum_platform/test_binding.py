@@ -45,6 +45,41 @@ def test_timestamp_convention_is_deterministic_and_uses_wall_clock(monkeypatch):
     assert binder._timestamp() == 1_700_000_000_000_000_313
 
 
+def test_key_file_lock_serializes_threads(tmp_path):
+    import threading
+
+    from shadow313.quantum_platform.binding import _exclusive_key_file_lock
+
+    lock_path = tmp_path / "signer.lock"
+    first_holds_lock = threading.Event()
+    release_first = threading.Event()
+    second_entered = threading.Event()
+
+    def first_worker():
+        with _exclusive_key_file_lock(lock_path):
+            first_holds_lock.set()
+            assert release_first.wait(5)
+
+    def second_worker():
+        assert first_holds_lock.wait(5)
+        with _exclusive_key_file_lock(lock_path):
+            second_entered.set()
+
+    first = threading.Thread(target=first_worker)
+    second = threading.Thread(target=second_worker)
+    first.start()
+    second.start()
+    assert first_holds_lock.wait(5)
+    assert not second_entered.wait(0.1)
+    release_first.set()
+    first.join(5)
+    second.join(5)
+
+    assert not first.is_alive()
+    assert not second.is_alive()
+    assert second_entered.is_set()
+
+
 def test_mldsa_signature_is_not_hmac():
     pytest.importorskip("pqcrypto")
     signer = MLDSA65Signer()
