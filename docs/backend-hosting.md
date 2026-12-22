@@ -31,7 +31,7 @@ From a reviewed repository checkout:
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e ".[full]"
+python -m pip install -e ".[full,postgres]"
 ```
 
 Run the integrated API factory through the package entry point:
@@ -51,6 +51,8 @@ Required backend environment:
 | `SHADOW313_AI_BACKEND` | Explicitly select `ollama`, `gateway`, `openai`, or `disabled` |
 | `SHADOW313_AI_MODEL` | Model identifier supported by the selected provider |
 | `SHADOW313_AI_ENDPOINT` | Optional provider endpoint reachable from the backend |
+| `SHIAATOALI_DATABASE_URL` | PostgreSQL SQLAlchemy URL (`postgresql+psycopg://...`); required for shared persistent SOC storage |
+| `SHIAATOALI_DB_PATH` | Optional local SQLite path; use for local/single-instance development, not shared multi-instance production |
 
 Generate credentials locally, for example:
 
@@ -59,6 +61,14 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
 Store them only in the host's secret manager or protected environment. Never commit them or place them in browser code.
+
+Before starting a shared PostgreSQL deployment, apply the checked-in schema using a migration-capable deployment step:
+
+```sh
+alembic -c alembic-shiatoali.ini upgrade head
+```
+
+The API selects PostgreSQL when `SHIAATOALI_DATABASE_URL` is set and refuses to start if the required schema is missing. CI already exercises the adapter against an ephemeral PostgreSQL service and runs the migration; that validates the code path, not a hosted production database or its backups.
 
 Acceptance checks from a trusted host:
 
