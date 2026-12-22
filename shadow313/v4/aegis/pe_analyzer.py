@@ -137,6 +137,8 @@ class PEAnalysisResult:
     packer_detected:str = ""
     overall_entropy:float = 0.0
     threat_level:   str = "CLEAN"
+    analysis_status: str = "complete"
+    analysis_error: str = ""
     sha256:         str = ""
     md5:            str = ""
     analysis_timestamp:str = field(default_factory=_now_iso)
@@ -188,9 +190,12 @@ class PEAnalyzer:
         try:
             self._parse_pe(data, result)
         except Exception as exc:
+            result.analysis_status = "error"
+            result.analysis_error = type(exc).__name__
             result.threat_level = "PARSE_ERROR"
+            return result
 
-        # Determine threat level
+        # Determine threat level only after a successful parse.
         result.threat_level = self._assess_threat(result)
         return result
 
@@ -206,8 +211,10 @@ class PEAnalyzer:
         if data[:2] == PE_MAGIC:
             try:
                 self._parse_pe(data, result)
-            except Exception:
-                pass
+            except Exception as exc:
+                result.analysis_status = "error"
+                result.analysis_error = type(exc).__name__
+                result.threat_level = "PARSE_ERROR"
 
         # Always check for packer signatures regardless of PE validity
         if not result.packer_detected:
@@ -216,7 +223,8 @@ class PEAnalyzer:
                     result.packer_detected = packer_name
                     break
 
-        result.threat_level = self._assess_threat(result)
+        if result.analysis_status == "complete":
+            result.threat_level = self._assess_threat(result)
         return result
 
     def _parse_pe(self, data: bytes, result: PEAnalysisResult) -> None:
