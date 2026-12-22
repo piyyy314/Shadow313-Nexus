@@ -1773,23 +1773,23 @@ let qteRunCount = 0, qteBindCount = 0; // Browser-only prompt/response counters;
 
 const qteResponses = {
     factor: (n) => ({
-        thinking: `[QTE] Classifying... MATH/FACTORING\n[QTE] Selected: Shor's Algorithm\n[QTE] Building period-finding circuit...`,
+        thinking: "[DEMO] A factoring prompt was recognized. No Shor circuit or quantum job is executed.",
         result: "No quantum factorization was run for " + n + ". This browser demonstration does not execute a quantum factoring algorithm or report a measured result."
     }),
     random: (bits) => ({
-        thinking: `[QTE] Classifying... RANDOM GENERATION\n[QTE] Selected: QRNG via Hadamard + measure\n[QTE] Building ${bits}-qubit circuit...`,
+        thinking: "[DEMO] A randomness prompt was recognized. No quantum entropy source is connected.",
         result: "No " + bits + "-bit sequence was generated. This page is not a QRNG or cryptographic random-number generator; do not use it for keys, tokens, or security decisions."
     }),
     vqe: (mol) => ({
-        thinking: `[QTE] Classifying... CHEMISTRY/VQE\n[QTE] Mapping ${mol} to qubit Hamiltonian...\n[QTE] Running variational hybrid loop...`,
+        thinking: "[DEMO] A VQE prompt was recognized. No Hamiltonian or variational optimization was executed.",
         result: "No VQE run was performed for " + mol + ". No ground-state energy, convergence result, or accuracy measurement is available from this browser demo."
     }),
     grover: (n) => ({
-        thinking: `[QTE] Classifying... SEARCH/GROVER\n[QTE] Database size: ${n} items\n[QTE] Required qubits: ${Math.ceil(Math.log2(n))}, iterations: ${Math.floor(Math.PI/4 * Math.sqrt(n))}`,
+        thinking: "[DEMO] A search prompt was recognized. No oracle or quantum circuit is executed.",
         result: "No Grover search was run over " + n + " items. Query-complexity results are theoretical and depend on the oracle model; this interface measures no speedup or quantum advantage."
     }),
     default: () => ({
-        thinking: `[QTE] Analyzing query...\n[QTE] Routing to quantum module...`,
+        thinking: "[DEMO] This browser-only assistant explains research concepts.",
         result: "I can explain Shor, Grover, QRNG, VQE, QAOA, and QML concepts. This page does not execute algorithms, generate quantum randomness, or connect to a quantum processor."
     })
 };
