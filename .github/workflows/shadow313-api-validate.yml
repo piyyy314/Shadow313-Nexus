@@ -23,7 +23,7 @@ jobs:
       API_BASE: "http://127.0.0.1:8313"
       SHADOW313_ENV: "production"
       PYTHON_KEYRING_BACKEND: "keyrings.alt.file.PlaintextKeyring"
-      SHADOW313_BIND_DB_PATH: "${{ runner.temp }}/shadow313-bind/receipts.sqlite3"
+      SHADOW313_BIND_DB_PATH: "/tmp/shadow313-bind/receipts.sqlite3"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
