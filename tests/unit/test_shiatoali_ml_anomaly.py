@@ -92,3 +92,111 @@ def test_model_rejects_bad_timestamps_and_requires_training():
 def test_model_parameter_bounds_are_enforced():
     with pytest.raises(ValueError, match="between 50 and 1000"):
         ShiatoAliAnomalyModel(n_estimators=10)
+
+
+
+def test_ml_anomaly_api_requires_auth_and_uses_selected_baseline(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from shadow313.api.server import create_app
+    from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+
+    database = tmp_path / "shiatoali-ml.sqlite3"
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
+    store = ShiatoAliStore(database)
+    baseline_ids = []
+    for index in range(30):
+        event_id = f"ml-baseline-{index}"
+        baseline_ids.append(event_id)
+        store.ingest(EventInput(
+            source="windows",
+            host=f"endpoint-{index % 5}",
+            event_type="service_status",
+            message="scheduled service check completed",
+            severity="low",
+            timestamp=f"2026-12-{(index % 20) + 1:02d}T{index % 24:02d}:00:00+00:00",
+            event_id=event_id,
+        ))
+
+    incident = store.ingest(EventInput(
+        source="windows",
+        host="endpoint-critical",
+        event_type="process_creation",
+        message="powershell.exe -EncodedCommand AAAA",
+        severity="high",
+        timestamp="2026-12-22T10:03:00+00:00",
+        event_id="ml-incident-1",
+    ))
+    alert_id = incident["alerts_created"][0]["alert_id"]
+    case = store.create_case(
+        title="ML anomaly API test",
+        alert_id=alert_id,
+        created_by="test-analyst",
+    )
+
+    client = TestClient(create_app(api_key="ml-test-key"))
+    endpoint = f"/api/shiatoali/cases/{case['case_id']}/ml-anomalies"
+    denied = client.post(endpoint, json={"baseline_event_ids": baseline_ids})
+    assert denied.status_code == 401
+
+    response = client.post(
+        endpoint,
+        headers={"x-api-key": "ml-test-key"},
+        json={"baseline_event_ids": baseline_ids},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["case_id"] == case["case_id"]
+    assert body["training"]["model"] == "shiatoali-isolation-forest"
+    assert body["training"]["training_events"] == 30
+    assert body["training"]["baseline_selection"] == "analyst_selected"
+    assert body["analysis"]["scored_events"] == 1
+    assert body["analysis"]["results"][0]["event_id"] == "ml-incident-1"
+
+
+def test_ml_anomaly_api_rejects_baseline_containing_incident_event(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from shadow313.api.server import create_app
+    from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+
+    database = tmp_path / "shiatoali-ml-overlap.sqlite3"
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
+    store = ShiatoAliStore(database)
+    baseline_ids = []
+    for index in range(30):
+        event_id = f"ml-overlap-baseline-{index}"
+        baseline_ids.append(event_id)
+        store.ingest(EventInput(
+            source="windows",
+            host="endpoint-01",
+            event_type="service_status",
+            message="scheduled service check",
+            timestamp=f"2026-12-{(index % 20) + 1:02d}T{index % 24:02d}:00:00+00:00",
+            event_id=event_id,
+        ))
+
+    incident = store.ingest(EventInput(
+        source="windows",
+        host="endpoint-01",
+        event_type="process_creation",
+        message="powershell.exe -EncodedCommand AAAA",
+        severity="high",
+        timestamp="2026-12-22T10:03:00+00:00",
+        event_id="ml-overlap-incident",
+    ))
+    alert_id = incident["alerts_created"][0]["alert_id"]
+    case = store.create_case(
+        title="ML overlap test",
+        alert_id=alert_id,
+        created_by="test-analyst",
+    )
+
+    client = TestClient(create_app(api_key="ml-test-key"))
+    response = client.post(
+        f"/api/shiatoali/cases/{case['case_id']}/ml-anomalies",
+        headers={"x-api-key": "ml-test-key"},
+        json={"baseline_event_ids": baseline_ids + ["ml-overlap-incident"]},
+    )
+    assert response.status_code == 422
+    assert "cannot also be scored" in response.json()["detail"]
