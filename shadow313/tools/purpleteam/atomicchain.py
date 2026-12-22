@@ -488,13 +488,9 @@ class AtomicChain:
             }
 
         detected_techniques = result["detected_techniques"]
-        if (
-            not all(
-                isinstance(item, str) and item and item == item.strip()
-                for item in detected_techniques
-            )
-            or len(set(detected_techniques)) != len(detected_techniques)
-        ):
+        if not all(
+            isinstance(item, str) and item and item == item.strip() for item in detected_techniques
+        ) or len(set(detected_techniques)) != len(detected_techniques):
             return {"status": "failed", "reason": "invalid_detected_technique_evidence"}
         telemetry_source = result.get("source")
         if not isinstance(telemetry_source, str) or not telemetry_source.strip():
