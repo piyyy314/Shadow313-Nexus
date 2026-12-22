@@ -419,7 +419,7 @@ class ShiatoAliStore:
         direction = order.lower()
         if direction not in {"asc", "desc"}:
             raise ValueError("order must be asc or desc")
-        query = """SELECT alerts.*, events.host
+        query = """SELECT alerts.*, events.host, events.source AS event_source
             FROM shiatoali_alerts AS alerts
             JOIN shiatoali_events AS events ON events.event_id = alerts.event_id"""
         params: list[Any] = []
