@@ -68,8 +68,10 @@ event ID exists for the exact target host, then queries alerts linked to those
 events. Missing or out-of-scope event IDs fail validation; they are not counted
 as detection gaps. A valid ingested event with no matching alert is reported as
 `not_detected`. The adapter returns alert IDs and the original
-`EventInput.source` identifiers, and the signed detection record preserves
-the telemetry adapter and source-system identities.
+`EventInput.source` labels. These are ingestion metadata, not independent
+source attestation; production source identity requires source-specific
+credentials, mTLS, or signed source events. The signed detection record
+preserves the telemetry adapter and source labels.
 It does not generate telemetry, simulate alerts, or infer detection from a
 successful executor response. The caller still must inject a trusted
 authorization verifier, ML-DSA receipt issuer/verifier, durable evidence
