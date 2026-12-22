@@ -391,9 +391,6 @@ Write-Host @"
   ┌─────────────────────────────┬──────────────────────────────────────────────────┐
   │ Secret Name                 │ How to Get It                                    │
   ├─────────────────────────────┼──────────────────────────────────────────────────┤
-  │ VERCEL_TOKEN                │ vercel.com → Account Settings → Tokens           │
-  │ VERCEL_ORG_ID               │ vercel.com → Team Settings → General             │
-  │ VERCEL_PROJECT_ID           │ vercel.com → Project → Settings → General        │
   │ SHADOW313_JWT_SECRET        │ python3 -c "import secrets; print(secrets.token_hex(32))" │
   │ WEBUI_SECRET_KEY            │ python3 -c "import secrets; print(secrets.token_hex(32))" │
   │ SHADOW313_API_KEY           │ python3 -c "import secrets; print(secrets.token_hex(24))" │
