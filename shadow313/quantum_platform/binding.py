@@ -147,6 +147,29 @@ class MLDSA65Signer:
         with _exclusive_key_file_lock(lock_path):
             return cls._load_or_create_unlocked(key_name=key_name, key_path=path)
 
+    @staticmethod
+    def _require_os_keyring_backend(keyring_module: Any) -> None:
+        """Reject plaintext, null, fail, and unknown keyring backends."""
+        get_backend = getattr(keyring_module, "get_keyring", None)
+        if not callable(get_backend):
+            raise RuntimeError("An identifiable OS keyring backend is required.")
+        backend = get_backend()
+        backend_module = type(backend).__module__
+        approved_modules = (
+            "keyring.backends.Windows",
+            "keyring.backends.macOS",
+            "keyring.backends.SecretService",
+            "keyring.backends.kwallet",
+            "keyring.backends.libsecret",
+        )
+        if not isinstance(backend_module, str) or not any(
+            backend_module == approved or backend_module.startswith(approved + ".")
+            for approved in approved_modules
+        ):
+            raise RuntimeError(
+                "Insecure or unrecognized keyring backend; use an approved OS credential store."
+            )
+
     @classmethod
     def _load_or_create_unlocked(
         cls,
@@ -175,6 +198,7 @@ class MLDSA65Signer:
             raise RuntimeError("ML-DSA key directory must be owner-only (mode 0700).")
 
         try:
+            cls._require_os_keyring_backend(keyring)
             stored_wrap_key = keyring.get_password(service_name, key_name)
             if stored_wrap_key:
                 if not path.exists():
