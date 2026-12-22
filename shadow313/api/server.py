@@ -414,7 +414,10 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 connection.close()
 
         try:
-            binder = _get_bind_signer()
+            # Receipt verification is public-key-only; it must remain available
+            # when the private signing key or OS keychain is unavailable.
+            from shadow313.quantum_platform.binding import TemporalBinder
+
             previous_chain_hash = "0" * 128
             previous_sequence = 0
             chain_valid = True
@@ -432,7 +435,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
                     current_receipt = json.loads(receipt_json)
                     if not isinstance(current_receipt, dict):
                         raise ValueError("Receipt JSON must be an object.")
-                    current_signature_valid = binder.verify(current_receipt)
+                    current_signature_valid = TemporalBinder.verify(current_receipt)
                     timestamp_ns = current_receipt.get("timestamp_ns")
                     if isinstance(timestamp_ns, bool) or not isinstance(timestamp_ns, int):
                         raise ValueError("Receipt timestamp is invalid.")
@@ -473,7 +476,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
             if trusted_key_b64:
                 trusted_key = base64.b64decode(trusted_key_b64, validate=True)
                 trusted_signer = bool(
-                    receipt is not None and binder.verify(receipt, trusted_public_key=trusted_key)
+                    receipt is not None and TemporalBinder.verify(receipt, trusted_public_key=trusted_key)
                 )
                 trust_status = "TRUSTED" if trusted_signer else "UNTRUSTED"
             else:
