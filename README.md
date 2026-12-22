@@ -60,9 +60,10 @@ is configured or a hosted service is running.
 | Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
 | DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Cloudflare zone in use; public route verification pending |
 | DNS for `shadow313.dev` | Not yet verified | DNS zone and record management | Current registrar, nameservers, and route require verification |
+| Legacy GitHub Pages | GitHub Pages | Existing repository setting and homepage metadata | Still enabled; no dedicated Pages workflow found; retain only as fallback until Cloudflare production is verified |
 | Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
-The hosting runbook records prior Cloudflare domain-validation signals, but
+GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Keep it only as a fallback until Cloudflare production and custom-domain HTTP/TLS checks pass; then retire it under the cutover checklist in issue #undefined. The hosting runbook records prior Cloudflare domain-validation signals, but
 current production route status has not been re-verified. The `.com` and `.dev`
 domains remain separate properties; no cross-domain redirect is assumed.
 
