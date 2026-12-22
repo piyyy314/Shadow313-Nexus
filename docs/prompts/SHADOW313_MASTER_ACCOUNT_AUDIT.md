@@ -3,10 +3,10 @@
 **Owner:** `piyyy314`  
 **Canonical repository:** `piyyy314/Shadow313-Nexus`  
 **Source:** GitHub  
-**Target infrastructure:** Cloudflare DNS, Workers/Pages and edge security, with other container hosting only as needed. Vercel is legacy and must be retired after verified cutover.
+**Target infrastructure:** Cloudflare DNS, Workers/Pages and edge security, with other container hosting only as needed. Vercel is retired from the active hosting path; verify and revoke any remaining legacy credentials or GitHub integrations.
 
 ## Mission
-Audit every accessible repository and all open PRs, non-PR issues, failing workflows, releases and security configurations; prioritize defects; implement safe, evidence-backed fixes on isolated branches; and prepare a reliable release and complete Vercel-to-Cloudflare migration plan. Do not confuse a plan with an executed fix.
+Audit every accessible repository and all open PRs, non-PR issues, failing workflows, releases and security configurations; prioritize defects; implement safe, evidence-backed fixes on isolated branches; and prepare a reliable Cloudflare Pages release and verify the remaining backend-host boundary. Do not confuse a plan with an executed fix.
 
 ## Authority and safety
 - Read/search/inventory immediately. Paginate APIs; record inaccessible resources instead of pretending to audit them.
@@ -52,14 +52,14 @@ Retrieve every open **issue excluding PRs** across repos. Classify P0 critical s
 - Do not claim FIPS certification, operational security detection, production readiness or quantum effects without direct evidence; classify IMPLEMENTED_TESTED, IMPLEMENTED_UNTESTED, EXPERIMENTAL, SIMULATED, PLANNED or UNVERIFIED.
 - Gate final release on exact commit SHA, all required checks, tests, package artifacts, vulnerability triage, rollback and documented acceptance.
 
-## Phase 5: Cloudflare, GitHub and full Vercel retirement
+## Phase 5: Cloudflare Pages and legacy-provider credential cleanup
 1. Inventory **all accessible** Cloudflare accounts, IDs, credentials scope, zones, Worker and Pages projects, routes, custom domains, builds, bindings, secrets metadata, logs and deployed revision. Prior observed account contexts `86d365ee872dd8fc9dfc6a4a12ce731a` and `4bab32ec33733f9a336d8a44c20eeaa1` are not necessarily an exhaustive account list.
 2. Map `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, `www.shadow313.dev` and active subdomains from registrar to authoritative NS/DNSSEC to DNS records to Pages/Worker to backend. Record hosting and real response. DNS pointing to Pages does not prove Pages serves responses when Worker routes overlap.
 3. Reverify historical: `.com` Cloudflare NS; `.dev` Vercel NS; `.com` wildcard Vercel A records; Pages hostname; a dashboard-deployed Worker which showed `Hello world`; Worker Logs disabled. Treat as historical until checked against current live status.
 4. Inventory all legacy Vercel configurations, env vars, deployments, redirects and dependencies; preserve backups, MX/SPF/DKIM/DMARC/CAA and verification records. Do not invent email service settings.
 5. Design a single documented Cloudflare production path, connect GitHub with correct project root/branch, use preview and gated mainline deployments, verify rollback, domain activation, TLS, redirects and observable requests. Enable Worker logs with redaction and prudent sampling.
 6. Determine which backend services need persistent hosting: Python API, Telegram bot, private Ollama/Open WebUI and Docker. Evaluate VPS/Render/Cloud Run only where justified; Cloudflare Workers are not a replacement for arbitrary persistent Docker services.
-7. After authorized cutover, verify both domains and all required subdomains, email, security controls, real routes, API and end-to-end tests. Transfer registration to Cloudflare Registrar only if eligible and separately authorized. Retire Vercel only when there is no verified dependency and recovery path exists.
+7. After authorized cutover, verify both domains and all required subdomains, email, security controls, real routes, API and end-to-end tests. Transfer registration to Cloudflare Registrar only if eligible and separately authorized. Confirm there are no remaining Vercel deployments, secrets, webhooks, or GitHub app integrations; preserve historical records and remove stale credentials only through approved account controls.
 
 ## Phase 6: Cross-repository consolidation
 Review related Aegis/Sentinel, Ghost Watch, SatExpert/VSAT, OmniSec and experimental repositories for reusable code, redundant modules, licensing, dependencies and security. Produce an integration proposal with interfaces, tests and one PR at a time. Do not merge repositories or archive projects automatically.
@@ -76,4 +76,4 @@ Create or update appropriate versioned audit artifacts, preferably under `audit/
 Each finding: ID, repo, issue/PR/run link, priority, state, branch/commit, test evidence, required remediation, owner, dependency, retest and decision. Mark blocked/inaccessible areas. Do not fill documents with invented data.
 
 ## Execution strategy
-Start with read-only account inventory; then credential/CI P0 investigations; preserve local work; fix repro cases on separate branches; create reviewable PRs; retest; reconcile issue links; validate release; stage Cloudflare migration; only then perform approved cutover and Vercel retirement. Continue independent safe tasks while privileged actions await approval. Summarize completed, pending, blocked and deliberately untouched scopes after every phase. This prompt is a work plan, **not approval** for blanket changes or production operations.
+Start with read-only account inventory; then credential/CI P0 investigations; preserve local work; fix repro cases on separate branches; create reviewable PRs; retest; reconcile issue links; validate release; stage Cloudflare migration; only then complete approved Cloudflare verification and legacy credential cleanup. Continue independent safe tasks while privileged actions await approval. Summarize completed, pending, blocked and deliberately untouched scopes after every phase. This prompt is a work plan, **not approval** for blanket changes or production operations.
