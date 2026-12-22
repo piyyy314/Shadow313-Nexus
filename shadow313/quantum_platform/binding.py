@@ -70,8 +70,9 @@ def _exclusive_key_file_lock(lock_path: Path):
             import msvcrt
 
             lock_function_name = "locking"
+            nonblocking_mode_name = "LK_NBLCK"
             lock_region = getattr(msvcrt, lock_function_name)
-            lock_nonblocking = getattr(msvcrt, "LK_NBLCK")
+            lock_nonblocking = getattr(msvcrt, nonblocking_mode_name)
             handle.seek(0)
             if not handle.read(1):
                 handle.seek(0)
