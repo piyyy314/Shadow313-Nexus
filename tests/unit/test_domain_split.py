@@ -34,15 +34,16 @@ class DomainSplitTests(unittest.TestCase):
             self.assertEqual(self.destination(host, '/'), '/index.html')
 
     def test_legacy_shadow313_path_redirects_to_canonical_homepage(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        redirects = {rule['source']: rule for rule in config.get('redirects', [])}
+        redirects = {parts[0]: parts for parts in (line.split() for line in (ROOT / '_redirects').read_text().splitlines()) if len(parts) == 3}
         for path in ('/shadow313', '/shadow313/'):
-            self.assertEqual(redirects[path]['destination'], '/')
-            self.assertIs(redirects[path]['permanent'], True)
+            self.assertEqual(redirects[path][1], '/')
+            self.assertEqual(redirects[path][2], '301')
 
     def test_shadow313_package_subpaths_remain_blocked(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        self.assertIn({'source': '/shadow313/:path*', 'destination': '/404.html'}, routes)
+        routes = json.loads((ROOT / 'site/routes.json').read_text())['rewrites']
+        self.assertFalse(any(rule['source'].startswith('/shadow313/') for rule in routes))
+        public_files = json.loads((ROOT / 'site/public-files.json').read_text())
+        self.assertFalse(any(path.startswith('shadow313/') for path in public_files))
 
     def test_sentinelos_still_has_explicit_entrypoint(self):
         self.assertEqual(self.destination('shadow313.dev', '/sentinelos'), '/sentinelos/index.html')
