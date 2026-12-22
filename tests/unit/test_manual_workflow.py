@@ -15,6 +15,6 @@ def test_deploy_workflow_is_validation_only():
     assert "push" in triggers and "pull_request" in triggers
     assert "workflow_dispatch" not in triggers
     assert set(workflow["jobs"]) == {"quality"}
-    assert "vercel deploy" not in source
+    assert "deploy" not in source.lower()
     assert "VERCEL_TOKEN" not in source
     assert "Cloudflare Pages allowlist" in source
