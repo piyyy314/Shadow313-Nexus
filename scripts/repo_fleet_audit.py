@@ -71,8 +71,21 @@ class GitHubClient:
                 retry_after = exc.headers.get("Retry-After")
                 remaining = exc.headers.get("X-RateLimit-Remaining")
                 reset = exc.headers.get("X-RateLimit-Reset")
+                # Read only a bounded prefix before classifying secondary rate
+                # limits; GitHub may omit Retry-After and leave primary quota.
+                detail = exc.read(1001).decode("utf-8", errors="replace")[:1000]
+                lower_detail = detail.lower()
+                secondary_limited = (
+                    "secondary rate limit" in lower_detail
+                    or "abuse detection" in lower_detail
+                )
                 rate_limited = exc.code == 429 or (
-                    exc.code == 403 and (remaining == "0" or retry_after is not None)
+                    exc.code == 403
+                    and (
+                        remaining == "0"
+                        or retry_after is not None
+                        or secondary_limited
+                    )
                 )
                 retry_delay = None
                 if rate_limited:
@@ -100,9 +113,6 @@ class GitHubClient:
                     exc.close()
                     time.sleep(retry_delay)
                     continue
-                # Bound the read itself; slicing after read() still buffers the
-                # entire response body before truncation.
-                detail = exc.read(1001).decode("utf-8", errors="replace")[:1000]
                 raise GitHubApiError(f"GitHub API {exc.code} for {url}: {detail}") from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 if attempt < self.retries:
