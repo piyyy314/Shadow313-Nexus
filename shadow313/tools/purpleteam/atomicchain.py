@@ -175,9 +175,7 @@ class AtomicChain:
             "execution_id": execution_id,
             "evidence_id": evidence_id,
             "evidence_type": evidence_type,
-            "evidence_sha3_256": hashlib.sha3_256(
-                evidence_json.encode("utf-8")
-            ).hexdigest(),
+            "evidence_sha3_256": hashlib.sha3_256(evidence_json.encode("utf-8")).hexdigest(),
         }
         receipt = self.bind_receipt_issuer(commitment)
         stored = self.evidence_ledger.append(
@@ -301,8 +299,7 @@ class AtomicChain:
             or not evidence_records
             or len(evidence_records) != len(evidence_ids)
             or not all(
-                isinstance(item, dict)
-                and isinstance(item.get("evidence_id"), str)
+                isinstance(item, dict) and isinstance(item.get("evidence_id"), str)
                 for item in evidence_records
             )
             or {item["evidence_id"] for item in evidence_records} != set(evidence_ids)
