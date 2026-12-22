@@ -134,14 +134,29 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-_SENSITIVE_KEY = re.compile(r"(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)", re.I)
-_SENSITIVE_ASSIGNMENT = re.compile(r"""(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
+_SENSITIVE_KEY = re.compile(
+    r"(?:password|passwd|pwd|secret|token|"
+    r"api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)",
+    re.I,
+)
+_SENSITIVE_ASSIGNMENT = re.compile(
+    r"""(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|"""
+    r"""client[_-]?secret|authorization|cookie)\b"""
+    r"""(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)"""
+)
 _BEARER_TOKEN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
-_PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
+_PRIVATE_KEY_BLOCK = re.compile(
+    r"-----BEGIN [^-]*PRIVATE KEY-----.*?"
+    r"-----END [^-]*PRIVATE KEY-----",
+    re.S,
+)
 
 def _redact_text(value: str) -> str:
     value = _BEARER_TOKEN.sub("Bearer [REDACTED]", value)
-    value = _SENSITIVE_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
+    value = _SENSITIVE_ASSIGNMENT.sub(
+        lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]",
+        value,
+    )
     return _PRIVATE_KEY_BLOCK.sub("[REDACTED PRIVATE KEY]", value)
 
 def _redact_raw(value: Any, *, depth: int = 0) -> Any:
@@ -151,7 +166,11 @@ def _redact_raw(value: Any, *, depth: int = 0) -> Any:
         if len(value) > 5000:
             raise ValueError("raw event object contains too many fields")
         return {
-            str(key)[:256]: "[REDACTED]" if _SENSITIVE_KEY.search(str(key)) else _redact_raw(item, depth=depth + 1)
+            str(key)[:256]: (
+                "[REDACTED]"
+                if _SENSITIVE_KEY.search(str(key))
+                else _redact_raw(item, depth=depth + 1)
+            )
             for key, item in value.items()
         }
     if isinstance(value, list):
@@ -249,19 +268,30 @@ class ShiatoAliStore:
                 parent.chmod(0o700)
                 parent_metadata = parent.stat()
             if parent_metadata.st_mode & 0o077:
-                raise ValueError("ShiatoAli database directory permissions must be 0700 or stricter")
+                raise ValueError(
+                    "ShiatoAli database directory permissions must be 0700 or stricter"
+                )
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
-                raise ValueError("ShiatoAli database directory must be owned by the current user")
+                raise ValueError(
+                    "ShiatoAli database directory must be owned by the current user"
+                )
             for ancestor in parent.parents:
                 if ancestor == Path(ancestor.anchor):
                     continue
                 ancestor_mode = ancestor.stat().st_mode
                 if ancestor_mode & 0o022 and not ancestor_mode & stat.S_ISVTX:
-                    raise ValueError("ShiatoAli database path traverses a writable shared directory")
+                    raise ValueError(
+                        "ShiatoAli database path traverses a writable shared directory"
+                    )
         database = resolved_parent / requested.name
         if database.is_symlink():
             raise ValueError("ShiatoAli database file must not be a symlink")
-        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        flags = (
+            os.O_CREAT
+            | os.O_RDWR
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+        )
         descriptor = os.open(database, flags, 0o600)
         try:
             metadata = os.fstat(descriptor)
@@ -396,7 +426,12 @@ class ShiatoAliStore:
     @staticmethod
     def _event_dict(event: EventInput) -> dict[str, Any]:
         data = asdict(event)
-        for key, maximum in (("source", 100), ("host", 255), ("event_type", 100), ("message", 20_000)):
+        for key, maximum in (
+            ("source", 100),
+            ("host", 255),
+            ("event_type", 100),
+            ("message", 20_000),
+        ):
             value = data.get(key)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{key} must be a non-empty string")
@@ -404,9 +439,15 @@ class ShiatoAliStore:
                 raise ValueError(f"{key} exceeds {maximum} characters")
         data["message"] = _redact_text(data["message"])
         data["event_id"] = data["event_id"] or str(uuid.uuid4())
-        if not isinstance(data["event_id"], str) or not data["event_id"].strip() or len(data["event_id"]) > 100:
+        if (
+            not isinstance(data["event_id"], str)
+            or not data["event_id"].strip()
+            or len(data["event_id"]) > 100
+        ):
             raise ValueError("event_id must be a non-empty string of at most 100 characters")
-        if data["username"] is not None and (not isinstance(data["username"], str) or len(data["username"]) > 255):
+        if data["username"] is not None and (
+            not isinstance(data["username"], str) or len(data["username"]) > 255
+        ):
             raise ValueError("username must be a string of at most 255 characters")
         if data["src_ip"] is not None:
             if not isinstance(data["src_ip"], str) or len(data["src_ip"]) > 64:
