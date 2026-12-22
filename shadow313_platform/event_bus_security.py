@@ -16,8 +16,8 @@ from typing import Any, Literal
 from .event_bus import FASTAPI_AVAILABLE, EventPublisher, PlatformEvent
 
 _SENSITIVE_PAYLOAD_KEY = re.compile(r"(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)", re.I)
-_SENSITIVE_PAYLOAD_ASSIGNMENT = re.compile(r"""(?i)\\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\\b(\\s*[:=]\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s,;]+)""")
-_BEARER_PAYLOAD = re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]+=*")
+_SENSITIVE_PAYLOAD_ASSIGNMENT = re.compile(r"""(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
+_BEARER_PAYLOAD = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
 _PRIVATE_KEY_PAYLOAD = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
 
 def _redact_payload_text(value: str) -> str:
