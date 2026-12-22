@@ -129,6 +129,7 @@ def test_nexusrag_rejects_unknown_namespace_without_writing():
             self.writes = []
         def chat_with_context(self, query, namespace="general", top_k=5):
             return "answer"
+
         def ingest_text(self, text, ns="general", meta=None):
             self.writes.append((text, ns, meta))
 
@@ -142,8 +143,10 @@ def test_nexusrag_converts_transport_failures_to_structured_errors():
     class UnavailableRAG:
         def chat_with_context(self, query, namespace="general", top_k=5):
             raise OSError("transport down")
+
         def ingest_text(self, text, ns="general", meta=None):
             raise OSError("transport down")
+
         kb = SimpleNamespace(
             query=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("transport down"))
         )
@@ -159,15 +162,19 @@ def test_security_knowledge_base_isolates_failed_namespaces():
 
     class HealthyStore:
         backend = "qdrant"
+
         def query(self, question, top_k):
             return [{"id": "ok", "text": "healthy", "score": 0.8}]
+
         def count(self):
             return 1
 
     class FailedStore:
         backend = "qdrant"
+
         def query(self, question, top_k):
             raise OSError("transport unavailable")
+
         def count(self):
             return 0
 
@@ -187,6 +194,7 @@ def test_security_knowledge_base_stats_reports_failed_count_sources():
 
     class FailedStore:
         backend = "qdrant"
+
         def count(self):
             raise OSError("transport unavailable")
 
