@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from shadow313.tools.ai.nexusrag import NexusRAG
+from shadow313.v2.rag.qdrant_store import QdrantVectorStore
+
+
+class FakeStore:
+    def __init__(self):
+        self.collection = "test"
+        self.client = SimpleNamespace(count=lambda **_: SimpleNamespace(count=1))
+        self.records = []
+
+    def _vector(self, values):
+        if len(values) != 3 or not any(values):
+            raise ValueError("bad vector")
+        return [float(v) for v in values]
+
+    def upsert(self, records):
+        self.records.extend(records)
+
+    def search(self, vector, limit=5):
+        return [{"id": self.records[0]["id"], "score": 0.9, "payload": self.records[0]["payload"]}]
+
+    def close(self):
+        pass
+
+
+def test_qdrant_adapter_maps_nexus_ids_and_payload():
+    store = FakeStore()
+    adapter = QdrantVectorStore(store, lambda text: [1, 0, 0])
+    adapter.upsert("nexus-doc-1", "security finding", {"source": "test"})
+    result = adapter.query("security", top_k=1)
+    assert result[0]["id"] == "nexus-doc-1"
+    assert result[0]["text"] == "security finding"
+    assert result[0]["metadata"] == {"source": "test"}
+
+
+def test_qdrant_adapter_rejects_invalid_embedding():
+    adapter = QdrantVectorStore(FakeStore(), lambda text: [0, 0, 0])
+    with pytest.raises(ValueError):
+        adapter.upsert("doc", "text", {})
+
+
+def test_nexusrag_does_not_claim_success_without_engine():
+    tool = NexusRAG()
+    assert tool.initialize() is False
+    assert tool.query("test")["status"] == "unavailable"
+
+
+def test_nexusrag_delegates_to_canonical_rag_engine():
+    class FakeRAG:
+        kb = SimpleNamespace(query=lambda *args, **kwargs: [{"text": "context"}])
+        def chat_with_context(self, query, namespace="general", top_k=5):
+            return "grounded answer"
+        def ingest_text(self, text, ns="general", metadata=None):
+            self.indexed = (text, ns, metadata)
+
+    rag = FakeRAG()
+    tool = NexusRAG(rag_engine=rag)
+    assert tool.initialize()
+    assert tool.query("question")["result"] == "grounded answer"
+    assert tool.index_knowledge("document")["result"]["indexed"] is True
+    assert tool.retrieve_context("question")["result"][0]["text"] == "context"
