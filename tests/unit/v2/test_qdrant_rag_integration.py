@@ -55,8 +55,10 @@ def test_nexusrag_does_not_claim_success_without_engine():
 def test_nexusrag_delegates_to_canonical_rag_engine():
     class FakeRAG:
         kb = SimpleNamespace(query=lambda *args, **kwargs: [{"text": "context"}])
+
         def chat_with_context(self, query, namespace="general", top_k=5):
             return "grounded answer"
+
         def ingest_text(self, text, ns="general", meta=None):
             self.indexed = (text, ns, meta)
 
@@ -102,7 +104,6 @@ def test_qdrant_adapter_accepts_array_like_embedding():
     assert store.records[0]["vector"] == [1.0, 0.0, 0.0]
 
 
-
 def test_low_level_qdrant_connection_enforces_tls_and_api_key():
     from shadow313.v2.rag.qdrant_adapter import QdrantStore
 
@@ -112,7 +113,6 @@ def test_low_level_qdrant_connection_enforces_tls_and_api_key():
         QdrantStore.connect(url="https://qdrant.example")
     with pytest.raises(ValueError, match="userinfo"):
         QdrantStore.connect(url="https://user:pass@qdrant.example", api_key="test-key")
-
 
 
 def test_qdrant_metadata_filter_is_passed_to_backend_before_limit():
@@ -154,7 +154,6 @@ def test_nexusrag_converts_transport_failures_to_structured_errors():
     assert tool.retrieve_context("question")["status"] == "error"
 
 
-
 def test_security_knowledge_base_isolates_failed_namespaces():
     from shadow313.v2.rag.rag_engine import SecurityKnowledgeBase
 
@@ -181,7 +180,6 @@ def test_security_knowledge_base_isolates_failed_namespaces():
     results = kb.query_all("security", top_k=2)
     assert [item["text"] for item in results] == ["healthy"]
     assert kb._last_query_errors == {"cve": "OSError"}
-
 
 
 def test_security_knowledge_base_stats_reports_failed_count_sources():
