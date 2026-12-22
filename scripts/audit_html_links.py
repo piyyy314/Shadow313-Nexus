@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit local HTML links, Vercel rewrite targets, and the public-site allowlist."""
+"""Audit local HTML links, Cloudflare Pages route targets, and the public-site allowlist."""
 from __future__ import annotations
 
 import argparse
@@ -51,7 +51,7 @@ def main() -> int:
     parser.add_argument("--public-only", action="store_true")
     args = parser.parse_args()
 
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
     rewrites = {
         rule["source"]: rule["destination"].lstrip("/")
         for rule in config.get("rewrites", [])
