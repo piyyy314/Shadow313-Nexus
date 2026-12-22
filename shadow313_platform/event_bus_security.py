@@ -174,6 +174,14 @@ class SQLiteEventStore:
     def append(self, event: PlatformEvent) -> None:
         if not isinstance(event, PlatformEvent):
             raise TypeError("event must be a PlatformEvent")
+        if event.severity not in VALID_SEVERITIES:
+            raise ValueError("Invalid event severity")
+        if not isinstance(event.event_type, str) or not 1 <= len(event.event_type) <= 128:
+            raise ValueError("Invalid event type")
+        if not isinstance(event.source, str) or not 1 <= len(event.source) <= 128:
+            raise ValueError("Invalid event source")
+        if not isinstance(event.payload, dict):
+            raise ValueError("Event payload must be an object")
         safe_payload = _redact_payload(event.payload)
         try:
             payload_json = json.dumps(safe_payload, sort_keys=True, default=str, allow_nan=False)
@@ -183,6 +191,8 @@ class SQLiteEventStore:
             raise ValueError("Event payload exceeds 64 KiB")
         safe_event = replace(event, payload=json.loads(payload_json))
         event_json = json.dumps(safe_event.to_dict(), sort_keys=True, default=str, allow_nan=False)
+        if len(event_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Serialized event exceeds 64 KiB")
         with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
@@ -203,10 +213,10 @@ class SQLiteEventStore:
                 connection.execute(
                     """
                     DELETE FROM platform_events
-                    WHERE rowid <= (
+                    WHERE rowid NOT IN (
                         SELECT rowid FROM platform_events
-                        ORDER BY rowid DESC LIMIT 1
-                    ) - ?
+                        ORDER BY rowid DESC LIMIT ?
+                    )
                     """,
                     (self.max_events,),
                 )
