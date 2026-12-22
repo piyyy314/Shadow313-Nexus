@@ -520,3 +520,9 @@ def test_plugin_signer_rejects_group_world_writable_artifact_file(tmp_path):
     signer = PluginArtifactSigner(tmp_path / "signing.key")
     with pytest.raises(ValueError, match="Plugin file is group/world writable"):
         signer.sign(plugin)
+def test_plugin_signer_rejects_oversized_environment_key(tmp_path, monkeypatch):
+    plugin = _plugin(tmp_path / "plugin")
+    monkeypatch.setenv("SHADOW313_PLUGIN_SIGNING_KEY", "x" * 4097)
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    with pytest.raises(ValueError, match="between 32 bytes and 4 KiB"):
+        signer.sign(plugin)
