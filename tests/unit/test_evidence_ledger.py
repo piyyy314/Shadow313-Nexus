@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -254,6 +255,41 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
             technique_id="T1059.001",
             evidence_ids=["evt-1", "evt-2"],
         )
+
+
+def test_concurrent_workers_cannot_consume_ticket_twice(tmp_path):
+    path = tmp_path / "concurrent-execution.sqlite3"
+    issuer = EvidenceLedger(path)
+    workers = [EvidenceLedger(path), EvidenceLedger(path)]
+    issuer.issue_execution_ticket(
+        execution_id="EXEC-CONCURRENT-1",
+        engagement_id="ENG-1",
+        target="lab-host-01",
+        test_id="T1059.001-validation",
+        technique_id="T1059.001",
+        evidence_ids=["evt-1"],
+        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+    )
+
+    def consume(ledger):
+        try:
+            ledger.consume_execution_ticket(
+                execution_id="EXEC-CONCURRENT-1",
+                engagement_id="ENG-1",
+                target="lab-host-01",
+                test_id="T1059.001-validation",
+                technique_id="T1059.001",
+                evidence_ids=["evt-1"],
+            )
+            return True
+        except EvidenceLedgerError:
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(consume, workers))
+
+    assert outcomes.count(True) == 1
+    assert outcomes.count(False) == 1
 
 
 def test_execution_ticket_rejects_context_mismatch(tmp_path):
