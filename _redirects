@@ -2,7 +2,9 @@
 # (repo clone, commit ccee518). Do not hand-edit: re-run generate.py.
 #
 # Counts: 181 Vercel rewrites + 2 Vercel redirects in.
-#   175 static 200 proxy rules out (see below for the 6 excluded).
+#   147 static 200 proxy rules out (175 generated, minus 28 self-pretty
+#   rules removed 2026-12-22: source == target minus .html looped with
+#   Pages pretty-URL 308s; Pages serves those extensionless natively).
 #   2 static 301 redirects out.
 #   0 dynamic rules — well inside Cloudflare's limits of
 #   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
@@ -37,7 +39,6 @@
 /tools /tools/index.html 200
 /tools/recon /docs/recon.html 200
 /tools/aegis /tools/aegis-nexus.html 200
-/tools/sovereign-shield /tools/sovereign-shield.html 200
 /tools/vsat /tools/vsat-tactical-suite.html 200
 /marketplace /marketplace/index.html 200
 /analytics /marketplace/analytics.html 200
@@ -47,25 +48,9 @@
 /coverage /docs/coverage_matrix.html 200
 /pricing /pricing/index.html 200
 /blog /blog/index.html 200
-/blog/sha3-bypass /blog/sha3-bypass.html 200
-/docs/install /docs/install.html 200
-/docs/quickstart /docs/quickstart.html 200
-/docs/api /docs/api.html 200
-/docs/modules /docs/modules.html 200
-/docs/pqc /docs/pqc.html 200
-/docs/attck /docs/attck.html 200
 /roi-calculator /docs/roi-calculator.html 200
 /vendor-scorecard /docs/vendor-scorecard.html 200
 /platform /platform/index.html 200
-/platform/recon /platform/recon.html 200
-/platform/vuln /platform/vuln.html 200
-/platform/quantum /platform/quantum.html 200
-/platform/network /platform/network.html 200
-/platform/defense /platform/defense.html 200
-/platform/cicd /platform/cicd.html 200
-/platform/plugins /platform/plugins.html 200
-/platform/exploit /platform/exploit.html 200
-/platform/docs /platform/docs.html 200
 /module-design /docs/module-design-doc.html 200
 /mdd /docs/module-design-doc.html 200
 /competitive-analysis /docs/competitive-analysis.html 200
@@ -184,15 +169,4 @@
 /docs /docs/index.html 200
 /docs/ /docs/index.html 200
 /dashboards /docs/dashboards.html 200
-/tools/aegis-nexus /tools/aegis-nexus.html 200
-/tools/blue-team-soc /tools/blue-team-soc.html 200
-/tools/ghost-watch /tools/ghost-watch.html 200
-/tools/identity-platform /tools/identity-platform.html 200
-/tools/plugin-studio /tools/plugin-studio.html 200
-/tools/purple-team /tools/purple-team.html 200
-/tools/quantum-lab /tools/quantum-lab.html 200
-/tools/red-team /tools/red-team.html 200
-/tools/soar-builder /tools/soar-builder.html 200
-/tools/threat-predictor /tools/threat-predictor.html 200
-/tools/vsat-tactical-suite /tools/vsat-tactical-suite.html 200
 /sentinelos /sentinelos/index.html 200
