@@ -193,10 +193,16 @@ class ShiatoAliStore:
         if requested.is_symlink():
             raise ValueError("ShiatoAli database path must not be a symlink")
         parent = requested.parent
-        parent_existed = parent.exists()
-        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if not parent_existed:
-            parent.chmod(0o700)
+        missing_directories: list[Path] = []
+        cursor = parent
+        while not cursor.exists():
+            missing_directories.append(cursor)
+            cursor = cursor.parent
+        if cursor.is_symlink() or not cursor.is_dir():
+            raise ValueError("ShiatoAli database parent must be a real directory")
+        for directory in reversed(missing_directories):
+            directory.mkdir(mode=0o700)
+            directory.chmod(0o700)
         if parent.is_symlink() or not parent.is_dir():
             raise ValueError("ShiatoAli database directory must be a real directory")
         resolved_parent = parent.resolve()
@@ -208,6 +214,12 @@ class ShiatoAliStore:
                 raise ValueError("ShiatoAli database directory permissions must be 0700 or stricter")
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
                 raise ValueError("ShiatoAli database directory must be owned by the current user")
+            for ancestor in parent.parents:
+                if ancestor == Path(ancestor.anchor):
+                    continue
+                ancestor_mode = ancestor.stat().st_mode
+                if ancestor_mode & 0o022 and not ancestor_mode & stat.S_ISVTX:
+                    raise ValueError("ShiatoAli database path traverses a writable shared directory")
         database = resolved_parent / requested.name
         if database.is_symlink():
             raise ValueError("ShiatoAli database file must not be a symlink")
