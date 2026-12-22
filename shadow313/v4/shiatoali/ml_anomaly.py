@@ -57,7 +57,7 @@ def _timestamp(value: Any) -> datetime:
 def _bucket(value: Any, *, namespace: str, buckets: int = 8) -> list[float]:
     normalized = str(value or "unknown").strip().casefold()
     digest = hashlib.blake2b(
-        f"{namespace}:{normalized}".encode("utf-8"),
+        f"{namespace}:{normalized}".encode(),
         digest_size=8,
     ).digest()
     index = int.from_bytes(digest, "big") % buckets
