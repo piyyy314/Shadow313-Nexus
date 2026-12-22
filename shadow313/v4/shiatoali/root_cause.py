@@ -71,7 +71,7 @@ def _build_relationships(
             members,
             key=lambda item: (parsed_times[_event_key(item)], _event_key(item)),
         )
-        for previous, current in zip(ordered, ordered[1:], strict=True):
+        for previous, current in zip(ordered[:-1], ordered[1:], strict=True):
             previous_id = _event_key(previous)
             current_id = _event_key(current)
             delta = parsed_times[current_id] - parsed_times[previous_id]
