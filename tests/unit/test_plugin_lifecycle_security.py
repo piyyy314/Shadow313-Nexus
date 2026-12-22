@@ -265,6 +265,7 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
     command = PluginRunner(plugin, require_signed=False)._sandbox_command()
 
     assert command is not None
+    assert ["--cap-drop", "ALL"] == command[command.index("--cap-drop") : command.index("--cap-drop") + 2]
     if Path("/lib").is_symlink():
         expected = ["--ro-bind", str(Path("/lib").resolve()), "/lib"]
         assert any(
@@ -435,3 +436,18 @@ def test_plugin_entrypoints_reject_null_signature_policy(tmp_path, module_name):
     with pytest.raises(ValueError, match="plugins.require_signed must be a boolean"):
         module(kernel)
 
+
+@pytest.mark.parametrize("invalid", [None, "false", 0, 1, []])
+def test_plugin_registry_rejects_non_boolean_signature_policy(tmp_path, invalid):
+    with pytest.raises(ValueError, match="plugins.require_signed must be a boolean"):
+        PluginRegistry(str(tmp_path / "plugins"), require_signed=invalid)
+
+def test_plugin_runner_rejects_non_boolean_signature_policy(tmp_path):
+    manifest = PluginManifest(_plugin(tmp_path / "plugin"))
+    with pytest.raises(ValueError, match="require_signed must be a boolean"):
+        PluginRunner(manifest, require_signed="false")
+
+def test_plugin_signature_policy_rejects_non_object_config():
+    from shadow313.modules.plugins.manager import plugin_require_signed
+    with pytest.raises(ValueError, match="plugins configuration must be an object"):
+        plugin_require_signed(None)
