@@ -4,6 +4,7 @@ This module ranks candidate initiating observations for analyst review. It does
 not infer calibrated probabilities and never treats temporal or entity
 correlation as proof of causation.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
