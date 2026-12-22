@@ -56,8 +56,8 @@ def test_nexusrag_delegates_to_canonical_rag_engine():
         kb = SimpleNamespace(query=lambda *args, **kwargs: [{"text": "context"}])
         def chat_with_context(self, query, namespace="general", top_k=5):
             return "grounded answer"
-        def ingest_text(self, text, ns="general", metadata=None):
-            self.indexed = (text, ns, metadata)
+        def ingest_text(self, text, ns="general", meta=None):
+            self.indexed = (text, ns, meta)
 
     rag = FakeRAG()
     tool = NexusRAG(rag_engine=rag)
