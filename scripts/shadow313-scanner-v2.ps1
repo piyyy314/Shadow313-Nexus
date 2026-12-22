@@ -47,7 +47,7 @@ $s313Patterns = @(
     "*vsat*","*aegis*","*ghost-watch*","*ghost_watch*",
     "*313-bind*","*nvsm*","*attck*","*pqc*",
     "*sovereign*","*temporal*","Modelfile",
-    "pyproject.toml","vercel.json","docker-compose.yml",
+    "pyproject.toml","site/routes.json","docker-compose.yml",
     "*.shadow313sig","*_shadow313*","*ghostwatch*"
 )
 
@@ -399,7 +399,7 @@ Add "  ├── ollama\            ← Modelfile + deploy scripts"
 Add "  ├── docker\            ← docker-compose.yml + nginx configs"
 Add "  ├── scripts\           ← PowerShell + bash utilities"
 Add "  ├── docs-archive\      ← Old/duplicate documents"
-Add "  ├── vercel.json        ← 158 route rewrites"
+Add "  ├── site/routes.json        ← 158 route rewrites"
 Add "  └── pyproject.toml     ← Python package config"
 Add ""
 Add "  IMMEDIATE ACTIONS:"
