@@ -83,8 +83,9 @@ class ShiatoAliDetectionQuery:
     """
 
     def __init__(self, store: ShiatoAliEvidenceStore) -> None:
-        if not callable(getattr(store, "list_alerts_for_events", None)):
-            raise TypeError("store must provide list_alerts_for_events")
+        required = ("list_events_for_ids", "list_alerts_for_events")
+        if not all(callable(getattr(store, name, None)) for name in required):
+            raise TypeError("store must provide event and alert evidence queries")
         self.store = store
 
     def __call__(self, evidence_ids: list[str], target: str) -> dict[str, Any]:
