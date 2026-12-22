@@ -91,18 +91,22 @@ def main() -> int:
                 continue
             parsed = urlsplit(raw)
             path = parsed.path
-            if path.startswith("/_vercel/"):
-                continue  # Vercel injects these managed analytics endpoints at deploy time.
             if not path:
                 target = source
             elif path.startswith("/api/"):
-                target = "api/index.js"
+                if not (ROOT / "functions/api/[[path]].js").is_file():
+                    errors.append(f"MISSING PAGES FUNCTION: {source} -> {raw}")
+                else:
+                    checked += 1
+                continue
             elif path.startswith("/"):
                 target = rewrites.get(path, path.lstrip("/"))
-                if target == path.lstrip("/") and path.endswith("/"):
-                    target = path.lstrip("/") + "index.html"
-                if target == path.lstrip("/") and not Path(target).suffix and (ROOT / target / "index.html").is_file():
-                    target = target.rstrip("/") + "/index.html"
+                if target == path.lstrip("/") and not Path(target).suffix:
+                    html_candidate = target.rstrip("/") + ".html"
+                    if (ROOT / html_candidate).is_file():
+                        target = html_candidate
+                    elif (ROOT / target / "index.html").is_file():
+                        target = target.rstrip("/") + "/index.html"
             else:
                 target = normalize(f"{Path(source).parent.as_posix()}/{path}")
             target = normalize(target)
