@@ -11,6 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -73,11 +74,31 @@ class GitHubClient:
                 rate_limited = exc.code == 429 or (
                     exc.code == 403 and (remaining == "0" or retry_after is not None)
                 )
-                if rate_limited and attempt < self.retries:
-                    delay = int(retry_after) if retry_after and retry_after.isdigit() else 2
-                    if reset and reset.isdigit() and not retry_after:
-                        delay = max(1, int(reset) - int(time.time()) + 1)
-                    time.sleep(min(delay, 120))
+                retry_delay = None
+                if rate_limited:
+                    if retry_after:
+                        try:
+                            retry_delay = max(1, int(retry_after))
+                        except ValueError:
+                            try:
+                                retry_at = parsedate_to_datetime(retry_after)
+                                if retry_at.tzinfo is None:
+                                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                                retry_delay = max(1, int(retry_at.timestamp() - time.time()) + 1)
+                            except (TypeError, ValueError, OverflowError):
+                                retry_delay = None
+                    if retry_delay is None and reset and reset.isdigit():
+                        retry_delay = max(1, int(reset) - int(time.time()) + 1)
+                    if retry_delay is None:
+                        # GitHub recommends waiting at least one minute for a
+                        # secondary rate limit without Retry-After metadata.
+                        retry_delay = 60
+                elif exc.code in {500, 502, 503, 504}:
+                    retry_delay = min(2**attempt, 15)
+
+                if retry_delay is not None and attempt < self.retries:
+                    exc.close()
+                    time.sleep(retry_delay)
                     continue
                 # Bound the read itself; slicing after read() still buffers the
                 # entire response body before truncation.
@@ -108,7 +129,7 @@ class GitHubClient:
         # An authenticated inventory is token-scoped. Never silently fall back
         # to the public-only endpoint after an authenticated API failure.
         if self.token:
-            repos = self.paginate("/user/repos?affiliation=owner&sort=updated")
+            repos = self.paginate("/user/repos?affiliation=owner,collaborator,organization_member&sort=updated")
             return [
                 repo for repo in repos
                 if (repo.get("owner") or {}).get("login", "").lower() == owner.lower()
