@@ -73,11 +73,9 @@ def _exclusive_key_file_lock(lock_path: Path):
             nonblocking_mode_name = "LK_NBLCK"
             lock_region = getattr(msvcrt, lock_function_name)
             lock_nonblocking = getattr(msvcrt, nonblocking_mode_name)
-            handle.seek(0)
-            if not handle.read(1):
-                handle.seek(0)
-                handle.write(b"0")
-                handle.flush()
+            # Windows byte-range locks can cover the first byte even when
+            # the lock file is empty. Do not read/write that byte before
+            # acquiring the lock: another process may already own the range.
             deadline = time.monotonic() + 30.0
             while True:
                 try:
