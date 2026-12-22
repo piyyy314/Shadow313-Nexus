@@ -118,16 +118,16 @@ class PluginArtifactSigner:
         digest = hashlib.sha256()
         total_bytes = 0
         for item in sorted(root.rglob("*")):
-            if item.is_symlink():
+            item_metadata = item.lstat()
+            if stat.S_ISLNK(item_metadata.st_mode):
                 raise ValueError(f"Plugin artifact contains a symlink: {item.relative_to(root)}")
             if item == root / SIGNATURE_NAME:
                 continue
-            if item.is_dir():
+            if stat.S_ISDIR(item_metadata.st_mode):
                 if os.name == "posix":
-                    directory_metadata = item.stat()
-                    if directory_metadata.st_mode & 0o022:
+                    if item_metadata.st_mode & 0o022:
                         raise ValueError(f"Plugin directory is group/world writable: {item.relative_to(root)}")
-                    if hasattr(os, "getuid") and directory_metadata.st_uid != os.getuid():
+                    if hasattr(os, "getuid") and item_metadata.st_uid != os.getuid():
                         raise ValueError(f"Plugin directory has unexpected owner: {item.relative_to(root)}")
                 continue
 
