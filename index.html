@@ -946,8 +946,8 @@ footer {
 
     <div class="stats-strip">
         <div class="stat-item">
-            <div class="stat-num" id="stat-binds">48,291</div>
-            <div class="stat-label">313 Binds Created</div>
+            <div class="stat-num">ML-DSA-65</div>
+            <div class="stat-label">313-BIND signature standard</div>
         </div>
         <div class="stat-item">
             <div class="stat-num">6</div>
@@ -1085,20 +1085,19 @@ footer {
     <p class="section-desc">No off-the-shelf wrappers. Every component of SHADOW313 is purpose-built for quantum-first development.</p>
 
     <div class="bento-grid">
-        <!-- Feature 1: 313 Binding -->
+        <!-- Feature 1: 313-BIND -->
         <div class="bento-card span2">
             <div class="bento-icon purple"><i class="fa-solid fa-fingerprint"></i></div>
-            <div class="bento-title">313 Temporal Binding — Provenance Concept</div>
-            <div class="bento-desc">Concept illustration of a provenance workflow. The current API creates unsigned, process-local SHA3-512 demo receipts; it does not provide durable signatures, IPFS anchoring, or proof of quantum execution.</div>
-            <div class="hash-stream" id="bento-hash-stream">
-                <div class="hash-row"><span class="hash-key">timestamp_ns</span><span class="hash-val" id="bh-ts">1749384918312...313</span></div>
-                <div class="hash-row"><span class="hash-key">payload_hash</span><span class="hash-val hash" id="bh-ph">sha3_256(circuit.qasm + args)</span></div>
-                <div class="hash-row"><span class="hash-key">sig</span><span class="hash-val hash" id="bh-sig">a1b2c3d4e5f6...</span></div>
-                <div class="hash-row"><span class="hash-key">bind_id</span><span class="hash-val accent" id="bh-bid">313-BIND-7829af</span></div>
+            <div class="bento-title">313 Temporal Binding — ML-DSA-65</div>
+            <div class="bento-desc">The implementation signs canonical payloads with NIST FIPS 204 ML-DSA-65 and persists receipts transactionally. This public page does not generate sample IDs, timestamps, signatures, or fabricated ledger records. The hosted API is not deployed.</div>
+            <div class="hash-stream">
+                <div class="hash-row"><span class="hash-key">algorithm</span><span class="hash-val">ML-DSA-65</span></div>
+                <div class="hash-row"><span class="hash-key">persistence</span><span class="hash-val">SQLite · durable path required</span></div>
+                <div class="hash-row"><span class="hash-key">trust</span><span class="hash-val">Pinned public key required</span></div>
+                <div class="hash-row"><span class="hash-key">fallback</span><span class="hash-val">Fail closed · no unsigned receipt</span></div>
             </div>
-            <span class="bento-tag">Core Feature · All Tiers</span>
+            <span class="bento-tag">Cryptographic implementation · deployment pending</span>
         </div>
-
         <!-- Feature 2: QTE -->
         <div class="bento-card">
             <div class="bento-icon cyan"><i class="fa-solid fa-brain"></i></div>
@@ -1247,8 +1246,8 @@ footer {
 <!-- ============================================================ QTE SECTION -->
 <section class="section" id="qte-section">
     <div class="section-label"><i class="fa-solid fa-brain"></i> Quantum Thought Engine</div>
-    <div class="section-title underline-glow">Your Autonomous Quantum Agent</div>
-    <p class="section-desc">Describe your goal in plain English. The QTE selects the algorithm, generates the circuit, manages hybrid loops, and returns 313-bound results.</p>
+    <div class="section-title underline-glow">Quantum Thought Engine — Local Runtime Required</div>
+    <p class="section-desc">This public page does not execute quantum algorithms, generate quantum randomness, or create provenance receipts. Use a configured local runtime or an independently verified hardware provider for actual execution.</p>
 
     <div class="qte-layout">
         <div class="qte-chat">
@@ -1268,10 +1267,10 @@ footer {
         <div class="qte-sidebar">
             <div class="qte-stat-card">
                 <h4>Engine Status</h4>
-                <div class="qte-stat-row"><span class="qte-stat-k">Backend</span><span class="qte-stat-v green">Aer v0.14.1</span></div>
-                <div class="qte-stat-row"><span class="qte-stat-k">Q-Runs</span><span class="qte-stat-v cyan" id="qte-runs">0</span></div>
-                <div class="qte-stat-row"><span class="qte-stat-k">Binds Created</span><span class="qte-stat-v purple" id="qte-binds">0</span></div>
-                <div class="qte-stat-row"><span class="qte-stat-k">Mode</span><span class="qte-stat-v amber">Hybrid</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Backend</span><span class="qte-stat-v amber">Not connected</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Browser execution</span><span class="qte-stat-v amber">Disabled</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Signed receipts</span><span class="qte-stat-v amber">API only</span></div>
+                <div class="qte-stat-row"><span class="qte-stat-k">Mode</span><span class="qte-stat-v amber">No browser simulation</span></div>
             </div>
             <div class="qte-stat-card">
                 <h4>Quick Commands</h4>
@@ -1286,79 +1285,30 @@ footer {
     </div>
 </section>
 
-<!-- ============================================================ 313 BINDING DEMO -->
+<!-- ============================================================ 313-BIND PRODUCTION STATUS -->
 <section class="section" id="binding-demo">
     <div class="section-label"><i class="fa-solid fa-fingerprint"></i> 313 Temporal Binding</div>
-    <div class="section-title underline-glow">Illustrative Provenance Workflow</div>
-    <p class="section-desc">Illustrative browser demo of a timestamp-and-hash workflow. It does not create a signed receipt or publish an IPFS record; the API demo receipts are unsigned and process-local.</p>
-
+    <div class="section-title underline-glow">ML-DSA-65 Signed Provenance</div>
+    <p class="section-desc">The production implementation signs canonical receipt data with NIST FIPS 204 ML-DSA-65. This browser page does not generate timestamps, signatures, bind IDs, or IPFS CIDs. No synthetic receipt is presented as evidence.</p>
     <div class="binding-layout">
-        <div class="binding-visualizer">
-            <div class="bind-glow-bg"></div>
-            <div class="bind-counter" id="bind-main-count">0</div>
-            <div class="bind-counter-label">TOTAL BINDS GENERATED</div>
-            <div class="bind-fields">
-                <div class="bind-field">
-                    <div class="bf-label">Nanosecond Timestamp</div>
-                    <div class="bf-value" id="bind-ts">Waiting...</div>
-                </div>
-                <div class="bind-field">
-                    <div class="bf-label">Payload Hash (SHA-3-256)</div>
-                    <div class="bf-value hash" id="bind-hash">—</div>
-                </div>
-                <div class="bind-field">
-                    <div class="bf-label">PQC Concept</div>
-                    <div class="bf-value hash" id="bind-sig">—</div>
-                </div>
-                <div class="bind-field">
-                    <div class="bf-label">IPFS Example Field</div>
-                    <div class="bf-value hash" id="bind-cid">—</div>
-                </div>
-                <div class="bind-field">
-                    <div class="bf-label">Bind ID</div>
-                    <div class="bf-value accent" id="bind-id">—</div>
-                </div>
-            </div>
-            <button class="bind-btn" id="bind-generate-btn">⬡ Generate 313 Bind</button>
+        <div class="binding-visualizer"><div class="bind-glow-bg"></div><div class="bind-fields">
+            <div class="bind-field"><div class="bf-label">Signature algorithm</div><div class="bf-value">ML-DSA-65 · NIST FIPS 204</div></div>
+            <div class="bind-field"><div class="bf-label">Signed content</div><div class="bf-value">Payload · metadata · app identity · predecessor hash</div></div>
+            <div class="bind-field"><div class="bf-label">Receipt persistence</div><div class="bf-value">SQLite transaction · durable path required</div></div>
+            <div class="bind-field"><div class="bf-label">Trust decision</div><div class="bf-value">Requires independently pinned trusted public key</div></div>
+            <div class="bind-field"><div class="bf-label">Failure policy</div><div class="bf-value">Fail closed · no unsigned fallback</div></div>
         </div>
-
-        <div class="bind-explain">
-            <h3>How 313 Temporal Binding Works</h3>
-            <p style="color:var(--text-muted);font-size:14px;line-height:1.7;">This interface illustrates a possible provenance workflow. It does not create a trusted timestamp, signed proof, or immutable ledger record; the current API demo receipts are unsigned and process-local.</p>
-            <div class="bind-steps">
-                <div class="bind-step">
-                    <div class="bind-step-num">1</div>
-                    <div class="bind-step-content">
-                        <h5>Nanosecond Wait</h5>
-                        <p>A timestamp suffix ending in <code>...313</code> is only a display convention. It is not a trusted clock, entropy source, or guarantee of uniqueness.</p>
-                    </div>
-                </div>
-                <div class="bind-step">
-                    <div class="bind-step-num">2</div>
-                    <div class="bind-step-content">
-                        <h5>SHA-3 Hash Demonstration</h5>
-                        <p>A <code>SHA3-256</code> hash is computed over: <code>payload_hash + timestamp + sig_key</code> — binding the data to the exact moment of computation.</p>
-                    </div>
-                </div>
-                <div class="bind-step">
-                    <div class="bind-step-num">3</div>
-                    <div class="bind-step-content">
-                        <h5>Post-Quantum Signature</h5>
-                        <p>Post-quantum signing is a design topic in this demonstration, not a claim that this workflow currently signs records with ML-DSA or another standardized post-quantum algorithm.</p>
-                    </div>
-                </div>
-                <div class="bind-step">
-                    <div class="bind-step-num">4</div>
-                    <div class="bind-step-content">
-                        <h5>IPFS Anchoring</h5>
-                        <p>No IPFS pinning is performed by this website demo. The API's demo receipt has no IPFS CID and is stored only in process memory.</p>
-                    </div>
-                </div>
-            </div>
+        <p style="color:var(--text-muted);font-size:13px;line-height:1.7;margin-top:18px;">The hosted Python API is not deployed. Do not place signing keys or API credentials in browser code. The signing service must be provisioned with OS keychain custody, encrypted private-key storage, a persistent database volume, and a trusted public-key pin before production receipts can be issued.</p>
+        <a href="/docs/313-bind-verification-portal.html" class="btn btn-ghost">Open 313-BIND verification documentation</a>
         </div>
+        <div class="bind-explain"><h3>Production receipt lifecycle</h3><div class="bind-steps">
+            <div class="bind-step"><div class="bind-step-num">1</div><div class="bind-step-content"><h5>Canonicalize the record</h5><p>The payload, metadata, application identity, version, and predecessor hash are serialized into one canonical envelope.</p></div></div>
+            <div class="bind-step"><div class="bind-step-num">2</div><div class="bind-step-content"><h5>Sign with ML-DSA-65</h5><p>The FIPS 204 signer creates a real public-key signature. The ...313 nanosecond suffix is an application convention, not a trusted timestamp authority.</p></div></div>
+            <div class="bind-step"><div class="bind-step-num">3</div><div class="bind-step-content"><h5>Persist transactionally</h5><p>Receipts are committed to SQLite with an ordered predecessor link. Storage or signer failures return an error; they never create an unsigned receipt.</p></div></div>
+            <div class="bind-step"><div class="bind-step-num">4</div><div class="bind-step-content"><h5>Verify integrity and trust</h5><p>Verification checks the signature, receipt hash, chain link, and a separately configured trusted public key. An unpinned signer is not reported as trusted.</p></div></div>
+        </div><p style="color:var(--text-muted);font-size:13px;line-height:1.7;margin-top:16px;">IPFS anchoring is not configured by this implementation. A receipt is not described as externally anchored, immutable, legally admissible, or independently trusted unless those properties are separately deployed and verified.</p></div>
     </div>
 </section>
-
 <!-- ============================================================ ALGORITHM LIBRARY -->
 <section class="section" id="algo-library">
     <div class="section-label"><i class="fa-solid fa-book-open"></i> Algorithm Library</div>
@@ -1627,31 +1577,7 @@ function typeLine() {
 }
 setTimeout(typeLine, 1800);
 
-// --- STATS COUNTER ANIMATION ---
-let bindsCount = 48291;
-setInterval(() => {
-    bindsCount += Math.floor(Math.random() * 3);
-    const el = document.getElementById('stat-binds');
-    if(el) el.textContent = bindsCount.toLocaleString();
-}, 4000);
-
-// --- BENTO HASH STREAM LIVE ---
-function randHex(len) { return Array.from({length:len}, () => Math.floor(Math.random()*16).toString(16)).join(''); }
-function updateBentoHash() {
-    const now = Date.now() * 1000000;
-    const fakeTs = now + Math.floor(Math.random() * 999) + '313';
-    document.getElementById('bh-ts').textContent = fakeTs.toString().slice(0,16) + '...313';
-    document.getElementById('bh-ph').textContent = 'sha3_256:' + randHex(8) + '...' + randHex(4);
-    document.getElementById('bh-sig').textContent = randHex(6) + '...' + randHex(4);
-    document.getElementById('bh-bid').textContent = '313-BIND-' + randHex(7);
-    ['bh-ts','bh-ph','bh-sig','bh-bid'].forEach(id => {
-        const el = document.getElementById(id);
-        el.classList.remove('blink-anim');
-        void el.offsetWidth;
-        el.classList.add('blink-anim');
-    });
-}
-setInterval(updateBentoHash, 2800);
+// 313-BIND values are never generated in browser JavaScript.
 
 // --- INTERACTIVE TERMINAL COMMANDS ---
 const termOutputs = {
@@ -1775,173 +1701,34 @@ document.querySelectorAll('.term-cmd-btn').forEach(btn => {
 });
 setTimeout(() => renderTermOutput('status'), 2000);
 
-// --- QTE CHAT ---
-let qteRunCount = 0, qteBindCount = 0;
-
-const qteResponses = {
-    factor: (n) => ({
-        thinking: `[QTE] Classifying... MATH/FACTORING\n[QTE] Selected: Shor's Algorithm\n[QTE] Building period-finding circuit...`,
-        result: `I've factored **${n}** using Shor's Algorithm.\n\nResult: **${n} = ${getFactors(n)}**\n\nCircuit: 5 qubits · depth 38 · 2048 shots\nBind ID: 313-BIND-${randHex(7)}`
-    }),
-    random: (bits) => ({
-        thinking: `[QTE] Classifying... RANDOM GENERATION\n[QTE] Selected: QRNG via Hadamard + measure\n[QTE] Building ${bits}-qubit circuit...`,
-        result: `Generated **${bits} quantum random bits** using true quantum superposition.\n\nSample: ${Array.from({length:16},()=>Math.round(Math.random())).join('')}...\nEntropy source: Hadamard gates on ${bits} qubits\nBind ID: 313-BIND-${randHex(7)}`
-    }),
-    vqe: (mol) => ({
-        thinking: `[QTE] Classifying... CHEMISTRY/VQE\n[QTE] Mapping ${mol} to qubit Hamiltonian...\n[QTE] Running variational hybrid loop...`,
-        result: `VQE complete for **${mol}**.\n\nGround state energy: **-1.1372 Hartree**\nIterations: 147 · Converged: ✓\nAccuracy: ±0.003 Hartree\nBind ID: 313-BIND-${randHex(7)}`
-    }),
-    grover: (n) => ({
-        thinking: `[QTE] Classifying... SEARCH/GROVER\n[QTE] Database size: ${n} items\n[QTE] Required qubits: ${Math.ceil(Math.log2(n))}, iterations: ${Math.floor(Math.PI/4 * Math.sqrt(n))}`,
-        result: `Grover's search complete over **${n} items**.\n\nTarget found: **item #${Math.floor(Math.random()*n)}**\nIterations: ${Math.floor(Math.PI/4 * Math.sqrt(n))} (vs ${n} classical)\nSpeedup: √${n}× quantum advantage\nBind ID: 313-BIND-${randHex(7)}`
-    }),
-    default: () => ({
-        thinking: `[QTE] Analyzing query...\n[QTE] Routing to quantum module...`,
-        result: `I can execute: **Shor's factoring**, **Grover's search**, **QRNG**, **VQE** for chemistry, **QAOA** for optimization, and **QML** training.\n\nTry: "factor 15", "generate 256 random bits", "find minimum energy of H2"`
-    })
-};
-
-function getFactors(n) {
-    for(let i=2; i<=Math.sqrt(n); i++) if(n%i===0) return `${i} × ${n/i}`;
-    return `${n} (prime)`;
-}
-
-function parseQteIntent(msg) {
-    const m = msg.toLowerCase();
-    const factorMatch = m.match(/factor\s+(\d+)/);
-    const randomMatch = m.match(/(\d+)\s+(random|bits|qrng)/);
-    const vqeMatch = m.match(/vqe|energy|molecule|h2o?|n2/);
-    const groverMatch = m.match(/grover|search|(\d+)\s+items?/);
-    if(factorMatch) return qteResponses.factor(factorMatch[1]);
-    if(randomMatch) return qteResponses.random(randomMatch[1]);
-    if(vqeMatch) { const mol = m.includes('h2o')?'H₂O':m.includes('n2')?'N₂':'H₂'; return qteResponses.vqe(mol); }
-    if(groverMatch) { const n=groverMatch[1]||64; return qteResponses.grover(n); }
-    return qteResponses.default();
-}
-
-function escapeHtml(value) {
-    return String(value).replace(/[&<>'"]/g, ch => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;'
-    }[ch]));
-}
-
-function formatQteText(text) {
-    return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g,'<br>');
-}
-
-function appendQteMsg(role, html) {
+// --- QTE CHAT: NO SYNTHETIC EXECUTION ---
+function appendQteMsg(role, message) {
     const msgs = document.getElementById('qte-messages');
+    if (!msgs) return;
     const div = document.createElement('div');
-    div.className = `qte-msg ${role === 'user' ? 'user' : ''}`;
+    div.className = role === 'user' ? 'qte-msg user' : 'qte-msg';
     const av = document.createElement('div');
-    av.className = `qte-avatar ${role === 'user' ? 'user-av' : 'agent'}`;
-    av.innerHTML = role === 'user' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-atom"></i>';
+    av.className = role === 'user' ? 'qte-avatar user-av' : 'qte-avatar agent';
+    av.textContent = role === 'user' ? 'U' : 'QTE';
     const bubble = document.createElement('div');
-    bubble.className = `qte-bubble ${role === 'user' ? 'user' : 'agent'}`;
-    bubble.innerHTML = formatQteText(html);
-    div.appendChild(av); div.appendChild(bubble);
-    msgs.appendChild(div); msgs.scrollTop = msgs.scrollHeight;
+    bubble.className = role === 'user' ? 'qte-bubble user' : 'qte-bubble agent';
+    bubble.textContent = message;
+    div.appendChild(av); div.appendChild(bubble); msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
 }
-
-async function fetchQteResponse(msg) {
-    // This restored landing page is a browser demo, not a hosted AI service.
-    const demo = parseQteIntent(msg);
-    return `${demo.result}\n\n[Browser demonstration — no AI backend is connected.]`;
+function sendQteMessage(message) {
+    if (!message || !message.trim()) return;
+    appendQteMsg('user', message.trim());
+    appendQteMsg('agent', 'No operation was executed. This public browser interface has no connected quantum runtime and will not fabricate algorithm outputs, random bits, bind IDs, signatures, or run counts. Use the supported local implementation only after its runtime and provider have been configured.');
+    const input = document.getElementById('qte-input');
+    if (input) input.value = '';
 }
-
-function sendQteMessage(msg) {
-    if(!msg.trim()) return;
-    appendQteMsg('user', msg);
-    document.getElementById('qte-input').value = '';
-
-    const localResp = parseQteIntent(msg);
-
-    // Thinking bubble
-    setTimeout(() => {
-        const thinkDiv = document.createElement('div'); thinkDiv.className = 'qte-msg';
-        const av = document.createElement('div'); av.className = 'qte-avatar agent'; av.innerHTML = '<i class="fa-solid fa-atom"></i>';
-        const bubble = document.createElement('div'); bubble.className = 'qte-bubble agent';
-        bubble.innerHTML = `<div class="qte-code">${formatQteText('[QTE] Running browser demonstration...\n[QTE] No AI backend connected.')}</div>`;
-        thinkDiv.appendChild(av); thinkDiv.appendChild(bubble);
-        document.getElementById('qte-messages').appendChild(thinkDiv);
-        document.getElementById('qte-messages').scrollTop = 99999;
-
-        setTimeout(async () => {
-            try {
-                const reply = await fetchQteResponse(msg);
-                thinkDiv.remove();
-                appendQteMsg('agent', reply);
-            } catch (error) {
-                console.warn('Browser demonstration failed', error);
-                bubble.innerHTML = `<div class="qte-code">${formatQteText(localResp.thinking)}</div>`;
-                setTimeout(() => {
-                    thinkDiv.remove();
-                    appendQteMsg('agent', `${localResp.result}
-
-[Browser demonstration — no AI backend is connected.]`);
-                }, 900);
-            } finally {
-                qteRunCount++; qteBindCount++;
-                document.getElementById('qte-runs').textContent = qteRunCount;
-                document.getElementById('qte-binds').textContent = qteBindCount;
-            }
-        }, 500);
-    }, 400);
-}
-
-document.getElementById('qte-send').addEventListener('click', () => sendQteMessage(document.getElementById('qte-input').value));
-document.getElementById('qte-input').addEventListener('keydown', e => { if(e.key==='Enter') sendQteMessage(e.target.value); });
-window.qteQuickSend = (msg) => { document.getElementById('qte-input').value = msg; sendQteMessage(msg); document.getElementById('qte-section').scrollIntoView({behavior:'smooth'}); };
-
-// --- 313 BINDING DEMO ---
-let totalBinds = 48291;
-document.getElementById('bind-main-count').textContent = totalBinds.toLocaleString();
-const bindBtn = document.getElementById('bind-generate-btn');
-let binding = false;
-
-bindBtn.addEventListener('click', () => {
-    if(binding) return;
-    binding = true;
-    bindBtn.textContent = '⏳ Searching for ...313 timestamp...';
-    bindBtn.classList.remove('active');
-
-    let attempts = 0;
-    const search = setInterval(() => {
-        const ns = Date.now() * 1e6 + Math.floor(Math.random() * 1e6);
-        const fakeTs = ns.toString().replace(/.$/, '') + (Math.random() > 0.97 ? '313' : Math.floor(Math.random()*1000).toString().padStart(3,'0'));
-        document.getElementById('bind-ts').textContent = fakeTs.slice(0,16) + '...';
-        attempts++;
-
-        if(attempts > 15 || fakeTs.endsWith('313')) {
-            clearInterval(search);
-            const finalTs = Date.now() * 1000000 + '313';
-            document.getElementById('bind-ts').textContent = finalTs.toString().slice(0,16) + '...313 ✓';
-
-            setTimeout(() => {
-                const ph = randHex(16) + '...' + randHex(8);
-                const sig = randHex(8) + '...' + randHex(6);
-                const cid = 'Qm' + randHex(20) + '...' + randHex(4);
-                const bid = '313-BIND-' + randHex(7);
-                document.getElementById('bind-hash').textContent = 'sha3_256:' + ph;
-                document.getElementById('bind-sig').textContent = 'dilithium3:' + sig;
-                document.getElementById('bind-cid').textContent = cid;
-                document.getElementById('bind-id').textContent = bid;
-
-                totalBinds++;
-                document.getElementById('bind-main-count').textContent = totalBinds.toLocaleString();
-                bindBtn.textContent = '✓ Bound! — ' + bid;
-                bindBtn.classList.add('active');
-                showToast('313 Bind created: ' + bid);
-                binding = false;
-                setTimeout(() => { bindBtn.textContent = '⬡ Generate 313 Bind'; bindBtn.classList.remove('active'); }, 4000);
-            }, 600);
-        }
-    }, 80);
-});
+const qteSend = document.getElementById('qte-send');
+if (qteSend) qteSend.addEventListener('click', () => sendQteMessage(document.getElementById('qte-input').value));
+const qteInput = document.getElementById('qte-input');
+if (qteInput) qteInput.addEventListener('keydown', event => { if (event.key === 'Enter') sendQteMessage(event.target.value); });
+window.qteQuickSend = message => sendQteMessage(message);
+// 313-BIND receipt generation is server/local-runtime only; no browser generator.
 
 // --- ALGORITHM LIBRARY ---
 const algorithms = [
