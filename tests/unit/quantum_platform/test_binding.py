@@ -5,17 +5,17 @@ import json
 import pytest
 
 try:
-    from keyring.backends import SecretService as _secret_service_backend
+    from keyring.backends import SecretService as _SecretServiceBackend
 except ImportError:
-    _secret_service_backend = None
+    _SecretServiceBackend = None
 
 from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
 
 def _approved_test_keyring_backend():
-    if _secret_service_backend is None:
+    if _SecretServiceBackend is None:
         pytest.skip("keyring SecretService backend is unavailable")
-    return object.__new__(_secret_service_backend.Keyring)
+    return object.__new__(_SecretServiceBackend.Keyring)
 
 
 def test_binding_round_trip_and_tamper_rejection():
