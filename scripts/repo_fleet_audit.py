@@ -15,6 +15,9 @@ from pathlib import Path
 from typing import Any, Iterable
 
 API_ROOT = "https://api.github.com"
+MAX_RESPONSE_BYTES = 10 * 1024 * 1024
+MAX_PAGES = 1000
+MAX_WORKERS = 32
 USER_AGENT = "Shadow313-NEXUS-Repo-Fleet-Audit/1.0"
 
 
@@ -29,7 +32,12 @@ class GitHubClient:
         self.retries = retries
 
     def get_json(self, path: str) -> Any:
-        url = path if path.startswith("https://") else f"{API_ROOT}{path}"
+        # All requests use the fixed GitHub API origin. Never accept an absolute
+        # URL: the bearer token must not be sent to an arbitrary host.
+        parsed = urllib.parse.urlsplit(path)
+        if parsed.scheme or parsed.netloc or not path.startswith("/") or path.startswith("//") or parsed.fragment:
+            raise GitHubApiError("Refusing a non-relative GitHub API path")
+        url = f"{API_ROOT}{path}"
         for attempt in range(self.retries + 1):
             headers = {
                 "Accept": "application/vnd.github+json",
@@ -41,7 +49,10 @@ class GitHubClient:
             request = urllib.request.Request(url, headers=headers, method="GET")
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    return json.loads(response.read().decode("utf-8"))
+                    body = response.read(MAX_RESPONSE_BYTES + 1)
+                    if len(body) > MAX_RESPONSE_BYTES:
+                        raise GitHubApiError(f"GitHub API response exceeded {MAX_RESPONSE_BYTES} bytes")
+                    return json.loads(body.decode("utf-8"))
             except urllib.error.HTTPError as exc:
                 retry_after = exc.headers.get("Retry-After")
                 remaining = exc.headers.get("X-RateLimit-Remaining")
@@ -68,7 +79,7 @@ class GitHubClient:
         separator = "&" if "?" in path else "?"
         results: list[dict[str, Any]] = []
         page = 1
-        while True:
+        while page <= MAX_PAGES:
             payload = self.get_json(f"{path}{separator}per_page=100&page={page}")
             if not isinstance(payload, list):
                 raise GitHubApiError(f"Expected a list response from {path}")
@@ -76,21 +87,17 @@ class GitHubClient:
             if len(payload) < 100:
                 return results
             page += 1
+        raise GitHubApiError(f"Pagination exceeded the safety limit of {MAX_PAGES} pages")
 
     def list_owned_repositories(self, owner: str) -> list[dict[str, Any]]:
-        # /user/repos includes private repositories when a suitable token is supplied.
+        # An authenticated inventory is token-scoped. Never silently fall back
+        # to the public-only endpoint after an authenticated API failure.
         if self.token:
-            try:
-                repos = self.paginate("/user/repos?affiliation=owner&sort=updated")
-                owned = [
-                    repo for repo in repos
-                    if (repo.get("owner") or {}).get("login", "").lower() == owner.lower()
-                ]
-                if owned:
-                    return owned
-            except GitHubApiError:
-                # A fine-grained token may be limited to selected repositories.
-                pass
+            repos = self.paginate("/user/repos?affiliation=owner&sort=updated")
+            return [
+                repo for repo in repos
+                if (repo.get("owner") or {}).get("login", "").lower() == owner.lower()
+            ]
         return self.paginate(f"/users/{urllib.parse.quote(owner)}/repos?type=owner&sort=updated")
 
     def list_open_pull_requests(self, full_name: str) -> list[dict[str, Any]]:
@@ -203,9 +210,23 @@ def build_report(
     include_branches: bool = False,
 ) -> dict[str, Any]:
     client = GitHubClient(token=token)
-    metadata = client.list_owned_repositories(owner)
+    try:
+        metadata = client.list_owned_repositories(owner)
+    except GitHubApiError as exc:
+        report = summarize([])
+        report.update({
+            "owner": owner,
+            "read_only": True,
+            "auth_mode": "token_scoped" if token else "unauthenticated_public_only",
+            "inventory_scope": "repositories_visible_to_supplied_token" if token else "public_repositories_only",
+            "inventory_complete": False,
+            "inventory_error": str(exc),
+            "error_count": 1,
+            "warnings": ["Repository inventory failed; no partial or fallback inventory is reported."],
+        })
+        return report
     rows: list[dict[str, Any]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(max(1, workers), MAX_WORKERS)) as pool:
         futures = [
             pool.submit(scan_repository, client, repo, include_branches)
             for repo in metadata
@@ -215,14 +236,22 @@ def build_report(
     report = summarize(rows, stale_days=stale_days)
     report["owner"] = owner
     report["read_only"] = True
-    report["auth_mode"] = "authenticated" if token else "unauthenticated_public_only"
+    report["auth_mode"] = "token_scoped" if token else "unauthenticated_public_only"
+    report["inventory_scope"] = (
+        "repositories_visible_to_supplied_token" if token else "public_repositories_only"
+    )
+    # GitHub does not expose a reliable way to prove that a fine-grained token
+    # can see every repository owned by the account. Never label this complete.
+    report["inventory_complete"] = False
     report["warnings"] = (
-        []
+        [
+            "Token-scoped inventory only: GitHub returns repositories the supplied token is authorized to read. "
+            "Completeness across all private repositories cannot be independently verified."
+        ]
         if token
         else [
             "No GH_TOKEN supplied: only public repositories are visible and the "
-            "unauthenticated API rate limit is low. Use a read-only token with "
-            "repository metadata and pull-request read access for a complete account inventory."
+            "unauthenticated API rate limit is low. This is not a complete account inventory."
         ]
     )
     return report
