@@ -47,6 +47,8 @@ class QdrantVectorStore:
         if bool(path) == bool(url):
             raise ValueError("Provide exactly one of qdrant_path or qdrant_url")
         if url:
+            if not isinstance(api_key, str) or not api_key.strip():
+                raise ValueError("Remote Qdrant connections require an API key")
             parsed = urlparse(url)
             if parsed.scheme != "https":
                 host = parsed.hostname or ""
