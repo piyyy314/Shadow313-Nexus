@@ -38,7 +38,7 @@ class VSATNavigationTests(unittest.TestCase):
         self.assertNotIn('showSection(', self.text)
 
     def test_sidebar_destinations_and_fragments_exist(self):
-        routes = {r['source']: r['destination'] for r in json.loads((ROOT / 'vercel.json').read_text())['rewrites']
+        routes = {r['source']: r['destination'] for r in json.loads((ROOT / 'site/routes.json').read_text())['rewrites']
                   if not r.get('has')}
         for _, attrs in self.page.links:
             url = urlsplit(attrs['href'])
