@@ -26,9 +26,8 @@ class TLSScanner:
             "tls_version": "", "cipher_suite": "", "cert_info": {}, "findings": [],
         }
         try:
+            # Keep the platform's default CA-chain and hostname verification.
             ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode    = ssl.CERT_OPTIONAL
             with socket.create_connection((self.host, self.port), timeout=self.timeout) as sock:
                 with ctx.wrap_socket(sock, server_hostname=self.host) as ssock:
                     result["tls_version"]    = ssock.version() or ""
