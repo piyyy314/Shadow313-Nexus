@@ -117,7 +117,7 @@ class MemoryStore:
         with self._connect() as db:
             rows = db.execute(
                 """SELECT e.payload_json, e.observed_at, ee.role
-                   FROM entity_events ee JOIN events e ON e.event_id=ee.event_id
+                   FROM entity_events ee JOIN events e ON e.event_id=ee.event_id AND e.tenant_id=ee.tenant_id
                    WHERE ee.tenant_id=? AND ee.entity_hash=?
                    ORDER BY e.observed_at DESC LIMIT ?""",
                 (tenant_id, key, limit),
