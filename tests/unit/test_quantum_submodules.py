@@ -113,7 +113,9 @@ def test_tls_certificate_optional_fields_san_limit_and_bad_date():
     assert result["subject"] == "example.invalid"
     assert result["issuer"] == "Test CA"
     assert len(result["san"]) == 10
-    assert result["days_left"] == -1
+    assert result["days_left"] is None
+    assert result["expiry_status"] == "error"
+    assert result["expiry_error"] == "ValueError"
 
 
 def test_tls_scan_reports_connection_error_without_network(monkeypatch):
