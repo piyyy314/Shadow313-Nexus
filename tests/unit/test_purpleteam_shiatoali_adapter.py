@@ -26,7 +26,9 @@ def test_detection_query_uses_persisted_alerts_for_exact_event_and_host(tmp_path
     assert result["detection_latency_seconds"] >= 0
 
 
-def test_detection_query_does_not_match_other_hosts_or_unknown_events(tmp_path):
+def test_detection_query_rejects_unknown_or_out_of_scope_events(tmp_path):
+    import pytest
+
     store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
     store.ingest(
         EventInput(
@@ -39,5 +41,25 @@ def test_detection_query_does_not_match_other_hosts_or_unknown_events(tmp_path):
     )
     query = ShiatoAliDetectionQuery(store)
 
-    assert query(["edr-event-002"], "other-host")["detected_techniques"] == []
-    assert query(["missing-event"], "lab-host-01")["alert_ids"] == []
+    with pytest.raises(ValueError, match="missing or outside"):
+        query(["edr-event-002"], "other-host")
+    with pytest.raises(ValueError, match="missing or outside"):
+        query(["missing-event"], "lab-host-01")
+
+
+def test_detection_query_distinguishes_ingested_events_without_alerts(tmp_path):
+    store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
+    store.ingest(
+        EventInput(
+            source="endpoint-edr",
+            host="lab-host-01",
+            event_type="process_creation",
+            message="not suspicious process",
+            event_id="benign-event-001",
+        )
+    )
+    result = ShiatoAliDetectionQuery(store)(["benign-event-001"], "lab-host-01")
+
+    assert result["detected_techniques"] == []
+    assert result["alert_ids"] == []
+    assert result["event_sources"] == ["endpoint-edr"]
