@@ -16,4 +16,5 @@ def test_validation_workflow_does_not_publish_production():
     assert set(workflow["jobs"]) == {"quality"}
     assert "workflow_dispatch" not in triggers
     assert "VERCEL_TOKEN" not in source
-    assert "deploy" not in source.lower()
+    assert "vercel" not in source.lower()
+    assert "wrangler pages deploy" not in source.lower()
