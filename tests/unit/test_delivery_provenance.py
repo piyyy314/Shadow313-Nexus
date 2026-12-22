@@ -155,7 +155,7 @@ def test_repository_root_is_not_a_second_github_pages_publisher():
     assert "Cloudflare Pages is the intended static-site host" in readme
     assert "Cloudflare API" in readme
     assert "direct public HTTP/TLS route probe and security-header check remain" in readme
-    assert "The legacy hosting provider deployment workflow" in readme
+    assert "Cloudflare Pages is the only configured public-site deployment path" in readme
     assert "has been removed" in readme
     assert "`.github/workflows/deliver.yml` workflow only builds versioned delivery files" in readme
     assert "it is not the Cloudflare Pages publisher" in readme
