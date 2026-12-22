@@ -25,7 +25,8 @@ class FakeStore:
     def upsert(self, records):
         self.records.extend(records)
 
-    def search(self, vector, limit=5):
+    def search(self, vector, limit=5, where=None):
+        self.last_where = where
         return [{"id": self.records[0]["id"], "score": 0.9, "payload": self.records[0]["payload"]}]
 
     def close(self):
@@ -114,3 +115,41 @@ def test_low_level_qdrant_connection_enforces_tls_and_api_key():
         QdrantStore.connect(url="https://qdrant.example")
     with pytest.raises(ValueError, match="userinfo"):
         QdrantStore.connect(url="https://user:pass@qdrant.example", api_key="test-key")
+
+
+
+def test_qdrant_metadata_filter_is_passed_to_backend_before_limit():
+    store = FakeStore()
+    adapter = QdrantVectorStore(store, lambda text: [1, 0, 0], "test-embedder")
+    adapter.upsert("doc-filter", "filtered finding", {"source": "wanted"})
+    adapter.query("finding", top_k=1, where={"source": "wanted"})
+    assert store.last_where == {"source": "wanted"}
+
+
+def test_nexusrag_rejects_unknown_namespace_without_writing():
+    class FakeRAG:
+        def __init__(self):
+            self.writes = []
+        def chat_with_context(self, query, namespace="general", top_k=5):
+            return "answer"
+        def ingest_text(self, text, ns="general", meta=None):
+            self.writes.append((text, ns, meta))
+
+    rag = FakeRAG()
+    tool = NexusRAG(rag_engine=rag)
+    assert tool.index_knowledge("document", namespace="custom")["status"] == "error"
+    assert rag.writes == []
+
+
+def test_nexusrag_converts_transport_failures_to_structured_errors():
+    class UnavailableRAG:
+        def chat_with_context(self, query, namespace="general", top_k=5):
+            raise OSError("transport down")
+        def ingest_text(self, text, ns="general", meta=None):
+            raise OSError("transport down")
+        kb = SimpleNamespace(query=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("transport down")))
+
+    tool = NexusRAG(rag_engine=UnavailableRAG())
+    assert tool.query("question")["status"] == "error"
+    assert tool.index_knowledge("document")["status"] == "error"
+    assert tool.retrieve_context("question")["status"] == "error"
