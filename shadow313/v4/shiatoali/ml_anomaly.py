@@ -4,6 +4,7 @@ Uses scikit-learn IsolationForest. Baselines must be explicitly selected by
 an analyst; absence of a signature alert is not treated as a benign label.
 Scores are relative anomaly indicators, never probabilities or attribution.
 """
+
 from __future__ import annotations
 
 import hashlib
