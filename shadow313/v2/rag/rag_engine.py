@@ -404,10 +404,18 @@ class SecurityKnowledgeBase:
         return results[:top_k]
 
     def stats(self) -> dict:
-        result: dict[str, Any] = {ns: s.count() for ns, s in self._stores.items()}
+        result: dict[str, Any] = {}
+        count_errors: dict[str, str] = {}
+        for ns, store in self._stores.items():
+            try:
+                result[ns] = store.count()
+            except Exception as exc:
+                result[ns] = None
+                count_errors[ns] = type(exc).__name__
         result["backend"] = self._stores["cve"].backend
         result["namespaces"] = self.NAMESPACES
         result["query_errors"] = dict(self._last_query_errors)
+        result["count_errors"] = count_errors
         return result
 
 
@@ -475,10 +483,14 @@ class RAGEngine:
             score = r.get("score", 0)
             context_blocks.append(f"[{ns.upper()} | score={score:.2f}]\n{r['text']}")
         context_str = "\n\n---\n\n".join(context_blocks)
-        query_errors = self.kb.stats().get("query_errors", {})
-        if query_errors:
+        diagnostics = self.kb.stats()
+        unavailable_sources = {
+            **diagnostics.get("query_errors", {}),
+            **diagnostics.get("count_errors", {}),
+        }
+        if unavailable_sources:
             unavailable = ", ".join(
-                f"{name} ({error})" for name, error in sorted(query_errors.items())
+                f"{name} ({error})" for name, error in sorted(unavailable_sources.items())
             )
             warning = f"RETRIEVAL WARNING: unavailable knowledge namespaces: {unavailable}"
             context_str = f"{context_str}\n\n{warning}" if context_str else warning
