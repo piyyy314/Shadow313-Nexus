@@ -95,7 +95,7 @@ class _SQLAlchemyConnection:
             raise ValueError("executemany parameter sets must have equal lengths")
 
         sql = statement.strip()
-        ignore_conflict = bool(re.match(r"INSERT\\s+OR\\s+IGNORE\\s+INTO", sql, re.I))
+        ignore_conflict = bool(re.match(r"INSERT\s+OR\s+IGNORE\s+INTO", sql, re.I))
         if ignore_conflict:
             sql = re.sub(
                 r"INSERT\\s+OR\\s+IGNORE\\s+INTO",
@@ -107,7 +107,7 @@ class _SQLAlchemyConnection:
             sql = sql.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
 
         index = iter(range(expected_count))
-        sql = re.sub(r"\\?", lambda _: f":p{next(index)}", sql)
+        sql = re.sub(r"\?", lambda _: f":p{next(index)}", sql)
         values = [
             {f"p{index}": value for index, value in enumerate(parameter_set)}
             for parameter_set in parameter_sets
