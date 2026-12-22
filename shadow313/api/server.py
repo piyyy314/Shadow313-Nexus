@@ -393,9 +393,16 @@ def create_app(api_key: str | None = None) -> FastAPI:
         try:
             connection = _bind_db()
             row = connection.execute(
-                "SELECT receipt_json FROM bind_receipts WHERE bind_id = ?",
+                "SELECT sequence, chain_hash, receipt_json FROM bind_receipts WHERE bind_id = ?",
                 (bind_id,),
             ).fetchone()
+            previous_chain_hash = None
+            if row is not None:
+                previous = connection.execute(
+                    "SELECT chain_hash FROM bind_receipts WHERE sequence < ? ORDER BY sequence DESC LIMIT 1",
+                    (row[0],),
+                ).fetchone()
+                previous_chain_hash = previous[0] if previous else ("0" * 128 if row[0] == 1 else None)
         except Exception as exc:
             logger.exception("313-BIND receipt store unavailable during verification")
             raise HTTPException(503, "313-BIND receipt store unavailable.") from exc
@@ -405,7 +412,8 @@ def create_app(api_key: str | None = None) -> FastAPI:
         if row is None:
             raise HTTPException(status_code=404, detail=f"Receipt {bind_id} not found")
 
-        receipt = json.loads(row[0])
+        sequence, stored_chain_hash, receipt_json = row
+        receipt = json.loads(receipt_json)
         try:
             binder = _get_bind_signer()
             signature_valid = binder.verify(receipt)
@@ -421,6 +429,9 @@ def create_app(api_key: str | None = None) -> FastAPI:
             signed_payload = receipt.get("payload", {})
             chain_valid = (
                 receipt.get("chain_hash") == expected_chain
+                and stored_chain_hash == expected_chain
+                and previous_chain_hash is not None
+                and receipt.get("prev_chain_hash") == previous_chain_hash
                 and signed_payload.get("prev_chain_hash") == receipt.get("prev_chain_hash")
                 and receipt.get("app_id") == signed_payload.get("app_id")
                 and receipt.get("app_version") == signed_payload.get("app_version")
