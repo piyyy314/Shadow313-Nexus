@@ -86,7 +86,34 @@ def test_authenticated_inventory_does_not_fall_back_to_public_endpoint():
 
     with pytest.raises(GitHubApiError, match="permission denied"):
         client.list_owned_repositories("owner")
-    assert calls == ["/user/repos?affiliation=owner&sort=updated"]
+    assert calls == ["/user/repos?affiliation=owner,collaborator,organization_member&sort=updated"]
+
+
+def test_authenticated_inventory_includes_collaborator_repositories():
+    from scripts.repo_fleet_audit import GitHubClient
+
+    client = GitHubClient(token="read-only-token")
+    calls = []
+    visible = [
+        {"full_name": "owner/owned", "owner": {"login": "owner"}},
+        {"full_name": "owner/collaborated", "owner": {"login": "owner"}},
+        {"full_name": "other/unrelated", "owner": {"login": "other"}},
+    ]
+
+    def fake_paginate(path):
+        calls.append(path)
+        return visible
+
+    client.paginate = fake_paginate
+    repositories = client.list_owned_repositories("owner")
+
+    assert calls == [
+        "/user/repos?affiliation=owner,collaborator,organization_member&sort=updated"
+    ]
+    assert [repo["full_name"] for repo in repositories] == [
+        "owner/owned",
+        "owner/collaborated",
+    ]
 
 
 def test_token_scoped_inventory_is_never_claimed_complete(monkeypatch):
@@ -135,6 +162,104 @@ def test_redirect_handler_refuses_all_redirects():
 
     handler = _NoRedirect()
     assert handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.example/steal") is None
+
+
+def test_primary_rate_limit_waits_for_exact_reset_window(monkeypatch):
+    import json
+    import urllib.error
+    from scripts import repo_fleet_audit as audit
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1): return json.dumps({"ok": True}).encode()
+
+    error = urllib.error.HTTPError(
+        "https://api.github.com/test",
+        403,
+        "rate limited",
+        {
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": "1300",
+        },
+        None,
+    )
+    calls = []
+    sleeps = []
+
+    def open_request(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise error
+        return Response()
+
+    client = audit.GitHubClient(retries=1)
+    monkeypatch.setattr(client._opener, "open", open_request)
+    monkeypatch.setattr(audit.time, "time", lambda: 1000)
+    monkeypatch.setattr(audit.time, "sleep", sleeps.append)
+
+    assert client.get_json("/test") == {"ok": True}
+    assert sleeps == [301]
+
+
+def test_secondary_rate_limit_without_retry_after_waits_sixty_seconds(monkeypatch):
+    import json
+    import urllib.error
+    from scripts import repo_fleet_audit as audit
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1): return json.dumps({"ok": True}).encode()
+
+    error = urllib.error.HTTPError(
+        "https://api.github.com/test", 429, "secondary rate limit", {}, None
+    )
+    calls = []
+    sleeps = []
+
+    def open_request(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise error
+        return Response()
+
+    client = audit.GitHubClient(retries=1)
+    monkeypatch.setattr(client._opener, "open", open_request)
+    monkeypatch.setattr(audit.time, "sleep", sleeps.append)
+
+    assert client.get_json("/test") == {"ok": True}
+    assert sleeps == [60]
+
+
+def test_transient_503_retries_with_bounded_backoff(monkeypatch):
+    import json
+    import urllib.error
+    from scripts import repo_fleet_audit as audit
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1): return json.dumps({"ok": True}).encode()
+
+    error = urllib.error.HTTPError(
+        "https://api.github.com/test", 503, "upstream unavailable", {}, None
+    )
+    calls = []
+    sleeps = []
+
+    def open_request(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise error
+        return Response()
+
+    client = audit.GitHubClient(retries=1)
+    monkeypatch.setattr(client._opener, "open", open_request)
+    monkeypatch.setattr(audit.time, "sleep", sleeps.append)
+
+    assert client.get_json("/test") == {"ok": True}
+    assert sleeps == [1]
 
 
 def test_http_error_body_read_is_bounded(monkeypatch):
@@ -208,6 +333,41 @@ def test_pagination_limit_fails_closed(monkeypatch):
     with pytest.raises(audit.GitHubApiError, match="safety limit"):
         client.paginate("/repos/owner/repo/pulls")
     assert len(calls) == 2
+
+
+def test_worker_pool_never_exceeds_requested_concurrency(monkeypatch):
+    import threading
+    import time
+    from scripts import repo_fleet_audit as audit
+
+    class FakeClient:
+        def __init__(self, token=None):
+            pass
+
+        def list_owned_repositories(self, owner):
+            return [{"full_name": f"owner/repo-{index}"} for index in range(8)]
+
+    lock = threading.Lock()
+    active = 0
+    peak = 0
+
+    def fake_scan(client, metadata, include_branches):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.02)
+        with lock:
+            active -= 1
+        return {"full_name": metadata["full_name"], "pull_requests": []}
+
+    monkeypatch.setattr(audit, "GitHubClient", FakeClient)
+    monkeypatch.setattr(audit, "scan_repository", fake_scan)
+
+    report = audit.build_report("owner", None, workers=3)
+
+    assert report["repository_count"] == 8
+    assert 1 < peak <= 3
 
 
 def test_worker_count_is_clamped_to_safety_limit(monkeypatch):
