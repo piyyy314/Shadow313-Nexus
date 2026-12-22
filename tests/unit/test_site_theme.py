@@ -1,7 +1,7 @@
 """The .com homepage is the reference for the shared public website shell."""
-import json
 import re
 import unittest
+from scripts.cloudflare_pages_routes import read_redirects, resolve_static_target
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,10 +25,8 @@ class SiteThemeTests(unittest.TestCase):
         self.assertNotIn('50% off Pro', text)
 
     def test_homepage_is_shared_by_both_domains(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        home = [r for r in routes if r['source'] == '/']
-        self.assertEqual(home, [{'source': '/', 'destination': '/index.html'}])
-        self.assertIn({'source': '/sentinelos', 'destination': '/sentinelos/index.html'}, routes)
+        self.assertEqual(resolve_static_target('/'), ROOT / 'index.html')
+        self.assertEqual(read_redirects()['/sentinelos']['destination'], '/sentinelos/index.html')
 
     def test_theme_uses_homepage_palette_and_semantic_status_colors(self):
         css = (ROOT / 'assets/site-theme.css').read_text()
