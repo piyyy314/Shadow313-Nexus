@@ -7,6 +7,8 @@ adapters are never success.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import uuid
 from collections.abc import Callable
@@ -106,12 +108,18 @@ class AtomicChain:
         authorization_verifier: AuthorizationVerifier | None = None,
         executor: Executor | None = None,
         detection_query: DetectionQuery | None = None,
+        evidence_ledger: Any = None,
+        bind_receipt_issuer: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        receipt_verifier: Callable[[dict[str, Any]], bool] | None = None,
         catalog: dict[str, AtomicTestSpec] | None = None,
     ) -> None:
         self.ctx = ctx
         self.authorization_verifier = authorization_verifier
         self.executor = executor
         self.detection_query = detection_query
+        self.evidence_ledger = evidence_ledger
+        self.bind_receipt_issuer = bind_receipt_issuer
+        self.receipt_verifier = receipt_verifier
         self.catalog = dict(catalog or TEST_CATALOG)
         self._initialized = False
         # Process-local capabilities prevent fabricated completion dictionaries.
@@ -130,6 +138,9 @@ class AtomicChain:
             "authorization_verifier_configured": (self.authorization_verifier is not None),
             "executor_configured": self.executor is not None,
             "detection_query_configured": self.detection_query is not None,
+            "evidence_ledger_configured": self.evidence_ledger is not None,
+            "bind_receipt_issuer_configured": self.bind_receipt_issuer is not None,
+            "receipt_verifier_configured": self.receipt_verifier is not None,
             "execution_mode": "live_adapter_required",
             "methods": ["run_atomic", "chain_tests", "validate_detection"],
         }
@@ -236,7 +247,88 @@ class AtomicChain:
                 "reason": "explicit_engagement_authorization_required",
             }
 
+        evidence_records = result.get("evidence_records")
+        if (
+            not isinstance(evidence_records, list)
+            or not evidence_records
+            or len(evidence_records) != len(evidence_ids)
+            or {
+                item.get("evidence_id")
+                for item in evidence_records
+                if isinstance(item, dict)
+            } != set(evidence_ids)
+        ):
+            return {
+                "tool": self.name,
+                "status": "failed",
+                "reason": "executor_must_return_evidence_records_for_every_evidence_id",
+                "test_id": test_id,
+                "target": target,
+            }
+        if (
+            self.evidence_ledger is None
+            or self.bind_receipt_issuer is None
+            or self.receipt_verifier is None
+        ):
+            return {
+                "tool": self.name,
+                "status": "not_configured",
+                "reason": "durable_evidence_ledger_and_trusted_313_bind_adapters_required",
+                "test_id": test_id,
+                "target": target,
+            }
+
         execution_id = str(uuid.uuid4())
+        committed_evidence: list[dict[str, Any]] = []
+        try:
+            for evidence_record in evidence_records:
+                if (
+                    not isinstance(evidence_record, dict)
+                    or not isinstance(evidence_record.get("evidence"), dict)
+                    or evidence_record.get("evidence_id") not in evidence_ids
+                    or not isinstance(evidence_record.get("evidence_type"), str)
+                ):
+                    raise ValueError("invalid_evidence_record")
+                evidence_object = evidence_record["evidence"]
+                evidence_json = json.dumps(
+                    evidence_object,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                    allow_nan=False,
+                )
+                commitment = {
+                    "engagement_id": authorization.engagement_id,
+                    "execution_id": execution_id,
+                    "evidence_id": evidence_record["evidence_id"],
+                    "evidence_type": evidence_record["evidence_type"],
+                    "evidence_sha3_256": hashlib.sha3_256(
+                        evidence_json.encode("utf-8")
+                    ).hexdigest(),
+                }
+                bind_receipt = self.bind_receipt_issuer(commitment)
+                stored = self.evidence_ledger.append(
+                    engagement_id=authorization.engagement_id,
+                    execution_id=execution_id,
+                    evidence_id=evidence_record["evidence_id"],
+                    evidence_type=evidence_record["evidence_type"],
+                    evidence=evidence_object,
+                    bind_receipt=bind_receipt,
+                    receipt_verifier=self.receipt_verifier,
+                )
+                if not isinstance(stored, dict) or stored.get("status") != "committed":
+                    raise ValueError("ledger_did_not_confirm_commit")
+                committed_evidence.append(stored)
+        except Exception as exc:
+            return {
+                "tool": self.name,
+                "status": "incomplete",
+                "reason": "durable_signed_evidence_commit_failed",
+                "error_type": type(exc).__name__,
+                "execution_id": execution_id,
+                "committed_evidence": committed_evidence,
+            }
+
         evidence_tuple = tuple(evidence_ids)
         self._issued_executions[execution_id] = (
             target,
@@ -254,6 +346,7 @@ class AtomicChain:
             "target": target,
             "engagement_id": authorization.engagement_id,
             "evidence_ids": list(evidence_tuple),
+            "committed_evidence": committed_evidence,
             "executor_ref": executor_ref,
         }
 
