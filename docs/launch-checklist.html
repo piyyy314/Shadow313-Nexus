@@ -104,11 +104,11 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 
 <!-- Connection Diagram -->
 <div class="conn-diagram">
-  <div><span class="node">Users</span> <span class="arrow">──HTTPS──▶</span> <span class="node">Vercel</span> <span class="label">(shadow313.dev)</span> <span class="arrow">◀──git push──</span> <span class="node">GitHub</span></div>
-  <div><span class="node">Vercel</span> <span class="arrow">──serves──▶</span> <span class="label">HTML/JS/CSS (configured routes)</span></div>
-  <div><span class="node">Browser</span> <span class="arrow">──API calls──▶</span> <span class="node">Hetzner VPS</span> <span class="label">(:8000 Shadow313 API)</span></div>
-  <div><span class="node">Hetzner VPS</span> <span class="arrow">──WireGuard──▶</span> <span class="node">Your Laptop</span> <span class="label">(encrypted tunnel)</span></div>
-  <div><span class="node">Hetzner VPS</span> <span class="arrow">──runs──▶</span> <span class="label">Docker: API + Telegram Bot + PostgreSQL + Nginx</span></div>
+  <div><span class="node">Users</span> <span class="arrow">──HTTPS──▶</span> <span class="node">Cloudflare Pages</span> <span class="label">(shadow313.com / shadow313.dev)</span> <span class="arrow">◀──git push──</span> <span class="node">GitHub</span></div>
+  <div><span class="node">Cloudflare Pages</span> <span class="arrow">──serves──▶</span> <span class="label">Static site + allowlisted API edge function</span></div>
+  <div><span class="node">Browser</span> <span class="arrow">──same-origin API──▶</span> <span class="node">Pages Function</span> <span class="arrow">──HTTPS──▶</span> <span class="label">FastAPI backend (not yet hosted)</span></div>
+  <div><span class="node">FastAPI backend</span> <span class="arrow">──private DB──▶</span> <span class="label">PostgreSQL (recommended; not yet provisioned)</span></div>
+  <div><span class="node">Backend host</span> <span class="arrow">──provider TBD──▶</span> <span class="label">Container service + persistent storage</span></div>
   <div><span class="node">Ollama</span> <span class="arrow">──localhost:11434──▶</span> <span class="node">Open WebUI</span> <span class="label">(:3000) + Shadow313 CLI</span></div>
   <div><span class="node">Telegram Bot</span> <span class="arrow">──alerts──▶</span> <span class="node">Your Phone</span> <span class="label">(HIGH/CRITICAL events)</span></div>
   <div><span class="node">Proton Mail</span> <span class="arrow">──email──▶</span> <span class="label">pitty313@proton.me (single contact address)</span></div>
@@ -383,43 +383,34 @@ git add SECURITY.md && git commit -m "docs: add SECURITY.md" && git push</div>
   </div>
 </div>
 
-<!-- PHASE 4: VERCEL -->
+<!-- PHASE 4: CLOUDFLARE PAGES -->
 <div class="phase">
   <div class="phase-header" style="background:rgba(34,197,94,0.08);border-bottom:1px solid rgba(34,197,94,0.2)" onclick="togglePhase(this)">
     <div class="phase-num" style="background:rgba(34,197,94,0.15);color:var(--green)">4</div>
-    <div class="phase-title" style="color:var(--green)">Vercel deployment — verify current state</div>
-    <div class="phase-meta">5 steps · ~15 min</div>
+    <div class="phase-title" style="color:var(--green)">Cloudflare Pages — Website and API Edge</div>
+    <div class="phase-meta">5 steps · ongoing verification</div>
     <span style="color:var(--muted);font-size:18px">▼</span>
   </div>
   <div class="phase-body">
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Verify deployment in the target environment <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">After GitHub push, Vercel auto-deploys in ~30 seconds</div>
-      <div class="step-cmd">Start-Process "https://shadow313.dev"
-Start-Process "https://shadow313.dev/pricing"
-Start-Process "https://shadow313.dev/313-bind-verification-portal"</div>
+      <div class="step-title">Confirm production deployment and four custom domains <span class="badge-today">VERIFIED 2026-12-22</span></div>
+      <div class="step-desc">Cloudflare Pages project shadow313-nexus is connected to piyyy314/Shadow313-Nexus. Production branch: master. Custom domains: shadow313.com, www.shadow313.com, shadow313.dev, www.shadow313.dev. All four were confirmed active by Cloudflare API read-back; direct public route/TLS probes remain to be recorded.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Implement and verify public frontend API-base configuration <span class="badge-week">PREREQUISITE</span></div>
-      <div class="step-desc">The SentinelOS browser client currently reads window.SHADOW313_API_BASE and otherwise uses /api. Vercel environment variables are not automatically exposed to this static browser code, and the current static adapter does not proxy to a separately hosted Python API. Implement a reviewed public runtime/build-time configuration path before connecting a backend. Never put backend API keys or private credentials in browser configuration.</div>
-      <div class="step-cmd"># Current browser-side setting (public URL only):
-window.SHADOW313_API_BASE = "https://api.shadow313.dev/api";
-# This assignment must be delivered by an implemented, reviewed public config asset.
-# Keep API keys and service credentials server-side.</div>
+      <div class="step-title">Verify Cloudflare Pages build and preview <span class="badge-today">VERIFIED</span></div>
+      <div class="step-desc">Build command: node scripts/build-public-site.cjs --cloudflare-pages. Output: public-site/. The source allowlist is site/public-files.json; the API function lives in functions/api/[[path]].js.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Add custom domain shadow313.com <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">Vercel → Project → Settings → Domains → Add shadow313.com → follow DNS instructions</div>
+      <div class="step-title">Keep the API gateway fail-closed until FastAPI is hosted <span class="badge-week">BACKEND PREREQUISITE</span></div>
+      <div class="step-desc">The Pages Function proxies only allowlisted API methods and paths. Until SHADOW313_BACKEND_URL and server-side API keys are configured, health/status must report backend_connected=false and protected API routes must return HTTP 503. Never put backend keys in browser code.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Validate configured public routes <span class="badge-today">PLANNED</span></div>
-      <div class="step-cmd">cd "$env:USERPROFILE\Shadow313-Nexus"
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\shadow313-html-auditor.ps1</div>
+      <div class="step-title">Run public route, TLS, and security-header probes <span class="badge-today">PENDING</span></div>
+      <div class="step-desc">Verify both apex domains and both www hostnames over HTTPS. Test redirects, core routes, static assets, 404 behavior, CSP, HSTS, and API health/status responses.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Enable Vercel Analytics <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">Review current plan availability, pricing, privacy, and consent settings; verify analytics after deployment</div>
+      <div class="step-title">Configure analytics only after privacy review <span class="badge-week">OPTIONAL</span></div>
+      <div class="step-desc">Review Cloudflare Web Analytics availability, consent, retention, and privacy settings. Do not add a third-party analytics dependency without approval.</div>
     </div></div>
   </div>
 </div>
@@ -461,26 +452,30 @@ docker logs telegram-bot</div>
   </div>
 </div>
 
-<!-- PHASE 6: HETZNER BACKEND (PENDING) -->
+<!-- PHASE 6: FASTAPI BACKEND (PROVIDER NOT SELECTED) -->
 <div class="phase">
   <div class="phase-header" style="background:rgba(6,182,212,0.08);border-bottom:1px solid rgba(6,182,212,0.2)" onclick="togglePhase(this)">
     <div class="phase-num" style="background:rgba(6,182,212,0.15);color:var(--cyan)">6</div>
-    <div class="phase-title" style="color:var(--cyan)">Hetzner — Backend Host (Pending Purchase)</div>
-    <div class="phase-meta">3 steps · after server purchase</div>
+    <div class="phase-title" style="color:var(--cyan)">FastAPI Backend — Host Selection Pending</div>
+    <div class="phase-meta">4 steps · after provider approval</div>
     <span style="color:var(--muted);font-size:18px">▼</span>
   </div>
   <div class="phase-body">
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Select server resources and region <span class="badge-1hr">BEFORE ORDERING</span></div>
-      <div class="step-desc">Choose CPU, RAM, storage, region, backups, and networking based on the API and database workload. Verify current Hetzner pricing and availability at checkout; old CX22 examples are not a sizing recommendation.</div>
+      <div class="step-title">Select a managed container host and PostgreSQL service <span class="badge-1hr">DECISION REQUIRED</span></div>
+      <div class="step-desc">Choose a provider that supports containerized FastAPI, HTTPS, server-side secrets, health checks, persistent storage, and managed PostgreSQL. Hetzner is not the current target. Do not create an API DNS record before provider selection.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Provision and harden the host <span class="badge-today">AFTER PURCHASE</span></div>
-      <div class="step-desc">Install a supported Ubuntu LTS release, add SSH-key access, patch the OS, apply a default-deny firewall, configure backups and monitoring, and review the scripts in infra/hetzner/ before running them.</div>
+      <div class="step-title">Deploy FastAPI with production secrets <span class="badge-today">AFTER PROVIDER APPROVAL</span></div>
+      <div class="step-desc">Set SHADOW313_ENV=production and SHADOW313_API_KEY in the host secret manager. Keep AI disabled until a reachable provider is configured. Keep PostgreSQL private and use durable encrypted storage.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Deploy and verify the backend <span class="badge-today">AFTER HARDENING</span></div>
-      <div class="step-desc">Deploy the authenticated API and required services, verify TLS, health checks, logs, persistent storage, and restore procedures, then connect Vercel using secure environment variables. Do not publish the API DNS record before acceptance checks pass.</div>
+      <div class="step-title">Apply ShiatoAli migrations and verify persistence <span class="badge-today">AFTER DATABASE PROVISIONING</span></div>
+      <div class="step-desc">Set SHIAATOALI_DATABASE_URL using postgresql+psycopg://, run alembic -c alembic-shiatoali.ini upgrade head, then verify event ingestion, alerts, cases, restart persistence, backup, and restore.</div>
+    </div></div>
+    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
+      <div class="step-title">Connect Cloudflare Pages to FastAPI <span class="badge-today">AFTER ACCEPTANCE</span></div>
+      <div class="step-desc">Set SHADOW313_BACKEND_URL, SHADOW313_BACKEND_API_KEY, and a separate SHADOW313_CLIENT_API_KEY as server-side Pages bindings. Test preview first; never expose backend credentials to browser code.</div>
     </div></div>
   </div>
 </div>
