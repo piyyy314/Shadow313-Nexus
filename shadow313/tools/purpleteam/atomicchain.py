@@ -273,9 +273,12 @@ class AtomicChain:
             }
 
         execution_id = execution.get("execution_id")
-        issued = (
-            self._issued_executions.get(execution_id) if isinstance(execution_id, str) else None
-        )
+        if not isinstance(execution_id, str):
+            return {
+                "status": "rejected",
+                "reason": "execution_not_issued_by_this_coordinator",
+            }
+        issued = self._issued_executions.get(execution_id)
         if issued is None:
             return {
                 "status": "rejected",
