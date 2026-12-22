@@ -130,6 +130,24 @@ def test_tls_scan_reports_connection_error_without_network(monkeypatch):
     assert result["findings"] == []
 
 
+def test_tls_scan_preserves_default_hostname_and_ca_verification(monkeypatch):
+    context = SimpleNamespace(
+        check_hostname=True,
+        verify_mode=__import__("ssl").CERT_REQUIRED,
+    )
+    monkeypatch.setattr(
+        "shadow313.modules.quantum.tls_scanner.ssl.create_default_context",
+        Mock(return_value=context),
+    )
+    monkeypatch.setattr(
+        "shadow313.modules.quantum.tls_scanner.socket.create_connection",
+        Mock(side_effect=ConnectionRefusedError("offline")),
+    )
+    TLSScanner("example.invalid").scan()
+    assert context.check_hostname is True
+    assert context.verify_mode == __import__("ssl").CERT_REQUIRED
+
+
 @pytest.mark.parametrize(
     ("key_type", "size", "algorithm"),
     [
