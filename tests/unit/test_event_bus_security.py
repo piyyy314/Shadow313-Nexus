@@ -41,6 +41,8 @@ def test_sqlite_event_store_deduplicates_and_bounds_retention(tmp_path):
     store.append(first)
     store.append(first)
     store.append(second)
+    for _ in range(10):
+        store.append(second)
     store.append(third)
 
     assert len(store) == 2
@@ -307,3 +309,14 @@ def test_secure_publisher_returns_redacted_detection_event(tmp_path):
     assert event.payload["details"]["authorization"] == "[REDACTED]"
     stored = publisher.get_events()[0]
     assert stored.payload["details"]["authorization"] == "[REDACTED]"
+def test_sqlite_store_redacts_payloads_even_when_appended_directly(tmp_path):
+    store = SQLiteEventStore(tmp_path / "direct-redaction.sqlite3")
+    store.append(PlatformEvent(
+        event_type="detection.alert",
+        source="unit-test",
+        severity="HIGH",
+        payload={"password": "do-not-store", "note": "Bearer token-value"},
+    ))
+    event = store.get_all()[0]
+    assert event.payload["password"] == "[REDACTED]"
+    assert "token-value" not in event.payload["note"]
