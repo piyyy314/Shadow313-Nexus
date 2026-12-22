@@ -8,6 +8,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
+from scripts.cloudflare_pages_routes import read_redirects, resolve_static_target
+
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ('docs', 'platform', 'pricing', 'tools', 'about', 'blog', 'marketplace')
 
@@ -101,19 +103,16 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn('BROWSER-SIDE DASHBOARD DEMONSTRATIONS', (ROOT / 'docs/dashboards.html').read_text())
 
     def test_internal_navigation_targets_exist(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        routes = {r['source']: r['destination'] for r in config['rewrites']
-                  if ':' not in r['source'] and not r.get('has')}
         for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
             for href in Page(path.read_text()).links:
                 url = urlsplit(href)
                 if url.scheme or url.netloc or href.startswith('#'):
                     continue
                 target = urlsplit(urljoin('/' + str(path.relative_to(ROOT)), href)).path
-                normalized = target.rstrip('/') or '/'
-                dest = ROOT / routes.get(normalized, normalized).lstrip('/')
+                normalized = target or '/'
+                dest = resolve_static_target(normalized)
                 with self.subTest(page=path.name, link=href):
-                    self.assertTrue(dest.is_file() or (dest / 'index.html').is_file(), target)
+                    self.assertTrue(dest.is_file(), target)
 
     def test_local_bundle_internal_links_resolve_offline(self):
         bundle = ROOT / 'local_bundle'
@@ -151,13 +150,10 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn("querySelectorAll('.nav-item[data-view]')", text)
 
     def test_both_docs_paths_have_explicit_routes(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        for source in ('/docs', '/docs/'):
-            self.assertIn({'source': source, 'destination': '/docs/index.html'}, routes)
-        self.assertIn(
-            {'source': '/tools/recon', 'destination': '/docs/recon.html'},
-            routes,
-        )
+        routes = read_redirects()
+        self.assertEqual(resolve_static_target('/docs'), ROOT / 'docs/index.html')
+        self.assertEqual(resolve_static_target('/docs/'), ROOT / 'docs/index.html')
+        self.assertEqual(routes['/tools/recon']['destination'], '/docs/recon.html')
 
     def test_shared_css_is_scoped_and_mobile_navigation_is_available(self):
         css = (ROOT / 'assets/site-nav.css').read_text()
