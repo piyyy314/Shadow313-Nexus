@@ -882,6 +882,8 @@ class TFIDFVectorStore:
         idf = {t: _math.log((n + 1) / (df[t] + 1)) + 1 for t in df}
         self._idf_cache[namespace] = idf
         return idf
+
+
 class RAGModule:
     """Kernel adapter for the V2 RAG engine."""
 
