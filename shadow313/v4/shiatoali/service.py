@@ -413,9 +413,13 @@ class ShiatoAliStore:
         if not isinstance(raw, dict):
             raise ValueError("raw event payload must be an object")
         data["raw"] = _redact_raw(raw)
-        raw_size = len(json.dumps(data["raw"], sort_keys=True, default=str).encode("utf-8"))
-        if raw_size > 64 * 1024:
+        try:
+            raw_json = json.dumps(data["raw"], sort_keys=True, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("raw event payload must contain only finite JSON values") from exc
+        if len(raw_json.encode("utf-8")) > 64 * 1024:
             raise ValueError("raw event payload exceeds 64 KiB")
+        data["raw"] = json.loads(raw_json)
         return data
 
     def ingest(self, event: EventInput) -> dict[str, Any]:
