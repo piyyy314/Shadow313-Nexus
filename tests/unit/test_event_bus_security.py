@@ -262,3 +262,48 @@ def test_event_store_rejects_shared_writable_parent(tmp_path):
         shared.chmod(0o777)
         with pytest.raises(ValueError, match="permissions must be 0700"):
             SQLiteEventStore(shared / "events.sqlite3")
+def test_secure_publisher_redacts_sensitive_payload_fields_and_strings(tmp_path):
+    publisher = SecureEventPublisher(tmp_path / "redaction.sqlite3")
+    publisher.publish(
+        PlatformEvent(
+            event_type="detection.alert",
+            source="unit-test",
+            severity="HIGH",
+            payload={
+                "password": "do-not-store",
+                "nested": {"api_key": "secret-key", "note": "Authorization: Bearer abc.def.ghi"},
+                "message": "token=raw-token-value",
+            },
+        )
+    )
+    stored = publisher.get_events()[0]
+    assert stored.payload["password"] == "[REDACTED]"
+    assert stored.payload["nested"]["api_key"] == "[REDACTED]"
+    assert "abc.def.ghi" not in stored.payload["nested"]["note"]
+    assert "raw-token-value" not in stored.payload["message"]
+
+def test_secure_publisher_rejects_non_finite_payload_values(tmp_path):
+    import pytest
+
+    publisher = SecureEventPublisher(tmp_path / "invalid-payload.sqlite3")
+    with pytest.raises(ValueError, match="finite JSON values"):
+        publisher.publish(
+            PlatformEvent(
+                event_type="test",
+                source="unit-test",
+                severity="INFO",
+                payload={"score": float("nan")},
+            )
+        )
+
+def test_secure_publisher_returns_redacted_detection_event(tmp_path):
+    publisher = SecureEventPublisher(tmp_path / "detection-redaction.sqlite3")
+    event = publisher.publish_detection(
+        source="unit-test",
+        technique_id="T1059",
+        score=0.9,
+        details={"authorization": "Bearer do-not-return", "summary": "alert"},
+    )
+    assert event.payload["details"]["authorization"] == "[REDACTED]"
+    stored = publisher.get_events()[0]
+    assert stored.payload["details"]["authorization"] == "[REDACTED]"
