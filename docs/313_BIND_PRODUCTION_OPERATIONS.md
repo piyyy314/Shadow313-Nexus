@@ -31,9 +31,14 @@ The signer accepts only recognized OS keyring backends:
 - libsecret (`keyring.backends.libsecret`)
 
 Plaintext file keyrings, null/fail backends, unknown providers, and
-unidentifiable backends are rejected. Do not add a permissive fallback for
-headless deployments. Provision a supported OS credential store or use a
-separately reviewed hardware-backed key-management integration.
+unidentifiable backends are rejected in production. The only exception is an
+explicit ephemeral CI test mode requiring all three conditions:
+`CI=true`, `SHADOW313_ENV=test`, and
+`SHADOW313_ALLOW_INSECURE_TEST_KEYRING=true`. The API endpoint validation
+workflow uses this test-only opt-in; it does not validate production key
+custody. Do not enable this exception in any deployed environment. Provision a
+supported OS credential store or use a separately reviewed hardware-backed
+key-management integration.
 
 ## Deployment configuration
 
