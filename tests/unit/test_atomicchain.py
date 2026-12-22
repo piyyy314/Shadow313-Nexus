@@ -6,6 +6,7 @@ from shadow313.tools.purpleteam.atomicchain import AtomicChain, EngagementAuthor
 class MemoryEvidenceLedger:
     def __init__(self):
         self.records = []
+        self.tickets = {}
 
     def append(self, **record):
         assert record["receipt_verifier"](record["bind_receipt"]) is True
@@ -16,6 +17,27 @@ class MemoryEvidenceLedger:
         }
         self.records.append(record)
         return stored
+
+    def issue_execution_ticket(self, **ticket):
+        if ticket["execution_id"] in self.tickets:
+            raise ValueError("duplicate execution ticket")
+        self.tickets[ticket["execution_id"]] = {
+            **ticket,
+            "consumed": False,
+        }
+        return {"execution_id": ticket["execution_id"], "status": "issued"}
+
+    def consume_execution_ticket(self, **expected):
+        ticket = self.tickets.get(expected["execution_id"])
+        if ticket is None or ticket["consumed"]:
+            raise ValueError("ticket missing or consumed")
+        for field in (
+            "engagement_id", "target", "test_id", "technique_id", "evidence_ids"
+        ):
+            if ticket[field] != expected[field]:
+                raise ValueError("ticket context mismatch")
+        ticket["consumed"] = True
+        return {"execution_id": expected["execution_id"], "status": "consumed"}
 
 
 def receipt_issuer(commitment):
