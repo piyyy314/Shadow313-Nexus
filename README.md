@@ -68,7 +68,7 @@ and Pages configuration before any domain migration is considered complete.
 The `.com` and `.dev` domains are separate properties; no cross-domain redirect
 is assumed.
 
-The repository has GitHub Pages enabled for its public static site. The
+Delivery artifacts are retained as GitHub Actions artifacts. The repository has GitHub Pages enabled for its public static site. The
 `.github/workflows/deliver.yml` workflow is separate: it builds versioned
 delivery files and preserves them as GitHub Actions artifacts; it is not the
 Pages publisher. The exact Pages source setting must be verified in repository
