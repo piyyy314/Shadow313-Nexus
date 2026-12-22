@@ -149,7 +149,14 @@ class MLDSA65Signer:
 
     @staticmethod
     def _require_os_keyring_backend(keyring_module: Any) -> None:
-        """Reject plaintext, null, fail, and unknown keyring backends."""
+        """Reject insecure backends except in explicitly opted-in CI tests."""
+        test_keyring_opt_in = (
+            os.environ.get("CI") == "true"
+            and os.environ.get("SHADOW313_ENV", "production").lower() == "test"
+            and os.environ.get("SHADOW313_ALLOW_INSECURE_TEST_KEYRING") == "true"
+        )
+        if test_keyring_opt_in:
+            return
         get_backend = getattr(keyring_module, "get_keyring", None)
         if not callable(get_backend):
             raise RuntimeError("An identifiable OS keyring backend is required.")
