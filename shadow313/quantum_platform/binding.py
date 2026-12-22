@@ -58,12 +58,14 @@ def _exclusive_key_file_lock(lock_path: Path):
         flags |= os.O_NOFOLLOW
     descriptor = os.open(lock_path, flags, 0o600)
     handle = os.fdopen(descriptor, "r+b", buffering=0)
+    locked = False
     try:
         if os.name == "posix":
             import fcntl
 
             os.fchmod(handle.fileno(), 0o600)
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            locked = True
         elif os.name == "nt":
             import msvcrt
 
@@ -77,6 +79,7 @@ def _exclusive_key_file_lock(lock_path: Path):
                 try:
                     handle.seek(0)
                     msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    locked = True
                     break
                 except OSError:
                     if time.monotonic() >= deadline:
@@ -87,11 +90,11 @@ def _exclusive_key_file_lock(lock_path: Path):
         yield
     finally:
         try:
-            if os.name == "posix":
+            if locked and os.name == "posix":
                 import fcntl
 
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-            elif os.name == "nt":
+            elif locked and os.name == "nt":
                 import msvcrt
 
                 handle.seek(0)
