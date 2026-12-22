@@ -454,10 +454,13 @@ class ShiatoAliStore:
             raise ValueError("host must be a non-empty exact host identifier")
 
         placeholders = ", ".join("?" for _ in event_ids)
-        query = f"""SELECT event_id, host, source
-            FROM shiatoali_events
-            WHERE event_id IN ({placeholders}) AND host = ?
-            ORDER BY event_id ASC"""
+        query = (
+            "SELECT event_id, host, source "
+            "FROM shiatoali_events "
+            "WHERE event_id IN ("
+            f"{placeholders}) AND host = ? "  # noqa: S608 - only placeholder count is interpolated.
+            "ORDER BY event_id ASC"
+        )
         with self._session() as db:
             rows = db.execute(query, tuple(event_ids) + (host,)).fetchall()
         return [dict(row) for row in rows]
@@ -481,11 +484,14 @@ class ShiatoAliStore:
             raise ValueError("host must be a non-empty exact host identifier")
 
         placeholders = ", ".join("?" for _ in event_ids)
-        query = f"""SELECT alerts.*, events.host
-            FROM shiatoali_alerts AS alerts
-            JOIN shiatoali_events AS events ON events.event_id = alerts.event_id
-            WHERE alerts.event_id IN ({placeholders}) AND events.host = ?
-            ORDER BY alerts.created_at ASC, alerts.alert_id ASC"""
+        query = (
+            "SELECT alerts.*, events.host "
+            "FROM shiatoali_alerts AS alerts "
+            "JOIN shiatoali_events AS events ON events.event_id = alerts.event_id "
+            "WHERE alerts.event_id IN ("
+            f"{placeholders}) AND events.host = ? "  # noqa: S608 - only placeholder count is interpolated.
+            "ORDER BY alerts.created_at ASC, alerts.alert_id ASC"
+        )
         with self._session() as db:
             rows = db.execute(query, tuple(event_ids) + (host,)).fetchall()
         return [dict(row) for row in rows]
