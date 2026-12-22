@@ -1,6 +1,6 @@
 # Shadow313 NEXUS: Repository Copilot Instructions
 
-This repository is the primary Shadow313 NEXUS source repository. GitHub is the source of truth. The intended permanent public deployment uses Cloudflare; do not recommend Vercel as a permanent destination.
+This repository is the primary Shadow313 NEXUS source repository. GitHub is the source of truth. Cloudflare Pages is the canonical public deployment. Vercel is retired from the active hosting path; do not reintroduce its gateway, config, or deployment workflow.
 
 ## Working rules
 - Identify repository, branch, commit SHA, working-tree state, environment and applicable instructions before changing code.
