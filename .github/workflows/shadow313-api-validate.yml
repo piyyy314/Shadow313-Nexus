@@ -22,8 +22,7 @@ jobs:
       API_PORT: 8313
       API_BASE: "http://127.0.0.1:8313"
       SHADOW313_ENV: "test"
-      SHADOW313_ALLOW_INSECURE_TEST_KEYRING: "true"
-      PYTHON_KEYRING_BACKEND: "keyrings.alt.file.PlaintextKeyring"
+      PYTHON_KEYRING_BACKEND: "keyring.backends.SecretService.Keyring"
       SHADOW313_BIND_DB_PATH: "/tmp/shadow313-bind/receipts.sqlite3"
 
     steps:
@@ -43,8 +42,29 @@ jobs:
         run: |
           pip install --upgrade pip -q
           pip install -e ".[dev]" -q
-          pip install keyrings.alt fastapi uvicorn httpx -q
+          pip install keyring secretstorage fastapi uvicorn httpx -q
           install -d -m 700 "$(dirname "$SHADOW313_BIND_DB_PATH")"
+
+      - name: Start and verify OS Secret Service keyring
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnome-keyring dbus-x11 libsecret-tools
+          eval "$(dbus-launch --sh-syntax)"
+          echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
+          eval "$(printf '%s' 'shadow313-ci-keyring' | gnome-keyring-daemon --unlock --components=secrets)"
+          if [ -n "${GNOME_KEYRING_CONTROL:-}" ]; then
+            echo "GNOME_KEYRING_CONTROL=$GNOME_KEYRING_CONTROL" >> "$GITHUB_ENV"
+          fi
+          printf '%s' 'warmup' | secret-tool store --label="Shadow313 CI keyring warmup" service shadow313-ci username warmup
+          python3 - <<'PY'
+          import keyring
+
+          backend = keyring.get_keyring()
+          assert type(backend).__module__ == "keyring.backends.SecretService", type(backend)
+          keyring.set_password("shadow313-ci-probe", "runner", "round-trip")
+          assert keyring.get_password("shadow313-ci-probe", "runner") == "round-trip"
+          print("OS Secret Service keyring backend verified.")
+          PY
 
       - name: Start API server
         run: |

@@ -5,17 +5,17 @@ import json
 import pytest
 
 try:
-    from keyring.backends import SecretService as _secret_service_backend
+    from keyring.backends import SecretService as _SecretServiceBackend
 except ImportError:
-    _secret_service_backend = None
+    _SecretServiceBackend = None
 
 from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 
 
 def _approved_test_keyring_backend():
-    if _secret_service_backend is None:
+    if _SecretServiceBackend is None:
         pytest.skip("keyring SecretService backend is unavailable")
-    return object.__new__(_secret_service_backend.Keyring)
+    return object.__new__(_SecretServiceBackend.Keyring)
 
 
 def test_binding_round_trip_and_tamper_rejection():
@@ -264,7 +264,7 @@ def test_plaintext_keyring_backend_is_rejected(tmp_path, monkeypatch):
         MLDSA65Signer.load_or_create(key_path=tmp_path / "ml-dsa-65.json")
 
 
-def test_plaintext_keyring_requires_explicit_ci_test_opt_in(monkeypatch):
+def test_plaintext_keyring_backend_cannot_be_enabled_by_test_env(monkeypatch):
     from types import SimpleNamespace
 
     from shadow313.quantum_platform.binding import MLDSA65Signer
@@ -278,4 +278,5 @@ def test_plaintext_keyring_requires_explicit_ci_test_opt_in(monkeypatch):
     monkeypatch.setenv("SHADOW313_ENV", "test")
     monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_TEST_KEYRING", "true")
 
-    MLDSA65Signer._require_os_keyring_backend(backend_module)
+    with pytest.raises(RuntimeError, match="Insecure or unrecognized keyring backend"):
+        MLDSA65Signer._require_os_keyring_backend(backend_module)
