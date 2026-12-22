@@ -65,3 +65,26 @@ def test_nexusrag_delegates_to_canonical_rag_engine():
     assert tool.query("question")["result"] == "grounded answer"
     assert tool.index_knowledge("document")["result"]["indexed"] is True
     assert tool.retrieve_context("question")["result"][0]["text"] == "context"
+
+
+def test_remote_qdrant_requires_tls_and_api_key(monkeypatch):
+    from shadow313.v2.rag import qdrant_store
+
+    monkeypatch.setattr(
+        qdrant_store.QdrantStore,
+        "connect",
+        lambda **kwargs: FakeStore(),
+    )
+    with pytest.raises(ValueError, match="HTTPS"):
+        QdrantVectorStore.connect(
+            embedding_fn=lambda text: [1, 0, 0],
+            embedding_model="test-embedder",
+            url="http://qdrant.example:6333",
+            api_key="test-key",
+        )
+    with pytest.raises(ValueError, match="API key"):
+        QdrantVectorStore.connect(
+            embedding_fn=lambda text: [1, 0, 0],
+            embedding_model="test-embedder",
+            url="https://qdrant.example",
+        )
