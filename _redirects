@@ -10,7 +10,7 @@
 #   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
 # Static rules come before any dynamic rule; there are none.
 # First match wins, as in legacy provider. Sources are unique, so order
-# among the static rules does not change behaviour; vercel.json
+# among the static rules does not change behaviour; site/routes.json
 # order is preserved for auditability.
 #
 # Excluded rewrites (do NOT re-add without reading CONVERSION.md):
