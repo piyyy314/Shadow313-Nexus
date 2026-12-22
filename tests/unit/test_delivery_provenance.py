@@ -152,9 +152,9 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
 def test_repository_root_is_not_a_second_github_pages_publisher():
     assert not (ROOT / ".github/workflows/github-pages.yml").exists()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "GitHub Pages is enabled for the public static site" in readme
-    assert "Cloudflare is the intended DNS control plane" in readme
-    assert "Legacy Vercel configuration remains in the repository" in readme
+    assert "Cloudflare Pages serves the public static site" in readme
+    assert "four custom hostnames" in readme
+    assert "Legacy Vercel files are retained only where required" in readme
     assert "workflow is separate" in readme
 
 
