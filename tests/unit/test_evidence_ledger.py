@@ -225,8 +225,18 @@ def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
     first_worker = EvidenceLedger(path)
     second_worker = EvidenceLedger(path)
     expires_at = datetime.now(UTC) + timedelta(minutes=5)
-    append_one(first_worker, engagement_id="ENG-1", execution_id="EXEC-DURABLE-1", evidence_id="evt-1")
-    append_one(first_worker, engagement_id="ENG-1", execution_id="EXEC-DURABLE-1", evidence_id="evt-2")
+    append_one(
+        first_worker,
+        engagement_id="ENG-1",
+        execution_id="EXEC-DURABLE-1",
+        evidence_id="evt-1",
+    )
+    append_one(
+        first_worker,
+        engagement_id="ENG-1",
+        execution_id="EXEC-DURABLE-1",
+        evidence_id="evt-2",
+    )
     issued = first_worker.issue_execution_ticket(
         execution_id="EXEC-DURABLE-1",
         engagement_id="ENG-1",
