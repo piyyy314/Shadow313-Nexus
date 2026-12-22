@@ -325,10 +325,14 @@ class SecureEventPublisher(EventPublisher):
             raise TypeError("event must be a PlatformEvent")
         if event.severity not in VALID_SEVERITIES:
             raise ValueError("Invalid event severity")
-        if not isinstance(event.event_type, str) or not 1 <= len(event.event_type) <= 128:
+        if not isinstance(event.event_type, str) or not 1 <= len(event.event_type) <= 128 or any(ord(ch) < 32 for ch in event.event_type):
             raise ValueError("Invalid event type")
-        if not isinstance(event.source, str) or not 1 <= len(event.source) <= 128:
+        if not isinstance(event.source, str) or not 1 <= len(event.source) <= 128 or any(ord(ch) < 32 for ch in event.source):
             raise ValueError("Invalid event source")
+        if not isinstance(event.event_id, str) or not 1 <= len(event.event_id) <= 128:
+            raise ValueError("Invalid event ID")
+        if event.bind_id is not None and (not isinstance(event.bind_id, str) or len(event.bind_id) > 128):
+            raise ValueError("Invalid bind ID")
         if not isinstance(event.payload, dict):
             raise ValueError("Event payload must be an object")
         safe_payload = _redact_payload(event.payload)
