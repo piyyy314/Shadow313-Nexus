@@ -1,8 +1,10 @@
 # CI Validation Contract
 
-The primary Python CI workflow uses full Git history for changed-file comparison and includes every changed `.py` path in Ruff, Black, and MyPy checks. It does not restrict lint coverage to the `shadow313/` package, so changes under `shadow313_platform/`, SDKs, tooling, and tests are included.
+The primary Python CI workflow currently uses a changed-file lint filter scoped to `shadow313/`. It does not yet include changed Python files under `shadow313_platform/`, `shadow313_sdk/`, `nexus_toolkit/`, or `tests/` in the targeted Ruff, Black, and MyPy steps. The full test job still collects and executes the repository test suite.
 
-Push and pull-request runs are queued rather than cancelled mid-validation. The workflow covers:
+The workflow also uses concurrency cancellation on the same ref. Rapid pushes can cancel in-flight test, PostgreSQL integration, security, and package-build jobs before completion. This is being corrected separately; until then, do not treat a cancelled run as a pass.
+
+The broader validation workflow includes:
 - Python 3.11 and 3.12 unit suites;
 - ShiatoAli PostgreSQL integration tests;
 - SentinelOS API bridge tests;
