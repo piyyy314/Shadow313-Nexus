@@ -1,3 +1,5 @@
+import hashlib
+import json
 import sqlite3
 
 import pytest
@@ -8,12 +10,42 @@ from shadow313.tools.purpleteam.evidence_ledger import (
 )
 
 
-def receipt(bind_id="313-BIND-abc123"):
+def commitment(
+    engagement_id="ENG-001",
+    execution_id="EXEC-001",
+    evidence_id="EVT-001",
+    evidence_type="endpoint_event",
+    evidence=None,
+):
+    evidence = evidence or {"technique_id": "T1059.001", "source": "lab-siem"}
+    evidence_json = json.dumps(
+        evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
+    return {
+        "engagement_id": engagement_id,
+        "execution_id": execution_id,
+        "evidence_id": evidence_id,
+        "evidence_type": evidence_type,
+        "evidence_sha3_256": hashlib.sha3_256(evidence_json.encode("utf-8")).hexdigest(),
+    }
+
+
+def receipt(
+    bind_id="313-BIND-abc123",
+    engagement_id="ENG-001",
+    execution_id="EXEC-001",
+    evidence_id="EVT-001",
+    evidence_type="endpoint_event",
+    evidence=None,
+):
     return {
         "bind_id": bind_id,
         "signature_algorithm": "ML-DSA-65",
         "signature": "test-signature",
         "public_key": "test-public-key",
+        "payload": {"payload": commitment(
+            engagement_id, execution_id, evidence_id, evidence_type, evidence
+        )},
     }
 
 
@@ -28,10 +60,19 @@ def append_one(ledger, **overrides):
         "evidence_id": "EVT-001",
         "evidence_type": "endpoint_event",
         "evidence": {"technique_id": "T1059.001", "source": "lab-siem"},
-        "bind_receipt": receipt(),
         "receipt_verifier": trusted,
     }
     values.update(overrides)
+    values.setdefault(
+        "bind_receipt",
+        receipt(
+            engagement_id=values["engagement_id"],
+            execution_id=values["execution_id"],
+            evidence_id=values["evidence_id"],
+            evidence_type=values["evidence_type"],
+            evidence=values["evidence"],
+        ),
+    )
     return ledger.append(**values)
 
 
@@ -42,7 +83,6 @@ def test_append_and_verify_receipt_linked_chain(tmp_path):
         ledger,
         execution_id="EXEC-002",
         evidence_id="EVT-002",
-        bind_receipt=receipt("313-BIND-def456"),
     )
 
     result = ledger.verify(receipt_verifier=trusted)
@@ -74,6 +114,20 @@ def test_append_rejects_receipt_verifier_exception(tmp_path):
 
     with pytest.raises(EvidenceLedgerError, match="verification failed"):
         append_one(ledger, receipt_verifier=broken)
+
+
+def test_receipt_must_commit_to_exact_evidence(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "evidence.sqlite3")
+    mismatched = receipt(evidence_id="EVT-OTHER")
+    with pytest.raises(EvidenceLedgerError, match="does not commit"):
+        append_one(ledger, bind_receipt=mismatched)
+
+
+def test_receipt_must_commit_to_exact_evidence_digest(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "evidence.sqlite3")
+    wrong_evidence = {"technique_id": "T1059.001", "source": "different-source"}
+    with pytest.raises(EvidenceLedgerError, match="does not commit"):
+        append_one(ledger, bind_receipt=receipt(evidence=wrong_evidence))
 
 
 def test_duplicate_evidence_is_rejected(tmp_path):
