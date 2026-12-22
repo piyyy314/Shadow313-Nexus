@@ -16,7 +16,7 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 
 ## Pages-to-FastAPI gateway boundary
 
-The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. It does not serve the Node/Vercel legacy function. The implementation uses an explicit method/path allowlist and fails closed.
+The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. It is the only public API gateway for this site. The implementation uses an explicit method/path allowlist and fails closed.
 
 When a separately hosted FastAPI service is ready, configure these as **Cloudflare Pages environment secrets**, separately for Production and Preview only when each environment has a trusted backend:
 
@@ -52,8 +52,8 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Migration boundaries
 
 - Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions Vercel deployment workflow is disabled; residual Vercel config and gateway code remain only as legacy compatibility artifacts.
-- It does not host the Python FastAPI backend or activate the existing Vercel serverless API routes.
+- The Pages build is Cloudflare-only. The old Vercel serverless handler and project configuration are being removed from the active build path.
+- It does not host the Python FastAPI backend.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
 - Keep wildcard subdomains unchanged until their individual services are migrated.
@@ -62,7 +62,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Remaining validation
 
 1. Confirm the Pages project build command uses the Pages-safe flag and rebuild the preview.
-2. Confirm the output excludes `api/index.js` and `vercel.json` while retaining the intended public assets.
+2. Confirm the output contains only the explicit public allowlist, Cloudflare redirects, and Cloudflare response headers.
 3. Run repository checks and review the complete pull-request diff and review threads.
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
