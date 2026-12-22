@@ -744,6 +744,80 @@ class ShiatoAliStore:
             "alerts": [dict(row) for row in alert_rows],
         }
 
+    def record_root_cause_review(
+        self,
+        *,
+        case_id: str,
+        candidate_event_id: str,
+        decision: str,
+        rationale: str,
+        actor: str,
+    ) -> dict[str, Any]:
+        """Persist an analyst's decision against an event linked to the case."""
+        allowed_decisions = {
+            "accept_candidate",
+            "reject_candidate",
+            "request_more_evidence",
+        }
+        if decision not in allowed_decisions:
+            raise ValueError("invalid root-cause review decision")
+        if not isinstance(candidate_event_id, str) or not candidate_event_id.strip():
+            raise ValueError("candidate_event_id must be a non-empty string")
+        if len(candidate_event_id) > 100:
+            raise ValueError("candidate_event_id exceeds 100 characters")
+        if not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError("rationale must be a non-empty string")
+        if len(rationale) > 5000:
+            raise ValueError("rationale exceeds 5000 characters")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty authenticated identity")
+
+        now = _now().isoformat()
+        details = json.dumps(
+            {
+                "candidate_event_id": candidate_event_id,
+                "decision": decision,
+                "rationale": rationale,
+            },
+            sort_keys=True,
+        )
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?",
+                (case_id,),
+            ).fetchone()
+            if case is None:
+                raise KeyError("case not found")
+            linked_event = db.execute(
+                """SELECT events.event_id FROM shiatoali_events AS events
+                JOIN shiatoali_alerts AS alerts ON alerts.event_id = events.event_id
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? AND events.event_id = ? LIMIT 1""",
+                (case_id, candidate_event_id),
+            ).fetchone()
+            if linked_event is None:
+                raise ValueError("candidate event is not linked to this case")
+            self._record_case_activity(
+                db,
+                case_id,
+                actor,
+                "root_cause_review",
+                details,
+                now,
+            )
+            db.execute(
+                "UPDATE shiatoali_cases SET updated_at = ? WHERE case_id = ?",
+                (now, case_id),
+            )
+        return {
+            "case_id": case_id,
+            "candidate_event_id": candidate_event_id,
+            "decision": decision,
+            "actor": actor,
+            "recorded_at": now,
+            "audit_status": "recorded",
+        }
+
     def update_case(
         self, case_id: str, actor: str = "analyst",
         status: str | None = None, assignee: str | None = None,
