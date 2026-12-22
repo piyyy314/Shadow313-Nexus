@@ -37,20 +37,36 @@ class NexusRAG:
             "version": self.version,
             "category": self.category,
             "initialized": self._initialized,
-            "backend": self._rag.stats().get("backend") if self._initialized and callable(getattr(self._rag, "stats", None)) else None,
+            "backend": (
+                self._rag.stats().get("backend")
+                if self._initialized and callable(getattr(self._rag, "stats", None))
+                else None
+            ),
             "methods": ["query", "index_knowledge", "retrieve_context"],
         }
 
     def query(self, query: str, *, namespace: str = "general", top_k: int = 5) -> dict:
         if not self._initialized and not self.initialize():
-            return {"tool": self.name, "status": "unavailable", "error": "AI engine or RAG engine is not configured"}
+            return {
+                "tool": self.name,
+                "status": "unavailable",
+                "error": "AI engine or RAG engine is not configured",
+            }
         if not isinstance(query, str) or not query.strip():
-            return {"tool": self.name, "status": "error", "error": "query must be a non-empty string"}
+            return {
+                "tool": self.name,
+                "status": "error",
+                "error": "query must be a non-empty string",
+            }
         try:
             answer = self._rag.chat_with_context(query, namespace=namespace, top_k=top_k)
             return {"tool": self.name, "status": "ok", "result": answer}
         except (TypeError, ValueError, RuntimeError) as exc:
-            return {"tool": self.name, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
+            return {
+                "tool": self.name,
+                "status": "error",
+                "error": f"{type(exc).__name__}: {exc}",
+            }
 
     def index_knowledge(self, text: str, *, namespace: str = "general", metadata: dict | None = None) -> dict:
         if not self._initialized and not self.initialize():
@@ -59,7 +75,11 @@ class NexusRAG:
             return {"tool": self.name, "status": "error", "error": "text must be a non-empty string"}
         try:
             self._rag.ingest_text(text, ns=namespace, meta=metadata)
-            return {"tool": self.name, "status": "ok", "result": {"indexed": True, "namespace": namespace}}
+            return {
+                "tool": self.name,
+                "status": "ok",
+                "result": {"indexed": True, "namespace": namespace},
+            }
         except (TypeError, ValueError, RuntimeError) as exc:
             return {"tool": self.name, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
 
