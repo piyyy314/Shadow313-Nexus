@@ -322,7 +322,10 @@ def _handle_update(update: dict) -> None:
                 "<b>313-BIND signed receipt created</b>\n"
                 f"Bind ID: <code>{bind_id}</code>\n"
                 f"Algorithm: <code>{algorithm}</code>\n"
-                "<i>Trusted verification requires a pinned signer public key. The 313 suffix is formatting only; IPFS anchoring is not configured.</i>",
+                (
+                    "<i>Trusted verification requires a pinned signer public key. "
+                    "The 313 suffix is formatting only; IPFS anchoring is not configured.</i>"
+                ),
             )
         except Exception as exc:
             _send_command_reply(
