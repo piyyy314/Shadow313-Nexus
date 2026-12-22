@@ -89,6 +89,49 @@ def test_bind_api_fails_closed_when_signer_is_unavailable(tmp_path, monkeypatch)
         assert count == 0
 
 
+def test_bind_verification_does_not_require_private_keychain(tmp_path, monkeypatch):
+    pytest.importorskip("pqcrypto")
+    from shadow313.quantum_platform import binding as binding_module
+
+    signer = binding_module.MLDSA65Signer()
+    binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
+    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setenv(
+        "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
+        base64.b64encode(signer.public_key).decode("ascii"),
+    )
+
+    db_path = tmp_path / "bind" / "receipts.sqlite3"
+    first_client = _client(monkeypatch, db_path)
+    headers = {"X-API-Key": "bind-api-test-key"}
+    created = first_client.post(
+        "/api/bind/create",
+        headers=headers,
+        json={"payload": {"verification": "public-key-only"}},
+    )
+    assert created.status_code == 200
+    receipt = created.json()
+
+    def unavailable_keychain(cls, *args, **kwargs):
+        raise RuntimeError("OS keychain intentionally unavailable in verification test")
+
+    monkeypatch.setattr(
+        binding_module.MLDSA65Signer,
+        "load_or_create",
+        classmethod(unavailable_keychain),
+    )
+    second_client = _client(monkeypatch, db_path)
+    verification = second_client.get(
+        f"/api/bind/{receipt['bind_id']}/verify",
+        headers=headers,
+    )
+
+    assert verification.status_code == 200
+    assert verification.json()["signature_valid"] is True
+    assert verification.json()["chain_valid"] is True
+    assert verification.json()["verified"] is True
+
+
 def test_bind_verification_rejects_tampered_persisted_receipt(tmp_path, monkeypatch):
     pytest.importorskip("pqcrypto")
     from shadow313.quantum_platform import binding as binding_module
