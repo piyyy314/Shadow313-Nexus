@@ -56,6 +56,20 @@ Relationships are created between adjacent events sharing one of these normalize
 
 Only relationships within the configured time window (default 24 hours) are emitted. Every relationship includes causal_claim: false. A shared host or account can be normal operational behavior and must be investigated in context.
 
+## Analyst review audit
+
+### POST /api/shiatoali/cases/{case_id}/root-cause/review
+
+An authenticated API-key holder can record one of three review decisions:
+
+- accept_candidate
+- reject_candidate
+- request_more_evidence
+
+The candidate event must be linked to an alert already linked to the case. The server derives the actor identity from the authenticated API credential and writes the decision and rationale to the case activity log. A client cannot submit an arbitrary actor identity.
+
+This is an audit trail, not role-based authorization: the current API uses API-key authentication and does not yet enforce analyst/admin roles. The review record also does not independently establish the truth of an attribution.
+
 ## Example request
 
     curl --fail-with-body \
