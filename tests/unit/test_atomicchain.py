@@ -8,8 +8,11 @@ from shadow313.tools.purpleteam.evidence_ledger import (
     EvidenceLedger,
     pinned_313_bind_verifier,
 )
-from shadow313.tools.purpleteam.shiatoali_adapter import ShiatoAliDetectionQuery
-from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+from shadow313.tools.purpleteam.shiatoali_adapter import (
+    ShiatoAliDetectionQuery,
+    ShiatoAliEvidenceStore,
+)
+from shadow313.v4.shiatoali.service import EventInput
 
 
 class MemoryEvidenceLedger:
@@ -99,7 +102,7 @@ def test_atomicchain_end_to_end_with_real_mldsa_and_shiatoali_evidence(tmp_path)
     signer = MLDSA65Signer()
     binder = TemporalBinder(signer=signer)
     ledger = EvidenceLedger(tmp_path / "private" / "evidence.sqlite3")
-    store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
+    store = ShiatoAliEvidenceStore(tmp_path / "shiatoali.sqlite3")
 
     def execute_authorized_test(spec, target, _authorization):
         event_id = "shiatoali-edr-event-001"
