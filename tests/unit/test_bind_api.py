@@ -60,6 +60,10 @@ def test_bind_api_creates_real_mldsa65_signature_and_persists_receipt(
     assert listed.status_code == 200
     assert listed.json()["count"] == 1
 
+    # Receipt retrieval must enforce the same API-key boundary as creation.
+    unauthenticated = client.get(f"/api/bind/{receipt['bind_id']}")
+    assert unauthenticated.status_code == 401
+
 
 def test_bind_api_fails_closed_when_signer_is_unavailable(tmp_path, monkeypatch):
     from shadow313.quantum_platform import binding as binding_module
@@ -122,4 +126,36 @@ def test_bind_verification_rejects_tampered_persisted_receipt(tmp_path, monkeypa
     )
     assert verification.status_code == 200
     assert verification.json()["signature_valid"] is False
+    assert verification.json()["verified"] is False
+
+def test_bind_verification_rejects_broken_predecessor_link(tmp_path, monkeypatch):
+    pytest.importorskip("pqcrypto")
+    from shadow313.quantum_platform import binding as binding_module
+
+    signer = binding_module.MLDSA65Signer()
+    binder = binding_module.TemporalBinder(signer=signer, max_wait_seconds=10)
+    monkeypatch.setattr(binding_module, "TemporalBinder", lambda: binder)
+    monkeypatch.setenv(
+        "SHADOW313_BIND_TRUSTED_PUBLIC_KEY",
+        base64.b64encode(signer.public_key).decode("ascii"),
+    )
+
+    db_path = tmp_path / "bind" / "receipts.sqlite3"
+    client = _client(monkeypatch, db_path)
+    headers = {"X-API-Key": "bind-api-test-key"}
+    first = client.post("/api/bind/create", headers=headers, json={"payload": {"n": 1}})
+    second = client.post("/api/bind/create", headers=headers, json={"payload": {"n": 2}})
+    assert first.status_code == second.status_code == 200
+
+    second_id = second.json()["bind_id"]
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            "UPDATE bind_receipts SET chain_hash = ? WHERE bind_id = ?",
+            ("sha3_512:" + "f" * 128, first.json()["bind_id"]),
+        )
+
+    verification = client.get(f"/api/bind/{second_id}/verify", headers=headers)
+    assert verification.status_code == 200
+    assert verification.json()["signature_valid"] is True
+    assert verification.json()["chain_valid"] is False
     assert verification.json()["verified"] is False
