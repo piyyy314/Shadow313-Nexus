@@ -22,6 +22,7 @@ def test_detection_query_uses_persisted_alerts_for_exact_event_and_host(tmp_path
     assert result["detected_techniques"] == ["T1059.001"]
     assert result["alert_ids"] == [ingested["alerts_created"][0]["alert_id"]]
     assert result["source"] == "shiatoali_persisted_alerts"
+    assert result["event_sources"] == ["endpoint-edr"]
     assert result["detection_latency_seconds"] >= 0
 
 
