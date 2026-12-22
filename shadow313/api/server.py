@@ -393,58 +393,87 @@ def create_app(api_key: str | None = None) -> FastAPI:
         try:
             connection = _bind_db()
             row = connection.execute(
-                "SELECT sequence, chain_hash, receipt_json FROM bind_receipts WHERE bind_id = ?",
+                "SELECT sequence FROM bind_receipts WHERE bind_id = ?",
                 (bind_id,),
             ).fetchone()
-            previous_chain_hash = None
-            if row is not None:
-                previous = connection.execute(
-                    (
-                        "SELECT chain_hash FROM bind_receipts "
-                        "WHERE sequence < ? ORDER BY sequence DESC LIMIT 1"
-                    ),
-                    (row[0],),
-                ).fetchone()
-                previous_chain_hash = (
-                    previous[0] if previous else ("0" * 128 if row[0] == 1 else None)
-                )
+            if row is None:
+                raise HTTPException(status_code=404, detail=f"Receipt {bind_id} not found")
+            sequence = row[0]
+            rows = connection.execute(
+                "SELECT sequence, chain_hash, receipt_json FROM bind_receipts "
+                "WHERE sequence <= ? ORDER BY sequence ASC",
+                (sequence,),
+            ).fetchall()
+        except HTTPException:
+            raise
         except Exception as exc:
             logger.exception("313-BIND receipt store unavailable during verification")
             raise HTTPException(503, "313-BIND receipt store unavailable.") from exc
         finally:
             if connection is not None:
                 connection.close()
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"Receipt {bind_id} not found")
 
-        sequence, stored_chain_hash, receipt_json = row
-        receipt = json.loads(receipt_json)
         try:
             binder = _get_bind_signer()
-            signature_valid = binder.verify(receipt)
-            timestamp_ns = int(receipt["timestamp_ns"])
-            expected_chain = (
-                "sha3_512:"
-                + hashlib.sha3_512(
-                    f"{receipt['payload_hash']}:{receipt['prev_chain_hash']}:{timestamp_ns}".encode(
-                        "ascii"
+            previous_chain_hash = "0" * 128
+            previous_sequence = 0
+            chain_valid = True
+            receipt = None
+            signature_valid = False
+
+            # Verify every persisted predecessor, not merely the immediately
+            # preceding database hash. A tampered/deleted ancestor invalidates
+            # the chain even when the requested receipt is individually valid.
+            for row_sequence, stored_chain_hash, receipt_json in rows:
+                current_receipt = None
+                current_signature_valid = False
+                current_row_valid = False
+                try:
+                    current_receipt = json.loads(receipt_json)
+                    if not isinstance(current_receipt, dict):
+                        raise ValueError("Receipt JSON must be an object.")
+                    current_signature_valid = binder.verify(current_receipt)
+                    timestamp_ns = current_receipt.get("timestamp_ns")
+                    if isinstance(timestamp_ns, bool) or not isinstance(timestamp_ns, int):
+                        raise ValueError("Receipt timestamp is invalid.")
+                    signed_payload = current_receipt.get("payload")
+                    if not isinstance(signed_payload, dict):
+                        raise ValueError("Signed payload is invalid.")
+                    expected_chain_hash = (
+                        "sha3_512:"
+                        + hashlib.sha3_512(
+                            f"{current_receipt['payload_hash']}:{current_receipt['prev_chain_hash']}:{timestamp_ns}".encode(
+                                "ascii"
+                            )
+                        ).hexdigest()
                     )
-                ).hexdigest()
-            )
-            signed_payload = receipt.get("payload", {})
-            chain_valid = (
-                receipt.get("chain_hash") == expected_chain
-                and stored_chain_hash == expected_chain
-                and previous_chain_hash is not None
-                and receipt.get("prev_chain_hash") == previous_chain_hash
-                and signed_payload.get("prev_chain_hash") == receipt.get("prev_chain_hash")
-                and receipt.get("app_id") == signed_payload.get("app_id")
-                and receipt.get("app_version") == signed_payload.get("app_version")
-            )
+                    current_row_valid = bool(
+                        row_sequence == previous_sequence + 1
+                        and current_signature_valid
+                        and current_receipt.get("chain_hash") == expected_chain_hash
+                        and stored_chain_hash == expected_chain_hash
+                        and current_receipt.get("prev_chain_hash") == previous_chain_hash
+                        and signed_payload.get("prev_chain_hash") == previous_chain_hash
+                        and current_receipt.get("app_id") == signed_payload.get("app_id")
+                        and current_receipt.get("app_version") == signed_payload.get("app_version")
+                    )
+                except (KeyError, TypeError, ValueError, UnicodeDecodeError):
+                    current_row_valid = False
+
+                chain_valid = chain_valid and current_row_valid
+                previous_chain_hash = stored_chain_hash
+                previous_sequence = row_sequence
+                if row_sequence == sequence:
+                    receipt = current_receipt
+                    signature_valid = current_signature_valid
+
             trusted_key_b64 = os.environ.get("SHADOW313_BIND_TRUSTED_PUBLIC_KEY", "").strip()
             if trusted_key_b64:
                 trusted_key = base64.b64decode(trusted_key_b64, validate=True)
-                trusted_signer = binder.verify(receipt, trusted_public_key=trusted_key)
+                trusted_signer = bool(
+                    receipt is not None
+                    and binder.verify(receipt, trusted_public_key=trusted_key)
+                )
                 trust_status = "TRUSTED" if trusted_signer else "UNTRUSTED"
             else:
                 trusted_signer = False
@@ -456,7 +485,9 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 "trusted_signer": trusted_signer,
                 "trust_status": trust_status,
                 "verified": bool(signature_valid and chain_valid and trusted_signer),
-                "signature_algorithm": receipt.get("signature_algorithm"),
+                "signature_algorithm": (
+                    receipt.get("signature_algorithm") if isinstance(receipt, dict) else None
+                ),
             }
         except Exception as exc:
             logger.exception("313-BIND verification failed")
