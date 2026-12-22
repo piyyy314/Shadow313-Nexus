@@ -454,7 +454,7 @@ class ShiatoAliStore:
             raise ValueError("host must be a non-empty exact host identifier")
 
         placeholders = ", ".join("?" for _ in event_ids)
-        query = (
+        query = (  # noqa: S608 - placeholder count only.
             "SELECT event_id, host, source "
             "FROM shiatoali_events "
             "WHERE event_id IN ("
@@ -484,7 +484,7 @@ class ShiatoAliStore:
             raise ValueError("host must be a non-empty exact host identifier")
 
         placeholders = ", ".join("?" for _ in event_ids)
-        query = (
+        query = (  # noqa: S608 - placeholder count only.
             "SELECT alerts.*, events.host "
             "FROM shiatoali_alerts AS alerts "
             "JOIN shiatoali_events AS events ON events.event_id = alerts.event_id "
