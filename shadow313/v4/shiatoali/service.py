@@ -435,6 +435,34 @@ class ShiatoAliStore:
             rows = db.execute(query, tuple(params)).fetchall()
         return [dict(row) for row in rows]
 
+    def list_alerts_for_events(
+        self, event_ids: list[str], host: str
+    ) -> list[dict[str, Any]]:
+        """Return alerts tied to exact ingested event IDs and the requested host."""
+        if (
+            not isinstance(event_ids, list)
+            or not event_ids
+            or len(event_ids) > 500
+            or not all(
+                isinstance(item, str) and item and item == item.strip()
+                for item in event_ids
+            )
+            or len(set(event_ids)) != len(event_ids)
+        ):
+            raise ValueError("event_ids must be 1-500 unique non-empty strings")
+        if not isinstance(host, str) or not host or host != host.strip():
+            raise ValueError("host must be a non-empty exact host identifier")
+
+        placeholders = ", ".join("?" for _ in event_ids)
+        query = f"""SELECT alerts.*, events.host
+            FROM shiatoali_alerts AS alerts
+            JOIN shiatoali_events AS events ON events.event_id = alerts.event_id
+            WHERE alerts.event_id IN ({placeholders}) AND events.host = ?
+            ORDER BY alerts.created_at ASC, alerts.alert_id ASC"""
+        with self._session() as db:
+            rows = db.execute(query, tuple(event_ids) + (host,)).fetchall()
+        return [dict(row) for row in rows]
+
     def health(self) -> dict[str, Any]:
         with self._session() as db:
             events = db.execute("SELECT COUNT(*) FROM shiatoali_events").fetchone()[0]
