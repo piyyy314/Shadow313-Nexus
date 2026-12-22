@@ -109,8 +109,10 @@ it is not a live deployment: the production BIND receipt issuer, pinned
 public-key verifier, authoritative authorization service, executor, and
 SIEM/EDR query adapter must still be provisioned and validated together in an
 authorized lab. Execution tickets are now stored in the SQLite ledger and
-consumed transactionally with context matching, expiry enforcement, and
-single-use semantics across workers sharing that database. This does not make
+bind the engagement, exact target, test, ATT&CK technique, authorization
+reference, executor identity, evidence IDs, and authorization expiry. They are
+consumed transactionally with context matching and single-use semantics
+across workers sharing that database. This does not make
 the local SQLite file tamper-proof: database administrators can still replace
 or roll back the file. External checkpoints and authoritative engagement
 state transitions remain required for production-grade custody and governance.
