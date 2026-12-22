@@ -90,6 +90,10 @@ class QdrantVectorStore:
     def upsert(self, doc_id: str, text: str, metadata: dict | None = None) -> None:
         if not isinstance(doc_id, str) or not doc_id:
             raise ValueError("doc_id must be a non-empty string")
+        if not isinstance(text, str) or not text:
+            raise ValueError("text must be a non-empty string")
+        if metadata is not None and not isinstance(metadata, dict):
+            raise ValueError("metadata must be an object")
         payload = {
             "document_id": doc_id,
             "text": text,
@@ -109,15 +113,16 @@ class QdrantVectorStore:
     def query(self, text: str, top_k: int = 5, where: dict | None = None) -> list[dict]:
         if not isinstance(top_k, int) or isinstance(top_k, bool) or not 1 <= top_k <= 100:
             raise ValueError("top_k must be between 1 and 100")
-        results = self.store.search(self._embed(text), limit=top_k)
+        if where is not None and not isinstance(where, dict):
+            raise ValueError("where must be a metadata equality mapping")
+        results = self.store.search(self._embed(text), limit=top_k, where=where)
         output = []
         for item in results:
             payload = item.get("payload") or {}
             if payload.get("embedding_model") != self.embedding_model:
                 continue
             metadata = payload.get("metadata") or {}
-            if where and any(metadata.get(key) != value for key, value in where.items()):
-                continue
+            # The Qdrant filter is applied server-side before the top-k limit.
             output.append(
                 {
                     "id": payload.get("document_id", str(item.get("id", ""))),
