@@ -54,6 +54,9 @@ def test_unavailable_integrations_document_200_without_503_and_event_auth_503():
 
 def test_static_api_adapter_returns_503_when_backend_is_not_configured():
     cases = [
+        ("POST", "/api/bind/create"),
+        ("GET", "/api/bind"),
+        ("GET", "/api/bind/313-API-EXAMPLE"),
         ("POST", "/api/scan/recon"),
         ("POST", "/api/scan/vuln"),
         ("POST", "/api/mobile/scan"),
