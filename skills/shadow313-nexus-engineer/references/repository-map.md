@@ -18,13 +18,13 @@ These are orientation hints, not permanent truth. Re-check repository metadata a
 | CLI | parser, command registry, handler map, command help, output contract, tests |
 | Web | pages, dashboards, shared components/assets, navigation, responsive/accessibility states |
 | CI/security | workflow triggers, permissions, job dependencies, scanners, artifacts, required checks |
-| Deployment | Vercel project/build config, runtime/output, environment variable names |
+| Deployment | Cloudflare Pages project/build config, Pages Functions, runtime/output, environment variable names |
 | DNS/edge | Cloudflare zone authority, DNS records, proxy/TLS settings, edge routing |
 
 Do not assume every directory exists or that this table is an exact current architecture. Derive the live map from the current tree and source.
 
 ## Domain and hosting notes
 
-Historical project discussions described Vercel as the static/app hosting platform and Cloudflare as the DNS provider for `shadow313.com`. The current arrangement may have changed. Verify live nameservers, records, Vercel project domains, and deployment state before recommending or performing changes.
+Historical project discussions described Vercel as the static/app hosting platform. Current production hosting is Cloudflare Pages for both domains. Verify live nameservers, records, Pages custom domains, and deployment state before recommending or performing changes.
 
-Never treat DNS provider and application host as mutually exclusive: Cloudflare can manage authoritative DNS while Vercel serves the application.
+Never treat DNS provider and application host as mutually exclusive: Cloudflare manages authoritative DNS and serves the public site; the FastAPI backend remains separately hosted.
