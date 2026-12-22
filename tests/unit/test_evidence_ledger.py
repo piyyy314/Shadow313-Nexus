@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sqlite3
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -216,6 +217,88 @@ def test_hash_chain_detects_modified_record_after_trigger_bypass(tmp_path):
 
     assert result["valid"] is False
     assert result["invalid_sequences"] == [1]
+
+
+def test_execution_ticket_is_durable_single_use_and_context_bound(tmp_path):
+    path = tmp_path / "execution.sqlite3"
+    first_worker = EvidenceLedger(path)
+    second_worker = EvidenceLedger(path)
+    expires_at = datetime.now(UTC) + timedelta(minutes=5)
+    issued = first_worker.issue_execution_ticket(
+        execution_id="EXEC-DURABLE-1",
+        engagement_id="ENG-1",
+        target="lab-host-01",
+        test_id="T1059.001-validation",
+        technique_id="T1059.001",
+        evidence_ids=["evt-1", "evt-2"],
+        expires_at=expires_at,
+    )
+    assert issued["status"] == "issued"
+
+    consumed = second_worker.consume_execution_ticket(
+        execution_id="EXEC-DURABLE-1",
+        engagement_id="ENG-1",
+        target="lab-host-01",
+        test_id="T1059.001-validation",
+        technique_id="T1059.001",
+        evidence_ids=["evt-1", "evt-2"],
+    )
+    assert consumed["status"] == "consumed"
+
+    with pytest.raises(EvidenceLedgerError, match="already consumed"):
+        first_worker.consume_execution_ticket(
+            execution_id="EXEC-DURABLE-1",
+            engagement_id="ENG-1",
+            target="lab-host-01",
+            test_id="T1059.001-validation",
+            technique_id="T1059.001",
+            evidence_ids=["evt-1", "evt-2"],
+        )
+
+
+def test_execution_ticket_rejects_context_mismatch(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
+    ledger.issue_execution_ticket(
+        execution_id="EXEC-DURABLE-2",
+        engagement_id="ENG-1",
+        target="lab-host-01",
+        test_id="T1059.001-validation",
+        technique_id="T1059.001",
+        evidence_ids=["evt-1"],
+        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+    )
+    with pytest.raises(EvidenceLedgerError, match="mismatched"):
+        ledger.consume_execution_ticket(
+            execution_id="EXEC-DURABLE-2",
+            engagement_id="ENG-1",
+            target="out-of-scope-host",
+            test_id="T1059.001-validation",
+            technique_id="T1059.001",
+            evidence_ids=["evt-1"],
+        )
+
+
+def test_execution_ticket_rejects_expired_authorization(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "execution.sqlite3")
+    ledger.issue_execution_ticket(
+        execution_id="EXEC-DURABLE-3",
+        engagement_id="ENG-1",
+        target="lab-host-01",
+        test_id="T1059.001-validation",
+        technique_id="T1059.001",
+        evidence_ids=["evt-1"],
+        expires_at=datetime.now(UTC) + timedelta(seconds=1),
+    )
+    with pytest.raises(EvidenceLedgerError, match="expired"):
+        ledger.consume_execution_ticket(
+            execution_id="EXEC-DURABLE-3",
+            engagement_id="ENG-1",
+            target="lab-host-01",
+            test_id="T1059.001-validation",
+            technique_id="T1059.001",
+            evidence_ids=["evt-1"],
+            now=datetime.now(UTC) + timedelta(minutes=1),
+        )
 
 
 def test_real_mldsa_receipt_is_bound_to_ledger_evidence(tmp_path):
