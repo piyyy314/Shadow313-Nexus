@@ -140,8 +140,8 @@ _BEARER_TOKEN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
 _PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
 
 def _redact_text(value: str) -> str:
-    value = _SENSITIVE_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
     value = _BEARER_TOKEN.sub("Bearer [REDACTED]", value)
+    value = _SENSITIVE_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
     return _PRIVATE_KEY_BLOCK.sub("[REDACTED PRIVATE KEY]", value)
 
 def _redact_raw(value: Any, *, depth: int = 0) -> Any:
@@ -239,6 +239,15 @@ class ShiatoAliStore:
             raise ValueError("ShiatoAli database path must not traverse symlinked directories")
         if os.name == "posix":
             parent_metadata = parent.stat()
+            private_home_dir = Path.home() / ".shadow313"
+            if (
+                parent == private_home_dir
+                and hasattr(os, "getuid")
+                and parent_metadata.st_uid == os.getuid()
+                and parent_metadata.st_mode & 0o077
+            ):
+                parent.chmod(0o700)
+                parent_metadata = parent.stat()
             if parent_metadata.st_mode & 0o077:
                 raise ValueError("ShiatoAli database directory permissions must be 0700 or stricter")
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
