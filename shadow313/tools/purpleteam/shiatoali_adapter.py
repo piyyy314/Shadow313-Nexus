@@ -12,7 +12,8 @@ class ShiatoAliDetectionQuery:
     """Validate detections against alerts linked to exact ingested event IDs.
 
     The executor must return ShiatoAli event IDs as its evidence IDs, and the
-    host value must exactly match the event's stored host field. No alert is
+    host value must exactly match the event's stored host field. Source labels
+    are ingestion metadata, not independent source attestation. No alert is
     inferred from test completion or from a technique name alone.
     """
 
@@ -43,7 +44,7 @@ class ShiatoAliDetectionQuery:
                 if isinstance(alert.get("alert_id"), str) and alert["alert_id"]
             }
         )
-        event_sources = sorted(
+        event_source_labels = sorted(
             {
                 event["source"]
                 for event in events
@@ -53,7 +54,7 @@ class ShiatoAliDetectionQuery:
         return {
             "detected_techniques": techniques,
             "alert_ids": alert_ids,
-            "event_sources": event_sources,
+            "event_source_labels": event_source_labels,
             "detection_latency_seconds": max(0.0, time.perf_counter() - started),
             "source": "shiatoali_persisted_alerts",
         }
