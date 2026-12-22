@@ -40,14 +40,16 @@ def test_model_requires_analyst_selected_baseline_of_minimum_size():
 
 def test_model_trains_and_scores_incident_events_deterministically():
     baseline = [make_event(index) for index in range(60)]
-    incident = [{
-        "event_id": "incident-1",
-        "timestamp": "2026-12-22T03:14:00Z",
-        "source": "windows",
-        "event_type": "process_creation",
-        "severity": "critical",
-        "message": "powershell.exe -EncodedCommand downloadstring invoke-expression",
-    }]
+    incident = [
+        {
+            "event_id": "incident-1",
+            "timestamp": "2026-12-22T03:14:00Z",
+            "source": "windows",
+            "event_type": "process_creation",
+            "severity": "critical",
+            "message": "powershell.exe -EncodedCommand downloadstring invoke-expression",
+        }
+    ]
 
     first = ShiatoAliAnomalyModel(random_state=313)
     metadata = first.fit(baseline)
@@ -110,25 +112,29 @@ def test_ml_anomaly_api_requires_auth_and_uses_selected_baseline(tmp_path, monke
     for index in range(30):
         event_id = f"ml-baseline-{index}"
         baseline_ids.append(event_id)
-        store.ingest(EventInput(
-            source="windows",
-            host=f"endpoint-{index % 5}",
-            event_type="service_status",
-            message="scheduled service check completed",
-            severity="low",
-            timestamp=f"2026-12-{(index % 20) + 1:02d}T{index % 24:02d}:00:00+00:00",
-            event_id=event_id,
-        ))
+        store.ingest(
+            EventInput(
+                source="windows",
+                host=f"endpoint-{index % 5}",
+                event_type="service_status",
+                message="scheduled service check completed",
+                severity="low",
+                timestamp=f"2026-12-{(index % 20) + 1:02d}T{index % 24:02d}:00:00+00:00",
+                event_id=event_id,
+            )
+        )
 
-    incident = store.ingest(EventInput(
-        source="windows",
-        host="endpoint-critical",
-        event_type="process_creation",
-        message="powershell.exe -EncodedCommand AAAA",
-        severity="high",
-        timestamp="2026-12-22T10:03:00+00:00",
-        event_id="ml-incident-1",
-    ))
+    incident = store.ingest(
+        EventInput(
+            source="windows",
+            host="endpoint-critical",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA",
+            severity="high",
+            timestamp="2026-12-22T10:03:00+00:00",
+            event_id="ml-incident-1",
+        )
+    )
     alert_id = incident["alerts_created"][0]["alert_id"]
     case = store.create_case(
         title="ML anomaly API test",
@@ -169,24 +175,28 @@ def test_ml_anomaly_api_rejects_baseline_containing_incident_event(tmp_path, mon
     for index in range(30):
         event_id = f"ml-overlap-baseline-{index}"
         baseline_ids.append(event_id)
-        store.ingest(EventInput(
+        store.ingest(
+            EventInput(
+                source="windows",
+                host="endpoint-01",
+                event_type="service_status",
+                message="scheduled service check",
+                timestamp=f"2026-12-{(index % 20) + 1:02d}T{index % 24:02d}:00:00+00:00",
+                event_id=event_id,
+            )
+        )
+
+    incident = store.ingest(
+        EventInput(
             source="windows",
             host="endpoint-01",
-            event_type="service_status",
-            message="scheduled service check",
-            timestamp=f"2026-12-{(index % 20) + 1:02d}T{index % 24:02d}:00:00+00:00",
-            event_id=event_id,
-        ))
-
-    incident = store.ingest(EventInput(
-        source="windows",
-        host="endpoint-01",
-        event_type="process_creation",
-        message="powershell.exe -EncodedCommand AAAA",
-        severity="high",
-        timestamp="2026-12-22T10:03:00+00:00",
-        event_id="ml-overlap-incident",
-    ))
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA",
+            severity="high",
+            timestamp="2026-12-22T10:03:00+00:00",
+            event_id="ml-overlap-incident",
+        )
+    )
     alert_id = incident["alerts_created"][0]["alert_id"]
     case = store.create_case(
         title="ML overlap test",
