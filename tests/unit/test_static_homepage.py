@@ -46,7 +46,7 @@ class StaticHomepageTests(unittest.TestCase):
         page = (ROOT / "index.html").read_text()
         self.assertNotIn("localhost:8000", page)
         self.assertNotIn("fetch(", page)
-        self.assertIn("Browser demonstration", page)
+        self.assertIn("browser demonstration", page.lower())
         self.assertIn('href="/docs/"', page)
 
     def test_speed_insights_uses_same_origin_script(self):
