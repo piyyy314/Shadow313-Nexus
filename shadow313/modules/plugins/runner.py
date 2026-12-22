@@ -34,6 +34,8 @@ class PluginRunner:
         require_signed: bool = True,
         signer: PluginArtifactSigner | None = None,
     ) -> None:
+        if not isinstance(require_signed, bool):
+            raise ValueError("require_signed must be a boolean")
         self.manifest = manifest
         self.require_signed = require_signed
         self.signer = signer or PluginArtifactSigner()
@@ -57,6 +59,8 @@ class PluginRunner:
             "--die-with-parent",
             "--new-session",
             "--unshare-all",
+            "--cap-drop",
+            "ALL",
         ]
 
         mounted_roots: list[Path] = []
