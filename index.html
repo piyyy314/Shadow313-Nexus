@@ -1928,7 +1928,7 @@ const algorithms = [
     { name: "Quantum Phase Estimation", cat: "math", desc: "Eigenphase-estimation algorithm; complexity depends on precision and controlled-unitary assumptions. No execution is shown.", qubits: "n+t", gates: "O(t²)", runs: null, key: "bell_state" },
     { name: "Quantum Walk Search", cat: "search", desc: "Algorithm family whose performance depends on graph structure and model assumptions; no speedup is measured here.", qubits: "log N", gates: "O(√N)", runs: null, key: "bell_state" },
     { name: "QSVM Kernel", cat: "ml", desc: "Quantum-kernel method concept; no measured classification advantage or benchmark is provided.", qubits: "n", gates: "O(n²)", runs: null, key: "bell_state" },
-    { name: "HHL Linear Solver", cat: "math", desc: "Exponential speedup for solving sparse linear systems of equations Ax=b.", qubits: "O(log n)", gates: "Poly(log n)", runs: null, key: "bell_state" },
+    { name: "HHL Linear Solver", cat: "math", desc: "Linear-systems algorithm with assumptions on sparsity, condition number, state preparation, and output access; not executed here.", qubits: "O(log n)", gates: "Poly(log n)", runs: null, key: "bell_state" },
     { name: "Bernstein-Vazirani", cat: "search", desc: "One-query result in a specific oracle model; this is not a general practical speedup claim.", qubits: "n+1", gates: "O(n)", runs: null, key: "bell_state" },
 ];
 
