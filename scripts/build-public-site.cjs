@@ -86,10 +86,8 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
-function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') } = {}) {
-  const files = cloudflarePages
-    ? allowed.filter(relative => relative !== 'api/index.js' && relative !== 'vercel.json')
-    : allowed;
+function build() {
+  const files = allowed;
 
   fs.rmSync(output, {recursive:true, force:true});
   for (const relative of files) {
@@ -110,9 +108,9 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
         .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
       html = addNoopener(injectMeta(html, relative));
       fs.writeFileSync(dest, html);
-    } else if (cloudflarePages && relative === '_redirects') {
-      // Pages already resolves directory index files. This legacy Vercel
-      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+    } else if (relative === '_redirects') {
+      // Pages already resolves directory index files. Remove the redundant
+      // /docs/ rewrite to avoid a loop with Pages pretty-URL handling.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
         const [source, destination, status] = line.trim().split(' ').filter(Boolean);
@@ -126,7 +124,7 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
   // Generated sitemap overrides the copied one in the build output.
   fs.writeFileSync(path.join(output, 'sitemap.xml'), sitemapXml(files));
   fs.writeFileSync(path.join(output, '.nojekyll'), '');
-  console.log(`Published ${files.length} allowlisted static files (${cloudflarePages ? 'Cloudflare Pages-safe' : 'Vercel-compatible'} output).`);
+  console.log(`Published ${files.length} allowlisted Cloudflare Pages files.`);
 }
 
 if (require.main === module) build();
