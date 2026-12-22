@@ -238,6 +238,18 @@ class AtomicChain:
                 "test_id": test_id,
                 "target": target,
             }
+        if (
+            self.evidence_ledger is None
+            or self.bind_receipt_issuer is None
+            or self.receipt_verifier is None
+        ):
+            return {
+                "tool": self.name,
+                "status": "not_configured",
+                "reason": "durable_evidence_ledger_and_trusted_313_bind_adapters_required",
+                "test_id": test_id,
+                "target": target,
+            }
 
         try:
             result = self.executor(spec, target, authorization)  # type: ignore[arg-type]
@@ -311,19 +323,6 @@ class AtomicChain:
                 "test_id": test_id,
                 "target": target,
             }
-        if (
-            self.evidence_ledger is None
-            or self.bind_receipt_issuer is None
-            or self.receipt_verifier is None
-        ):
-            return {
-                "tool": self.name,
-                "status": "not_configured",
-                "reason": "durable_evidence_ledger_and_trusted_313_bind_adapters_required",
-                "test_id": test_id,
-                "target": target,
-            }
-
         execution_id = str(uuid.uuid4())
         committed_evidence: list[dict[str, Any]] = []
         try:
