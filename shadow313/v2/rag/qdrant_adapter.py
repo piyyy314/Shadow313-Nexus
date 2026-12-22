@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ipaddress
 import math
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 class QdrantStore:
@@ -34,8 +36,23 @@ class QdrantStore:
         if path:
             client = QdrantClient(path=str(Path(path).expanduser()))
         else:
-            if not isinstance(url, str) or not url.startswith(("http://", "https://")):
-                raise ValueError("Qdrant URL must be HTTP(S)")
+            parsed = urlparse(url) if isinstance(url, str) else None
+            if parsed is None or parsed.scheme not in {"http", "https"} or not parsed.hostname:
+                raise ValueError("Qdrant URL must be a valid HTTP(S) URL")
+            if parsed.username is not None or parsed.password is not None:
+                raise ValueError("Credentials must be supplied through api_key, not URL userinfo")
+            if parsed.query or parsed.fragment:
+                raise ValueError("Qdrant URL must not contain a query string or fragment")
+            if not isinstance(api_key, str) or not api_key.strip():
+                raise ValueError("Qdrant URL connections require an API key")
+            if parsed.scheme != "https":
+                host = parsed.hostname
+                try:
+                    is_loopback = ipaddress.ip_address(host).is_loopback
+                except ValueError:
+                    is_loopback = host.lower() == "localhost"
+                if not is_loopback:
+                    raise ValueError("Remote Qdrant connections require HTTPS")
             client = QdrantClient(url=url, api_key=api_key, timeout=10)
         return cls(client, collection, dimensions)
 
