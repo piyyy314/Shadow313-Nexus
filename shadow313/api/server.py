@@ -283,14 +283,20 @@ def create_app(api_key: str | None = None) -> FastAPI:
     async def bind_get(bind_id: str, _: str = Depends(verify_api_key)):
         raise HTTPException(
             status_code=503,
-            detail="Signed 313-BIND receipt retrieval is unavailable until the durable store is configured.",
+            detail=(
+                "Signed 313-BIND receipt retrieval is unavailable until the durable store "
+                "is configured."
+            ),
         )
 
     @app.get("/api/bind")
     async def bind_list(_: str = Depends(verify_api_key)):
         raise HTTPException(
             status_code=503,
-            detail="Signed 313-BIND receipt listing is unavailable until the durable store is configured.",
+            detail=(
+                "Signed 313-BIND receipt listing is unavailable until the durable store "
+                "is configured."
+            ),
         )
 
     # Keep unavailable integrations explicit without fabricating successful work.
