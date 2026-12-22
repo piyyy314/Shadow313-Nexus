@@ -1,6 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
+from shadow313.quantum_platform.binding import MLDSA65Signer, TemporalBinder
 from shadow313.tools.purpleteam.atomicchain import AtomicChain, EngagementAuthorization
+from shadow313.tools.purpleteam.evidence_ledger import (
+    EvidenceLedger,
+    pinned_313_bind_verifier,
+)
 
 
 class MemoryEvidenceLedger:
@@ -77,6 +84,50 @@ def executor_result(**overrides):
     }
     result.update(overrides)
     return result
+
+
+def test_atomicchain_end_to_end_with_real_mldsa_receipts(tmp_path):
+    pytest.importorskip("pqcrypto")
+    signer = MLDSA65Signer()
+    binder = TemporalBinder(signer=signer)
+    ledger = EvidenceLedger(tmp_path / "private" / "evidence.sqlite3")
+
+    def issue_receipt(commitment):
+        return binder.create(
+            {
+                "payload": commitment,
+                "metadata": {"purpose": "atomicchain-evidence"},
+                "prev_chain_hash": "0" * 128,
+                "app_id": "shadow313-nexus-api",
+                "app_version": "4.0.0",
+            }
+        ).to_dict()
+
+    chain = AtomicChain(
+        authorization_verifier=lambda _authorization: True,
+        executor=lambda *_args: executor_result(),
+        detection_query=lambda _ids, _target: {
+            "detected_techniques": ["T1059.001"],
+            "alert_ids": ["alert-live-fixture"],
+            "detection_latency_seconds": 1.25,
+        },
+        evidence_ledger=ledger,
+        bind_receipt_issuer=issue_receipt,
+        receipt_verifier=pinned_313_bind_verifier(signer.public_key),
+    )
+    auth = authorization()
+    execution = chain.run_atomic("T1059.001-validation", "lab-host-01", auth)
+    assert execution["status"] == "completed"
+
+    detection = chain.validate_detection(execution, "lab-host-01", auth)
+    assert detection["status"] == "detected"
+    assert detection["detection_evidence"]["status"] == "committed"
+
+    verification = ledger.verify(
+        receipt_verifier=pinned_313_bind_verifier(signer.public_key)
+    )
+    assert verification["valid"] is True
+    assert verification["records_checked"] == 2
 
 
 def test_missing_authorization_verifier_fails_closed():
