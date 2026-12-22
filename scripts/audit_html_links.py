@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit local HTML links, Vercel rewrite targets, and the public-site allowlist."""
+"""Audit local HTML links, Cloudflare Pages redirects, and the public-site allowlist."""
 from __future__ import annotations
 
 import argparse
@@ -51,12 +51,18 @@ def main() -> int:
     parser.add_argument("--public-only", action="store_true")
     args = parser.parse_args()
 
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    rewrites = {
-        rule["source"]: rule["destination"].lstrip("/")
-        for rule in config.get("rewrites", [])
-        if "source" in rule and "destination" in rule
-    }
+    redirects: dict[str, str] = {}
+    for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split()
+        if len(fields) != 3:
+            raise ValueError(f"Invalid Cloudflare Pages redirect rule: {line}")
+        source, destination, status = fields
+        if status not in {"200", "301", "302", "307", "308"}:
+            raise ValueError(f"Unsupported Cloudflare Pages redirect status: {line}")
+        redirects[source] = destination
     public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
     tracked = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts]
     if args.public_only:
@@ -91,18 +97,20 @@ def main() -> int:
                 continue
             parsed = urlsplit(raw)
             path = parsed.path
-            if path.startswith("/_vercel/"):
-                continue  # Vercel injects these managed analytics endpoints at deploy time.
+            if path == "/api" or path.startswith("/api/"):
+                continue  # Dynamic API requests are handled by the Cloudflare Pages Function.
             if not path:
                 target = source
-            elif path.startswith("/api/"):
-                target = "api/index.js"
             elif path.startswith("/"):
-                target = rewrites.get(path, path.lstrip("/"))
-                if target == path.lstrip("/") and path.endswith("/"):
-                    target = path.lstrip("/") + "index.html"
-                if target == path.lstrip("/") and not Path(target).suffix and (ROOT / target / "index.html").is_file():
-                    target = target.rstrip("/") + "/index.html"
+                destination = redirects.get(path)
+                if destination is not None:
+                    target = destination.lstrip("/") or "index.html"
+                else:
+                    target = path.lstrip("/")
+                    if path.endswith("/"):
+                        target = target + "index.html"
+                    elif not Path(target).suffix and (ROOT / target / "index.html").is_file():
+                        target = target.rstrip("/") + "/index.html"
             else:
                 target = normalize(f"{Path(source).parent.as_posix()}/{path}")
             target = normalize(target)
