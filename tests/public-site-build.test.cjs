@@ -33,6 +33,18 @@ test('every Cloudflare Pages route destination exists in the allowlisted output'
 });
 
 
+test('route manifest exactly matches the static Pages rewrite rules', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'site/routes.json'), 'utf8'));
+  const redirects = fs.readFileSync(path.join(root, '_redirects'), 'utf8')
+    .split(String.fromCharCode(10))
+    .map((line) => line.trim().split(/\\s+/))
+    .filter((parts) => parts.length === 3 && !parts[0].startsWith('#'));
+  const pagesRules = redirects
+    .filter((parts) => parts[2] === '200')
+    .map((parts) => ({source: parts[0], destination: parts[1]}));
+  assert.deepEqual(config.rewrites, pagesRules);
+});
+
 test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
   build({cloudflarePages: true});
   const redirects = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
