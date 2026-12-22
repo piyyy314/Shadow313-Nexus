@@ -22,6 +22,8 @@ jobs:
       API_PORT: 8313
       API_BASE: "http://127.0.0.1:8313"
       SHADOW313_ENV: "production"
+      PYTHON_KEYRING_BACKEND: "keyrings.alt.file.PlaintextKeyring"
+      SHADOW313_BIND_DB_PATH: "${{ runner.temp }}/shadow313-bind/receipts.sqlite3"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -39,8 +41,9 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip -q
-          pip install -e ".[dev]" -q 2>/dev/null || pip install -r requirements.txt -q
-          pip install fastapi uvicorn httpx -q
+          pip install -e ".[dev]" -q
+          pip install keyrings.alt fastapi uvicorn httpx -q
+          install -d -m 700 "$(dirname "$SHADOW313_BIND_DB_PATH")"
 
       - name: Start API server
         run: |
@@ -133,7 +136,7 @@ jobs:
                body={"content":"<?php system($_GET['cmd']); ?>","file_path":"/var/www/test.php","mode":"content"})
           test("bind create",    "POST","/api/bind/create",
                body={"payload":{"event":"ci-test"},"metadata":{"source":"github-actions"}},
-               schema={"bind_id":str,"timestamp_ns":int,"timestamp_iso":str,"payload_hash":str,"chain_hash":str,"app_id":str,"app_version":str})
+               schema={"bind_id":str,"timestamp_ns":int,"timestamp_iso":str,"payload_hash":str,"chain_hash":str,"app_id":str,"app_version":str,"signature_algorithm":str,"signature":str,"public_key":str,"signature_status":str})
 
           print("\n=== GROUP 5: Receipt Retrieval ===")
           try:
@@ -141,7 +144,9 @@ jobs:
                   r = c.post(f"{BASE}/api/bind/create", json={"payload":{"test":"retrieve"},"metadata":{}}, headers=HEADERS)
                   if r.status_code == 200:
                       bid = r.json().get("bind_id","UNKNOWN")
-                      test(f"bind get {bid}", "GET", f"/api/bind/{bid}", schema={"bind_id":str,"timestamp_ns":int,"payload_hash":str,"chain_hash":str})
+                      test(f"bind get {bid}", "GET", f"/api/bind/{bid}", schema={"bind_id":str,"timestamp_ns":int,"payload_hash":str,"chain_hash":str,"signature_algorithm":str,"signature":str,"public_key":str,"signature_status":str})
+                      test(f"bind verify {bid}", "GET", f"/api/bind/{bid}/verify",
+                           schema={"bind_id":str,"signature_valid":bool,"chain_valid":bool,"trusted_signer":bool,"trust_status":str,"verified":bool,"signature_algorithm":str})
                       test("bind 404",        "GET", "/api/bind/313-FAKE-DEADBEEF", expected_status=404)
           except Exception as e:
               print(f"  [WARN] Could not create test receipt: {e}")
