@@ -55,10 +55,12 @@ The repository includes `ShiatoAliDetectionQuery`, which queries persisted
 ShiatoAli alerts by the executor's exact event IDs and exact target host:
 
 ```python
-from shadow313.tools.purpleteam.shiatoali_adapter import ShiatoAliDetectionQuery
-from shadow313.v4.shiatoali.service import ShiatoAliStore
+from shadow313.tools.purpleteam.shiatoali_adapter import (
+    ShiatoAliDetectionQuery,
+    ShiatoAliEvidenceStore,
+)
 
-store = ShiatoAliStore()  # Configure SHIAATOALI_DATABASE_URL for shared PostgreSQL.
+store = ShiatoAliEvidenceStore()  # Configure SHIAATOALI_DATABASE_URL for shared PostgreSQL.
 detection_query = ShiatoAliDetectionQuery(store)
 ```
 
