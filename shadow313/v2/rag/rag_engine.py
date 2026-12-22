@@ -154,6 +154,7 @@ class VectorStore:
             if not callable(embedding_fn):
                 raise ValueError("Qdrant backend requires an embedding_fn callable")
             from .qdrant_store import QdrantVectorStore
+
             self._qdrant = QdrantVectorStore.connect(
                 embedding_fn=embedding_fn,
                 path=qdrant_path,
