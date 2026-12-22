@@ -153,7 +153,8 @@ def test_repository_root_is_not_a_second_github_pages_publisher():
     assert not (ROOT / ".github/workflows/github-pages.yml").exists()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Cloudflare Pages is the intended static-site host" in readme
-    assert "production serving and custom-domain routing as **pending verification**" in readme
+    assert "Cloudflare API" in readme
+    assert "direct public HTTP/TLS route probe and security-header check remain" in readme
     assert "The GitHub Actions Vercel deployment workflow has been disabled" in readme
     assert "`.github/workflows/deliver.yml` workflow only builds versioned delivery files" in readme
     assert "it is not the Cloudflare Pages publisher" in readme

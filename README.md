@@ -9,7 +9,7 @@
 
 *A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
 
-**Operational boundary:** Cloudflare Pages now has a successful canonical production deployment from `master` (2026-12-22). Cloudflare reports all four custom domains active with HTTP validation. A separate direct public HTTP/TLS probe was not independently completed in this audit. The Python API and local services are not a hosted production backend.
+**Operational boundary:** Cloudflare Pages is the intended static-site host. Its canonical production deployment from `master` succeeded on 2026-12-22. Cloudflare reports all four custom domains active with HTTP validation. A separate direct public HTTP/TLS probe was not independently completed in this audit. The Python API and local services are not a hosted production backend.
 
 
 ---
