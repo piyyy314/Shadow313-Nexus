@@ -2,7 +2,7 @@
 
 The primary Python CI workflow currently uses a changed-file lint filter scoped to `shadow313/`. It does not yet include changed Python files under `shadow313_platform/`, `shadow313_sdk/`, `nexus_toolkit/`, or `tests/` in the targeted Ruff, Black, and MyPy steps. The full test job still collects and executes the repository test suite.
 
-The workflow also uses concurrency cancellation on the same ref. Rapid pushes can cancel in-flight test, PostgreSQL integration, security, and package-build jobs before completion. This is being corrected separately; until then, do not treat a cancelled run as a pass.
+The workflow now queues runs rather than cancelling in-flight validation on the same ref. This prevents rapid commits from silently aborting tests, PostgreSQL integration, security scans, and package builds.
 
 The broader validation workflow includes:
 - Python 3.11 and 3.12 unit suites;
