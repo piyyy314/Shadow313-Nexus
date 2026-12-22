@@ -108,3 +108,29 @@ def test_key_file_algorithm_metadata_tampering_is_rejected(tmp_path, monkeypatch
 
     with pytest.raises(RuntimeError, match="key storage failed"):
         MLDSA65Signer.load_or_create(key_path=key_path)
+
+
+def test_missing_encrypted_key_file_does_not_rotate_existing_identity(
+    tmp_path, monkeypatch
+):
+    import base64
+    import secrets
+    import sys
+    from types import SimpleNamespace
+
+    pytest.importorskip("pqcrypto")
+    secrets_store = {
+        ("shadow313-quantum", "ml-dsa-65-wrapping-key"): base64.b64encode(
+            secrets.token_bytes(32)
+        ).decode("ascii")
+    }
+    fake_keyring = SimpleNamespace(
+        get_password=lambda service, username: secrets_store.get((service, username)),
+        set_password=lambda service, username, value: secrets_store.__setitem__(
+            (service, username), value
+        ),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+
+    with pytest.raises(RuntimeError, match="storage failed"):
+        MLDSA65Signer.load_or_create(key_path=tmp_path / "missing" / "ml-dsa-65.json")
