@@ -1,15 +1,12 @@
-# Cloudflare Pages _redirects — generated from site/routes.json
-# (repo clone, commit ccee518). Do not hand-edit: re-run generate.py.
+# Cloudflare Pages _redirects — kept in parity with site/routes.json.
+# The route-parity test verifies all static rewrites below.
 #
-# Counts: 181 route manifest entries + 2 redirect rules in.
-#   147 static 200 proxy rules out (175 generated, minus 28 self-pretty
-#   rules removed 2026-12-22: source == target minus .html looped with
-#   Pages pretty-URL 308s; Pages serves those extensionless natively).
-#   2 static 301 redirects out.
+# Counts: 147 static 200 rewrites and 2 static 301 redirects.
+# 28 extensionless aliases are served by Pages pretty URLs and need no rule.
 #   0 dynamic rules — well inside Cloudflare's limits of
 #   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
 # Static rules come before any dynamic rule; there are none.
-# First match wins, as in legacy provider. Sources are unique, so order
+# First match wins, as in Cloudflare Pages. Sources are unique, so order
 # among the static rules does not change behaviour; site/routes.json
 # order is preserved for auditability.
 #
