@@ -163,14 +163,16 @@ def test_missing_executor_is_not_reported_as_success():
     assert result["status"] == "not_configured"
 
 
-def test_missing_durable_evidence_adapters_fail_closed():
+def test_missing_durable_evidence_adapters_block_executor_invocation():
+    calls = []
     chain = AtomicChain(
         authorization_verifier=lambda _authorization: True,
-        executor=lambda *args: executor_result(),
+        executor=lambda *args: calls.append(args) or executor_result(),
     )
     result = chain.run_atomic("T1059.001-validation", "lab-host-01", authorization())
     assert result["status"] == "not_configured"
     assert result["reason"] == "durable_evidence_ledger_and_trusted_313_bind_adapters_required"
+    assert calls == []
 
 
 def test_execution_is_not_completed_until_evidence_is_committed():
