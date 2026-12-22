@@ -297,11 +297,12 @@ class AtomicChain:
             not isinstance(evidence_records, list)
             or not evidence_records
             or len(evidence_records) != len(evidence_ids)
-            or {
-                item.get("evidence_id")
+            or not all(
+                isinstance(item, dict)
+                and isinstance(item.get("evidence_id"), str)
                 for item in evidence_records
-                if isinstance(item, dict)
-            } != set(evidence_ids)
+            )
+            or {item["evidence_id"] for item in evidence_records} != set(evidence_ids)
         ):
             return {
                 "tool": self.name,
