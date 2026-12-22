@@ -8,6 +8,8 @@ from shadow313.tools.purpleteam.evidence_ledger import (
     EvidenceLedger,
     pinned_313_bind_verifier,
 )
+from shadow313.tools.purpleteam.shiatoali_adapter import ShiatoAliDetectionQuery
+from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
 class MemoryEvidenceLedger:
@@ -92,11 +94,42 @@ def executor_result(**overrides):
     return result
 
 
-def test_atomicchain_end_to_end_with_real_mldsa_receipts(tmp_path):
+def test_atomicchain_end_to_end_with_real_mldsa_and_shiatoali_evidence(tmp_path):
     pytest.importorskip("pqcrypto")
     signer = MLDSA65Signer()
     binder = TemporalBinder(signer=signer)
     ledger = EvidenceLedger(tmp_path / "private" / "evidence.sqlite3")
+    store = ShiatoAliStore(tmp_path / "shiatoali.sqlite3")
+
+    def execute_authorized_test(spec, target, _authorization):
+        event_id = "shiatoali-edr-event-001"
+        ingested = store.ingest(
+            EventInput(
+                source="test-fixture-edr",
+                host=target,
+                event_type="process_creation",
+                message="powershell.exe -EncodedCommand FIXTURE",
+                event_id=event_id,
+            )
+        )
+        assert ingested["status"] == "accepted"
+        return {
+            "status": "completed",
+            "evidence_ids": [event_id],
+            "evidence_records": [
+                {
+                    "evidence_id": event_id,
+                    "evidence_type": "shiatoali_event",
+                    "evidence": {
+                        "event_id": event_id,
+                        "source": "test-fixture-edr",
+                        "test_id": spec.test_id,
+                        "technique_id": spec.technique_id,
+                    },
+                }
+            ],
+            "executor_ref": "fixture-runner-1",
+        }
 
     def issue_receipt(commitment):
         return binder.create(
@@ -111,14 +144,8 @@ def test_atomicchain_end_to_end_with_real_mldsa_receipts(tmp_path):
 
     chain = AtomicChain(
         authorization_verifier=lambda _authorization: True,
-        executor=lambda *_args: executor_result(),
-        detection_query=lambda _ids, _target: {
-            "detected_techniques": ["T1059.001"],
-            "alert_ids": ["alert-live-fixture"],
-            "detection_latency_seconds": 1.25,
-            "source": "test-siem",
-            "event_sources": ["test-fixture-siem"],
-        },
+        executor=execute_authorized_test,
+        detection_query=ShiatoAliDetectionQuery(store),
         evidence_ledger=ledger,
         bind_receipt_issuer=issue_receipt,
         receipt_verifier=pinned_313_bind_verifier(signer.public_key),
@@ -130,6 +157,7 @@ def test_atomicchain_end_to_end_with_real_mldsa_receipts(tmp_path):
     detection = chain.validate_detection(execution, "lab-host-01", auth)
     assert detection["status"] == "detected"
     assert detection["detection_evidence"]["status"] == "committed"
+    assert detection["alert_ids"] == [store.list_alerts()[0]["alert_id"]]
 
     verification = ledger.verify(
         receipt_verifier=pinned_313_bind_verifier(signer.public_key)
