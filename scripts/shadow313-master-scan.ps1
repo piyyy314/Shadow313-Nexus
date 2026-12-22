@@ -462,7 +462,8 @@ $criticalFiles = @(
     @{ Path="$repo\pyproject.toml"; Name="Package config" },
     @{ Path="$repo\requirements.txt"; Name="Dependencies" },
     @{ Path="$repo\Dockerfile"; Name="Docker build" },
-    @{ Path="$repo\vercel.json"; Name="Vercel routing" },
+    @{ Path="$repo\_redirects"; Name="Cloudflare Pages redirects" },
+    @{ Path="$repo\functions\api\[[path]].js"; Name="Cloudflare Pages API gateway" },
     @{ Path="$repo\README.md"; Name="Documentation" },
     @{ Path="$repo\SECURITY.md"; Name="Security policy" }
 )
