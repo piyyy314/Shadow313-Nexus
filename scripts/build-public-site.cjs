@@ -86,10 +86,21 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
+function injectRuntimeStatus(html) {
+  if (html.includes('/assets/nexus-runtime-status.js')) return html;
+  const script = '<script src="/assets/nexus-runtime-status.js" defer></script>';
+  return html.replace(/<\\/body>/i, script + '\\n</body>');
+}
+
 function build() {
   const files = allowed;
 
-  fs.rmSync(output, {recursive:true, force:true});
+  // The output can be a mounted Docker volume; remove its contents without
+  // attempting to unlink the volume mount point itself.
+  fs.mkdirSync(output, {recursive:true});
+  for (const entry of fs.readdirSync(output)) {
+    fs.rmSync(path.join(output, entry), {recursive:true, force:true});
+  }
   for (const relative of files) {
     // Cloudflare Pages routing files have no extension; allow those two exact
     // names through the extension filter or they never reach the build output.
@@ -128,4 +139,4 @@ function build() {
 }
 
 if (require.main === module) build();
-module.exports = {build, sitemapXml, injectMeta, addNoopener, cleanUrl};
+module.exports = {build, sitemapXml, injectMeta, addNoopener, injectRuntimeStatus, cleanUrl};
