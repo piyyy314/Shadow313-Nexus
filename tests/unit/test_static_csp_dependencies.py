@@ -48,7 +48,7 @@ def test_every_published_external_script_host_is_allowed_by_csp():
         for host in ScriptSources(page.read_text(encoding="utf-8", errors="replace")).sources:
             if host and host not in allowed:
                 missing.append(f"{relative}: {host}")
-    assert not missing, "CSP blocks published external scripts:\\n" + "\\n".join(missing)
+    assert not missing, "CSP blocks published external scripts:\n" + "\n".join(missing)
 
 
 def test_vsat_and_web3_cdn_dependencies_are_explicitly_allowed():
