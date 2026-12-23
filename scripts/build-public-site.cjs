@@ -89,7 +89,7 @@ function sitemapXml(files) {
 function injectRuntimeStatus(html) {
   if (html.includes('/assets/nexus-runtime-status.js')) return html;
   const script = '<script src="/assets/nexus-runtime-status.js" defer></script>';
-  return html.replace(/<\\/body>/i, script + '\n</body>');
+  return html.replace(/<\/body>/i, script + '\n</body>');
 }
 
 function build() {
@@ -116,7 +116,7 @@ function build() {
       const notice = '<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px/1.6 system-ui">Reference / demo content. Static metrics and service labels are not live health, scan results, certifications, or signed receipts. Run and verify the local tools separately.</aside>';
       let html = fs.readFileSync(file, 'utf8');
       if (relative !== 'docs/shiatoali-console.html') {
-        html = html.replace(/(<nav id="site-nav"[\\s\\S]*?<\\/nav>)/, '$1' + notice);
+        html = html.replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
       }
       html = addNoopener(injectMeta(injectRuntimeStatus(html), relative));
       fs.writeFileSync(dest, html);
