@@ -89,7 +89,8 @@ function sitemapXml(files) {
 function injectRuntimeStatus(html) {
   if (html.includes('/assets/nexus-runtime-status.js')) return html;
   const script = '<script src="/assets/nexus-runtime-status.js" defer></script>';
-  return html.replace(/<\/body>/i, script + '\n</body>');
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, script + '\n</body>');
+  return html + '\n' + script + '\n';
 }
 
 function build() {
