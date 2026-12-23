@@ -5,6 +5,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
 const allowed = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
 const SITE_ORIGIN = 'https://shadow313.dev';
 
 function escapeAttr(text) {
@@ -88,6 +89,8 @@ function sitemapXml(files) {
 
 function build() {
   const files = allowed;
+  const blocked = files.filter(relative => restricted.includes(relative));
+  if (blocked.length) throw new Error(`Restricted internal files cannot be published: ${blocked.join(', ')}`);
 
   fs.rmSync(output, {recursive:true, force:true});
   for (const relative of files) {
