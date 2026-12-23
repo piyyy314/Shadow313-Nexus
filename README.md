@@ -233,7 +233,8 @@ or third-party gateway is selected by default.
 | `shadow313_platform/` | Platform-level Python components |
 | `nexus_toolkit/` | NEXUS toolkit components |
 | `tests/` | Unit, integration, and regression tests |
-| `functions/api/` | Cloudflare Pages Function; static-only until a separately hosted backend is approved |\n| `shadow313/api/` | Local FastAPI backend served by Docker Compose |
+| `functions/api/[[path]].js` | Cloudflare Pages Function; static-only until a separately hosted backend is approved |
+| `shadow313/api/` | Local FastAPI backend served by Docker Compose |
 | `site/` | Public-site allowlist and metadata |
 | `index.html`, `assets/`, `about/`, `blog/`, `marketplace/`, `platform/`, `pricing/`, `tools/` | Public website source pages and assets |
 | `docs/` | Technical documentation, runbooks, reports, and dashboards |
