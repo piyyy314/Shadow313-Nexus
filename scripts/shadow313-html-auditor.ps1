@@ -17,12 +17,12 @@ Set-Location $RepoRoot
 
 $routesPath = Join-Path $RepoRoot "site/routes.json"
 if (-not (Test-Path $routesPath)) {
-    Write-Host "❌ site/routes.json not found at $vercelPath" -ForegroundColor Red
+    Write-Host "❌ site/routes.json not found at $routesPath" -ForegroundColor Red
     exit 1
 }
 
-$routeConfig = Get-Content $vercelPath | ConvertFrom-Json
-$rewrites = $vj.rewrites
+$routeConfig = Get-Content $routesPath | ConvertFrom-Json
+$rewrites = $routeConfig.rewrites
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  Shadow313 HTML Route Auditor" -ForegroundColor Cyan
 Write-Host "  Routes in site/routes.json: $($rewrites.Count)" -ForegroundColor Cyan
