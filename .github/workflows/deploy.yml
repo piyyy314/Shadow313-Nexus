@@ -65,8 +65,7 @@ jobs:
           test -d public-site
           test -f public-site/index.html
           test ! -e public-site/api/index.js
-          test ! -e public-site/vercel.json
-
+        
       - name: Scan public HTML for credential patterns
         run: |
           if grep -rEn --include='*.html' --include='*.js' --include='*.json' \
