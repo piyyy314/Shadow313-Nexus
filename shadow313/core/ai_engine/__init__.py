@@ -17,7 +17,7 @@ class AIEngine:
     Backends:
       - "ollama"   → http://localhost:11434  (local, default)
       - "openai"   → OpenAI-compatible REST API
-      - "gateway"  → Vercel AI Gateway or a configured OpenAI-compatible gateway
+      - "gateway"  → explicitly configured OpenAI-compatible gateway (no provider default)
       - "disabled" → returns stub messages (offline / CI mode)
     """
 
@@ -62,9 +62,8 @@ class AIEngine:
             raise ValueError("AI endpoint must be a string")
         local_defaults = {"http://localhost:11434", "http://ollama:11434"}
         if self.backend == "gateway":
-            endpoint_default = os.environ.get(
-                "AI_GATEWAY_ENDPOINT", "https://ai-gateway.vercel.sh/v1"
-            )
+            # Never silently route prompts through a third-party provider.
+            endpoint_default = os.environ.get("AI_GATEWAY_ENDPOINT", "")
         elif self.backend == "openai":
             endpoint_default = "https://api.openai.com/v1"
         else:
@@ -74,8 +73,10 @@ class AIEngine:
             and configured_endpoint.rstrip("/") in local_defaults
         ):
             configured_endpoint = endpoint_default
-        raw_endpoint = configured_endpoint.rstrip("/")
-        self.endpoint: str = self._validate_endpoint(raw_endpoint)
+        if configured_endpoint:
+            self.endpoint: str | None = self._validate_endpoint(configured_endpoint.rstrip("/"))
+        else:
+            self.endpoint = None
         if self.backend == "gateway":
             self._api_key = config.get("gateway_api_key", "") or os.environ.get(
                 "AI_GATEWAY_API_KEY", ""
@@ -200,7 +201,7 @@ class AIEngine:
                 with urllib.request.urlopen(req, timeout=5):  # nosec B310
                     return True
             # For openai-compatible, just check the key is set
-            return bool(self._api_key)
+            return bool(self.endpoint and self._api_key)
         except Exception:
             return False
 
@@ -298,6 +299,8 @@ class AIEngine:
 
     # ── OpenAI-compatible backend ─────────────────────────────────────────────
     def _openai_chat(self, system: str, user: str) -> str:
+        if not self.endpoint:
+            return "[AI error — configure an explicit AI_GATEWAY_ENDPOINT or provider endpoint]"
         if not self._api_key:
             return "[AI error — configure the selected provider API key]"
         payload = {
