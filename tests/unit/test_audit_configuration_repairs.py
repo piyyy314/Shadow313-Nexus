@@ -65,8 +65,8 @@ def test_public_output_is_exact_explicit_allowlist():
     expected = set(json.loads((ROOT / "site/public-files.json").read_text())) | {".nojekyll"}
     actual = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     assert actual == expected
-    api_files = {p.relative_to(out / "api").as_posix() for p in (out / "api").rglob("*") if p.is_file()}
-    assert api_files == {"index.js"}, "only the public Vercel serverless entry point may be shipped"
+    assert not (out / "api").exists(), "legacy Node gateway must not be published"
+    assert (ROOT / "functions/api/[[path]].js").is_file()
     for excluded in (
         "README.md",
         "requirements.txt",
@@ -78,11 +78,14 @@ def test_public_output_is_exact_explicit_allowlist():
         "docs/session-exports",
     ):
         assert not (out / excluded).exists()
-    config = json.loads((ROOT / "vercel.json").read_text())
-    assert config["outputDirectory"] == "public-site"
-    for route in config["rewrites"]:
-        if not route["destination"].startswith("/api/"):
-            assert route["destination"].lstrip("/") in expected
+    assert (ROOT / "_redirects").is_file()
+    for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[2] == "200":
+            destination = parts[1]
+            if not destination.startswith(("http://", "https://")) and "*" not in destination:
+                target = "index.html" if destination == "/" else destination.lstrip("/")
+                assert target in expected, f"Cloudflare Pages route target is not allowlisted: {target}"
 
 
 def test_contact_cannot_claim_delivery():
