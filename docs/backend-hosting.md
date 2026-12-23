@@ -6,8 +6,8 @@
 
 Cloudflare Pages serves the allowlisted static website for
 `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and
-`www.shadow313.dev`. GitHub is the source-control and CI system. Vercel is
-retired from the project deployment architecture.
+`www.shadow313.dev`. GitHub is the source-control and CI system. Cloudflare Pages
+is the only public website host.
 
 The Pages Function in `functions/api/[[path]].js` is fail-closed and static-only.
 It reports backend-dependent routes as unavailable. It does not proxy to
@@ -69,4 +69,4 @@ selects the provider and documents:
 8. Explicit CORS origins and an integration test from the public Pages site.
 
 Do not configure a laptop address as a public backend. Do not deploy to
-Hetzner, Vercel, Render, Netlify, or Railway without an explicit decision.
+Hetzner, Render, Netlify, or Railway without an explicit decision.
