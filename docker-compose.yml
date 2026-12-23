@@ -195,7 +195,7 @@ services:
       - CMD
       - curl
       - -sf
-      - http://localhost:8080/health
+      - http://localhost:8080/site-health
       interval: 30s
       timeout: 10s
       retries: 3
@@ -233,9 +233,6 @@ services:
     - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     - SHADOW313_OUTPUT=rich
-    depends_on:
-      ollama-init:
-        condition: service_completed_successfully
     stdin_open: true
     tty: true
     networks:
@@ -390,10 +387,8 @@ services:
     - nginx_logs:/var/log/nginx
     - public_site:/usr/share/nginx/html:ro
     depends_on:
-      open-webui:
-        condition: service_started
       shadow313-api:
-        condition: service_healthy
+        condition: service_started
       public-site-build:
         condition: service_completed_successfully
       nginx-cert-init:
