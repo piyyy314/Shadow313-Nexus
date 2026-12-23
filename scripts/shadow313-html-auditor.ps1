@@ -1,8 +1,12 @@
 <#
 .SYNOPSIS
-    Shadow313 NEXUS — HTML Route Auditor
-    Checks which vercel.json routes have missing destination files.
-    Use -Fix to auto-create stub pages for missing routes.
+    Shadow313 NEXUS — Cloudflare Pages HTML Route Auditor.
+    Audits the root _redirects manifest against local files and the public allowlist.
+
+.DESCRIPTION
+    Read-only by default. The legacy -Fix switch is retained for compatibility,
+    but automatic placeholder-page creation has been removed because it can
+    conceal broken routes and publish misleading pages.
 
 .EXAMPLE
     .\scripts\shadow313-html-auditor.ps1
@@ -13,91 +17,68 @@ param(
     [string]$RepoRoot = (Split-Path $PSScriptRoot -Parent)
 )
 
-Set-Location $RepoRoot
+Set-Location -LiteralPath $RepoRoot
 
-$vercelPath = Join-Path $RepoRoot "vercel.json"
-if (-not (Test-Path $vercelPath)) {
-    Write-Host "❌ vercel.json not found at $vercelPath" -ForegroundColor Red
+$redirectsPath = Join-Path $RepoRoot "_redirects"
+$allowPath = Join-Path $RepoRoot "site\public-files.json"
+if (-not (Test-Path -LiteralPath $redirectsPath) -or -not (Test-Path -LiteralPath $allowPath)) {
+    Write-Host "Cloudflare Pages _redirects or site/public-files.json is missing." -ForegroundColor Red
     exit 1
 }
 
-$vj = Get-Content $vercelPath | ConvertFrom-Json
-$rewrites = $vj.rewrites
+$allow = @(Get-Content -LiteralPath $allowPath -Raw | ConvertFrom-Json)
+$allowSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($item in $allow) { [void]$allowSet.Add([string]$item) }
+
+$rules = @()
+foreach ($line in Get-Content -LiteralPath $redirectsPath) {
+    $trimmed = $line.Trim()
+    if (-not $trimmed -or $trimmed.StartsWith("#")) { continue }
+    $parts = $trimmed -split "\s+"
+    if ($parts.Count -lt 3) {
+        Write-Host "Invalid _redirects line: $trimmed" -ForegroundColor Red
+        exit 1
+    }
+    $rules += [PSCustomObject]@{
+        Source = $parts[0]
+        Destination = $parts[1]
+        Status = $parts[2]
+    }
+}
+
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Shadow313 HTML Route Auditor" -ForegroundColor Cyan
-Write-Host "  Routes in vercel.json: $($rewrites.Count)" -ForegroundColor Cyan
-Write-Host "  Mode: $(if($Fix){'FIX (creating stubs)'}else{'AUDIT (read-only)'})" -ForegroundColor Cyan
+Write-Host "  Shadow313 NEXUS — Cloudflare Pages Route Auditor" -ForegroundColor Cyan
+Write-Host "  Static routes: $($rules.Count)" -ForegroundColor Cyan
+Write-Host "  Mode: READ-ONLY" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 
 $missing = @()
 $present = @()
-$seen    = @{}
-
-foreach ($r in $rewrites) {
-    $dest = $r.destination.TrimStart('/')
-    if ($seen[$dest]) { continue }
-    $seen[$dest] = $true
-
+foreach ($rule in $rules) {
+    if ($rule.Destination -match "://" -or $rule.Destination.Contains("*") -or $rule.Destination.Contains(":")) {
+        continue
+    }
+    $dest = if ($rule.Destination -eq "/") { "index.html" } else { $rule.Destination.TrimStart("/") }
     $fullPath = Join-Path $RepoRoot $dest
-    if (Test-Path $fullPath) {
-        $size = (Get-Item $fullPath).Length
-        $present += [PSCustomObject]@{ Route=$r.source; File=$dest; Size=$size }
+    if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
+        $missing += [PSCustomObject]@{ Route=$rule.Source; File=$dest; Reason="Missing destination" }
+    } elseif ($rule.Status -eq "200" -and -not $allowSet.Contains($dest)) {
+        $missing += [PSCustomObject]@{ Route=$rule.Source; File=$dest; Reason="Not in public allowlist" }
     } else {
-        $missing += [PSCustomObject]@{ Route=$r.source; File=$dest }
+        $present += [PSCustomObject]@{ Route=$rule.Source; File=$dest }
     }
 }
 
 Write-Host ""
-Write-Host "✅ Present: $($present.Count) files" -ForegroundColor Green
-Write-Host "❌ Missing: $($missing.Count) files" -ForegroundColor $(if($missing.Count -eq 0){"Green"}else{"Red"})
-
-if ($missing.Count -gt 0) {
+Write-Host "Present: $($present.Count) routes" -ForegroundColor Green
+Write-Host "Findings: $($missing.Count)" -ForegroundColor $(if($missing.Count -eq 0){"Green"}else{"Red"})
+foreach ($item in $missing) {
+    Write-Host "  $($item.Reason): $($item.Route) -> $($item.File)" -ForegroundColor Red
+}
+if ($Fix -and $missing.Count -gt 0) {
     Write-Host ""
-    Write-Host "Missing destination files:" -ForegroundColor Yellow
-    foreach ($m in $missing) {
-        Write-Host "  ❌ $($m.Route) → $($m.File)" -ForegroundColor Red
-    }
-
-    if ($Fix) {
-        Write-Host ""
-        Write-Host "Creating stub pages..." -ForegroundColor Cyan
-        foreach ($m in $missing) {
-            $dir = Split-Path (Join-Path $RepoRoot $m.File) -Parent
-            if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-            $title = ($m.Route.TrimStart('/') -replace '-',' ' -replace '/',' — ')
-            $stub = @"
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>$title — Shadow313 NEXUS</title>
-<style>
-body{font-family:'Space Grotesk',sans-serif;background:#000;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;}
-h1{font-size:2rem;color:#22c55e;margin-bottom:1rem;}
-p{color:#64748b;}
-a{color:#22c55e;text-decoration:none;}
-</style>
-</head>
-<body>
-<div>
-  <h1>$title</h1>
-  <p>This page is under construction.</p>
-  <p><a href="/">← Back to Shadow313 NEXUS</a></p>
-</div>
-</body>
-</html>
-"@
-            Set-Content (Join-Path $RepoRoot $m.File) $stub -Encoding UTF8
-            Write-Host "  ✅ Created stub: $($m.File)" -ForegroundColor Green
-        }
-        Write-Host ""
-        Write-Host "✅ $($missing.Count) stub pages created." -ForegroundColor Green
-        Write-Host "Run: git add docs/ && git commit -m 'fix: add missing route stubs'" -ForegroundColor Cyan
-    }
+    Write-Host "No placeholder pages were created. Correct the source route or restore the intended page, then rerun this audit." -ForegroundColor Yellow
 }
-
 Write-Host ""
-Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Score: $($present.Count)/$($rewrites.Count) routes have files" -ForegroundColor Cyan
-Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "Audit complete. No files, DNS records, services, or deployments were changed." -ForegroundColor Cyan
+if ($missing.Count -gt 0) { exit 1 }

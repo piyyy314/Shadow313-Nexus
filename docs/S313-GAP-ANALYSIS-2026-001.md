@@ -37,9 +37,9 @@ These families have **zero documented controls** in the current SSP:
 | **MP — Media Protection** | MP-1 through MP-7 | 🔴 High | No media sanitization, no removable media controls |
 | **PS — Personnel Security** | PS-1 through PS-8 | 🔴 High | No screening, no access agreements, no offboarding controls |
 | **PL — Planning (partial)** | PL-1, PL-4, PL-8, PL-10, PL-11 | 🟡 Medium | PL-2 (SSP) satisfied; Rules of Behavior (PL-4) missing |
-| **SA — System Acquisition** | SA-1–SA-10, SA-15, SA-22 | 🟡 Medium | SA-11 in POA&M; SA-9 (external services) critical for Vercel/Azure |
+| **SA — System Acquisition** | SA-1–SA-10, SA-15, SA-22 | 🟡 Medium | SA-11 in POA&M; SA-9 (external services) critical for Cloudflare Pages/Azure |
 | **SR — Supply Chain Risk** | SR-1, SR-2, SR-3, SR-5, SR-6, SR-8, SR-11 | 🟡 Medium | New Rev 5 family — entirely undocumented |
-| **PE — Physical & Environmental** | PE-1, PE-6 minimum | 🟢 Low | Largely cloud-inherited via Vercel/Azure; document inheritance |
+| **PE — Physical & Environmental** | PE-1, PE-6 minimum | 🟢 Low | Largely cloud-inherited via Cloudflare Pages/Azure; document inheritance |
 | **PM — Program Management** | PM-1, PM-9, PM-10 minimum | 🟢 Low | Org-wide; not system-specific — document at program level |
 
 ---
@@ -70,11 +70,11 @@ FedRAMP adds parameter values and ConMon obligations on top of the NIST baseline
 | **CA-5 POA&M Formalization** | POA&M must follow FedRAMP template format | 🔴 Critical |
 | **CA-6 ATO** | Formal Authorization to Operate letter required | 🔴 Blocking |
 | **CA-7 Continuous Monitoring** | Monthly vulnerability scans, annual assessments mandated | 🔴 Critical |
-| **SA-9 External System Services** | Vercel, Azure AD, Azure KV, OpenAI, IPFS must all be formally assessed | 🔴 High |
+| **SA-9 External System Services** | Cloudflare Pages, Azure AD, Azure KV, OpenAI, IPFS must all be formally assessed | 🔴 High |
 | **AT-2 Security Awareness** | FedRAMP requires annual training with records | 🔴 High |
 | **IR-8 IR Plan** | Full IR plan document, tested annually (in POA&M) | 🟡 Medium |
 | **PT family** | FedRAMP Rev 5 elevated PT to baseline — document N/A with rationale | 🟡 Medium |
-| **SR family** | Supply chain risk plan required — IPFS, OpenAI, Vercel, pyspx | 🟡 Medium |
+| **SR family** | Supply chain risk plan required — IPFS, OpenAI, Cloudflare Pages, pyspx | 🟡 Medium |
 | **AC-17(9) Remote Access** | FedRAMP mandates ≤15 min session timeout (verify AC-17 parameter) | 🟡 Medium |
 
 ---
@@ -124,7 +124,7 @@ Estimated coverage: **~38–45% of 110 required practices**.
 | SA-1, SA-9 | External system service agreements; SA policy | Medium |
 | MA-1, MA-2, MA-4 | Maintenance policy + controlled maintenance procedures | Low |
 | MP-1 through MP-7 | Media protection policy + sanitization procedures | Low |
-| SR-1, SR-2, SR-3 | Supply chain risk plan (Vercel, Azure, pyspx, IPFS) | Medium |
+| SR-1, SR-2, SR-3 | Supply chain risk plan (Cloudflare Pages, Azure, pyspx, IPFS) | Medium |
 | CP-1, CP-2, CP-4 | Contingency plan document + test (BCP/DR) | Medium |
 | DW-2: HSM key storage | HSM custody (vendor not selected/deployed; currently OS-keychain-wrapped keys) | High |
 

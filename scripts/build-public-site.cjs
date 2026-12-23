@@ -86,12 +86,22 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
-function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') } = {}) {
-  const files = cloudflarePages
-    ? allowed.filter(relative => relative !== 'api/index.js' && relative !== 'vercel.json')
-    : allowed;
+function injectRuntimeStatus(html) {
+  if (html.includes('/assets/nexus-runtime-status.js')) return html;
+  const script = '<script src="/assets/nexus-runtime-status.js" defer></script>';
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, script + '\n</body>');
+  return html + '\n' + script + '\n';
+}
 
-  fs.rmSync(output, {recursive:true, force:true});
+function build() {
+  const files = allowed;
+
+  // The output can be a mounted Docker volume; remove its contents without
+  // attempting to unlink the volume mount point itself.
+  fs.mkdirSync(output, {recursive:true});
+  for (const entry of fs.readdirSync(output)) {
+    fs.rmSync(path.join(output, entry), {recursive:true, force:true});
+  }
   for (const relative of files) {
     // Cloudflare Pages routing files have no extension; allow those two exact
     // names through the extension filter or they never reach the build output.
@@ -103,16 +113,17 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
     if (!fs.statSync(file).isFile() || fs.lstatSync(file).isSymbolicLink()) throw new Error(`Not a regular file: ${relative}`);
     const dest = path.join(output, relative);
     fs.mkdirSync(path.dirname(dest), {recursive:true});
-    if (relative.endsWith('.html') &&
-        relative !== 'docs/shiatoali-console.html') {
+    if (relative.endsWith('.html')) {
       const notice = '<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px/1.6 system-ui">Reference / demo content. Static metrics and service labels are not live health, scan results, certifications, or signed receipts. Run and verify the local tools separately.</aside>';
-      let html = fs.readFileSync(file, 'utf8')
-        .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
-      html = addNoopener(injectMeta(html, relative));
+      let html = fs.readFileSync(file, 'utf8');
+      if (relative !== 'docs/shiatoali-console.html') {
+        html = html.replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
+      }
+      html = addNoopener(injectMeta(injectRuntimeStatus(html), relative));
       fs.writeFileSync(dest, html);
-    } else if (cloudflarePages && relative === '_redirects') {
-      // Pages already resolves directory index files. This legacy Vercel
-      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+    } else if (relative === '_redirects') {
+      // Cloudflare Pages resolves directory index files automatically.
+      // Remove the self-rewrite that loops /docs/ back to /docs/index.html.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
         const [source, destination, status] = line.trim().split(' ').filter(Boolean);
@@ -126,8 +137,8 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
   // Generated sitemap overrides the copied one in the build output.
   fs.writeFileSync(path.join(output, 'sitemap.xml'), sitemapXml(files));
   fs.writeFileSync(path.join(output, '.nojekyll'), '');
-  console.log(`Published ${files.length} allowlisted static files (${cloudflarePages ? 'Cloudflare Pages-safe' : 'Vercel-compatible'} output).`);
+  console.log(`Published ${files.length} allowlisted static files (Cloudflare Pages output).`);
 }
 
 if (require.main === module) build();
-module.exports = {build, sitemapXml, injectMeta, addNoopener, cleanUrl};
+module.exports = {build, sitemapXml, injectMeta, addNoopener, injectRuntimeStatus, cleanUrl};

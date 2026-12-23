@@ -28,7 +28,13 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Test public-site builder and legacy API contract
+      - name: Validate dashboard build and launcher syntax
+        run: |
+          node --check scripts/build-public-site.cjs
+          node --check assets/nexus-runtime-status.js
+          bash -n scripts/open-dashboard.sh
+
+      - name: Test public-site builder
         run: node --test tests/public-site-build.test.cjs
 
       - name: Build Cloudflare Pages allowlist
@@ -59,6 +65,7 @@ jobs:
           test -d public-site
           test -f public-site/index.html
           test ! -e public-site/api/index.js
+          test ! -e public-site/vercel.json
 
       - name: Scan public HTML for credential patterns
         run: |

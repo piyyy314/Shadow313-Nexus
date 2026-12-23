@@ -1,17 +1,13 @@
-# Cloudflare Pages _redirects — kept in parity with site/routes.json.
-# The route-parity test verifies all static rewrites below.
+# Cloudflare Pages redirect manifest.
+# This file is the canonical source for extensionless static-page aliases.
+# Pages serves /index.html for / and resolves directory index files natively.
+# Static redirects are kept before any future dynamic rules; first match wins.
 #
-# Counts: 147 static 200 rewrites and 2 static 301 redirects.
-# 28 extensionless aliases are served by Pages pretty URLs and need no rule.
-#   0 dynamic rules — well inside Cloudflare's limits of
-#   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
-# Static rules come before any dynamic rule; there are none.
-# First match wins, as in Cloudflare Pages. Sources are unique, so order
-# among the static rules does not change behaviour; site/routes.json
-# order is preserved for auditability.
-#
-# Excluded rewrites (do NOT re-add without reading CONVERSION.md):
-#   /api/* is handled by functions/api/[[path]].js (Cloudflare Pages Function), not a static redirect.
+# Excluded paths:
+#   /api/* is handled by functions/api/[[path]].js, a fail-closed Pages Function.
+#   .env, .py, .git and /shadow313/* paths are not published and naturally 404.
+#   Do not add private source files or dynamic backend routes to this static manifest.
+#   /api/:path* -> /api/index.js: dynamic; served by functions/api/[[path]].js (Pages Function), NOT by proxying to /api/index.js, which is Node code, not a static file.
 #   /:path*.env -> /404.html: dynamic; no .env file is in the public-site allowlist, so Cloudflare Pages 404s it naturally (custom 404.html). A 200 rewrite to /404.html would return 200 for a missing file, and a 404 status cannot be set via _redirects (Cloudflare docs: rewrites with other status codes are unsupported).
 #   /:path*.py -> /404.html: dynamic; same as .env — no .py file is in the allowlist, natural 404.
 #   /.git/:path* -> /404.html: dynamic; same — no .git path is in the allowlist, natural 404.

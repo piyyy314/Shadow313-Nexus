@@ -21,9 +21,9 @@
 > `www.shadow313.dev` as **active**, with HTTP domain validation active. A
 > separate direct public HTTP/TLS route probe and security-header check remain
 > to be recorded. The Python API and local services are **not deployed as a
-> hosted production backend**. The GitHub Actions Vercel deployment workflow
-> has been disabled; residual Vercel configuration and gateway code are
-> compatibility artifacts, not an approved production hosting path.
+> hosted production backend**. Vercel is retired from the project. Cloudflare
+> Pages is the only approved public static-site host; the Python API remains
+> in the local Docker Compose stack until a remote backend is approved.
 
 ## Contents
 
@@ -58,8 +58,8 @@ is configured or a hosted service is running.
 | Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
 | Public static website | Cloudflare Pages | Allowlisted static-site build and production delivery | Canonical production deployment succeeded; four custom domains active per Cloudflare API; direct public probe pending |
 | Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
-| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
+| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME proxied to Pages; Always Use HTTPS on; Universal SSL active; DNSSEC disabled |
+| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME proxied to Pages; Always Use HTTPS on; Universal SSL active; DNSSEC disabled |
 | Legacy GitHub Pages | GitHub Pages | Old repository setting and homepage metadata | Still enabled but redundant; no dedicated Pages workflow found; retire after confirming no external consumers |
 | Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
@@ -95,11 +95,11 @@ The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-The Vercel deployment workflow has been disabled. Residual `vercel.json`,
-legacy gateway code, and provider-specific references remain for compatibility
-and regression coverage only; they are not an approved production hosting path.
-The backend is **not yet deployed** and its target provider has not been selected.
-Never expose a backend key in browser code or public build variables.
+Vercel is retired from the deployment architecture. The Cloudflare Pages
+Function is deliberately static-only: it reports that the hosted Python backend
+is not connected rather than pretending that local Docker services are public.
+The Python API runs in the local Compose stack; no remote backend provider has
+been selected. Never expose a backend key in browser code or public build variables.
 
 ## Quick start
 
@@ -175,26 +175,54 @@ capabilities.
 
 ### Docker Compose
 
-The Compose configuration supports local development and integration testing.
-Review `.env.example` and the Compose files before starting services:
+The Compose configuration starts Ollama, the NEXUS API, Open WebUI, a
+Cloudflare-compatible static-site build, and local Nginx. It preserves named
+volumes and does not start optional Telegram or RAG profiles by default.
+
+The supported launcher creates missing local API/WebUI secrets without
+overwriting non-empty values, validates Compose, starts the stack, waits for
+the local static-site health endpoint, reports API/AI health separately, and opens a dashboard:
+
+```powershell
+.\scripts\open-dashboard.ps1 -Dashboard shiatoali
+```
+
+Bash / WSL / Git Bash:
 
 ```bash
-cp .env.example .env
-# Replace example values with local, non-production values.
-docker compose config
-docker compose up -d
-docker compose ps
+bash scripts/open-dashboard.sh shiatoali
 ```
+
+To start the stack without opening a browser:
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100 shadow313-api ollama nginx
+```
+
+Do not run `docker compose down -v` as a troubleshooting shortcut; it deletes
+persistent data volumes.
 
 Do not commit a populated `.env` file. Keep API keys, tokens, signing material,
 and database credentials in an appropriate secret store.
 
-### Local AI
+### Local dashboards and AI
 
-Ollama can be used as an optional local model provider. Configure the backend,
-model, and endpoint with the supported `SHADOW313_AI_*` environment variables.
-Cloud AI providers may transmit prompts or analysis data outside the local
-machine; review provider terms and data handling before enabling them.
+The local dashboard server is available at `http://127.0.0.1:8080/docs/`.
+The ShiatoAli SOC console defaults to that local API origin when opened through
+the launcher. Enter the `SHADOW313_API_KEY` from your local `.env` in the
+console; the key is held only in page memory and is not stored in localStorage.
+
+The generated runtime badge checks `/api/status` every 15 seconds. On the
+Cloudflare-hosted static site it reports that no remote backend is connected;
+on the local Nginx site it reports the actual API and AI-backend state. Static
+sample dashboards remain labelled as samples; their demo events are not live
+security telemetry.
+
+Ollama is the default local model provider. An external OpenAI-compatible
+gateway requires an explicit `AI_GATEWAY_ENDPOINT` and key; no Vercel endpoint
+or third-party gateway is selected by default.
 
 ## Repository structure
 
@@ -205,7 +233,8 @@ machine; review provider terms and data handling before enabling them.
 | `shadow313_platform/` | Platform-level Python components |
 | `nexus_toolkit/` | NEXUS toolkit components |
 | `tests/` | Unit, integration, and regression tests |
-| `api/` | Static-site API adapters and API contract assets |
+| `functions/api/[[path]].js` | Cloudflare Pages Function; static-only until a separately hosted backend is approved |
+| `shadow313/api/` | Local FastAPI backend served by Docker Compose |
 | `site/` | Public-site allowlist and metadata |
 | `index.html`, `assets/`, `about/`, `blog/`, `marketplace/`, `platform/`, `pricing/`, `tools/` | Public website source pages and assets |
 | `docs/` | Technical documentation, runbooks, reports, and dashboards |

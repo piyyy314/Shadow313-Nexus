@@ -1,5 +1,4 @@
 """The .com homepage is the reference for the shared public website shell."""
-import json
 import re
 import unittest
 from pathlib import Path
@@ -25,10 +24,16 @@ class SiteThemeTests(unittest.TestCase):
         self.assertNotIn('50% off Pro', text)
 
     def test_homepage_is_shared_by_both_domains(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        home = [r for r in routes if r['source'] == '/']
-        self.assertEqual(home, [{'source': '/', 'destination': '/index.html'}])
-        self.assertIn({'source': '/sentinelos', 'destination': '/sentinelos/index.html'}, routes)
+        routes = {}
+        for line in (ROOT / '_redirects').read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            source, destination, status, *_ = line.split()
+            if status == '200':
+                routes[source] = destination
+        self.assertNotIn('/', routes)  # Pages serves index.html natively.
+        self.assertEqual(routes['/sentinelos'], '/sentinelos/index.html')
 
     def test_theme_uses_homepage_palette_and_semantic_status_colors(self):
         css = (ROOT / 'assets/site-theme.css').read_text()

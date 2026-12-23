@@ -104,7 +104,11 @@ COLLECTION_RULES = {
 ALWAYS_INCLUDE = [
     "README.md",
     "pyproject.toml",
-    "vercel.json",
+    "_redirects",
+    "_headers",
+    "site/public-files.json",
+    "functions/api/[[path]].js",
+    "scripts/build-public-site.cjs",
     ".env.example",
     "requirements.txt",
     ".github/workflows/deploy.yml",

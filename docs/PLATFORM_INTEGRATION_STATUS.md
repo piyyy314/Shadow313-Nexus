@@ -1,3 +1,11 @@
+> **Current-state correction — 2026-12-23:** This document is a historical
+> integration snapshot. The canonical public host is now Cloudflare Pages;
+> Vercel deployment and AI Gateway dependencies are retired. The Pages Function
+> remains static-only, and the Python API is local Docker Compose infrastructure
+> until a separately hosted backend is approved. See
+> `docs/adr/0001-hosting-boundaries.md` and
+> `docs/hosting/CLOUDFLARE_PAGES.md` for current instructions.
+>
 # Shadow313 Platform Integration Status
 
 Last reviewed: 2026-12-21  

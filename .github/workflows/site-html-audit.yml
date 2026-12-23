@@ -25,25 +25,31 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - name: Validate Cloudflare Pages route destinations
+      - name: Validate Cloudflare Pages redirect destinations
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          cfg = json.loads(Path("site/routes.json").read_text())
           allow = set(json.loads(Path("site/public-files.json").read_text()))
           errors = []
-          for rule in cfg.get("rewrites", []):
-              dst = rule.get("destination", "").lstrip("/")
-              if ":" in dst:
+          for line in Path("_redirects").read_text().splitlines():
+              line = line.strip()
+              if not line or line.startswith("#"):
                   continue
-              if not Path(dst).is_file():
-                  errors.append(f'{rule.get("source")} -> missing {dst}')
-              elif dst not in allow and not dst.startswith("api/"):
-                  errors.append(f'{rule.get("source")} -> {dst} is not in site/public-files.json')
+              source, destination, status, *_ = line.split()
+              if status not in {"200", "301", "302", "307", "308"}:
+                  errors.append(f"{source} -> unsupported status {status}")
+                  continue
+              if "://" in destination or "*" in destination or ":" in destination:
+                  continue
+              target = "index.html" if destination == "/" else destination.lstrip("/")
+              if not Path(target).is_file():
+                  errors.append(f"{source} -> missing {target}")
+              elif status == "200" and target not in allow:
+                  errors.append(f"{source} -> {target} is not in site/public-files.json")
           if errors:
               raise SystemExit("\n".join(errors))
-          print(f"Validated {len(cfg.get('rewrites', []))} rewrite rules against the public output allowlist.")
+          print("Validated Cloudflare Pages redirects against the public output allowlist.")
           PY
       - name: Audit every tracked HTML page
         run: python scripts/audit_html_links.py
