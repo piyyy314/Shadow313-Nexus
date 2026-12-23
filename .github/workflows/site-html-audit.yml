@@ -48,7 +48,7 @@ jobs:
               elif status == "200" and target not in allow:
                   errors.append(f"{source} -> {target} is not in site/public-files.json")
           if errors:
-              raise SystemExit("\\n".join(errors))
+              raise SystemExit("\n".join(errors))
           print("Validated Cloudflare Pages redirects against the public output allowlist.")
           PY
       - name: Audit every tracked HTML page
