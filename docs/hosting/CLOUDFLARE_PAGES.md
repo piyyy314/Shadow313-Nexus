@@ -45,9 +45,17 @@ The authenticated Pages Functions gateway was merged in PR #313 on 2026-12-23. T
 
 - Both Cloudflare DNS zones (`shadow313.com` and `shadow313.dev`) are active and not paused. DNSSEC is disabled on both zones.
 - The original registrar recorded by Cloudflare is Name.com; retired hosting provider was the previous DNS/hosting target, not the registrar.
-- Apex and `www` CNAME records in both zones point to `shadow313-nexus.pages.dev`. The latest Cloudflare DNS API read-back reported these records as proxied; verify proxy state again before changing DNS.
+- Apex and `www` CNAME records in both zones point to `shadow313-nexus.pages.dev` and are proxied.
+- Both zones are active and use `aldo.ns.cloudflare.com` and `arya.ns.cloudflare.com`; DNSSEC is disabled.
+- Both zones have no MX records. Both publish `v=spf1 -all` and strict DMARC rejection (`p=reject`), so neither domain is configured to receive or send mail through Google Workspace or another domain-mail provider.
+- `.com` has a wildcard DKIM TXT record with an empty `p=` value; this is not a usable DKIM public key. `.dev` has no DKIM record. Do not enable mail claims or change mail DNS until the intended mail provider and exact tenant/domain verification records are confirmed.
 - No wildcard DNS records were returned for `*.shadow313.com` or `*.shadow313.dev`; unlisted subdomains are not provisioned by this configuration.
 - Mail DNS differs by zone: `.com` has no MX record, SPF `v=spf1 -all`, DMARC `p=reject`, and a wildcard DKIM TXT record with an empty `p=` value; `.dev` has no MX, SPF, DKIM, or DMARC records. Do not treat the empty DKIM value as an active signing key. Do not invent Google Workspace records; add them only after confirming the exact Workspace tenant/domain setup.
+
+
+## Separate Cloudflare Worker
+
+The account also contains a Worker named `personal-ai-agent`. Cloudflare's architecture read-back shows its `workers.dev` endpoint and preview deployment enabled, but no route is attached to either Shadow313 DNS zone and it is not part of the `shadow313-nexus` Pages custom-domain routing. It was left unchanged because it is not proven to be a Shadow313 website dependency.
 
 ## Migration boundaries
 
