@@ -181,7 +181,7 @@ volumes and does not start optional Telegram or RAG profiles by default.
 
 The supported launcher creates missing local API/WebUI secrets without
 overwriting non-empty values, validates Compose, starts the stack, waits for
-the real API health endpoint, and opens a dashboard:
+the local static-site health endpoint, reports API/AI health separately, and opens a dashboard:
 
 ```powershell
 .\scripts\open-dashboard.ps1 -Dashboard shiatoali
