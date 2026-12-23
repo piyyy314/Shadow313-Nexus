@@ -14,7 +14,7 @@ def test_compose_builds_and_mounts_the_allowlisted_static_site():
     assert "public-site-build:" in compose
     assert "condition: service_completed_successfully" in compose
     assert "http://localhost:8080/site-health" in compose
-    api_block = compose.split("  shadow313-api:", 1)[1].split("\n  chromadb:", 1)[0]
+    api_block = compose.split("\n  shadow313-api:\n", 1)[1].split("\n  chromadb:", 1)[0]
     assert "ollama-init" not in api_block
     nginx_block = compose.split("  nginx:", 1)[1].split("\nvolumes:", 1)[0]
     assert "open-webui:" not in nginx_block
