@@ -19,6 +19,9 @@ test('public build contains only allowlisted files plus Pages metadata', () => {
   assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
   assert.ok(fs.statSync(path.join(output, '_redirects')).isFile());
   assert.ok(fs.statSync(path.join(output, '_headers')).isFile());
+  assert.ok(fs.statSync(path.join(output, 'assets/nexus-runtime-status.js')).isFile());
+  assert.match(fs.readFileSync(path.join(output, 'docs/s313-threat-board.html'), 'utf8'), /assets\\/nexus-runtime-status\\.js/);
+  assert.match(fs.readFileSync(path.join(output, 'docs/shiatoali-console.html'), 'utf8'), /assets\\/nexus-runtime-status\\.js/);
   assert.ok(fs.existsSync(path.join(output, '.nojekyll')));
   for (const privatePath of ['.github', 'scripts', 'tests', 'shadow313', 'local_bundle', 'logs']) {
     assert.equal(fs.existsSync(path.join(output, privatePath)), false, `unexpected published path: ${privatePath}`);
