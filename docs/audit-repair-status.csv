@@ -25,7 +25,7 @@ S313-A23,Model pulls cannot reach the registry on an internal-only network,fixed
 S313-A24,Bootstrap can announce model readiness after a failed pull,fixed in PR; see regression tests
 S313-A25,Local ports/storage expectations differ across setup methods,configuration/source repaired; local runtime validation required
 S313-A26,Optional services and Linux-specific storage block a minimal Windows stack,configuration/source repaired; local runtime validation required
-S313-A27,Current Vercel/GitHub Pages publication boundary is repository-root,Vercel allowlisted output fixed; GitHub Pages workflow patch requires operator
+S313-A27,Public publication boundary and legacy hosting artifacts,Cloudflare Pages allowlist is canonical; legacy Node gateway and provider config removed; GitHub Pages is not used
 S313-A28,Contact shows sent without sending; waitlist is unconnected,fake success disabled; real delivery pending operator configuration
 S313-A29,Architecture/status/crypto/compliance claims are static and inconsistent,public-build demo notice added; historical documents not comprehensively rewritten
 S313-A30,Some documented research commands do not exist in the CLI,operator/review work required; see handoff
