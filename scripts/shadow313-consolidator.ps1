@@ -74,7 +74,7 @@ $rules = @(
     @{ Match={ $_.Extension -in @(".sh",".bash") };                         Dest="scripts"; Label="Shell Script" },
 
     # JSON data files → data/
-    @{ Match={ $_.Extension -eq ".json" -and $_.Name -notmatch "vercel|package|tsconfig|eslint" }; Dest="json"; Label="JSON Data" },
+    @{ Match={ $_.Extension -eq ".json" -and $_.Name -notmatch "package|tsconfig|eslint" }; Dest="json"; Label="JSON Data" },
 
     # Documents → archive/
     @{ Match={ $_.Extension -in @(".docx",".pdf",".pptx",".xlsx") };        Dest="archive"; Label="Document" },
@@ -360,5 +360,5 @@ Write-Host "  3. Push to GitHub:" -ForegroundColor White
 Write-Host "     git add ." -ForegroundColor Gray
 Write-Host "     git commit -m 'Consolidation: all Shadow313 files'" -ForegroundColor Gray
 Write-Host "     git push origin master" -ForegroundColor Gray
-Write-Host "  4. Vercel auto-deploys → shadow313.dev has everything" -ForegroundColor White
+Write-Host "  4. Cloudflare Pages deploys the allowlisted public site from the configured production branch" -ForegroundColor White
 Write-Host ""
