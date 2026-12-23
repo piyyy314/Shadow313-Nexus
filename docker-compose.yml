@@ -135,12 +135,18 @@ services:
     tmpfs:
     - /tmp:size=100m,mode=1777
   public-site-build:
-    image: node:24-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: nexus-test
+    image: shadow313-site-builder:local
     container_name: shadow313-public-site-build
+    user: "0:0"
     working_dir: /workspace
     volumes:
     - ./:/workspace:ro
     - public_site:/workspace/public-site
+    entrypoint: []
     command:
     - node
     - scripts/build-public-site.cjs
