@@ -21,8 +21,7 @@
 </nav>
 <aside role="note" style="padding:16px 24px;background:#0b1329;color:#e2e8f0;border-bottom:1px solid #334155;">
 <strong>Hosting notice:</strong> The website is static, while the Python security API runs as a separate service.
-The Vercel gateway forwards approved <code>/api/*</code> requests when its server-side backend URL and API key are configured.
-Without that connection, backend-dependent requests return HTTP 503 and no scan results are fabricated. For local development, run the Python API at <code>http://localhost:8313</code>.
+The Cloudflare Pages Function is static-only. Backend-dependent requests return HTTP 503 until a separately hosted, authenticated Python backend is approved and deployed; no scan results are fabricated. For local development, run the Python API through Docker Compose at <code>http://127.0.0.1:8080</code>.
 Authentication, method, and route errors retain their appropriate HTTP error statuses.
 Never put your API key in public browser code.
 </aside>
