@@ -73,7 +73,7 @@ $deadline = (Get-Date).AddMinutes(10)
 $healthy = $false
 while ((Get-Date) -lt $deadline) {
     try {
-        $response = Invoke-WebRequest -Uri "http://127.0.0.1:8080/health" -TimeoutSec 4 -UseBasicParsing
+        $response = Invoke-WebRequest -Uri "http://127.0.0.1:8080/site-health" -TimeoutSec 4 -UseBasicParsing
         if ($response.StatusCode -eq 200) { $healthy = $true; break }
     } catch {
         Start-Sleep -Seconds 3
@@ -87,6 +87,13 @@ if (-not $healthy) {
 }
 
 $url = "http://127.0.0.1:8080$($paths[$Dashboard])"
-Write-Host "NEXUS API is responding. Dashboard URL: $url" -ForegroundColor Green
+Write-Host "NEXUS local dashboard server is ready. Dashboard URL: $url" -ForegroundColor Green
+try {
+    $runtime = Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/status" -TimeoutSec 4
+    $aiState = $runtime.components.ai_backend.status
+    Write-Host "API: $($runtime.api_status) | AI backend: $aiState" -ForegroundColor Cyan
+} catch {
+    Write-Host "The dashboard site is online; the API is currently unavailable. The page status badge will show this." -ForegroundColor Yellow
+}
 Write-Host "The ShiatoAli console requires SHADOW313_API_KEY from your local .env; the key is never printed by this script." -ForegroundColor Yellow
 if (-not $NoOpen) { Start-Process $url }
