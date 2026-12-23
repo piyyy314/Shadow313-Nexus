@@ -32,7 +32,7 @@ $s313Patterns = @(
     "*vsat*", "*aegis*", "*ghost-watch*", "*ghost_watch*",
     "*313-bind*", "*nvsm*", "*attck*", "*pqc*",
     "*sovereign*", "*temporal*", "Modelfile",
-    "pyproject.toml", "_redirects", "_headers", "site\\public-files.json", "docker-compose.yml",
+    "pyproject.toml", "_redirects", "_headers", "site\public-files.json", "docker-compose.yml",
     "*.shadow313sig", "*_shadow313*"
 )
 
