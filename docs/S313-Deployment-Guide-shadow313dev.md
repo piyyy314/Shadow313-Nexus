@@ -11,8 +11,6 @@
 - **Local Docker Compose:** local Ollama, FastAPI, Open WebUI, Nginx and
   allowlisted HTML dashboard server.
 - **Remote Python backend:** not deployed; provider not selected.
-- **Vercel:** retired; do not add Vercel deployment, AI Gateway, Speed Insights,
-  or provider-specific bot integration.
 
 The four Pages custom domains report active in Cloudflare. Apex and `www`
 CNAME records are proxied; Always Use HTTPS is on; Universal SSL certificate
@@ -69,7 +67,7 @@ curl -fsS http://127.0.0.1:8080/api/status
 
 The default stack includes Ollama, its model initializer, FastAPI, Open WebUI,
 the static-site builder and Nginx. The Telegram bot is a separate optional
-Compose profile. It is a project-owned integration and is not a Vercel bot.
+Compose profile. It is a project-owned local integration.
 
 Do not use `docker compose down -v` to troubleshoot; it deletes persistent
 data volumes. If a service fails, inspect `docker compose ps` and the
