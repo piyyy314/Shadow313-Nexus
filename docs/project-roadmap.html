@@ -70,7 +70,7 @@ canvas{display:block;width:100%;}
 
 <div class="kpi-strip">
   <div class="kpi-cell"><div class="kpi-val" style="color:var(--green)">114</div><div class="kpi-lbl">HTML Pages</div></div>
-  <div class="kpi-cell"><div class="kpi-val" style="color:var(--green)">163</div><div class="kpi-lbl">Vercel Routes</div></div>
+  <div class="kpi-cell"><div class="kpi-val" style="color:var(--green)">147</div><div class="kpi-lbl">Cloudflare Pages Routes</div></div>
   <div class="kpi-cell"><div class="kpi-val" style="color:var(--green)">319</div><div class="kpi-lbl">Python Files</div></div>
   <div class="kpi-cell"><div class="kpi-val" style="color:var(--green)">99</div><div class="kpi-lbl">Test Files</div></div>
   <div class="kpi-cell"><div class="kpi-val" style="color:var(--red)">3</div><div class="kpi-lbl">P0 Critical</div></div>
@@ -377,11 +377,11 @@ canvas{display:block;width:100%;}
         <span style="font-size:12px;font-weight:700;color:#64748b;">Verify deployment routing in current provider configuration</span>
         <span style="margin-left:auto;font-size:9px;font-family:'JetBrains Mono',monospace;color:#f59e0b;">ROI: Low</span>
       </div>
-      <div style="font-size:10px;color:#94a3b8;line-height:1.6;margin-bottom:6px;">Configure GitHub Pages to serve from docs/ folder or gh-pages branch. Add index.html redirect. Currently all traffic goes to Vercel (shadow313.dev) which works correctly.</div>
+      <div style="font-size:10px;color:#94a3b8;line-height:1.6;margin-bottom:6px;">Configure GitHub Pages to serve from docs/ folder or gh-pages branch. Add index.html redirect. Cloudflare Pages serves both custom domains from the same allowlisted static-site build.</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <span style="font-size:9px;font-family:'JetBrains Mono',monospace;background:rgba(6,182,212,0.12);color:#06b6d4;border:1px solid rgba(6,182,212,0.25);padding:2px 7px;border-radius:3px;">Effort: 2h</span>
         <span style="font-size:9px;font-family:'JetBrains Mono',monospace;background:rgba(34,197,94,0.12);color:#22c55e;border:1px solid rgba(34,197,94,0.25);padding:2px 7px;border-radius:3px;">Impact: piyyy314.github.io/Shadow313-Nexus/ serves correct</span>
-        <span style="font-size:9px;color:#475569;background:rgba(0,0,0,0.3);padding:2px 7px;border-radius:3px;">Status: 404 on GitHub Pages, Vercel works</span>
+        <span style="font-size:9px;color:#475569;background:rgba(0,0,0,0.3);padding:2px 7px;border-radius:3px;">Status: Cloudflare Pages production active; GitHub Pages is not used</span>
       </div>
       
     </div><div style="background:rgba(0,0,0,0.3);border:1px solid #64748b33;border-left:3px solid #64748b;border-radius:8px;padding:12px;margin-bottom:8px;">
@@ -391,7 +391,7 @@ canvas{display:block;width:100%;}
         <span style="font-size:12px;font-weight:700;color:#64748b;">Stale Branch Cleanup</span>
         <span style="margin-left:auto;font-size:9px;font-family:'JetBrains Mono',monospace;color:#f59e0b;">ROI: Low</span>
       </div>
-      <div style="font-size:10px;color:#94a3b8;line-height:1.6;margin-bottom:6px;">Delete: advanced-quantum-exporter-and-aegis-report-*, copilot/fix-project-issues, copilot/reapply-security-fix-pr-1, vercel-agent/configure-local-ollama. Keep: master only.</div>
+      <div style="font-size:10px;color:#94a3b8;line-height:1.6;margin-bottom:6px;">Delete: advanced-quantum-exporter-and-aegis-report-*, copilot/fix-project-issues, copilot/reapply-security-fix-pr-1, legacy-hosting-agent/configure-local-ollama. Keep: master only.</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <span style="font-size:9px;font-family:'JetBrains Mono',monospace;background:rgba(6,182,212,0.12);color:#06b6d4;border:1px solid rgba(6,182,212,0.25);padding:2px 7px;border-radius:3px;">Effort: 30min</span>
         <span style="font-size:9px;font-family:'JetBrains Mono',monospace;background:rgba(34,197,94,0.12);color:#22c55e;border:1px solid rgba(34,197,94,0.25);padding:2px 7px;border-radius:3px;">Impact: Cleaner repo, no confusion from old Copilot branch</span>
