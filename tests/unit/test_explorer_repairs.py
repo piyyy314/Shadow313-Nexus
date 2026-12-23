@@ -38,7 +38,11 @@ def test_no_duplicate_compose_keys():
 
 
 def test_coverage_alias_destinations_exist():
-    routes = {r['source']: r['destination'] for r in json.loads((ROOT / 'vercel.json').read_text())['rewrites']}
+    routes = {}
+    for line in (ROOT / '_redirects').read_text(encoding='utf-8').splitlines():
+        parts = line.split()
+        if len(parts) >= 3:
+            routes[parts[0]] = parts[1]
     for route in ['/coverage_matrix', '/attck-coverage-graph']:
         assert (ROOT / routes[route].lstrip('/')).is_file()
 
