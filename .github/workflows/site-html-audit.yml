@@ -25,12 +25,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - name: Validate Vercel rewrite destinations
+      - name: Validate Cloudflare Pages route destinations
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          cfg = json.loads(Path("vercel.json").read_text())
+          cfg = json.loads(Path("site/routes.json").read_text())
           allow = set(json.loads(Path("site/public-files.json").read_text()))
           errors = []
           for rule in cfg.get("rewrites", []):
