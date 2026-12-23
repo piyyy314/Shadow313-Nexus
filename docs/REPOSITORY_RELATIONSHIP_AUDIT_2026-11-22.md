@@ -1,5 +1,8 @@
 # Shadow313-Nexus Repository Relationship Audit
 
+> **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 **Audit date:** 2026-11-22  
 **Repository:** [piyyy314/Shadow313-Nexus](https://github.com/piyyy314/Shadow313-Nexus)  
 **Audited master commit:** `f95c99b24613d781527f19550360987bedd362b1`
