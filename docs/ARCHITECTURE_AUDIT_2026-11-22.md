@@ -1,5 +1,8 @@
 # Shadow313 NEXUS — Architecture and Repository Audit
 
+> **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 **Audit date:** 2026-11-22  
 **Reference master commit:** 76092ff411913841a65576f26d13aa492b63e9d9  
 **Audited PR #116 tree commit:** a90a8912b078587d68e5fd8ccd5f37a12a2c8f1e (the snapshot before this inventory correction)
@@ -52,7 +55,7 @@ At the audited PR #116 tree commit, the tracked tree contains 1,073 files and 18
 
 ### P0 — Operational truth and production boundaries
 
-1. Backend deployment is not verified. The static website and former hosting provider quality workflow do not prove that the Python backend, SOC services, or optional integrations are live.
+1. Backend deployment is not verified. The static website and Vercel quality workflow do not prove that the Python backend, SOC services, or optional integrations are live.
 2. No production deployment was performed during this audit. Production claims require a successful deployment job and a matching provider deployment record.
 3. Static dashboard numbers, marketplace analytics, compliance scores, and simulated receipt data must never be presented as live observations.
 
@@ -101,11 +104,11 @@ Before describing the project as a production SOC, define and test these service
 
 ## Deployment observations
 
-- The latest production former hosting provider deployment inspected was READY but dated 2026-10-31 and built from commit 0b2c22ba, not the current master or PR #116 head.
+- The latest production Vercel deployment inspected was READY but dated 2026-10-31 and built from commit 0b2c22ba, not the current master or PR #116 head.
 - Its aliases included shadow313.com and shadow313.dev.
-- A newer preview deployment existed for a different branch, but no former hosting provider deployment record was found for PR #116 head 3e06d4c.
-- former hosting provider reported no runtime errors for the inspected project during the preceding seven days.
-- The current PR former hosting provider workflow is a quality-check workflow; its success is not a production deployment.
+- A newer preview deployment existed for a different branch, but no Vercel deployment record was found for PR #116 head 3e06d4c.
+- Vercel reported no runtime errors for the inspected project during the preceding seven days.
+- The current PR Vercel workflow is a quality-check workflow; its success is not a production deployment.
 
 ## Immediate roadmap
 
