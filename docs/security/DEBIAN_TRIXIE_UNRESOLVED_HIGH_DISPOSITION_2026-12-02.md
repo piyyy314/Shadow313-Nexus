@@ -76,7 +76,7 @@ The Wolfi SBOMs contain 46 components for production and 116 components for full
 - Full NEXUS Python unit suite: **5,367 collected; 5,314 passed; 53 skipped; 1 warning**. Total coverage: **60.37%**.
 - Quantum-platform baseline: **73 collected; 63 passed; 10 skipped; 1 warning**. Coverage: **60.34%**, meeting the 60% gate.
 - Runtime checks passed for non-root execution, required Python imports, process/network utilities, Nmap 7.993, TCPdump, a local Nmap TCP-connect scan, and the NEXUS CLI.
-- All workflow jobs on this PR revision passed: PR Checks, Shadow313 CI/CD, Full Pre-Deploy Validation, API Endpoint Validation, Public HTML/Route Audit, Vercel workflow, and the Wolfi comparison.
+- All workflow jobs on this PR revision passed: PR Checks, Shadow313 CI/CD, Full Pre-Deploy Validation, API Endpoint Validation, Public HTML/Route Audit, legacy hosting workflow, and the Wolfi comparison.
 
 ### Decision and remaining boundary
 
