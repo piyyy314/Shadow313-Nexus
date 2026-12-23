@@ -1,4 +1,5 @@
 # Deployment, homepage and API audit — 2026-10-29
+> **Historical audit record (2026-10-29).** This file documents the former hosting and gateway configuration at the time of inspection. Its deployment instructions are superseded and must not be followed. Current hosting is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
 
 > **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
 
