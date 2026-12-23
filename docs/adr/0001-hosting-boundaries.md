@@ -15,6 +15,10 @@ Cloudflare is the authoritative DNS and static-site platform. GitHub is the
 source-control and CI system. No remote Python backend provider has been
 selected.
 
+The old Vercel projects `explorer` and `chatbot` still require owner-confirmed
+deletion. The `explorer` project retains old custom-domain attachments. The
+repository and Cloudflare DNS/Pages configuration no longer depend on them.
+
 ## Decision
 
 1. **Cloudflare Pages is the canonical public static-site host.**
