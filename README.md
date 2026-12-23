@@ -228,7 +228,7 @@ Start with `.env.example` and the relevant service documentation. Common
 configuration groups include:
 
 - `SHADOW313_AI_*` — optional AI backend, model, and endpoint.
-- `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY` — provider credentials when that
+- `OPENAI_API_KEY` or `SHADOW313_AI_API_KEY` with `SHADOW313_AI_ENDPOINT` — provider credentials when that
   provider is deliberately enabled.
 - Database settings — required only for optional database-backed services.
 - Integration credentials — configure only integrations you intend to use.
