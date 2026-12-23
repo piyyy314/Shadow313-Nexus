@@ -36,7 +36,7 @@ The launcher:
 5. Builds the allowlisted static HTML site into a Docker volume.
 6. Starts the default local stack without starting optional Telegram/RAG
    profiles.
-7. Waits for Nginx `/health` to reach the actual FastAPI health endpoint.
+7. Waits for Nginx `/site-health` so static dashboards open even when the API or Ollama is offline; API/AI state is displayed separately.
 8. Opens the selected dashboard in the browser.
 
 Supported dashboard names:
@@ -62,6 +62,7 @@ docker compose config --quiet
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 shadow313-api ollama nginx
+curl -fsS http://127.0.0.1:8080/site-health
 curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/api/status
 ```
