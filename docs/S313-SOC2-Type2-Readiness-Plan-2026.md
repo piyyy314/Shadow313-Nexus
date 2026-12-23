@@ -82,7 +82,7 @@ Vendor Risk Assessment Document every third-party service you use and their secu
 
 Vendor	Data Shared	Their SOC 2?	Risk Level
 Auth0 (Okta)	User auth tokens	✅ Yes	Low
-Vercel	Static files only	✅ Yes	Low
+Cloudflare Pages	Static files only	✅ Yes	Low
 Zoho Mail	Business email	✅ Yes	Low
 GitHub	Source code	✅ Yes	Medium
 Google Domains	DNS only	✅ Yes	Low
