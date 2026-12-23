@@ -1,4 +1,4 @@
-# ADR 0001: Hosting and deployment boundaries
+# ADR 0001: Hosting and runtime boundaries
 
 - **Status:** Accepted
 - **Date:** 2026-12-23
@@ -6,24 +6,89 @@
 
 ## Context
 
-The repository contains a public static website, a Cloudflare Pages Functions API gateway, Python application packages, optional local services, and backend-oriented SOC components. A successful website deployment does not prove that the Python API or optional services are deployed.
+Shadow313 NEXUS contains a static public website, a Python FastAPI backend,
+local Docker Compose services, and HTML dashboards. These components have
+different trust boundaries and must not be conflated.
+
+The previous third-party deployment and AI gateway configuration are retired.
+Cloudflare is the authoritative DNS and static-site platform. GitHub is the
+source-control and CI system. No remote Python backend provider has been
+selected.
+
+Any remaining legacy hosting projects require separate owner-confirmed deletion.
+The repository and Cloudflare DNS/Pages configuration no longer depend on them.
 
 ## Decision
 
-1. GitHub is the source-control, review, and CI system.
-2. Cloudflare Pages is the sole approved host for the public static website and Pages Functions gateway.
-3. Cloudflare manages DNS for `shadow313.com` and `shadow313.dev`; both apex and `www` names are attached to the canonical Pages project.
-4. The former Vercel project configuration, serverless gateway, and deployment integration are retired. They must not be reintroduced.
-5. The Python FastAPI backend is a separate service. No hosted backend provider is selected or considered production until provisioning, authentication, TLS, persistence, monitoring, and deployment checks are verified.
-6. GitHub Actions validates source and build artifacts. The Cloudflare Pages Git integration owns the production Pages deployment; a CI pass alone is not a deployment.
-7. GitHub Pages, Render, Netlify, Railway, and other hosting providers are not part of the approved public-site topology unless a future ADR explicitly changes this decision.
-8. Missing backend configuration must fail closed and report the backend as unavailable. The static website must not fabricate operational API results.
+1. **Cloudflare Pages is the canonical public static-site host.**
+   - Production source: `piyyy314/Shadow313-Nexus`, branch `master`.
+   - Build: `node scripts/build-public-site.cjs --cloudflare-pages`.
+   - Output: `public-site/`.
+   - Publication is constrained by `site/public-files.json`.
+   - `_redirects` and `_headers` are the Pages routing and response-header
+     source files.
+
+2. **Cloudflare DNS and edge TLS are authoritative for both domains.**
+   - `shadow313.com`, `www.shadow313.com`,
+     `shadow313.dev`, and `www.shadow313.dev` are Pages custom domains.
+   - Their Pages custom-domain status and Universal SSL certificate packs
+     report active.
+   - Apex and `www` CNAME records are proxied; Always Use HTTPS is enabled.
+   - DNSSEC remains disabled until registrar-side DS configuration is
+     coordinated and verified.
+
+3. **The public Pages Function is static-only.**
+   - `functions/api/[[path]].js` reports backend-dependent routes as
+     unavailable until a separately hosted FastAPI origin is approved.
+   - It must not proxy to a laptop, localhost, private Docker network, or
+     unapproved third-party service.
+   - Browser code must never receive a server API key.
+
+4. **The Python API is local Docker Compose infrastructure.**
+   - `shadow313-api` runs inside the Compose network.
+   - Local Nginx exposes loopback-only ports and serves the allowlisted static
+     dashboard files.
+   - Nginx `/health` proxies to the real FastAPI health endpoint.
+   - The local runtime status badge reports API and AI backend state separately.
+
+5. **The project-owned Telegram bot remains an optional local integration.**
+   - It is controlled by the `telegram` Compose profile.
+   - It is not a hosted chatbot and is not required for the public website.
+   - It must remain disabled unless its token and chat allowlist are configured.
+
+6. **No second hosting provider is approved.**
+   - Hetzner, Render, Netlify and Railway are not active production
+     targets.
+   - A future remote backend requires a separate ADR and security review.
 
 ## Consequences
 
-- Static dashboards must distinguish sample data, simulations, and unverified integrations from live telemetry.
-- CI validation, artifact retention, Cloudflare Pages deployment, and Python backend availability are separate states and must be reported separately.
-- The Pages build must publish only the reviewed `site/public-files.json` allowlist.
-- Cloudflare DNS and Pages custom-domain configuration must not be deleted during repository cleanup.
-- API proxy routes must remain allowlisted, bounded, HTTPS-only outside loopback, and reject redirects.
-- No workflow may claim production deployment without a successful provider deployment record tied to the deployed commit.
+- Public dashboards can load as static HTML on Cloudflare Pages.
+- Local dashboards can be served from the generated allowlist at
+  `http://127.0.0.1:8080/docs/` and can reach the local API through same-origin
+  Nginx routes.
+- Direct `file://` opening is not a supported live-API mode; use the local
+  PowerShell or Bash launcher.
+- Static sample dashboards remain labelled as samples. Runtime health status
+  does not convert sample events into observed telemetry.
+- The local Nginx certificate is self-signed for localhost and is independent
+  of Cloudflare's public edge certificates.
+
+## Rejected alternatives
+
+- Returning fake success responses from the Pages Function.
+- Embedding API keys in HTML, JavaScript, static build variables or public
+  source files.
+- Routing public traffic to a developer laptop or private Docker address.
+- Keeping a retired provider gateway as a hidden fallback after cutover.
+- Enabling DNSSEC before the registrar DS record can be installed and verified.
+
+## Verification requirements
+
+- Cloudflare API confirms active zones, custom domains, certificates, proxy
+  state and Always Use HTTPS.
+- CI validates the static publication allowlist, redirect destinations,
+  headers, dashboard assets and Docker/Nginx configuration.
+- Local startup verifies Compose configuration and the real API health route.
+- A hosted backend remains unapproved until an explicit provider and
+  authenticated origin are deployed and tested.
