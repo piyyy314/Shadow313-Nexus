@@ -1,6 +1,6 @@
 # Cloudflare Pages hosting
 
-Cloudflare Pages is the canonical host for the public static website. The production deployment from `master` succeeded on 2026-12-22. Cloudflare API read-back reports all four custom domains active with HTTP validation active. A separate direct public HTTP/TLS route probe and security-header check remain to be recorded.
+Cloudflare Pages is the canonical host for the public static website. The production deployment from `master` succeeded on 2026-12-22. Cloudflare API read-back reports all four custom domains active with HTTP validation active. A separate direct public HTTP/TLS route probe and security-header check remain to be recorded; active domain validation is not equivalent to an external route test.
 
 ## Current project configuration
 
@@ -39,13 +39,13 @@ Security properties implemented in the Pages Function:
 
 Do not set these secrets until the backend host is selected, deployed with TLS, and its FastAPI `SHADOW313_API_KEY` is configured. The client key must be delivered through an approved private channel to the operator using the SOC console; do not hardcode it in HTML, JavaScript, source control, or public build output.
 
-The Pages Functions gateway is tracked in the Cloudflare migration work and must not be described as production-active until its PR chain is reviewed, merged, and a matching production deployment is confirmed. No Cloudflare secrets, DNS, production environment variables, or backend host have been changed by this work.
+The authenticated Pages Functions gateway was merged in PR #313 on 2026-12-23. The current Pages source includes `functions/api/[[path]].js`; the gateway reports backend connectivity as false until a separately hosted FastAPI origin and distinct service/client credentials are configured. No Cloudflare backend secrets or remote backend host have been configured by this cleanup.
 
 ## Domain and DNS state
 
 - Both Cloudflare DNS zones (`shadow313.com` and `shadow313.dev`) are active and not paused. DNSSEC is disabled on both zones.
 - The original registrar recorded by Cloudflare is Name.com; retired hosting provider was the previous DNS/hosting target, not the registrar.
-- Apex and `www` CNAME records in both zones point to `shadow313-nexus.pages.dev` (DNS-only, not proxied).
+- Apex and `www` CNAME records in both zones point to `shadow313-nexus.pages.dev`. The latest Cloudflare DNS API read-back reported these records as proxied; verify proxy state again before changing DNS.
 - No wildcard DNS records were returned for `*.shadow313.com` or `*.shadow313.dev`; unlisted subdomains are not provisioned by this configuration.
 - Mail DNS differs by zone: `.com` has no MX record, SPF `v=spf1 -all`, DMARC `p=reject`, and a wildcard DKIM TXT record with an empty `p=` value; `.dev` has no MX, SPF, DKIM, or DMARC records. Do not treat the empty DKIM value as an active signing key. Do not invent Google Workspace records; add them only after confirming the exact Workspace tenant/domain setup.
 
@@ -67,5 +67,5 @@ The Pages Functions gateway is tracked in the Cloudflare migration work and must
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
 6. Confirm Cloudflare API domain validation is active for all four custom domains — **completed**; direct public HTTP/TLS route probes, core-route checks, static-asset checks, and security-header verification remain pending.
-7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status — the Pages Function already does this when the backend URL is absent; the authenticated proxy implementation is pending PR #313 review and deployment.
+7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status — the Pages Function already does this when the backend URL is absent; the authenticated Pages Function implementation was merged in PR #313; the remote FastAPI backend remains unconfigured, so backend-dependent routes must report unavailable rather than simulated success.
 8. Configure Google Workspace mail DNS only if this domain is intended to host Workspace mail.
