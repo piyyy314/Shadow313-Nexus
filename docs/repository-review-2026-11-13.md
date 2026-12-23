@@ -1,4 +1,5 @@
 # Shadow313 NEXUS repository review — 2026-11-13
+> **Historical review snapshot (2026-11-13).** Provider-specific route and deployment findings below describe the state observed on that date. Current hosting and routing are defined by Cloudflare Pages and `site/routes.json`.
 
 > **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
 
