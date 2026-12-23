@@ -281,9 +281,6 @@ services:
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     - SHADOW313_API_KEY=${SHADOW313_API_KEY:?SHADOW313_API_KEY must be set}
     - SHADOW313_ENV=production
-    depends_on:
-      ollama-init:
-        condition: service_completed_successfully
     networks:
     - shadow313_internal
     - shadow313_external
