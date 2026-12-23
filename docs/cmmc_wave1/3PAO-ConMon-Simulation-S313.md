@@ -55,11 +55,11 @@ Every question below probes one of these two concerns. The acceptable answers al
 ---
 
 ### Q1.3 — The Scan Coverage Gap
-**Q:** *"Your vulnerability scans use pip-audit and Bandit. pip-audit only covers Python dependencies. What about the JavaScript dependencies in pqc_js/, the Docker base image, and the Vercel deployment?"*
+**Q:** *"Your vulnerability scans use pip-audit and Bandit. pip-audit only covers Python dependencies. What about the JavaScript dependencies in pqc_js/, the Docker base image, and the Cloudflare Pages deployment?"*
 
 **TRAP:** The auditor is testing whether your scan coverage matches your authorization boundary. A scan that misses 30% of the attack surface isn't a ConMon program.
 
-**A:** *"That's a real gap. The current automated scanning covers: Python dependencies (pip-audit), Python static analysis (Bandit), and the custom posture scanner for security-specific patterns. It does not currently cover: the @noble/post-quantum npm package in pqc_js/ (though this is a test/development component, not production), the Docker base image (Azure Linux Mariner), or the Vercel deployment configuration. For CMMC Level 2, I'll add: `npm audit` for the pqc_js/ directory, Docker image scanning via Trivy or Snyk Container, and Vercel security headers verification. These are documented as POA&M items for Q4 2026. For the current assessment, the production attack surface is primarily the Python CLI and Azure services — the JavaScript component is a development tool, not a production deployment."*
+**A:** *"That's a real gap. The current automated scanning covers: Python dependencies (pip-audit), Python static analysis (Bandit), and the custom posture scanner for security-specific patterns. It does not currently cover: the @noble/post-quantum npm package in pqc_js/ (though this is a test/development component, not production), the Docker base image (Azure Linux Mariner), or the Cloudflare Pages deployment configuration. For CMMC Level 2, I'll add: `npm audit` for the pqc_js/ directory, Docker image scanning via Trivy or Snyk Container, and Cloudflare Pages response-header verification. These are documented as POA&M items for Q4 2026. For the current assessment, the production attack surface is primarily the Python CLI and Azure services — the JavaScript component is a development tool, not a production deployment."*
 
 **EVIDENCE:**
 - Show pqc_js/ is development-only (no production deployment)
