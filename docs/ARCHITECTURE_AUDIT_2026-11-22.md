@@ -1,4 +1,5 @@
 # Shadow313 NEXUS — Architecture and Repository Audit
+> **Historical snapshot (2026-11-22).** Hosting-provider references below describe the state observed on the audit date, not the current deployment. The current approved topology is Cloudflare Pages and Cloudflare DNS; see `docs/adr/0001-hosting-boundaries.md` and `docs/hosting/CLOUDFLARE_PAGES.md`.
 
 > **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
 
