@@ -19,7 +19,10 @@ def test_nginx_serves_dashboard_files_and_proxies_real_api_health():
     nginx = (ROOT / "nginx.conf").read_text(encoding="utf-8")
     assert "return 503 \"Local dashboard service is not configured" not in nginx
     assert "location = /dashboard" in nginx
-    assert "location ~ ^/(?:docs|assets|about|blog|marketplace|platform|pricing|tools|sentinelos)/" in nginx
+    static_location = (
+        "location ~ ^/(?:docs|assets|about|blog|marketplace|platform|pricing|tools|sentinelos)/"
+    )
+    assert static_location in nginx
     assert "root /usr/share/nginx/html;" in nginx
     assert nginx.count("proxy_pass http://shadow313_api/health;") == 2
     assert "return 200 '{\"status\":\"ok\"" not in nginx
