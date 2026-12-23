@@ -38,12 +38,26 @@ class VSATNavigationTests(unittest.TestCase):
         self.assertNotIn('showSection(', self.text)
 
     def test_sidebar_destinations_and_fragments_exist(self):
-        routes = {r['source']: r['destination'] for r in json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-                  if not r.get('has')}
+        routes = {}
+        for line in (ROOT / '_redirects').read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            source, destination, status, *_ = line.split()
+            if status == '200':
+                routes[source] = destination
         for _, attrs in self.page.links:
             url = urlsplit(attrs['href'])
             self.assertFalse(url.scheme or url.netloc)
-            path = ROOT / routes.get(url.path, url.path).lstrip('/') if url.path else self.path
+            if not url.path:
+                path = self.path
+            else:
+                target = routes.get(url.path, url.path)
+                target = target.lstrip('/')
+                path = ROOT / target
+                if not path.is_file() and not Path(target).suffix:
+                    candidates = (ROOT / f"{target}.html", ROOT / target / "index.html")
+                    path = next((candidate for candidate in candidates if candidate.is_file()), path)
             self.assertTrue(path.is_file(), str(path))
             if url.fragment:
                 self.assertIn(url.fragment, Page(path.read_text()).ids)
