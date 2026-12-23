@@ -9,7 +9,7 @@
 
 *A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
 
-**Operational boundary:** Cloudflare Pages is the intended static-site host. Its canonical production deployment from `master` succeeded on 2026-12-22. Cloudflare reports all four custom domains active with HTTP validation. A separate direct public HTTP/TLS probe was not independently completed in this audit. The Python API and local services are not a hosted production backend.
+**Operational boundary:** Cloudflare Pages serves the same public website on `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and `www.shadow313.dev`. `https://shadow313.dev/` is the canonical URL; the `.com` hostnames are alternate custom domains on the same Pages project. The production deployment from `master` succeeded on 2026-12-22 and Cloudflare reports all four domains active. Direct public HTTP/TLS verification remains incomplete. The Python API and local services are not a hosted production backend.
 
 
 ---
@@ -63,7 +63,7 @@ is configured or a hosted service is running.
 | Legacy GitHub Pages | GitHub Pages | Old repository setting and homepage metadata | Still enabled but redundant; no dedicated Pages workflow found; retire after confirming no external consumers |
 | Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
 
-GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Cloudflare production and all four custom-domain validations are now active, so GitHub Pages is no longer needed as the production fallback. Disable the Pages setting and update the repository homepage to `https://shadow313.com` after confirming no external consumers still depend on the legacy URL. The `.com` and `.dev` domains remain separate properties; no cross-domain redirect is assumed.
+GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Cloudflare production and all four custom-domain validations are now active, so GitHub Pages is no longer needed as the production fallback. Cloudflare Pages is the public production host for both `.com` and `.dev`; `https://shadow313.dev` is canonical and the `.com` hostnames are alternate custom domains on the same Pages project. Retire the redundant GitHub Pages setting and legacy homepage metadata only after checking external consumers of the old `piyyy314.github.io` URL.
 
 Delivery artifacts are retained as GitHub Actions artifacts. The
 `.github/workflows/deliver.yml` workflow only builds versioned delivery files
