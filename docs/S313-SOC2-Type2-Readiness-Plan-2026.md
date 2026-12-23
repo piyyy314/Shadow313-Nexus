@@ -251,7 +251,7 @@ These actions cost nothing and start the clock:
 
 Day 1 (Today)
  Use pitty313@proton.me as the security contact; do not create a separate alias
- Enable MFA on: GitHub, domain registrar, Vercel, Auth0, Zoho
+ Enable MFA on: GitHub, Cloudflare, domain registrar, Auth0, Zoho
  Create a private GitHub repo: shadow313-compliance
  Create folder structure: policies/, evidence/, risk-register/
 Day 2–3
