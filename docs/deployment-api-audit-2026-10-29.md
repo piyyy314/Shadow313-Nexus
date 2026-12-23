@@ -1,5 +1,8 @@
 # Deployment, homepage and API audit — 2026-10-29
 
+> **Historical audit snapshot (2026-10-29).** This document records the former hosting and DNS arrangement before the Cloudflare Pages migration. Its provider-specific deployment steps, DNS guidance, and patch instructions are obsolete and must not be followed. Current hosting is documented in `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 > **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
 
 
