@@ -7,10 +7,17 @@ from shadow313.api.server import create_app
 
 def test_status_distinguishes_local_modules_from_remote_api_capabilities(monkeypatch):
     from shadow313.core.ai_engine import AIEngine
-
     from shadow313.core.config import Config
 
-    monkeypatch.setattr(Config, "get", lambda self, key, default=None: {"backend": "ollama", "endpoint": "http://localhost:11434"} if key == "ai" else default)
+    monkeypatch.setattr(
+        Config,
+        "get",
+        lambda self, key, default=None: (
+            {"backend": "ollama", "endpoint": "http://localhost:11434"}
+            if key == "ai"
+            else default
+        ),
+    )
     monkeypatch.setattr(AIEngine, "is_available", lambda self: True)
     client = TestClient(create_app(api_key="status-test-key"))
 
