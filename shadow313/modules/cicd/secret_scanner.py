@@ -1,33 +1,84 @@
 """shadow313.modules.cicd.secret_scanner — 13-pattern secret scanner with entropy detection."""
+
 from __future__ import annotations
 import math
 import re
 from pathlib import Path
 
 PATTERNS: list[tuple[str, str, str]] = [
-    ("SECRET-AWS-KEY",      "AWS Access Key ID",           r"AKIA[0-9A-Z]{16}"),
-    ("SECRET-AWS-SECRET",   "AWS Secret Access Key",       r"(?i)aws_secret_access_key\s*[=:]\s*['\"]?[A-Za-z0-9/+=]{40}"),
-    ("SECRET-GITHUB-TOKEN", "GitHub Personal Access Token",r"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}"),
-    ("SECRET-SLACK-TOKEN",  "Slack Token",                 r"xox[baprs]-[A-Za-z0-9\-]{10,48}"),
-    ("SECRET-PRIVATE-KEY",  "Private Key Material",        r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY"),
-    ("SECRET-GENERIC-KEY",  "Generic API Key",             r"(?i)(api[_\-]?key|apikey|secret[_\-]?key)\s*[=:]\s*['\"]?[A-Za-z0-9]{20,}"),
-    ("SECRET-DB-PASSWORD",  "Database Password",           r"(?i)(db_password|database_password|mysql_password|postgres_password)\s*[=:]\s*['\"]?\S{8,}"),
-    ("SECRET-GOOGLE-KEY",   "Google API Key",              r"AIza[0-9A-Za-z\-_]{35}"),
-    ("SECRET-STRIPE-KEY",   "Stripe Secret Key",           r"sk_live_[A-Za-z0-9]{24,}"),
-    ("SECRET-JWT",          "JSON Web Token",              r"eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}"),
-    ("SECRET-SENDGRID",     "SendGrid API Key",            r"SG\.[A-Za-z0-9\-._]{22,}\.[A-Za-z0-9\-._]{43,}"),
-    ("SECRET-HARDCODED-PW", "Hardcoded Password",          r"(?i)(password|passwd|pwd)\s*=\s*['\"][^'\"]{8,}['\"]"),
-    ("SECRET-OTX-KEY",      "AlienVault OTX API Key",      r"[0-9a-f]{64}"),
+    ("SECRET-AWS-KEY", "AWS Access Key ID", r"AKIA[0-9A-Z]{16}"),
+    (
+        "SECRET-AWS-SECRET",
+        "AWS Secret Access Key",
+        r"(?i)aws_secret_access_key\s*[=:]\s*['\"]?[A-Za-z0-9/+=]{40}",
+    ),
+    (
+        "SECRET-GITHUB-TOKEN",
+        "GitHub Personal Access Token",
+        r"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}",
+    ),
+    ("SECRET-SLACK-TOKEN", "Slack Token", r"xox[baprs]-[A-Za-z0-9\-]{10,48}"),
+    ("SECRET-PRIVATE-KEY", "Private Key Material", r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY"),
+    (
+        "SECRET-GENERIC-KEY",
+        "Generic API Key",
+        r"(?i)(api[_\-]?key|apikey|secret[_\-]?key)\s*[=:]\s*['\"]?[A-Za-z0-9]{20,}",
+    ),
+    (
+        "SECRET-DB-PASSWORD",
+        "Database Password",
+        r"(?i)(db_password|database_password|mysql_password|postgres_password)\s*[=:]\s*['\"]?\S{8,}",
+    ),
+    ("SECRET-GOOGLE-KEY", "Google API Key", r"AIza[0-9A-Za-z\-_]{35}"),
+    ("SECRET-STRIPE-KEY", "Stripe Secret Key", r"sk_live_[A-Za-z0-9]{24,}"),
+    (
+        "SECRET-JWT",
+        "JSON Web Token",
+        r"eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}",
+    ),
+    ("SECRET-SENDGRID", "SendGrid API Key", r"SG\.[A-Za-z0-9\-._]{22,}\.[A-Za-z0-9\-._]{43,}"),
+    (
+        "SECRET-HARDCODED-PW",
+        "Hardcoded Password",
+        r"(?i)(password|passwd|pwd)\s*=\s*['\"][^'\"]{8,}['\"]",
+    ),
+    ("SECRET-OTX-KEY", "AlienVault OTX API Key", r"[0-9a-f]{64}"),
 ]
 
 HIGH_ENTROPY_THRESHOLD = 4.5
-HIGH_ENTROPY_MIN_LEN   = 20
+HIGH_ENTROPY_MIN_LEN = 20
 
-IGNORE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico",
-                     ".woff", ".woff2", ".ttf", ".eot", ".map", ".lock",
-                     ".min.js", ".min.css", ".pdf", ".zip", ".tar", ".gz"}
-IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv",
-               "venv", "env", "dist", "build", ".mypy_cache"}
+IGNORE_EXTENSIONS = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".svg",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".eot",
+    ".map",
+    ".lock",
+    ".min.js",
+    ".min.css",
+    ".pdf",
+    ".zip",
+    ".tar",
+    ".gz",
+}
+IGNORE_DIRS = {
+    ".git",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "env",
+    "dist",
+    "build",
+    ".mypy_cache",
+}
 
 
 def _shannon_entropy(s: str) -> float:
@@ -72,7 +123,7 @@ class SecretScanner:
         is truncated and partially redacted, so it may still contain secrets.
         """
         findings = []
-        lines    = diff_text.splitlines()
+        lines = diff_text.splitlines()
         current_file = ""
         for lineno, line in enumerate(lines, 1):
             if line.startswith("--- ") or line.startswith("+++ "):
@@ -81,22 +132,31 @@ class SecretScanner:
                 content = line[1:]
                 for rule_id, desc, pattern in PATTERNS:
                     if re.search(pattern, content):
-                        findings.append({
-                            "rule_id":  rule_id, "desc": desc,
-                            "file":     current_file, "line": lineno,
-                            "content":  self._redact(content.strip()[:120]),
-                            "severity": "critical", "source": "git_diff",
-                        })
+                        findings.append(
+                            {
+                                "rule_id": rule_id,
+                                "desc": desc,
+                                "file": current_file,
+                                "line": lineno,
+                                "content": self._redact(content.strip()[:120]),
+                                "severity": "critical",
+                                "source": "git_diff",
+                            }
+                        )
                 # High entropy check
                 for token in re.findall(r"[A-Za-z0-9+/=_\-]{20,}", content):
                     if _shannon_entropy(token) >= HIGH_ENTROPY_THRESHOLD:
-                        findings.append({
-                            "rule_id":  "SECRET-HIGH-ENTROPY",
-                            "desc":     "High-entropy string detected",
-                            "file":     current_file, "line": lineno,
-                            "content":  self._redact(token[:40]),
-                            "severity": "high", "source": "git_diff",
-                        })
+                        findings.append(
+                            {
+                                "rule_id": "SECRET-HIGH-ENTROPY",
+                                "desc": "High-entropy string detected",
+                                "file": current_file,
+                                "line": lineno,
+                                "content": self._redact(token[:40]),
+                                "severity": "high",
+                                "source": "git_diff",
+                            }
+                        )
                         break
         return findings
 
@@ -113,21 +173,30 @@ class SecretScanner:
         for lineno, line in enumerate(lines, 1):
             for rule_id, desc, pattern in PATTERNS:
                 if re.search(pattern, line):
-                    findings.append({
-                        "rule_id":  rule_id, "desc": desc,
-                        "file":     str(path), "line": lineno,
-                        "content":  self._redact(line.strip()[:120]),
-                        "severity": "critical", "source": "file_scan",
-                    })
+                    findings.append(
+                        {
+                            "rule_id": rule_id,
+                            "desc": desc,
+                            "file": str(path),
+                            "line": lineno,
+                            "content": self._redact(line.strip()[:120]),
+                            "severity": "critical",
+                            "source": "file_scan",
+                        }
+                    )
             for token in re.findall(r"[A-Za-z0-9+/=_\-]{20,}", line):
                 if _shannon_entropy(token) >= HIGH_ENTROPY_THRESHOLD:
-                    findings.append({
-                        "rule_id":  "SECRET-HIGH-ENTROPY",
-                        "desc":     "High-entropy string detected",
-                        "file":     str(path), "line": lineno,
-                        "content":  self._redact(token[:40]),
-                        "severity": "high", "source": "file_scan",
-                    })
+                    findings.append(
+                        {
+                            "rule_id": "SECRET-HIGH-ENTROPY",
+                            "desc": "High-entropy string detected",
+                            "file": str(path),
+                            "line": lineno,
+                            "content": self._redact(token[:40]),
+                            "severity": "high",
+                            "source": "file_scan",
+                        }
+                    )
                     break
         return findings
 
