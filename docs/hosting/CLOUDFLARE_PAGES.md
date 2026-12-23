@@ -84,6 +84,7 @@ Manual verification:
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps
+curl -fsS http://127.0.0.1:8080/site-health
 curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/api/status
 ```
