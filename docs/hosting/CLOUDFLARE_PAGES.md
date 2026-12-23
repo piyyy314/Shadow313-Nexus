@@ -16,7 +16,7 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 
 ## Pages-to-FastAPI gateway boundary
 
-The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. It does not serve the Node/Vercel legacy function. The implementation uses an explicit method/path allowlist and fails closed.
+The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. It does not serve the Node/retired hosting provider legacy function. The implementation uses an explicit method/path allowlist and fails closed.
 
 When a separately hosted FastAPI service is ready, configure these as **Cloudflare Pages environment secrets**, separately for Production and Preview only when each environment has a trusted backend:
 
@@ -44,7 +44,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Domain and DNS state
 
 - Both Cloudflare DNS zones (`shadow313.com` and `shadow313.dev`) are active and not paused. DNSSEC is disabled on both zones.
-- The original registrar recorded by Cloudflare is Name.com; Vercel was the previous DNS/hosting target, not the registrar.
+- The original registrar recorded by Cloudflare is Name.com; retired hosting provider was the previous DNS/hosting target, not the registrar.
 - Apex and `www` CNAME records in both zones point to `shadow313-nexus.pages.dev` (DNS-only, not proxied).
 - No wildcard DNS records were returned for `*.shadow313.com` or `*.shadow313.dev`; unlisted subdomains are not provisioned by this configuration.
 - Mail DNS differs by zone: `.com` has no MX record, SPF `v=spf1 -all`, DMARC `p=reject`, and a wildcard DKIM TXT record with an empty `p=` value; `.dev` has no MX, SPF, DKIM, or DMARC records. Do not treat the empty DKIM value as an active signing key. Do not invent Google Workspace records; add them only after confirming the exact Workspace tenant/domain setup.
@@ -52,8 +52,8 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Migration boundaries
 
 - Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions Vercel deployment workflow is disabled; residual Vercel config and gateway code remain only as legacy compatibility artifacts.
-- It does not host the Python FastAPI backend or activate the existing Vercel serverless API routes.
+- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions retired hosting provider deployment workflow is disabled; residual retired hosting provider config and gateway code remain only as legacy compatibility artifacts.
+- It does not host the Python FastAPI backend or activate the existing retired hosting provider serverless API routes.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
 - Keep wildcard subdomains unchanged until their individual services are migrated.
