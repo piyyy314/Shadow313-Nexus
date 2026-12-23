@@ -16,7 +16,7 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 
 ## Pages-to-FastAPI gateway boundary
 
-The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. It does not serve the Node/retired hosting provider legacy function. The implementation uses an explicit method/path allowlist and fails closed.
+The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. No legacy Node gateway is used or published. The implementation uses an explicit method/path allowlist and fails closed.
 
 When a separately hosted FastAPI service is ready, configure these as **Cloudflare Pages environment secrets**, separately for Production and Preview only when each environment has a trusted backend:
 
@@ -52,7 +52,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Migration boundaries
 
 - Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions retired hosting provider deployment workflow is disabled; residual retired hosting provider config and gateway code remain only as legacy compatibility artifacts.
+- The retired Node gateway, provider-specific deployment manifest, and provider deployment workflows are removed. Cloudflare Pages is the sole public static host; the Pages Function is the only API adapter.
 - It does not host the Python FastAPI backend or activate the existing retired hosting provider serverless API routes.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
@@ -62,10 +62,10 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Remaining validation
 
 1. Confirm the Pages project build command uses the Pages-safe flag and rebuild the preview.
-2. Confirm the output excludes `api/index.js` and `vercel.json` while retaining the intended public assets.
+2. Confirm the build output contains only the explicit public-file allowlist and no server-side gateway code.
 3. Run repository checks and review the complete pull-request diff and review threads.
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
 6. Confirm Cloudflare API domain validation is active for all four custom domains — **completed**; direct public HTTP/TLS route probes, core-route checks, static-asset checks, and security-header verification remain pending.
-7. Confirm website API routes clearly report an unavailable backend rather than simulated operational status — the Pages Function already does this when the backend URL is absent; the authenticated proxy implementation is pending PR #313 review and deployment.
+7. Confirm website API routes report static-only/unavailable status until the Python backend is deployed and all three server-side Pages secrets are configured. The authenticated proxy implementation is merged; no backend provider or production secrets are configured.
 8. Configure Google Workspace mail DNS only if this domain is intended to host Workspace mail.
