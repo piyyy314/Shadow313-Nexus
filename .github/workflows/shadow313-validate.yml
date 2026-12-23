@@ -50,7 +50,7 @@ jobs:
             "docs/index.html" "docs/shadow313-nexus-dashboard.html"
             "docs/S313-Nexus-Dashboard-v3.html" "docs/S313-SSP-Dashboard.html"
             "docs/shadow313-nexus-architecture.html" "docs/shadow313-ai-stack-map.html"
-            "shadow313/cli/main.py" "shadow313/api/server.py" "shadow313/core/kernel.py"
+            "functions/api/[[path]].js" "shadow313/cli/main.py" "shadow313/api/server.py" "shadow313/core/kernel.py"
             "shadow313/core/config.py" "shadow313/core/session.py"
             "shadow313/core/crypto_store.py" "shadow313/core/intelligence_graph.py"
             "shadow313/threat_intel/ioc_store.py" "shadow313/threat_intel/ti_feed.py"
@@ -96,7 +96,7 @@ jobs:
               elif status == "200" and target not in allow:
                   errors.append(f"{source} -> {target} is not published")
           if errors:
-              print("\\n".join(errors))
+              print("\n".join(errors))
               sys.exit(1)
           print(f"OK: {len(allow)} public files and Cloudflare Pages routes validated.")
           PYEOF
