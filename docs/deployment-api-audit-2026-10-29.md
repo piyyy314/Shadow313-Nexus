@@ -1,5 +1,8 @@
 # Deployment, homepage and API audit — 2026-10-29
 
+> **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 ## Deployment integration update — 2026-11-23
 
 The Vercel project is connected to `piyyy314/Shadow313-Nexus`. Its latest observed
