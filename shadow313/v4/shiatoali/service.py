@@ -3,6 +3,7 @@
 The service supports SQLite for local use and an optional PostgreSQL backend
 for shared deployments. PostgreSQL requires the versioned schema migration.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -13,7 +14,7 @@ import re
 import sqlite3
 import stat
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
@@ -81,6 +82,38 @@ class _SQLAlchemyConnection:
         sql = re.sub(r"\?", lambda _: f":p{next(index)}", sql)
         return _CompatResult(self._connection.execute(self._text(sql), values))
 
+    def executemany(
+        self,
+        statement: str,
+        parameters: Iterable[tuple[Any, ...]],
+    ) -> _CompatResult:
+        parameter_sets = [tuple(values) for values in parameters]
+        if not parameter_sets:
+            return _CompatResult(_EmptyResult())
+        expected_count = len(parameter_sets[0])
+        if any(len(values) != expected_count for values in parameter_sets):
+            raise ValueError("executemany parameter sets must have equal lengths")
+
+        sql = statement.strip()
+        ignore_conflict = bool(re.match(r"INSERT\s+OR\s+IGNORE\s+INTO", sql, re.I))
+        if ignore_conflict:
+            sql = re.sub(
+                r"INSERT\s+OR\s+IGNORE\s+INTO",
+                "INSERT INTO",
+                sql,
+                count=1,
+                flags=re.I,
+            )
+            sql = sql.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+
+        index = iter(range(expected_count))
+        sql = re.sub(r"\?", lambda _: f":p{next(index)}", sql)
+        values = [
+            {f"p{index}": value for index, value in enumerate(parameter_set)}
+            for parameter_set in parameter_sets
+        ]
+        return _CompatResult(self._connection.execute(self._text(sql), values))
+
 
 @dataclass(frozen=True)
 class EventInput:
@@ -134,15 +167,31 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-_SENSITIVE_KEY = re.compile(r"(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)", re.I)
-_SENSITIVE_ASSIGNMENT = re.compile(r"""(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
+_SENSITIVE_KEY = re.compile(
+    r"(?:password|passwd|pwd|secret|token|"
+    r"api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)",
+    re.I,
+)
+_SENSITIVE_ASSIGNMENT = re.compile(
+    r"""(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|"""
+    r"""client[_-]?secret|authorization|cookie)\b"""
+    r"""(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)"""
+)
 _BEARER_TOKEN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
-_PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
+_PRIVATE_KEY_BLOCK = re.compile(
+    r"-----BEGIN [^-]*PRIVATE KEY-----.*?" r"-----END [^-]*PRIVATE KEY-----",
+    re.S,
+)
+
 
 def _redact_text(value: str) -> str:
     value = _BEARER_TOKEN.sub("Bearer [REDACTED]", value)
-    value = _SENSITIVE_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
+    value = _SENSITIVE_ASSIGNMENT.sub(
+        lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]",
+        value,
+    )
     return _PRIVATE_KEY_BLOCK.sub("[REDACTED PRIVATE KEY]", value)
+
 
 def _redact_raw(value: Any, *, depth: int = 0) -> Any:
     if depth > 20:
@@ -151,7 +200,11 @@ def _redact_raw(value: Any, *, depth: int = 0) -> Any:
         if len(value) > 5000:
             raise ValueError("raw event object contains too many fields")
         return {
-            str(key)[:256]: "[REDACTED]" if _SENSITIVE_KEY.search(str(key)) else _redact_raw(item, depth=depth + 1)
+            str(key)[:256]: (
+                "[REDACTED]"
+                if _SENSITIVE_KEY.search(str(key))
+                else _redact_raw(item, depth=depth + 1)
+            )
             for key, item in value.items()
         }
     if isinstance(value, list):
@@ -161,6 +214,7 @@ def _redact_raw(value: Any, *, depth: int = 0) -> Any:
     if isinstance(value, str):
         return _redact_text(value[:20_000])
     return value
+
 
 def _parse_time(value: str | None) -> datetime:
     if not value:
@@ -175,17 +229,13 @@ class ShiatoAliStore:
     """SQLite/PostgreSQL event and alert store with idempotent ingestion."""
 
     def __init__(self, database_path: str | Path | None = None) -> None:
-        configured_url = (
-            None if database_path is not None else os.getenv("SHIAATOALI_DATABASE_URL")
-        )
+        configured_url = None if database_path is not None else os.getenv("SHIAATOALI_DATABASE_URL")
         self._engine: Any | None = None
         self._memory_uri: str | None = None
         self._memory_anchor: sqlite3.Connection | None = None
         if configured_url:
             if not configured_url.startswith("postgresql+psycopg://"):
-                raise ValueError(
-                    "SHIAATOALI_DATABASE_URL must use postgresql+psycopg://"
-                )
+                raise ValueError("SHIAATOALI_DATABASE_URL must use postgresql+psycopg://")
             try:
                 from sqlalchemy import create_engine, text
             except ImportError as exc:
@@ -249,7 +299,9 @@ class ShiatoAliStore:
                 parent.chmod(0o700)
                 parent_metadata = parent.stat()
             if parent_metadata.st_mode & 0o077:
-                raise ValueError("ShiatoAli database directory permissions must be 0700 or stricter")
+                raise ValueError(
+                    "ShiatoAli database directory permissions must be 0700 or stricter"
+                )
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
                 raise ValueError("ShiatoAli database directory must be owned by the current user")
             for ancestor in parent.parents:
@@ -257,7 +309,9 @@ class ShiatoAliStore:
                     continue
                 ancestor_mode = ancestor.stat().st_mode
                 if ancestor_mode & 0o022 and not ancestor_mode & stat.S_ISVTX:
-                    raise ValueError("ShiatoAli database path traverses a writable shared directory")
+                    raise ValueError(
+                        "ShiatoAli database path traverses a writable shared directory"
+                    )
         database = resolved_parent / requested.name
         if database.is_symlink():
             raise ValueError("ShiatoAli database file must not be a symlink")
@@ -329,8 +383,7 @@ class ShiatoAliStore:
 
         with self._session() as db:
             db.execute("PRAGMA journal_mode = WAL")
-            db.executescript(
-                """
+            db.executescript("""
                 CREATE TABLE IF NOT EXISTS shiatoali_events (
                     event_id TEXT PRIMARY KEY,
                     source TEXT NOT NULL,
@@ -390,13 +443,17 @@ class ShiatoAliStore:
                     details TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
-                """
-            )
+                """)
 
     @staticmethod
     def _event_dict(event: EventInput) -> dict[str, Any]:
         data = asdict(event)
-        for key, maximum in (("source", 100), ("host", 255), ("event_type", 100), ("message", 20_000)):
+        for key, maximum in (
+            ("source", 100),
+            ("host", 255),
+            ("event_type", 100),
+            ("message", 20_000),
+        ):
             value = data.get(key)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{key} must be a non-empty string")
@@ -404,9 +461,15 @@ class ShiatoAliStore:
                 raise ValueError(f"{key} exceeds {maximum} characters")
         data["message"] = _redact_text(data["message"])
         data["event_id"] = data["event_id"] or str(uuid.uuid4())
-        if not isinstance(data["event_id"], str) or not data["event_id"].strip() or len(data["event_id"]) > 100:
+        if (
+            not isinstance(data["event_id"], str)
+            or not data["event_id"].strip()
+            or len(data["event_id"]) > 100
+        ):
             raise ValueError("event_id must be a non-empty string of at most 100 characters")
-        if data["username"] is not None and (not isinstance(data["username"], str) or len(data["username"]) > 255):
+        if data["username"] is not None and (
+            not isinstance(data["username"], str) or len(data["username"]) > 255
+        ):
             raise ValueError("username must be a string of at most 255 characters")
         if data["src_ip"] is not None:
             if not isinstance(data["src_ip"], str) or len(data["src_ip"]) > 64:
@@ -448,9 +511,17 @@ class ShiatoAliStore:
                  src_ip, timestamp, raw_json, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
-                    data["event_id"], data["source"], data["host"], data["event_type"],
-                    data["message"], data["severity"], data["username"], data["src_ip"],
-                    data["timestamp"], json.dumps(data["raw"], sort_keys=True), created_at,
+                    data["event_id"],
+                    data["source"],
+                    data["host"],
+                    data["event_type"],
+                    data["message"],
+                    data["severity"],
+                    data["username"],
+                    data["src_ip"],
+                    data["timestamp"],
+                    json.dumps(data["raw"], sort_keys=True),
+                    created_at,
                 ),
             )
             inserted = cursor.rowcount == 1
@@ -483,14 +554,16 @@ class ShiatoAliStore:
                 (event["host"], event["username"], cutoff, event["timestamp"]),
             ).fetchone()[0]
             if failures >= 5:
-                matches.append({
-                    "id": "SHIA-ID-001",
-                    "name": "Repeated authentication failures",
-                    "severity": "high",
-                    "risk": 80,
-                    "tactic": "Credential Access",
-                    "technique": "T1110",
-                })
+                matches.append(
+                    {
+                        "id": "SHIA-ID-001",
+                        "name": "Repeated authentication failures",
+                        "severity": "high",
+                        "risk": 80,
+                        "tactic": "Credential Access",
+                        "technique": "T1110",
+                    }
+                )
 
         created_alerts: list[dict[str, Any]] = []
         for rule in matches:
@@ -502,9 +575,16 @@ class ShiatoAliStore:
                  risk_score, tactic, technique, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
-                    str(uuid.uuid4()), fingerprint, event["event_id"], rule["id"],
-                    rule["name"], rule["severity"], rule["risk"], rule["tactic"],
-                    rule["technique"], _now().isoformat(),
+                    str(uuid.uuid4()),
+                    fingerprint,
+                    event["event_id"],
+                    rule["id"],
+                    rule["name"],
+                    rule["severity"],
+                    rule["risk"],
+                    rule["tactic"],
+                    rule["technique"],
+                    _now().isoformat(),
                 ),
             )
             row = db.execute(
@@ -559,12 +639,20 @@ class ShiatoAliStore:
         with self._session() as db:
             events = db.execute("SELECT COUNT(*) FROM shiatoali_events").fetchone()[0]
             alerts = db.execute("SELECT COUNT(*) FROM shiatoali_alerts").fetchone()[0]
-        return {"service": "shiatoali-event-detection", "status": "ok",
-                "events": events, "alerts": alerts}
+        return {
+            "service": "shiatoali-event-detection",
+            "status": "ok",
+            "events": events,
+            "alerts": alerts,
+        }
 
     def create_case(
-        self, title: str, description: str = "", priority: str = "medium",
-        created_by: str = "system", alert_id: str | None = None,
+        self,
+        title: str,
+        description: str = "",
+        priority: str = "medium",
+        created_by: str = "system",
+        alert_id: str | None = None,
     ) -> dict[str, Any]:
         title = title.strip()
         if not title:
@@ -600,8 +688,12 @@ class ShiatoAliStore:
 
     @staticmethod
     def _record_case_activity(
-        db: sqlite3.Connection, case_id: str, actor: str, action: str,
-        details: str, created_at: str,
+        db: sqlite3.Connection,
+        case_id: str,
+        actor: str,
+        action: str,
+        details: str,
+        created_at: str,
     ) -> None:
         db.execute(
             """INSERT INTO shiatoali_case_activity
@@ -649,9 +741,138 @@ class ShiatoAliStore:
         result["activity"] = [dict(row) for row in activity]
         return result
 
+    def get_events_by_ids(self, event_ids: list[str]) -> list[dict[str, Any]]:
+        """Fetch a bounded set of explicitly selected baseline events."""
+        if not isinstance(event_ids, list) or not 1 <= len(event_ids) <= 5000:
+            raise ValueError("event_ids must contain between 1 and 5000 IDs")
+        if any(not isinstance(value, str) or not value.strip() for value in event_ids):
+            raise ValueError("event IDs must be non-empty strings")
+        if len(set(event_ids)) != len(event_ids):
+            raise ValueError("event IDs must be unique")
+        with self._session() as db:
+            db.execute(
+                "CREATE TEMP TABLE requested_ml_baseline_event_ids " "(event_id TEXT PRIMARY KEY)"
+            )
+            try:
+                db.executemany(
+                    "INSERT INTO requested_ml_baseline_event_ids (event_id) VALUES (?)",
+                    ((value,) for value in event_ids),
+                )
+                rows = db.execute("""SELECT events.* FROM shiatoali_events AS events
+                    JOIN requested_ml_baseline_event_ids AS requested
+                    ON requested.event_id = events.event_id
+                    ORDER BY events.timestamp ASC""").fetchall()
+            finally:
+                db.execute("DROP TABLE IF EXISTS requested_ml_baseline_event_ids")
+        return [self._serialize_event(row) for row in rows]
+
+    def get_case_telemetry(self, case_id: str) -> dict[str, Any] | None:
+        """Return only event and alert telemetry explicitly linked to a case."""
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?", (case_id,)
+            ).fetchone()
+            if case is None:
+                return None
+            event_rows = db.execute(
+                """SELECT DISTINCT events.* FROM shiatoali_events AS events
+                JOIN shiatoali_alerts AS alerts ON alerts.event_id = events.event_id
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? ORDER BY events.timestamp ASC""",
+                (case_id,),
+            ).fetchall()
+            alert_rows = db.execute(
+                """SELECT alerts.* FROM shiatoali_alerts AS alerts
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? ORDER BY alerts.created_at ASC""",
+                (case_id,),
+            ).fetchall()
+        return {
+            "events": [self._serialize_event(row) for row in event_rows],
+            "alerts": [dict(row) for row in alert_rows],
+        }
+
+    def record_root_cause_review(
+        self,
+        *,
+        case_id: str,
+        candidate_event_id: str,
+        decision: str,
+        rationale: str,
+        actor: str,
+    ) -> dict[str, Any]:
+        """Persist an analyst's decision against an event linked to the case."""
+        allowed_decisions = {
+            "accept_candidate",
+            "reject_candidate",
+            "request_more_evidence",
+        }
+        if decision not in allowed_decisions:
+            raise ValueError("invalid root-cause review decision")
+        if not isinstance(candidate_event_id, str) or not candidate_event_id.strip():
+            raise ValueError("candidate_event_id must be a non-empty string")
+        if len(candidate_event_id) > 100:
+            raise ValueError("candidate_event_id exceeds 100 characters")
+        if not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError("rationale must be a non-empty string")
+        if len(rationale) > 5000:
+            raise ValueError("rationale exceeds 5000 characters")
+        rationale = _redact_text(rationale.strip())
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty authenticated identity")
+
+        now = _now().isoformat()
+        details = json.dumps(
+            {
+                "candidate_event_id": candidate_event_id,
+                "decision": decision,
+                "rationale": rationale,
+            },
+            sort_keys=True,
+        )
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?",
+                (case_id,),
+            ).fetchone()
+            if case is None:
+                raise KeyError("case not found")
+            linked_event = db.execute(
+                """SELECT events.event_id FROM shiatoali_events AS events
+                JOIN shiatoali_alerts AS alerts ON alerts.event_id = events.event_id
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? AND events.event_id = ? LIMIT 1""",
+                (case_id, candidate_event_id),
+            ).fetchone()
+            if linked_event is None:
+                raise ValueError("candidate event is not linked to this case")
+            self._record_case_activity(
+                db,
+                case_id,
+                actor,
+                "root_cause_review",
+                details,
+                now,
+            )
+            db.execute(
+                "UPDATE shiatoali_cases SET updated_at = ? WHERE case_id = ?",
+                (now, case_id),
+            )
+        return {
+            "case_id": case_id,
+            "candidate_event_id": candidate_event_id,
+            "decision": decision,
+            "actor": actor,
+            "recorded_at": now,
+            "audit_status": "recorded",
+        }
+
     def update_case(
-        self, case_id: str, actor: str = "analyst",
-        status: str | None = None, assignee: str | None = None,
+        self,
+        case_id: str,
+        actor: str = "analyst",
+        status: str | None = None,
+        assignee: str | None = None,
         note: str | None = None,
     ) -> dict[str, Any]:
         allowed_statuses = {"open", "investigating", "contained", "resolved", "closed"}
@@ -672,8 +893,12 @@ class ShiatoAliStore:
                     (status, now, case_id),
                 )
                 self._record_case_activity(
-                    db, case_id, actor, "status_changed",
-                    f'{row["status"]} -> {status}', now,
+                    db,
+                    case_id,
+                    actor,
+                    "status_changed",
+                    f'{row["status"]} -> {status}',
+                    now,
                 )
             if assignee is not None and assignee != row["assignee"]:
                 db.execute(
@@ -681,7 +906,12 @@ class ShiatoAliStore:
                     (assignee, now, case_id),
                 )
                 self._record_case_activity(
-                    db, case_id, actor, "assigned", assignee or "unassigned", now,
+                    db,
+                    case_id,
+                    actor,
+                    "assigned",
+                    assignee or "unassigned",
+                    now,
                 )
             if note:
                 db.execute(

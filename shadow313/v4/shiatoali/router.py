@@ -1,14 +1,17 @@
 """FastAPI routes for the ShiatoAli SOC event and alert service."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from shadow313.v4.shiatoali.ml_anomaly import ShiatoAliAnomalyModel
+from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
@@ -32,6 +35,24 @@ class CaseUpdateRequest(BaseModel):
     status: str | None = None
     assignee: str | None = Field(default=None, max_length=255)
     note: str | None = Field(default=None, max_length=5000)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class AnomalyAnalysisRequest(BaseModel):
+    baseline_event_ids: list[str] = Field(min_length=30, max_length=5000)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class RootCauseReviewRequest(BaseModel):
+    candidate_event_id: str = Field(min_length=1, max_length=100)
+    decision: Literal[
+        "accept_candidate",
+        "reject_candidate",
+        "request_more_evidence",
+    ]
+    rationale: str = Field(min_length=1, max_length=5000)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -146,6 +167,73 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             payload = _model_payload(request)
             payload["actor"] = actor
             return await run_in_threadpool(store.update_case, case_id, **payload)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="case not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.post("/cases/{case_id}/ml-anomalies")
+    async def analyze_case_anomalies(
+        case_id: str,
+        request: AnomalyAnalysisRequest,
+        actor: str = Depends(auth_dependency),
+    ) -> dict[str, Any]:
+        telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
+        if telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        try:
+            baseline_events = await run_in_threadpool(
+                store.get_events_by_ids,
+                request.baseline_event_ids,
+            )
+            if len(baseline_events) != len(request.baseline_event_ids):
+                raise ValueError("one or more selected baseline events do not exist")
+            model = ShiatoAliAnomalyModel()
+            training = await run_in_threadpool(model.fit, baseline_events)
+            scoring = await run_in_threadpool(model.score, telemetry["events"])
+            return {
+                "case_id": case_id,
+                "trained_by": actor,
+                "training": training,
+                "analysis": scoring,
+            }
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @router.get("/cases/{case_id}/root-cause")
+    async def analyze_case(case_id: str) -> dict[str, Any]:
+        telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
+        if telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        try:
+            assessment = analyze_case_root_cause(
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "case_id": case_id,
+            "assessment": assessment,
+        }
+
+    @router.post("/cases/{case_id}/root-cause/review")
+    async def review_case_root_cause(
+        case_id: str,
+        request: RootCauseReviewRequest,
+        actor: str = Depends(auth_dependency),
+    ) -> dict[str, Any]:
+        try:
+            return await run_in_threadpool(
+                store.record_root_cause_review,
+                case_id=case_id,
+                candidate_event_id=request.candidate_event_id,
+                decision=request.decision,
+                rationale=request.rationale,
+                actor=actor,
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail="case not found") from exc
         except ValueError as exc:

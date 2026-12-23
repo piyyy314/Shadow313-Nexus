@@ -162,7 +162,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -e ".[dev]"
+          pip install -e ".[dev,ml]"
           pip install pyyaml rich pytest-asyncio pyspx fastapi httpx uvicorn
 
       - name: Run tests
