@@ -12,6 +12,8 @@ const output = path.join(root, 'public-site');
 test('public build contains only the reviewed Cloudflare Pages static allowlist', () => {
   build();
   const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
+  assert.deepEqual(allowlist.filter(relative => restricted.includes(relative)), [], 'restricted internal documents must never enter the public allowlist');
   for (const relative of allowlist) {
     assert.ok(fs.statSync(path.join(output, relative)).isFile(), `missing public file: ${relative}`);
   }
