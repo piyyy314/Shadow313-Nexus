@@ -1,16 +1,19 @@
 # Deployment, homepage and API audit — 2026-10-29
 
+> **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 ## Deployment integration update — 2026-11-23
 
-The former hosting provider project is connected to `piyyy314/Shadow313-Nexus`. Its latest observed
+The Vercel project is connected to `piyyy314/Shadow313-Nexus`. Its latest observed
 production deployment was commit `7b80a4129df92be2e665dee4c632ab1d011c3bf9`, while
 GitHub `master` had advanced to `8496d9d01ad46a79e2d3a8ed798b00f88d7ba746`.
-The root `site/routes.json` had `git.deploymentEnabled: false`, which disabled the native
-former hosting provider Git deployment path. The GitHub Actions workflow retained quality checks on pushes
+The root `vercel.json` had `git.deploymentEnabled: false`, which disabled the native
+Vercel Git deployment path. The GitHub Actions workflow retained quality checks on pushes
 and pull requests, but its actual preview and production deploy jobs were manual-only.
 
 The deployment configuration is being corrected by removing that global Git-deployment
-disable. former hosting provider's connected Git integration will then create preview deployments for
+disable. Vercel's connected Git integration will then create preview deployments for
 pull requests/branches and production deployments from `master`. The GitHub Actions
 workflow remains the quality gate and retains its explicit manual deployment option;
 it is not made a second automatic deployment publisher, avoiding duplicate deployments.
@@ -18,17 +21,17 @@ it is not made a second automatic deployment publisher, avoiding duplicate deplo
 ### DNS and proxy status
 
 `shadow313.com` is authoritative on Cloudflare and its apex, wildcard and `www` records
-point to former hosting provider. All former hosting provider web records remain DNS-only (gray cloud). This is intentional:
-former hosting provider's Cloudflare guidance requires the proxy to be disabled for this custom-domain
-setup unless the account has completed former hosting provider Verified Proxy onboarding. Do not turn on
-the orange cloud for these former hosting provider origin records as a generic fix. The Domain Connect
-record and CAA records also remain DNS-only. `shadow313.dev` remains on Cloudflare DNS.
-All four custom domains were verified on the former hosting provider project at audit time.
+point to Vercel. All Vercel web records remain DNS-only (gray cloud). This is intentional:
+Vercel's Cloudflare guidance requires the proxy to be disabled for this custom-domain
+setup unless the account has completed Vercel Verified Proxy onboarding. Do not turn on
+the orange cloud for these Vercel origin records as a generic fix. The Domain Connect
+record and CAA records also remain DNS-only. `shadow313.dev` remains on Vercel DNS.
+All four custom domains were verified on the Vercel project at audit time.
 
 ## Scope and limits
 
 Source review of production branch `master` at `c9d9486`, including deployment workflows,
-former hosting provider rewrites, HTML links/assets, browser-side API calls, Node/Python endpoint definitions,
+Vercel rewrites, HTML links/assets, browser-side API calls, Node/Python endpoint definitions,
 and local HTTP/regression tests. Open PRs #86 and #87 were identified; their separate feature
 work was not merged into this repair. This is not an external penetration test or proof that
 production endpoints work. No live endpoint requests, production writes, merges or deployments
@@ -54,11 +57,11 @@ manual-only workflow first, then remove the skip marker in a subsequent commit t
 The API/layout tests below were run locally, not by CI. Do not merge before this handoff.
 
 **Until the patch is applied, GitHub Actions can still automatically deploy future pushes/PRs.**
-`git.deploymentEnabled: false` controls only the separate former hosting provider Git integration.
+`git.deploymentEnabled: false` controls only the separate Vercel Git integration.
 
 ## Confirmed findings addressed (workflow changes supplied as a patch)
 
-1. **Two independent automatic former hosting provider deployment paths.** Git integration deploys pushes, and
+1. **Two independent automatic Vercel deployment paths.** Git integration deploys pushes, and
    `.github/workflows/deploy.yml` separately deploys PRs and pushes to `master`. Setting only
    `git.deploymentEnabled` is insufficient. This PR disables Git-triggered deployment for
    branches carrying this configuration; the supplied patch gates both deployment jobs behind
@@ -75,7 +78,7 @@ The API/layout tests below were run locally, not by CI. Do not merge before this
    also uses a more legible text color at every width. Both homepages are valid UTF-8; no replacement
    characters or common mojibake markers were found in their source.
 4. **Nested website API routes lack an explicit shared-handler rewrite.** The single function
-   is `functions/api/[[path]].js`; this PR routes `/api/:path*` to that entry point without changing domain
+   is `api/index.js`; this PR routes `/api/:path*` to that entry point without changing domain
    homepages. The original 165 rewrite destinations all exist; the added handler target exists
    as well. This verifies source wiring, not deployed routing behavior.
 5. **Website API cannot start from a clean checkout.** It required Express without a root
@@ -109,7 +112,7 @@ The API/layout tests below were run locally, not by CI. Do not merge before this
 - **Waitlist storage is not connected.** The homepage already redirects valid submissions to
   `/contact` and reports that signup is unavailable. This PR does not invent a subscriber store.
 - **Legacy page dependencies (rechecked 2026-11-12):** the current `docs/recon.html`
-  uses the published shared CSS files and existing former hosting provider routes; the earlier missing-resource
+  uses the published shared CSS files and existing Vercel routes; the earlier missing-resource
   finding is stale. Its source link and an inaccurate "100% Offline Capable" claim were corrected.
   Archived saved captures may still reference missing resources; they are outside the public
   output allowlist and were not modified.
@@ -124,7 +127,7 @@ The API/layout tests below were run locally, not by CI. Do not merge before this
   Suspected credential assignments were not reproduced here or treated as confirmed secrets.
 - Repository-wide Ruff reports 6,542 diagnostics on both the unchanged base and this branch.
   No mass autofix was attempted. New regression-test lint passes.
-- GitHub Pages publishing remains unchanged; this request concerns former hosting provider. Existing branches
+- GitHub Pages publishing remains unchanged; this request concerns Vercel. Existing branches
   must incorporate the deployment configuration and workflow changes to receive these controls.
 
 ## Verification
@@ -147,9 +150,9 @@ The API/layout tests below were run locally, not by CI. Do not merge before this
 
 Apply the required workflow patch and review before merging. The configuration does not
 change the currently running site by itself.
-To publish deliberately, manually dispatch **Shadow313 NEXUS — Deploy to former hosting provider** with
+To publish deliberately, manually dispatch **Shadow313 NEXUS — Deploy to Vercel** with
 `target: preview` first; use `target: production` on `master` only after verification. That
-workflow continues to rely on the repository's existing former hosting provider secrets; their availability and
+workflow continues to rely on the repository's existing Vercel secrets; their availability and
 project association were not inspected. No workflow was dispatched during this work.
 
 ## PR #88 review follow-up — 2026-10-31
