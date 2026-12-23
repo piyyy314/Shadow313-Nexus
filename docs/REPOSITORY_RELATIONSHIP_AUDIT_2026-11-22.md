@@ -1,3 +1,5 @@
+> **Historical snapshot notice (2026-12-23):** This audit records the hosting state observed on 2026-11-22. Vercel hosting, its Node API gateway, and Vercel DNS are retired from the current architecture. The current production boundary is Cloudflare Pages + Cloudflare DNS; the Python backend remains unhosted until separately provisioned. See `docs/hosting/CLOUDFLARE_PAGES.md` for current state.
+
 # Shadow313-Nexus Repository Relationship Audit
 
 **Audit date:** 2026-11-22  
