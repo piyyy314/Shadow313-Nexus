@@ -1,4 +1,5 @@
 """shadow313.modules.quantum.tls_scanner — TLS endpoint quantum vulnerability scanner."""
+
 from __future__ import annotations
 import re
 import socket
@@ -11,8 +12,8 @@ from .quantum_data import QUANTUM_VULN_TABLE, TLS_CIPHER_PATTERNS, classify_algo
 class TLSScanner:
     def __init__(self, host: str, port: int = 443, timeout: int = 10) -> None:
         """Select a TLS endpoint and connection timeout in seconds."""
-        self.host    = host
-        self.port    = port
+        self.host = host
+        self.port = port
         self.timeout = timeout
 
     def scan(self) -> dict:
@@ -22,23 +23,27 @@ class TLSScanner:
         Connection, TLS, and analysis errors are captured in the result's error field.
         """
         result: dict[str, Any] = {
-            "host": self.host, "port": self.port,
-            "tls_version": "", "cipher_suite": "", "cert_info": {}, "findings": [],
+            "host": self.host,
+            "port": self.port,
+            "tls_version": "",
+            "cipher_suite": "",
+            "cert_info": {},
+            "findings": [],
         }
         try:
             # Keep the platform's default CA-chain and hostname verification.
             ctx = ssl.create_default_context()
             with socket.create_connection((self.host, self.port), timeout=self.timeout) as sock:
                 with ctx.wrap_socket(sock, server_hostname=self.host) as ssock:
-                    result["tls_version"]    = ssock.version() or ""
-                    cipher                   = ssock.cipher()
+                    result["tls_version"] = ssock.version() or ""
+                    cipher = ssock.cipher()
                     if cipher:
-                        result["cipher_suite"]    = cipher[0]
+                        result["cipher_suite"] = cipher[0]
                         result["cipher_protocol"] = cipher[1]
-                        result["cipher_bits"]     = cipher[2]
+                        result["cipher_bits"] = cipher[2]
                     cert = ssock.getpeercert()
                     result["cert_info"] = self._parse_cert(cert)
-                    result["findings"]  = self._analyse_cipher(
+                    result["findings"] = self._analyse_cipher(
                         result["cipher_suite"], result["tls_version"]
                     )
         except ssl.SSLError as exc:
@@ -57,11 +62,12 @@ class TLSScanner:
         """
         if not cert:
             return {}
-        subject  = dict(x[0] for x in cert.get("subject", []))
-        issuer   = dict(x[0] for x in cert.get("issuer", []))
-        san      = [v for _, v in cert.get("subjectAltName", [])]
+        subject = dict(x[0] for x in cert.get("subject", []))
+        issuer = dict(x[0] for x in cert.get("issuer", []))
+        san = [v for _, v in cert.get("subjectAltName", [])]
         not_after = cert.get("notAfter", "")
         from datetime import datetime as dt
+
         try:
             expires = dt.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
         except ValueError as exc:
@@ -73,9 +79,9 @@ class TLSScanner:
             expiry_status = "complete"
             expiry_error = None
         return {
-            "subject":   subject.get("commonName", ""),
-            "issuer":    issuer.get("organizationName", ""),
-            "san":       san[:10],
+            "subject": subject.get("commonName", ""),
+            "issuer": issuer.get("organizationName", ""),
+            "san": san[:10],
             "not_after": not_after,
             "days_left": days_left,
             "expiry_status": expiry_status,
@@ -86,21 +92,27 @@ class TLSScanner:
         """Return findings for deprecated TLS versions and cipher patterns not classified SAFE."""
         findings = []
         if tls_ver in ("TLSv1", "TLSv1.1", "SSLv3", "SSLv2"):
-            findings.append({
-                "type": "DEPRECATED_TLS", "severity": "CRITICAL",
-                "detail": f"TLS version {tls_ver} is deprecated",
-                "quantum": "VULNERABLE", "replace": "TLS 1.3",
-            })
+            findings.append(
+                {
+                    "type": "DEPRECATED_TLS",
+                    "severity": "CRITICAL",
+                    "detail": f"TLS version {tls_ver} is deprecated",
+                    "quantum": "VULNERABLE",
+                    "replace": "TLS 1.3",
+                }
+            )
         for pattern, description in TLS_CIPHER_PATTERNS.items():
             if re.search(pattern, cipher, re.IGNORECASE):
                 info = classify_algorithm(description)
                 if info["vuln"] != "SAFE":
-                    findings.append({
-                        "type":     "CIPHER_SUITE",
-                        "severity": "HIGH" if info["vuln"] == "VULNERABLE" else "MEDIUM",
-                        "detail":   f"Cipher uses {description} — {info['reason']}",
-                        "quantum":  info["vuln"],
-                        "replace":  info.get("replace", ""),
-                        "cipher":   cipher,
-                    })
+                    findings.append(
+                        {
+                            "type": "CIPHER_SUITE",
+                            "severity": "HIGH" if info["vuln"] == "VULNERABLE" else "MEDIUM",
+                            "detail": f"Cipher uses {description} — {info['reason']}",
+                            "quantum": info["vuln"],
+                            "replace": info.get("replace", ""),
+                            "cipher": cipher,
+                        }
+                    )
         return findings
