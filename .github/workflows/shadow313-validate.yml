@@ -31,7 +31,7 @@ jobs:
         run: |
           if [ ! -f "404.html" ]; then
             echo "CRITICAL: 404.html is MISSING from the repository root."
-            echo "This file is required by 4 security-block routes in vercel.json."
+            echo "This file is the custom not-found page for the Cloudflare Pages static site."
             echo "FIX: Run fix_shadow313.sh (Mac/Linux) or fix_shadow313.ps1 (Windows)"
             exit 1
           fi
@@ -45,7 +45,7 @@ jobs:
       - name: "FAIL-FAST: Verify all required core files"
         run: |
           required=(
-            "index.html" "404.html" "vercel.json" "robots.txt" "sitemap.xml"
+            "index.html" "404.html" "robots.txt" "sitemap.xml"
             "README.md" "LICENSE" "pyproject.toml" ".gitignore" "requirements.txt"
             "docs/index.html" "docs/shadow313-nexus-dashboard.html"
             "docs/S313-Nexus-Dashboard-v3.html" "docs/S313-SSP-Dashboard.html"
@@ -66,25 +66,41 @@ jobs:
           fi
           echo "OK: All ${#required[@]} required files present."
 
-      - name: "FAIL-FAST: Validate all vercel.json route destinations"
+      - name: "FAIL-FAST: Validate Cloudflare Pages publication and routes"
         run: |
           python3 << 'PYEOF'
-          import json, os, sys
-          with open("vercel.json") as f:
-              cfg = json.load(f)
-          if cfg.get("version") != 2: print("ERROR: version must be 2"); sys.exit(1)
-          if not cfg.get("name"):     print("ERROR: name is required");   sys.exit(1)
-          rewrites = cfg.get("rewrites", [])
-          missing = [(r["source"], r["destination"].lstrip("/"))
-                     for r in rewrites if not os.path.exists(r["destination"].lstrip("/"))]
-          print(f"Routes: {len(rewrites) - len(missing)}/{len(rewrites)} OK")
-          if missing:
-              print(f"FAIL: {len(missing)} missing route destination(s):")
-              for src, dst in missing:
-                  print(f"  {src} -> {dst}")
+          import json, sys
+          from pathlib import Path
+          allow = set(json.loads(Path("site/public-files.json").read_text()))
+          errors = []
+          for relative in sorted(allow):
+              if relative in {"api/index.js", "vercel.json"}:
+                  errors.append(f"Retired Vercel artifact remains published: {relative}")
+              elif not Path(relative).is_file():
+                  errors.append(f"Missing allowlisted file: {relative}")
+          if not Path("_headers").is_file() or not Path("_redirects").is_file():
+              errors.append("Cloudflare Pages _headers or _redirects file is missing")
+          for line in Path("_redirects").read_text().splitlines():
+              line = line.strip()
+              if not line or line.startswith("#"):
+                  continue
+              source, destination, status, *_ = line.split()
+              if status not in {"200", "301", "302", "307", "308"}:
+                  errors.append(f"{source} has unsupported status {status}")
+                  continue
+              if "://" in destination or "*" in destination or ":" in destination:
+                  continue
+              target = "index.html" if destination == "/" else destination.lstrip("/")
+              if not Path(target).is_file():
+                  errors.append(f"{source} -> missing {target}")
+              elif status == "200" and target not in allow:
+                  errors.append(f"{source} -> {target} is not published")
+          if errors:
+              print("\\n".join(errors))
               sys.exit(1)
-          print("OK: All vercel.json routes resolve.")
+          print(f"OK: {len(allow)} public files and Cloudflare Pages routes validated.")
           PYEOF
+
 
   html-validation:
     name: "HTML File Validation"
