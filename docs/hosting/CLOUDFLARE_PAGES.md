@@ -46,11 +46,10 @@ deployment change.
 ## Worker routing
 
 A stale `shadow313-nexus` Worker route intercepted the apex homepage and
-returned a placeholder response. That route has been removed so the Pages
-project can serve the canonical site. The Worker script itself should remain
-unbound or be removed only after checking its domains, routes, bindings, and
-scheduled triggers. The separate `personal-ai-agent` Worker is not part of
-this website cleanup and was not changed.
+returned a placeholder response. The route has been removed. Cloudflare
+readback now reports no Worker routes on either domain zone and no deployed
+Worker named `shadow313-nexus`. The separate `personal-ai-agent` Worker is
+not part of this website cleanup and was not changed.
 
 ## API and backend boundary
 
