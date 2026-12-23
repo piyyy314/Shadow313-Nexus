@@ -54,10 +54,10 @@ deployment instructions.
   local stack safely and open a dashboard through
   `http://127.0.0.1:8080`.
 - The project-owned Telegram bot is an optional Compose profile. It is not a
-  Vercel chatbot or a website hosting dependency.
+  hosted chatbot or a website hosting dependency.
 
 ## Retired artifacts
 
-The root Vercel configuration and legacy Node gateway are removed by the
+The retired provider configuration and legacy Node gateway are removed by the
 Cloudflare-only cleanup branch. Historical audit reports may mention them as
 former components; those references are not active configuration.
