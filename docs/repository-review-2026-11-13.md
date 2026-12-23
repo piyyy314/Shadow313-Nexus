@@ -1,11 +1,14 @@
 # Shadow313 NEXUS repository review — 2026-11-13
 
+> **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 ## Scope and method
 
 Reviewed the current feature branch `feat/shiatoali-soc-foundation` in
 `piyyy314/Shadow313-Nexus`, including the Git tree, Docker Compose/Nginx
 routing, FastAPI/OpenAPI surfaces, AI provider configuration, the Telegram
-integration, SOC persistence/API, public-site allowlist, former hosting provider rewrites,
+integration, SOC persistence/API, public-site allowlist, Vercel rewrites,
 HTML navigation tests, CI results, and automated review comments.
 
 This is a source/configuration review, not a production penetration test or
@@ -14,7 +17,7 @@ a live deployment validation.
 ## Repository and website integrity
 
 - Git tree snapshot: 1,207 entries (633 Python files and 190 HTML files).
-- former hosting provider rewrite destinations checked: 181; no missing destination files.
+- Vercel rewrite destinations checked: 181; no missing destination files.
 - Public static-file allowlist checked: 170 entries; no missing source files.
 - The public-site build uses an explicit allowlist rather than publishing the
   repository tree.
