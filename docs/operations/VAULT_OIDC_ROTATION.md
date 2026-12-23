@@ -14,7 +14,7 @@ OIDC authentication is not itself a secret-rotation mechanism. The issuing
 system must support rotation, and the new credential must be distributed to
 its consumers before the old credential is revoked. The included workflow
 implements Vault database-engine rotation and Shadow313-owned API-key rotation.
-It does not claim to rotate arbitrary third-party API keys (Vercel, Cloudflare,
+It does not claim to rotate arbitrary third-party API keys (former hosting provider, Cloudflare,
 threat-intelligence providers, external JWT issuers, etc.). Those require
 provider-specific rotation integrations, consumer reload/overlap, health
 verification, and revocation.
@@ -101,7 +101,7 @@ overlap and expired keys are rejected after the next Vault read. Do not cache
 the returned key map in the API process.
 
 The workflow can rotate both the configured Vault database credential and the
-Shadow313 API key. Third-party provider keys (Vercel, Cloudflare, threat-intel
+Shadow313 API key. Third-party provider keys (former hosting provider, Cloudflare, threat-intel
 vendors, etc.) are not rotated by this generic job; each issuer requires its
 own API adapter, consumer rollout and revocation workflow.
 

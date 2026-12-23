@@ -10,7 +10,7 @@ This is a historical integration snapshot, not the live hosting authority. Use `
 - **Shadow313-Nexus** is the canonical repository for the Shadow313 Python package, CLI, API, SDK, platform modules, static website, and delivery workflows.
 - **SentinelOS** is retained under `sentinelos/` in this repository. It is a dashboard/UI subsystem with an in-repository NEXUS API bridge; it is not a separate repository or independent backend.
 - **ShiatoAli SOC** is an embedded subsystem under `shadow313/v4/shiatoali/`, with API routing and migration assets in this repository. Do not create a second SOC service or duplicate its event/case data stores without an architecture decision.
-- The Python API is the authoritative service boundary. Cloudflare Pages is the intended static-site host, not the Python backend. The legacy Vercel gateway is not an approved production deployment.
+- The Python API is the authoritative service boundary. Cloudflare Pages is the intended static-site host, not the Python backend. The Cloudflare Pages Functions gateway is not an approved production deployment.
 
 ## Verified repository state
 
@@ -23,7 +23,7 @@ At the audited master revision:
   - [Full Pre-Deploy Validation #45101043265](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/45101043265)
   - [API Endpoint Validation #45101043259](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/45101043259)
   - [CI/CD #45101043412](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/45101043412)
-  - [Vercel workflow #45101043364](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/45101043364)
+  - [Cloudflare Pages workflow #45101043364](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/45101043364)
   - [Nightly Security Scan #45098876581](https://github.com/piyyy314/Shadow313-Nexus/actions/runs/45098876581)
 - The pre-deploy run passed file integrity and route validation, repository completeness audit, Git hygiene, Python/API validation, HTML validation, configuration validation, shell validation, the Python test suite, and the final validation gate.
 - CI/CD passed Python 3.11 and 3.12 tests, lint/format, Docker build, distribution build, and security scan. PyPI/TestPyPI publication jobs were skipped because no release publication was requested.
@@ -44,7 +44,7 @@ A successful workflow run is evidence for that exact commit and job set. It does
 | Vercel | Legacy deployment configuration and gateway code | GitHub Actions deployment workflow disabled; not an approved host |
 | Backend host | Python API, database, and workers | Provider not selected; not deployed |
 
-The Python backend is not yet deployed as a hosted service. Legacy Vercel gateway code remains in the repository for compatibility review only; its deployment path is disabled. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
+The Python backend is not yet deployed as a hosted service. Legacy Cloudflare Pages Functions gateway code remains in the repository for compatibility review only; its deployment path is disabled. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
 
 Render, Netlify, and Railway are not part of the approved hosting topology. Do not add another host without an explicit architecture decision.
 

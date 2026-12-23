@@ -1,28 +1,29 @@
 # ADR 0001: Hosting and deployment boundaries
 
 - **Status:** Accepted
-- **Date:** 2026-11-22
+- **Date:** 2026-12-23
 - **Owners:** Shadow313 NEXUS maintainers
 
 ## Context
 
-The repository contains a static public website, a Vercel API gateway, Python application packages, optional local services, and backend-oriented SOC components. A website or gateway check must not be interpreted as proof that the Python backend or optional services are deployed.
+The repository contains a public static website, a Cloudflare Pages Functions API gateway, Python application packages, optional local services, and backend-oriented SOC components. A successful website deployment does not prove that the Python API or optional services are deployed.
 
 ## Decision
 
 1. GitHub is the source-control, review, and CI system.
-2. Vercel hosts the public static website and its preview/production builds.
-3. Cloudflare manages DNS for shadow313.com; the existing shadow313.dev DNS configuration remains with Vercel.
-4. Hetzner is the planned backend host. Backend provisioning, hardening, deployment, and production validation remain separate milestones.
-5. The Vercel API gateway may proxy to a separately hosted Python backend only when the backend URL and server-side credential are configured. Missing configuration must fail closed and report the backend as unavailable.
-6. Render, Netlify, and Railway are not approved hosting targets unless a future ADR explicitly changes the decision.
-7. GitHub Pages is a secondary delivery-artifact portal only. `.github/workflows/deliver.yml` is the sole publisher and may publish generated `dist/` artifacts only; the repository root and canonical public website must not be deployed there.
+2. Cloudflare Pages is the sole approved host for the public static website and Pages Functions gateway.
+3. Cloudflare manages DNS for `shadow313.com` and `shadow313.dev`; both apex and `www` names are attached to the canonical Pages project.
+4. The former Vercel project configuration, serverless gateway, and deployment integration are retired. They must not be reintroduced.
+5. The Python FastAPI backend is a separate service. No hosted backend provider is selected or considered production until provisioning, authentication, TLS, persistence, monitoring, and deployment checks are verified.
+6. GitHub Actions validates source and build artifacts. The Cloudflare Pages Git integration owns the production Pages deployment; a CI pass alone is not a deployment.
+7. GitHub Pages, Render, Netlify, Railway, and other hosting providers are not part of the approved public-site topology unless a future ADR explicitly changes this decision.
+8. Missing backend configuration must fail closed and report the backend as unavailable. The static website must not fabricate operational API results.
 
 ## Consequences
 
-- Static dashboards and marketplace pages must distinguish sample data, simulations, and unverified integrations from live telemetry.
-- CI quality checks, the GitHub Pages delivery-artifact deployment, and Vercel preview/production deployment are separate events and must be reported separately.
-- The delivery workflow must reuse the same manifest and receipt generated for the Pages artifact; it must not regenerate a second, divergent receipt during the repository commit step.
-- No workflow may claim production deployment without a successful deployment job and a matching provider deployment record.
-- Backend-dependent features remain unavailable until a real backend is provisioned, secured, and verified.
-- Hosting changes require an ADR update and corresponding deployment documentation.
+- Static dashboards must distinguish sample data, simulations, and unverified integrations from live telemetry.
+- CI validation, artifact retention, Cloudflare Pages deployment, and Python backend availability are separate states and must be reported separately.
+- The Pages build must publish only the reviewed `site/public-files.json` allowlist.
+- Cloudflare DNS and Pages custom-domain configuration must not be deleted during repository cleanup.
+- API proxy routes must remain allowlisted, bounded, HTTPS-only outside loopback, and reject redirects.
+- No workflow may claim production deployment without a successful provider deployment record tied to the deployed commit.

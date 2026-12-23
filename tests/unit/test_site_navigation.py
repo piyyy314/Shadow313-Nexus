@@ -101,7 +101,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn('BROWSER-SIDE DASHBOARD DEMONSTRATIONS', (ROOT / 'docs/dashboards.html').read_text())
 
     def test_internal_navigation_targets_exist(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
+        config = json.loads((ROOT / 'site/routes.json').read_text())
         routes = {r['source']: r['destination'] for r in config['rewrites']
                   if ':' not in r['source'] and not r.get('has')}
         for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
@@ -151,13 +151,11 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn("querySelectorAll('.nav-item[data-view]')", text)
 
     def test_both_docs_paths_have_explicit_routes(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        for source in ('/docs', '/docs/'):
-            self.assertIn({'source': source, 'destination': '/docs/index.html'}, routes)
-        self.assertIn(
-            {'source': '/tools/recon', 'destination': '/docs/recon.html'},
-            routes,
-        )
+        routes = json.loads((ROOT / 'site/routes.json').read_text())['rewrites']
+        self.assertIn({'source': '/docs', 'destination': '/docs/index.html'}, routes)
+        redirects = (ROOT / '_redirects').read_text()
+        self.assertNotIn('/docs/ /docs/index.html 200', redirects)
+        self.assertIn({'source': '/tools/recon', 'destination': '/docs/recon.html'}, routes)
 
     def test_shared_css_is_scoped_and_mobile_navigation_is_available(self):
         css = (ROOT / 'assets/site-nav.css').read_text()
@@ -461,7 +459,7 @@ class SiteNavigationTests(unittest.TestCase):
             '51.4', '136/265', '136 of 265', '2084', '2,084', '278+',
             '29 active detectors', 'Active Detectors', '4,140',
             # HTML residual claims corrected 2026-12-18: stale counts,
-            # unqualified PQC/HSM claims, pre-DW-1 wording, Vercel refs.
+            # unqualified PQC/HSM claims, pre-DW-1 wording, retired-host refs.
             '29 detectors', '100+ techniques', 'post-quantum secured',
             'zero data exfiltration', 'lives in an HSM', 'DW-1 liboqs',
             'proxy → liboqs', 'proxy→liboqs', 'Live Threat Data',

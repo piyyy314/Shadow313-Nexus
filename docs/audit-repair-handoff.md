@@ -130,7 +130,7 @@ git push origin master
 
 Do not run this while on a feature branch expecting it to update master. Add the
 new audit regression tests and Node public build to required quality checks.
-Vercel builds `public-site` from vercel.json; Pages clean-route rewrites/server
+former hosting provider builds `public-site` from site/routes.json; Pages clean-route rewrites/server
 functions remain a separate hosting limitation. Custom domains are the supported
 full site. Validate Pages artifact and URL paths before claiming its 404s fixed.
 
@@ -228,7 +228,7 @@ Publishing a new model and verifying upstream license terms remains your decisio
 
 ## 7. AI Gateway and email are not automatically connected
 
-Local Ollama does not require Vercel AI Gateway. For explicitly chosen hosted
+Local Ollama does not require former hosting provider AI Gateway. For explicitly chosen hosted
 Gateway requests, use protected environment settings on the machine where the
 CLI runs:
 

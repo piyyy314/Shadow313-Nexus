@@ -8,11 +8,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_vercel_deployment_is_not_available_from_github_actions():
+def test_public_site_deploy_is_owned_by_cloudflare_pages():
     workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     assert "workflow_dispatch" not in workflow.get("on", workflow.get(True))
     assert set(workflow["jobs"]) == {"quality"}
-    assert "vercel deploy" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+    assert "cloudflare-pages deploy" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
     assert "VERCEL_TOKEN" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
 
 

@@ -6,7 +6,7 @@
 - Cloudflare Pages serves the public site from the `Shadow313-Nexus` repository.
 - The Pages Function at `functions/api/[[path]].js` is the public `/api/*` gateway.
 - The Python FastAPI service is **not currently deployed or connected**.
-- No backend hosting provider has been selected or provisioned. The earlier Hetzner plan is deferred; do not provision Hetzner. Railway and Render are not approved by the existing project decision. Do not create a new provider, DNS record, paid resource, or production secret without an explicit selection.
+- No backend hosting provider has been selected or provisioned. The earlier a future backend provider plan is deferred; do not provision a future backend provider. Railway and Render are not approved by the existing project decision. Do not create a new provider, DNS record, paid resource, or production secret without an explicit selection.
 - The approved website architecture is Cloudflare Pages with Cloudflare DNS; no alternative website host is approved.
 
 The website being online does not mean the FastAPI backend, ShiatoAli ingestion, AI inference, scan workers, or PostgreSQL are online. The Pages Function reports static-only status until a backend is configured.

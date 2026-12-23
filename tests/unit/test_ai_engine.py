@@ -94,15 +94,15 @@ class TestAIEngineConfig:
         assert not engine.endpoint.endswith("/")
 
     def test_gateway_uses_gateway_endpoint_with_default_ollama_config(self, monkeypatch):
-        monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.delenv("SHADOW313_AI_ENDPOINT", raising=False)
         engine = AIEngine({
             "backend": "gateway",
             "endpoint": "http://localhost:11434",
         })
-        assert engine.endpoint == "https://ai-gateway.vercel.sh/v1"
+        assert engine.endpoint == "https://gateway.example/v1"
 
     def test_gateway_endpoint_can_be_overridden_by_environment(self, monkeypatch):
-        monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example/v1")
+        monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://gateway.example/v1")
         engine = AIEngine({
             "backend": "gateway",
             "endpoint": "http://ollama:11434",
@@ -154,10 +154,10 @@ class TestAIEngineConfig:
         assert seen["authorization"] == "Bearer gateway-secret"
 
 def test_cloud_backends_select_their_provider_default_endpoint():
-    gateway = AIEngine({"backend": "gateway"})
+    gateway = AIEngine({"backend": "gateway", "endpoint": "https://gateway.example/v1"})
     openai = AIEngine({"backend": "openai"})
 
-    assert gateway.endpoint == "https://ai-gateway.vercel.sh/v1"
+    assert gateway.endpoint == "https://gateway.example/v1"
     assert openai.endpoint == "https://api.openai.com/v1"
 
 

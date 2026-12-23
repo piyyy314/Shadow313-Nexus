@@ -25,7 +25,7 @@ The audit found no Git submodule file, and GitHub repository metadata reports th
 
 - **SentinelOS:** `sentinelos/` contains the dashboard HTML, CSS, JS, and a NEXUS API bridge (`sentinelos/js/nexus-api.js`). PR #140, which connected the dashboard to truthful NEXUS API status, is merged.
 - **ShiatoAli SOC:** `shadow313/v4/shiatoali/` contains the embedded SOC service and router; `migrations/shiatoali/` contains migration assets. PR #115 is merged. It is not the separate `Shiatoali-` Blockscout repository.
-- **Vercel gateway:** `api/index.js` is the static-site/serverless API gateway. It is not the Python backend. PR #141, which added the reviewed gateway-to-backend proxy, is merged. The README still correctly records that the hosted Python backend is not yet deployed and that Hetzner is planned.
+- **Cloudflare Pages Functions gateway:** `functions/api/[[path]].js` is the static-site/serverless API gateway. It is not the Python backend. PR #141, which added the reviewed gateway-to-backend proxy, is merged. The README still correctly records that the hosted Python backend is not yet deployed and that Hetzner is planned.
 - **AI engine:** `shadow313/core/ai_engine/` provides the local/cloud inference abstraction. PR #150 added inference-limit and cloud-endpoint destination validation and is merged.
 - **Evidence and agent safety:** PR #147 hardened evidence provenance semantics; PR #149 made agent dispatch fail closed when modules/actions are unavailable. Both are merged.
 
@@ -34,9 +34,9 @@ The audit found no Git submodule file, and GitHub repository metadata reports th
 | Platform | Intended role | State from repository documentation |
 |---|---|---|
 | GitHub | Source control, code review, CI | Active |
-| Vercel | Static website and Node API gateway | Active |
+| former hosting provider | Static website and Node API gateway | Active |
 | Cloudflare | DNS for `shadow313.com` | User-designated |
-| Vercel DNS | Existing `shadow313.dev` DNS | Retained |
+| former hosting provider DNS | Existing `shadow313.dev` DNS | Retained |
 | GitHub Pages | Delivery portal for generated `dist/` artifacts only | Secondary |
 | Hetzner | Python API/backend host | Planned; not yet provisioned/deployed |
 
@@ -49,7 +49,7 @@ No evidence in this audit supports moving the website to another provider or tre
 - Open pull requests: none at audit time.
 - PRs #115, #116, #140, #141, and #147–#151: closed and merged.
 - Latest master revision: `f95c99b24613d781527f19550360987bedd362b1`.
-- Latest observed Full Pre-Deploy, API Validation, CI/CD, Vercel, and Nightly Security Scan workflows all completed successfully. The pre-deploy gate included file integrity, route validation, repository completeness, Git hygiene, Python/API validation, HTML validation, config validation, shell validation, and the Python test suite.
+- Latest observed Full Pre-Deploy, API Validation, CI/CD, former hosting provider, and Nightly Security Scan workflows all completed successfully. The pre-deploy gate included file integrity, route validation, repository completeness, Git hygiene, Python/API validation, HTML validation, config validation, shell validation, and the Python test suite.
 - Snyk quota-related errors are external provider limitations. They are not counted as passing scans; other repository security controls remain enabled.
 
 ## Branch divergence requiring follow-up

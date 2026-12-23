@@ -1,4 +1,4 @@
-"""Guard against reintroducing the retired manual Vercel workflow."""
+"""Guard against reintroducing the retired manual provider deployment workflow."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_retired_manual_vercel_patch_is_not_part_of_active_workflow():
+def test_manual_provider_deployment_is_not_part_of_active_workflow():
     workflow_path = ROOT / ".github/workflows/deploy.yml"
     source = workflow_path.read_text(encoding="utf-8")
     workflow = yaml.safe_load(source)

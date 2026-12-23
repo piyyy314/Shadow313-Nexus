@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Shadow313 NEXUS — HTML Route Auditor
-    Checks which vercel.json routes have missing destination files.
+    Checks which site/routes.json routes have missing destination files.
     Use -Fix to auto-create stub pages for missing routes.
 
 .EXAMPLE
@@ -15,17 +15,17 @@ param(
 
 Set-Location $RepoRoot
 
-$vercelPath = Join-Path $RepoRoot "vercel.json"
-if (-not (Test-Path $vercelPath)) {
-    Write-Host "❌ vercel.json not found at $vercelPath" -ForegroundColor Red
+$routesPath = Join-Path $RepoRoot "site/routes.json"
+if (-not (Test-Path $routesPath)) {
+    Write-Host "❌ site/routes.json not found at $routesPath" -ForegroundColor Red
     exit 1
 }
 
-$vj = Get-Content $vercelPath | ConvertFrom-Json
+$vj = Get-Content $routesPath -Raw | ConvertFrom-Json
 $rewrites = $vj.rewrites
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  Shadow313 HTML Route Auditor" -ForegroundColor Cyan
-Write-Host "  Routes in vercel.json: $($rewrites.Count)" -ForegroundColor Cyan
+Write-Host "  Routes in site/routes.json: $($rewrites.Count)" -ForegroundColor Cyan
 Write-Host "  Mode: $(if($Fix){'FIX (creating stubs)'}else{'AUDIT (read-only)'})" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 

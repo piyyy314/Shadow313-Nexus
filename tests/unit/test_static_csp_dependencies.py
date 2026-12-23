@@ -22,13 +22,9 @@ class ScriptSources(HTMLParser):
 
 
 def test_every_published_external_script_host_is_allowed_by_csp():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    csp = next(
-        header["value"]
-        for group in config["headers"]
-        for header in group["headers"]
-        if header["key"].lower() == "content-security-policy"
-    )
+    headers = (ROOT / "_headers").read_text(encoding="utf-8")
+    csp = next(line.split(":", 1)[1].strip() for line in headers.splitlines()
+               if line.strip().lower().startswith("content-security-policy:"))
     script_policy = next(
         directive.strip()
         for directive in csp.split(";")

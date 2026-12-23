@@ -14,9 +14,9 @@ def test_public_site_workflow_has_no_hosting_credentials_or_deploy_jobs():
     triggers = workflow.get("on", workflow.get(True))
     assert set(triggers) == {"push", "pull_request"}
     assert set(workflow["jobs"]) == {"quality"}
-    assert "VERCEL_TOKEN" not in source
-    assert "VERCEL_ORG_ID" not in source
-    assert "vercel deploy" not in source
+    assert "CLOUDFLARE_API_TOKEN" not in source
+    assert "CLOUDFLARE_ACCOUNT_ID" not in source
+    assert "Cloudflare Pages deploy" not in source
 
 
 def test_public_site_workflow_runs_cloudflare_allowlist_and_provenance_checks():

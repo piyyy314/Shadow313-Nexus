@@ -97,8 +97,8 @@ jobs:
                   errors.append(f"Missing Cloudflare Pages artifact: {path}")
 
           for legacy in ("vercel.json", "api/index.js"):
-              if legacy in allowlist:
-                  errors.append(f"Retired deployment artifact must not be public: {legacy}")
+              if legacy in allowlist or Path(legacy).exists():
+                  errors.append(f"Retired hosting artifact must be absent from repository and allowlist: {legacy}")
 
           print(f"Cloudflare Pages rewrites checked: {len(rewrites)}")
           if errors:

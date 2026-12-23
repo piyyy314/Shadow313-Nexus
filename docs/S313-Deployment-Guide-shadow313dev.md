@@ -9,10 +9,10 @@ are already owned and connected.
 | Component | Platform | Responsibility | Current state |
 |---|---|---|---|
 | Source and CI | GitHub | Code, pull requests, tests, security checks | In use |
-| Public website | Vercel | Static-site build, previews, production hosting | In use |
-| `shadow313.com` DNS | Cloudflare | DNS zone and records | In use |
-| `shadow313.dev` DNS | Vercel DNS | Existing DNS configuration | In use |
-| Backend | Hetzner | Planned API and service host | Pending purchase and provisioning |
+| Public website | Cloudflare Pages | Static-site build, previews, production hosting | Canonical host |
+| `shadow313.com` DNS | Cloudflare | DNS zone and records | Active |
+| `shadow313.dev` DNS | Cloudflare Pages DNS | Existing DNS configuration | In use |
+| Backend | Not selected | Planned API and service host | Pending purchase and provisioning |
 
 Render, Netlify, and Railway are intentionally excluded. Do not create
 additional hosting projects for these providers.

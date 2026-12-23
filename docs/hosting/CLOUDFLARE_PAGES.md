@@ -39,7 +39,7 @@ Security properties implemented in the Pages Function:
 
 Do not set these secrets until the backend host is selected, deployed with TLS, and its FastAPI `SHADOW313_API_KEY` is configured. The client key must be delivered through an approved private channel to the operator using the SOC console; do not hardcode it in HTML, JavaScript, source control, or public build output.
 
-The gateway change is validated in PR #313 (draft; based on PR #306). It is not production-active until the PR chain is reviewed, merged, and a Cloudflare Pages production deployment is confirmed. No Cloudflare secrets, DNS, production environment variables, or backend host have been changed by this work.
+The Pages Functions gateway is tracked in the Cloudflare migration work and must not be described as production-active until its PR chain is reviewed, merged, and a matching production deployment is confirmed. No Cloudflare secrets, DNS, production environment variables, or backend host have been changed by this work.
 
 ## Domain and DNS state
 
@@ -52,7 +52,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Migration boundaries
 
 - Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions retired hosting provider deployment workflow is disabled; residual retired hosting provider config and gateway code remain only as legacy compatibility artifacts.
+- The Pages build publishes the reviewed static allowlist and uses the repository-root `functions/` directory for API routes. The former provider configuration, Node gateway, and deployment integration have been removed.
 - It does not host the Python FastAPI backend or activate the existing retired hosting provider serverless API routes.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
@@ -62,7 +62,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Remaining validation
 
 1. Confirm the Pages project build command uses the Pages-safe flag and rebuild the preview.
-2. Confirm the output excludes `api/index.js` and `vercel.json` while retaining the intended public assets.
+2. Confirm the output contains only the reviewed static allowlist and the Pages Functions gateway is packaged by Cloudflare, not copied into the static public directory.
 3. Run repository checks and review the complete pull-request diff and review threads.
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).

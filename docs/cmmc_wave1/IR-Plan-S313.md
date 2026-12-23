@@ -91,7 +91,7 @@ shadow313 temporal --export-receipts --output forensic_$(date +%Y%m%d).json
 **Long-term containment:**
 - Deploy Ghost-Watch decoys to monitor attacker behavior
 - Enable enhanced logging across all modules
-- Notify affected external services (Azure, Vercel) if applicable
+- Notify affected external services (Azure, Cloudflare) if applicable
 
 ### Phase 4: Eradication
 ```
@@ -142,7 +142,7 @@ RECOVERY CHECKLIST:
 | Personal data breach (PIPEDA) | Office of the Privacy Commissioner of Canada | 72 hours |
 | Federal system compromise (if FedRAMP authorized) | US-CERT / CISA | 1 hour (CRITICAL), 24 hours (HIGH) |
 | Criminal activity | RCMP Cybercrime Unit | As appropriate |
-| Azure/Vercel compromise | Microsoft/Vercel security teams | Immediately |
+| Azure/Cloudflare compromise | Microsoft/Cloudflare security teams | Immediately |
 
 ### STIX Export for Incident Sharing
 ```bash
