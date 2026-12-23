@@ -1,127 +1,110 @@
-# Shadow313 NEXUS — Deployment and Hosting Guide
+# Shadow313 NEXUS deployment and local recovery guide
 
-This guide reflects the current hosting decisions. It replaces earlier setup
-instructions that proposed Netlify, duplicate hosting, or buying domains that
-are already owned and connected.
+**Updated: 2026-12-23**
 
-## 1. Approved architecture
+## Approved architecture
 
-| Component | Platform | Responsibility | Current state |
-|---|---|---|---|
-| Source and CI | GitHub | Code, pull requests, tests, security checks | In use |
-| Public website | Vercel | Static-site build, previews, production hosting | In use |
-| `shadow313.com` DNS | Cloudflare | DNS zone and records | In use |
-| `shadow313.dev` DNS | Vercel DNS | Existing DNS configuration | In use |
-| Backend | Hetzner | Planned API and service host | Pending purchase and provisioning |
+- **GitHub:** source control, pull requests, CI and release artifacts.
+- **Cloudflare DNS:** authoritative DNS for `shadow313.com` and
+  `shadow313.dev`.
+- **Cloudflare Pages:** canonical public static website.
+- **Local Docker Compose:** local Ollama, FastAPI, Open WebUI, Nginx and
+  allowlisted HTML dashboard server.
+- **Remote Python backend:** not deployed; provider not selected.
+- **Vercel:** retired; do not add Vercel deployment, AI Gateway, Speed Insights,
+  or provider-specific bot integration.
 
-Render, Netlify, and Railway are intentionally excluded. Do not create
-additional hosting projects for these providers.
+The four Pages custom domains report active in Cloudflare. Apex and `www`
+CNAME records are proxied; Always Use HTTPS is on; Universal SSL certificate
+packs report active. DNSSEC remains disabled pending registrar DS coordination.
 
-## 2. Domains and DNS
+## Start the local services on Windows 11
 
-The two apex domains are attached to the existing Vercel website project:
+From the repository checkout, open PowerShell and run:
 
-- `https://shadow313.com`
-- `https://shadow313.dev`
-
-The `www.shadow313.com` and `www.shadow313.dev` hostnames are configured as
-permanent redirects to their matching apex hostnames.
-
-DNS ownership is split by domain:
-
-- Manage `shadow313.com` records in the Cloudflare zone.
-- Manage `shadow313.dev` records in the existing Vercel DNS configuration.
-- Keep Vercel website records DNS-only in Cloudflare unless a deliberate,
-  tested proxy configuration is introduced.
-- Use the exact target records shown by Vercel domain configuration; do not
-  copy old IP addresses or DNS targets from archived instructions.
-- Do not change MX, SPF, DKIM, DMARC, or other mail records as part of website
-  deployment.
-
-## 3. Vercel website deployment
-
-The Vercel project builds the static website with:
-
-```bash
-node scripts/build-public-site.cjs
+```powershell
+.\scripts\open-dashboard.ps1 -Dashboard shiatoali
 ```
 
-The configured output directory is `public-site/`. The build script publishes
-the explicit allowlist in `site/public-files.json`; the repository itself is
-not served as a web root.
+The launcher:
 
-For a change:
+1. Checks that Docker Desktop and the Docker daemon are available.
+2. Creates `.env` from `.env.example` only if it does not exist.
+3. Generates missing API and Open WebUI secrets without overwriting existing
+   non-empty values.
+4. Validates the Compose configuration.
+5. Builds the allowlisted static HTML site into a Docker volume.
+6. Starts the default local stack without starting optional Telegram/RAG
+   profiles.
+7. Waits for Nginx `/health` to reach the actual FastAPI health endpoint.
+8. Opens the selected dashboard in the browser.
 
-1. Create a focused GitHub branch and pull request.
-2. The `deploy.yml` workflow runs its `quality` job on pushes to `master`
-   and on pull requests targeting `master`. This validates routes, HTML,
-   configuration, and the repository's deployment-safety tests.
-3. Pull-request and push events do **not** deploy a preview or production site.
-   The preview and production jobs run only through `workflow_dispatch`.
-4. After required CI, security checks, and reviews pass, inspect the changes
-   and merge the pull request.
-5. To create a preview, manually dispatch `Shadow313 NEXUS — Deploy to Vercel`
-   with target `preview`. The preview job requires the quality job to succeed.
-6. To deploy production, manually dispatch the same workflow from `master`
-   with target `production`. The production job requires the quality job to
-   succeed and is restricted to the default branch. Any configured GitHub
-   production-environment approval rules also apply.
-7. Confirm the resulting Vercel deployment reaches `READY`, then test the
-   apex and `www` hostnames over HTTPS.
+Supported dashboard names:
 
-A successful quality-check job with a skipped deployment job is not a
-production deployment. Snyk or another external quota error must be reported
-as externally blocked, not represented as a successful security scan.
+- `shiatoali` — live SOC console (requires the API key from local `.env`).
+- `threat-board` — illustrative sample threat board.
+- `aegis` — illustrative AEGIS sample dashboard.
+- `vsat` — illustrative VSAT sample dashboard.
+- `sentinelos` — SentinelOS demo interface.
+- `nexus` — NEXUS dashboard page.
+- `home` — local static homepage.
 
-## 4. Backend deployment — Hetzner (planned)
+For Bash, WSL or Git Bash:
 
-The backend has not yet been deployed as a hosted service. The Hetzner server
-will be purchased and configured separately from the Vercel static frontend.
+```bash
+bash scripts/open-dashboard.sh shiatoali
+```
 
-Before creating a public API DNS record:
+## Manual Docker commands
 
-1. Choose server resources based on measured API, database, worker, and storage
-   requirements rather than relying on an old example size or price.
-2. Add an SSH public key and restrict administrative access.
-3. Apply OS updates, firewall policy, SSH hardening, and automatic security
-   updates.
-4. Decide whether PostgreSQL and application services run in Docker or as
-   managed host services; define persistent volumes and backup retention.
-5. Configure secrets outside Git and restrict service-to-service access.
-6. Deploy the API and workers, then verify health, logs, TLS, and restart behavior.
-7. Test database backup restoration and server recovery.
-8. Configure the Vercel frontend to use the verified backend URL and API key.
-9. Add the API hostname to Cloudflare only after the backend is hardened and
-   listening on the intended interface.
+```bash
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100 shadow313-api ollama nginx
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8080/api/status
+```
 
-See [Hetzner infrastructure notes](../infra/hetzner/README.md). The existing
-scripts are provisioning aids, not proof of a finished production deployment.
-Review them before running.
+The default stack includes Ollama, its model initializer, FastAPI, Open WebUI,
+the static-site builder and Nginx. The Telegram bot is a separate optional
+Compose profile. It is a project-owned integration and is not a Vercel bot.
 
-## 5. Release verification
+Do not use `docker compose down -v` to troubleshoot; it deletes persistent
+data volumes. If a service fails, inspect `docker compose ps` and the
+corresponding `docker compose logs` before changing configuration.
 
-For each production release, record:
+## Dashboard and data semantics
 
-- Git commit SHA and merged pull request.
-- Required GitHub Actions conclusions.
-- Vercel deployment URL and `READY` state.
-- HTTPS checks for both apex domains and both `www` redirects.
-- Static route and 404 behavior.
-- Backend health only after a real backend is provisioned.
-- Known external CI provider blocks.
+The local static site is built from `site/public-files.json` and served by
+Nginx at `http://127.0.0.1:8080/docs/`. The local runtime badge polls
+`/api/status` every 15 seconds. It distinguishes:
 
-Useful links:
+- local API online/offline;
+- AI backend online/offline/configured/disabled;
+- public Cloudflare Pages static-site mode, where no remote Python backend is
+  connected;
+- direct `file://` opening, which cannot reliably query the local API.
 
-- [GitHub repository](https://github.com/piyyy314/Shadow313-Nexus)
-- [GitHub Actions](https://github.com/piyyy314/Shadow313-Nexus/actions)
-- [Vercel](https://vercel.com/)
-- [Cloudflare dashboard](https://dash.cloudflare.com/)
-- [Hetzner Cloud Console](https://console.hetzner.cloud/)
+The ShiatoAli SOC console calls the authenticated FastAPI endpoints for events,
+alerts and cases. Enter the local `SHADOW313_API_KEY` from `.env` in the
+console. The key is held only in page memory.
 
-## 6. Explicit non-goals
+The threat board, AEGIS, VSAT and SentinelOS pages contain explicitly labelled
+sample/demo content. The runtime badge reports service health separately; it
+does not turn sample events into observed incidents.
 
-- No Netlify mirror or backup deployment.
-- No Render service.
-- No Railway backend.
-- No second static hosting platform.
-- No claim that the Hetzner API is online before provisioning and verification.
+## Certificates
+
+Cloudflare Universal SSL certificates protect the public Pages custom domains.
+The local Nginx stack creates a self-signed localhost certificate in the
+`nginx_ssl` Docker volume. These are separate certificate lifecycles. Do not
+delete the volume as a routine fix. If local certificate rotation is required,
+plan it separately and preserve any needed local trust configuration.
+
+## Public API boundary
+
+The Cloudflare Pages Function remains static-only until a separately hosted,
+authenticated FastAPI backend is approved. A public website cannot reach a
+developer's private Docker network or localhost. Do not place API keys in
+HTML, JavaScript, public build variables, or Cloudflare Pages static assets.
