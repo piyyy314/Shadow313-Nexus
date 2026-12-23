@@ -159,19 +159,19 @@ def test_audit_numeric_validation_and_remote_auth(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "endpoint", ["https://ai-gateway.vercel.sh", "https://ai-gateway.vercel.sh/v1"]
+    "endpoint", ["https://gateway.example.invalid", "https://gateway.example.invalid/v1"]
 )
 def test_gateway_url_and_key_without_network(monkeypatch, endpoint):
     from shadow313.core.ai_engine import AIEngine
 
-    monkeypatch.setenv("AI_GATEWAY_API_KEY", "fixture")
+    monkeypatch.setenv("SHADOW313_AI_API_KEY", "fixture")
     engine = AIEngine({"backend": "gateway", "endpoint": endpoint})
     with patch(
         "urllib.request.urlopen", side_effect=OSError("intercepted")
     ) as send:
         engine.chat("test")
     req = send.call_args.args[0]
-    assert req.full_url == "https://ai-gateway.vercel.sh/v1/chat/completions"
+    assert req.full_url == "https://gateway.example.invalid/v1/chat/completions"
     assert req.headers["Authorization"] == "Bearer fixture"
 
 
