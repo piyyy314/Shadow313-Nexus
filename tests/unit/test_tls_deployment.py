@@ -48,7 +48,7 @@ def test_compose_passes_ai_provider_configuration_to_all_runtimes():
         assert any(value.startswith("SHADOW313_AI_BACKEND=") for value in environment)
         assert any(value.startswith("SHADOW313_AI_ENDPOINT=") for value in environment)
         assert any(value.startswith("SHADOW313_AI_MODEL=") for value in environment)
-        assert any(value.startswith("AI_GATEWAY_API_KEY=") for value in environment)
+        assert any(value.startswith("SHADOW313_AI_API_KEY=") for value in environment)
         assert any(value.startswith("OPENAI_API_KEY=") for value in environment)
 
 
