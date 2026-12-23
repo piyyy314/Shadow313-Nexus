@@ -80,10 +80,10 @@ while ((Get-Date) -lt $deadline) {
     }
 }
 if (-not $healthy) {
-    Write-Host "Local API health check did not pass. Current Docker state:" -ForegroundColor Red
+    Write-Host "Local dashboard site-health check did not pass. Current Docker state:" -ForegroundColor Red
     docker compose ps
     docker compose logs --tail=100 shadow313-api ollama nginx
-    throw "Local API is not healthy yet. Fix the reported service or dependency before opening the dashboard."
+    throw "The local dashboard server is not ready yet. Fix the reported site-build or Nginx issue before opening the dashboard."
 }
 
 $url = "http://127.0.0.1:8080$($paths[$Dashboard])"
