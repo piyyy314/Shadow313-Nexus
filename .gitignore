@@ -77,8 +77,8 @@ scripts/push-missing-html.ps1
 uploaded_files/
 local_bundle/
 
-# Route guardian backup
-.route-backup.json
+# Cloudflare Pages redirect guardian backup
+.shadow313-redirect-backup.json
 
 # Additional patterns
 dist/*.json
