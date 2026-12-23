@@ -47,7 +47,7 @@ bash scripts/open-dashboard.sh shiatoali
 These scripts preserve existing non-empty local secrets, generate missing
 `SHADOW313_API_KEY` and `WEBUI_SECRET_KEY` values in the ignored `.env`
 file, validate Compose, build the allowlisted local site, start services, and
-wait for the real API health route. They never print generated secrets and do
+wait for the local static-site health route; the dashboard reports API/AI state separately. They never print generated secrets and do
 not delete Docker volumes.
 
 The ShiatoAli console requires the operator to paste the local
