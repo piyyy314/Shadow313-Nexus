@@ -9,6 +9,15 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def redirects():
+    routes = {}
+    for line in (ROOT / '_redirects').read_text(encoding='utf-8').splitlines():
+        parts = line.split()
+        if len(parts) >= 3:
+            routes[parts[0]] = parts[1]
+    return routes
 FOLDERS = ('docs', 'platform', 'pricing', 'tools', 'about', 'blog', 'marketplace')
 
 
@@ -101,9 +110,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn('BROWSER-SIDE DASHBOARD DEMONSTRATIONS', (ROOT / 'docs/dashboards.html').read_text())
 
     def test_internal_navigation_targets_exist(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        routes = {r['source']: r['destination'] for r in config['rewrites']
-                  if ':' not in r['source'] and not r.get('has')}
+        routes = redirects()
         for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
             for href in Page(path.read_text()).links:
                 url = urlsplit(href)
@@ -151,13 +158,10 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn("querySelectorAll('.nav-item[data-view]')", text)
 
     def test_both_docs_paths_have_explicit_routes(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
+        routes = redirects()
         for source in ('/docs', '/docs/'):
-            self.assertIn({'source': source, 'destination': '/docs/index.html'}, routes)
-        self.assertIn(
-            {'source': '/tools/recon', 'destination': '/docs/recon.html'},
-            routes,
-        )
+            self.assertEqual(routes.get(source), '/docs/index.html')
+        self.assertEqual(routes.get('/tools/recon'), '/docs/recon.html')
 
     def test_shared_css_is_scoped_and_mobile_navigation_is_available(self):
         css = (ROOT / 'assets/site-nav.css').read_text()
@@ -461,7 +465,7 @@ class SiteNavigationTests(unittest.TestCase):
             '51.4', '136/265', '136 of 265', '2084', '2,084', '278+',
             '29 active detectors', 'Active Detectors', '4,140',
             # HTML residual claims corrected 2026-12-18: stale counts,
-            # unqualified PQC/HSM claims, pre-DW-1 wording, Vercel refs.
+            # unqualified PQC/HSM claims, pre-DW-1 wording, retired-host references.
             '29 detectors', '100+ techniques', 'post-quantum secured',
             'zero data exfiltration', 'lives in an HSM', 'DW-1 liboqs',
             'proxy → liboqs', 'proxy→liboqs', 'Live Threat Data',
