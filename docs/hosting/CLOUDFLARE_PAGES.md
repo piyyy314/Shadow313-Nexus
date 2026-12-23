@@ -18,6 +18,8 @@ Cloudflare Pages is the canonical host for the public static website. The produc
 
 The Pages Function at `functions/api/[[path]].js` is the only public API gateway for `/api/*`. No legacy Node gateway is used or published. The implementation uses an explicit method/path allowlist and fails closed.
 
+Cloudflare Pages serves `/` from `index.html` and supports clean URLs for extensionless HTML paths (for example, `/docs/api` resolves to `docs/api.html`). Those native clean URLs replace explicit legacy rewrite entries. Sensitive source paths are excluded from the public-file allowlist and return 404; `/api/*` is handled by the Pages Function.
+
 When a separately hosted FastAPI service is ready, configure these as **Cloudflare Pages environment secrets**, separately for Production and Preview only when each environment has a trusted backend:
 
 | Pages secret | Purpose |
