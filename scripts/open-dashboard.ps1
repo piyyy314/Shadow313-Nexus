@@ -69,7 +69,7 @@ $paths = @{
     "nexus" = "/docs/shadow313-nexus-dashboard.html"
     "home" = "/index.html"
 }
-$deadline = (Get-Date).AddMinutes(3)
+$deadline = (Get-Date).AddMinutes(10)
 $healthy = $false
 while ((Get-Date) -lt $deadline) {
     try {
