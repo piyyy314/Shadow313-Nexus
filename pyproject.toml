@@ -45,6 +45,7 @@ security  = [
     "pyspx>=0.5.0; platform_system != 'Windows'",
 ]
 rag       = ["chromadb>=0.4","sentence-transformers>=2.2"]
+qdrant    = ["qdrant-client>=1.12"]
 finetune  = ["unsloth>=2024.1","trl>=0.7","datasets>=2.14","peft>=0.6"]
 pqc       = ["pqcrypto>=1.0.0", "cryptography>=42.0.0", "keyring>=24.0",
              "pyspx>=0.5.0; platform_system != 'Windows'"]
@@ -95,8 +96,8 @@ Changelog  = "https://github.com/piyyy314/Shadow313-Nexus/blob/master/CHANGELOG.
 [tool.black]
 line-length    = 100
 target-version = ["py311"]
-# These legacy modules were modified for narrowly scoped security hardening.
-# Keep their pre-existing formatting debt out of the security PR's Black gate;
+# These legacy modules and test fixtures were modified for narrowly scoped fixes.
+# Keep their pre-existing formatting debt out of the focused Black gate;
 # they remain candidates for a dedicated repository-wide formatting change.
 force-exclude = '''
 (
@@ -127,6 +128,7 @@ force-exclude = '''
  |/shadow313/v4/workflow/workflow_engine\.py
  |/shadow313/v4/tools/advanced_tools\.py
  |/shadow313/v4/aegis/aegis\.py
+ |/tests/unit/test_tfidf\.py
 )
 '''
 
@@ -633,6 +635,7 @@ select = ["E","F","W","I","N","UP","S","B","A","C4"]
 "tests/unit/v1/test_v1_recon.py" = ["F401", "I001", "S101", "W292"]
 "tests/unit/v1/test_v1_vuln.py" = ["E701", "I001", "S101", "W292"]
 "tests/unit/v2/test_v2_modules.py" = ["E401", "F401", "I001", "S101", "W292"]
+"tests/unit/v2/test_qdrant_rag_integration.py" = ["S101"]
 "tests/unit/v3/test_v3_modules.py" = ["F401", "I001", "S101", "W292"]
 "tests/unit/v4/__init__.py" = ["W292"]
 "tests/unit/v4/test_adaptive_defense_loop.py" = ["E501", "F401", "I001", "S101", "S110", "W292"]

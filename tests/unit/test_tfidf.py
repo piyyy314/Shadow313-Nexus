@@ -98,7 +98,7 @@ class TestSecurityKnowledgeBase:
         stats = kb.stats()
         assert "backend" in stats
         assert "namespaces" in stats
-        assert stats["backend"] in ("chromadb", "tfidf")
+        assert stats["backend"] in ("chromadb", "fallback")
 
     def test_all_namespaces_in_stats(self, tmp_path):
         kb = SecurityKnowledgeBase(chroma_path=str(tmp_path / "chroma"))
@@ -127,6 +127,9 @@ class _FakeKB:
 
     def query_all(self, query, top_k=5):
         return []
+
+    def stats(self):
+        return {"query_errors": {}, "count_errors": {}}
 
 
 class TestRAGEngine:
