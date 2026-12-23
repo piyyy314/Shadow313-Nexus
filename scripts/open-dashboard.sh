@@ -52,7 +52,7 @@ docker compose up -d --build
 deadline=$((SECONDS + 600))
 healthy=0
 while (( SECONDS < deadline )); do
-  if curl --silent --fail --max-time 4 http://127.0.0.1:8080/health >/dev/null; then
+  if curl --silent --fail --max-time 4 http://127.0.0.1:8080/site-health >/dev/null; then
     healthy=1
     break
   fi
@@ -78,7 +78,17 @@ case "${1:-shiatoali}" in
 esac
 
 url="http://127.0.0.1:8080${path}"
-echo "NEXUS API is responding. Dashboard URL: ${url}"
+echo "NEXUS local dashboard server is ready. Dashboard URL: ${url}"
+if runtime="$(curl --silent --fail --max-time 4 http://127.0.0.1:8080/api/status)"; then
+  RUNTIME_STATUS="$runtime" python - <<'PY'
+import json, os
+data = json.loads(os.environ["RUNTIME_STATUS"])
+ai = data.get("components", {}).get("ai_backend", {}).get("status", "unknown")
+print(f"API: {data.get('api_status', 'unknown')} | AI backend: {ai}")
+PY
+else
+  echo "Dashboard site is online; API is currently unavailable. The page status badge will show this."
+fi
 echo "The ShiatoAli console needs SHADOW313_API_KEY from .env; this script never prints it."
 
 if command -v xdg-open >/dev/null 2>&1; then
