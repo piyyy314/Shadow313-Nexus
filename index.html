@@ -1339,7 +1339,7 @@ footer {
                     <div class="bind-step-num">2</div>
                     <div class="bind-step-content">
                         <h5>SHA-3 Hash Demonstration</h5>
-                        <p>A <code>SHA3-256</code> hash is computed over: <code>payload_hash + timestamp + sig_key</code> — binding the data to the exact moment of computation.</p>
+                        <p>A future implementation could compute a <code>SHA3-256</code> hash over <code>payload_hash + timestamp + sig_key</code>. This browser demonstration does not compute a hash or bind data to a trusted time.</p>
                     </div>
                 </div>
                 <div class="bind-step">
@@ -1894,6 +1894,7 @@ bindBtn.addEventListener('click', () => {
     document.getElementById('bind-id').textContent = demoId;
     totalBinds += 1;
     document.getElementById('bind-main-count').textContent = String(totalBinds);
+    document.getElementById('stat-binds').textContent = String(totalBinds);
     bindBtn.textContent = 'Unsigned demo record created';
     showToast('Local demo only: no trusted timestamp, signature, hash receipt, or IPFS write.');
     binding = false;
