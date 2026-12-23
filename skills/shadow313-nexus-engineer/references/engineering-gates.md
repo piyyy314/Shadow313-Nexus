@@ -60,7 +60,7 @@ Check:
 ## Deployment/DNS gate
 
 - Repository config is not proof of provider state.
-- Confirm Vercel project and target deployment before deployment changes.
+- Confirm the Cloudflare Pages project, production branch, and target deployment before deployment changes.
 - Confirm Cloudflare zone and authoritative DNS before DNS changes.
 - Preserve existing records; change only named records with a clear rollback.
 - TLS, redirects, canonical host, and API routing must be checked as separate concerns.
