@@ -21,9 +21,7 @@
 > `www.shadow313.dev` as **active**, with HTTP domain validation active. A
 > separate direct public HTTP/TLS route probe and security-header check remain
 > to be recorded. The Python API and local services are **not deployed as a
-> hosted production backend**. The GitHub Actions Vercel deployment workflow
-> has been disabled; residual Vercel configuration and gateway code are
-> compatibility artifacts, not an approved production hosting path.
+ > hosted production backend**. Cloudflare Pages is the configured public-site host.
 
 ## Contents
 
@@ -95,9 +93,7 @@ The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-The Vercel deployment workflow has been disabled. Residual `vercel.json`,
-legacy gateway code, and provider-specific references remain for compatibility
-and regression coverage only; they are not an approved production hosting path.
+Cloudflare Pages is the only configured public-site deployment path. The Python backend and local services are not deployed as hosted production services.
 The backend is **not yet deployed** and its target provider has not been selected.
 Never expose a backend key in browser code or public build variables.
 
