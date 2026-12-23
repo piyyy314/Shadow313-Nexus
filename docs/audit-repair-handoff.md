@@ -84,7 +84,7 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
-node --test tests/vercel-api.test.cjs tests/site-clocks.test.cjs
+node --test tests/public-site-build.test.cjs tests/site-clocks.test.cjs
 node scripts/build-public-site.cjs
 ```
 
@@ -130,7 +130,7 @@ git push origin master
 
 Do not run this while on a feature branch expecting it to update master. Add the
 new audit regression tests and Node public build to required quality checks.
-Vercel builds `public-site` from vercel.json; Pages clean-route rewrites/server
+Cloudflare Pages builds `public-site` from the explicit public-file allowlist; `site/routes.json` and `_redirects` define clean routes, and the Pages Function handles `/api/*`.
 functions remain a separate hosting limitation. Custom domains are the supported
 full site. Validate Pages artifact and URL paths before claiming its 404s fixed.
 
@@ -228,14 +228,14 @@ Publishing a new model and verifying upstream license terms remains your decisio
 
 ## 7. AI Gateway and email are not automatically connected
 
-Local Ollama does not require Vercel AI Gateway. For explicitly chosen hosted
+Local Ollama does not require a hosted AI gateway. For an explicitly chosen OpenAI-compatible endpoint
 Gateway requests, use protected environment settings on the machine where the
 CLI runs:
 
 - `SHADOW313_AI_BACKEND=gateway`
-- `SHADOW313_AI_ENDPOINT=https://ai-gateway.vercel.sh/v1`
+- `SHADOW313_AI_ENDPOINT=https://your-provider.example/v1`
 - `SHADOW313_AI_MODEL=<supported provider/model ID>`
-- `AI_GATEWAY_API_KEY=<enter privately, never commit>`
+- `SHADOW313_AI_API_KEY=<enter privately, never commit>`
 
 The CLI now joins `/v1` correctly. No real billable model call was made here.
 The public static site's `/api/chat` adapter returns an explicit unavailable status;
