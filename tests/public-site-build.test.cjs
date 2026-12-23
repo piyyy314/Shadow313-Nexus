@@ -20,8 +20,8 @@ test('public build contains only allowlisted files plus Pages metadata', () => {
   assert.ok(fs.statSync(path.join(output, '_redirects')).isFile());
   assert.ok(fs.statSync(path.join(output, '_headers')).isFile());
   assert.ok(fs.statSync(path.join(output, 'assets/nexus-runtime-status.js')).isFile());
-  assert.match(fs.readFileSync(path.join(output, 'docs/s313-threat-board.html'), 'utf8'), /assets\\/nexus-runtime-status\\.js/);
-  assert.match(fs.readFileSync(path.join(output, 'docs/shiatoali-console.html'), 'utf8'), /assets\\/nexus-runtime-status\\.js/);
+  assert.match(fs.readFileSync(path.join(output, 'docs/s313-threat-board.html'), 'utf8'), /assets\/nexus-runtime-status\.js/);
+  assert.match(fs.readFileSync(path.join(output, 'docs/shiatoali-console.html'), 'utf8'), /assets\/nexus-runtime-status\.js/);
   assert.ok(fs.existsSync(path.join(output, '.nojekyll')));
   for (const privatePath of ['.github', 'scripts', 'tests', 'shadow313', 'local_bundle', 'logs']) {
     assert.equal(fs.existsSync(path.join(output, privatePath)), false, `unexpected published path: ${privatePath}`);
@@ -32,12 +32,12 @@ test('Cloudflare Pages redirects resolve only to published static files', () => 
   build();
   const allowlist = new Set(JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8')));
   const redirects = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
-  for (const line of redirects.split(/\\r?\\n/)) {
+  for (const line of redirects.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
-    const [source, destination, status] = trimmed.split(/\\s+/);
+    const [source, destination, status] = trimmed.split(/\s+/);
     if (status !== '200' || destination.includes('*') || destination.includes(':')) continue;
-    const target = destination.replace(/^\\//, '');
+    const target = destination.replace(/^\//, '');
     assert.ok(allowlist.has(target), `${source} -> ${target} is not allowlisted`);
     assert.ok(fs.existsSync(path.join(output, target)), `missing redirect target: ${target}`);
   }
