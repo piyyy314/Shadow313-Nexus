@@ -4,6 +4,7 @@ on:
   push:
     branches: ["master", "fix/**"]
     paths:
+      - "pyproject.toml"
       - "shadow313/quantum_platform/**"
       - "tests/unit/quantum_platform/**"
       - "tests/unit/test_quantum.py"
@@ -19,6 +20,7 @@ on:
   pull_request:
     branches: ["**"]
     paths:
+      - "pyproject.toml"
       - "shadow313/quantum_platform/**"
       - "tests/unit/quantum_platform/**"
       - "tests/unit/test_quantum.py"
