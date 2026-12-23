@@ -1,5 +1,4 @@
 """VSAT navigation must work without JS and never pretend to run real tools."""
-import json
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
