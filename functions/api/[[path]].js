@@ -7,16 +7,15 @@
 // Python FastAPI backend is not deployed/configured. Health/status report
 // that truthfully; known backend routes fail closed with HTTP 503.
 //
-// Behaviour mirrors api/index.js (repo clone, commit ccee518) in its
-// no-backend branch, so clients see the same statuses and bodies they
-// would see on Vercel with SHADOW313_BACKEND_URL unset:
+// The Pages Function is intentionally static-only until a separately hosted,
+// authenticated FastAPI origin is selected, deployed, and independently tested.
 //   GET  /api/health  -> 200 { status: "ok", backend_connected: false, ... }
 //   GET  /api/status  -> 200 { status: "static-site-only", ... }
 //   known route, right method, no backend -> 503, static-site-only body
 //   known route, wrong method -> 405 { error: "method_not_allowed" } + Allow
 //   unknown /api/* path -> 404 { error: "not_found" }
 // All responses: application/json, Cache-Control: no-store.
-// HEAD is treated as GET, as in api/index.js.
+// HEAD is treated as GET, as in the retired Node gateway.
 //
 // Next implementation gate: add a bounded HTTPS proxy (with client
 // X-API-Key auth, as in api/index.js — never inject the server key for
