@@ -21,8 +21,8 @@
 > `www.shadow313.dev` as **active**, with HTTP domain validation active. A
 > separate direct public HTTP/TLS route probe and security-header check remain
 > to be recorded. The Python API and local services are **not deployed as a
-> hosted production backend**. Vercel is retired from the project. Cloudflare
-> Pages is the only approved public static-site host; the Python API remains
+> hosted production backend**. Cloudflare Pages is the only approved public
+> static-site host; the Python API remains
 > in the local Docker Compose stack until a remote backend is approved.
 
 ## Contents
@@ -95,8 +95,8 @@ The Cloudflare Pages website is not the Python backend. Backend-dependent routes
 must report an explicit unavailable state until a real backend has been
 deployed, configured, authenticated, and health-checked.
 
-Vercel is retired from the deployment architecture. The Cloudflare Pages
-Function is deliberately static-only: it reports that the hosted Python backend
+Cloudflare Pages is the sole public website deployment target. Its Function
+is deliberately static-only: it reports that the hosted Python backend
 is not connected rather than pretending that local Docker services are public.
 The Python API runs in the local Compose stack; no remote backend provider has
 been selected. Never expose a backend key in browser code or public build variables.
@@ -221,8 +221,8 @@ sample dashboards remain labelled as samples; their demo events are not live
 security telemetry.
 
 Ollama is the default local model provider. An external OpenAI-compatible
-gateway requires an explicit `AI_GATEWAY_ENDPOINT` and key; no Vercel endpoint
-or third-party gateway is selected by default.
+gateway requires an explicit `AI_GATEWAY_ENDPOINT` and key; no external gateway
+is selected by default.
 
 ## Repository structure
 
