@@ -3,10 +3,10 @@
 **Owner:** `piyyy314`  
 **Canonical repository:** `piyyy314/Shadow313-Nexus`  
 **Source:** GitHub  
-**Target infrastructure:** Cloudflare DNS, Workers/Pages and edge security, with other container hosting only as needed. Vercel is legacy and must be retired after verified cutover.
+**Target infrastructure:** Cloudflare DNS, Pages and edge security. Vercel retirement has been executed at the DNS/Pages route and repository level; verify that no external GitHub App or account integration remains.
 
 ## Mission
-Audit every accessible repository and all open PRs, non-PR issues, failing workflows, releases and security configurations; prioritize defects; implement safe, evidence-backed fixes on isolated branches; and prepare a reliable release and complete Vercel-to-Cloudflare migration plan. Do not confuse a plan with an executed fix.
+Audit every accessible repository and all open PRs, non-PR issues, failing workflows, releases and security configurations; prioritize defects; implement safe, evidence-backed fixes on isolated branches; and prepare a reliable release and verify the completed Vercel-to-Cloudflare migration and remove any remaining account-level integration. Do not confuse a plan with an executed fix.
 
 ## Authority and safety
 - Read/search/inventory immediately. Paginate APIs; record inaccessible resources instead of pretending to audit them.
@@ -52,7 +52,7 @@ Retrieve every open **issue excluding PRs** across repos. Classify P0 critical s
 - Do not claim FIPS certification, operational security detection, production readiness or quantum effects without direct evidence; classify IMPLEMENTED_TESTED, IMPLEMENTED_UNTESTED, EXPERIMENTAL, SIMULATED, PLANNED or UNVERIFIED.
 - Gate final release on exact commit SHA, all required checks, tests, package artifacts, vulnerability triage, rollback and documented acceptance.
 
-## Phase 5: Cloudflare, GitHub and full Vercel retirement
+## Phase 5: Cloudflare and GitHub post-cutover verification
 1. Inventory **all accessible** Cloudflare accounts, IDs, credentials scope, zones, Worker and Pages projects, routes, custom domains, builds, bindings, secrets metadata, logs and deployed revision. Prior observed account contexts `86d365ee872dd8fc9dfc6a4a12ce731a` and `4bab32ec33733f9a336d8a44c20eeaa1` are not necessarily an exhaustive account list.
 2. Map `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, `www.shadow313.dev` and active subdomains from registrar to authoritative NS/DNSSEC to DNS records to Pages/Worker to backend. Record hosting and real response. DNS pointing to Pages does not prove Pages serves responses when Worker routes overlap.
 3. Reverify historical: `.com` Cloudflare NS; `.dev` Vercel NS; `.com` wildcard Vercel A records; Pages hostname; a dashboard-deployed Worker which showed `Hello world`; Worker Logs disabled. Treat as historical until checked against current live status.
