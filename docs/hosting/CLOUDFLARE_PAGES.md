@@ -52,7 +52,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Migration boundaries
 
 - Cloudflare Pages hosts the allowlisted static public site only.
-- The Pages-specific build excludes `api/index.js` and `vercel.json`. The GitHub Actions retired hosting provider deployment workflow is disabled; residual retired hosting provider config and gateway code remain only as legacy compatibility artifacts.
+- The retired Node gateway and provider-specific deployment manifest have been removed from the repository. Cloudflare Pages Functions are the only public API adapter.
 - It does not host the Python FastAPI backend or activate the existing retired hosting provider serverless API routes.
 - Do not publish repository source, secrets, private artifacts, or local model files.
 - Keep mail DNS independent from website DNS.
@@ -62,7 +62,7 @@ The gateway change is validated in PR #313 (draft; based on PR #306). It is not 
 ## Remaining validation
 
 1. Confirm the Pages project build command uses the Pages-safe flag and rebuild the preview.
-2. Confirm the output excludes `api/index.js` and `vercel.json` while retaining the intended public assets.
+2. Confirm the output contains only the explicit public-file allowlist and no server-side gateway code.
 3. Run repository checks and review the complete pull-request diff and review threads.
 4. Merge only after all required checks pass and the head SHA is unchanged.
 5. Confirm a successful production Pages build from `master` — **completed** (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`).
