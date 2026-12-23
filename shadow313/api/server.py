@@ -127,8 +127,37 @@ def create_app(api_key: str | None = None) -> FastAPI:
 
     @app.get("/api/status")
     async def status():
+        from starlette.concurrency import run_in_threadpool
+        from shadow313.core.ai_engine import AIEngine
+        from shadow313.core.config import Config
+
+        try:
+            engine = AIEngine(Config().get("ai", default={}))
+            if engine.backend == "disabled":
+                ai_status = "disabled"
+            elif engine.backend == "ollama":
+                ai_status = "online" if await run_in_threadpool(engine.is_available) else "offline"
+            else:
+                ai_status = "configured" if engine.is_available() else "unconfigured"
+            ai_backend = engine.backend
+            ai_model = engine.model
+        except Exception:
+            ai_status = "unknown"
+            ai_backend = "unknown"
+            ai_model = None
+
         return {
             "status": "operational",
+            "api_status": "online",
+            "backend_connected": True,
+            "components": {
+                "api": {"status": "online"},
+                "ai_backend": {
+                    "status": ai_status,
+                    "backend": ai_backend,
+                    "model": ai_model,
+                },
+            },
             "version": __version__,
             "service": "shadow313-nexus-api",
             "timestamp": datetime.now(UTC).isoformat(),
