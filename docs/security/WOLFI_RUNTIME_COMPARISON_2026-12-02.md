@@ -60,7 +60,7 @@ The CycloneDX SBOM explicitly records Nmap 7.993 as `pkg:generic/nmap@7.993`, wi
 - `docker-compose.yml` and `docker-compose.postgres.yml` explicitly use `Dockerfile`, target `nexus`, including the ShiatoAli migration service.
 - `Dockerfile.debian` is retained as a legacy reference/rollback baseline. It is not used by the default build or Compose stack.
 - The Wolfi image is non-root and keeps the same UID/GID 1000 data ownership as the Debian image.
-- No Vercel production deployment or external service migration is performed by this container change.
+- This container change does not alter hosting configuration or migrate external services.
 
 The Debian HIGH findings are not claimed to be fixed in Debian packages. They remain in the legacy baseline for comparison; the active default and Compose runtime now use the zero-finding Wolfi image after PR #209 was merged.
 
