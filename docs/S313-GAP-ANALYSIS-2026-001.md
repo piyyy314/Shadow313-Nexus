@@ -74,7 +74,7 @@ FedRAMP adds parameter values and ConMon obligations on top of the NIST baseline
 | **AT-2 Security Awareness** | FedRAMP requires annual training with records | 🔴 High |
 | **IR-8 IR Plan** | Full IR plan document, tested annually (in POA&M) | 🟡 Medium |
 | **PT family** | FedRAMP Rev 5 elevated PT to baseline — document N/A with rationale | 🟡 Medium |
-| **SR family** | Supply chain risk plan required — IPFS, OpenAI, Vercel, pyspx | 🟡 Medium |
+| **SR family** | Supply chain risk plan required — IPFS, OpenAI, Cloudflare Pages, pyspx | 🟡 Medium |
 | **AC-17(9) Remote Access** | FedRAMP mandates ≤15 min session timeout (verify AC-17 parameter) | 🟡 Medium |
 
 ---
