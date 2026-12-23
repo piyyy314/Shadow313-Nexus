@@ -10,14 +10,13 @@ Shadow313 NEXUS contains a static public website, a Python FastAPI backend,
 local Docker Compose services, and HTML dashboards. These components have
 different trust boundaries and must not be conflated.
 
-The previous Vercel deployment and Vercel AI Gateway configuration are retired.
+The previous third-party deployment and AI gateway configuration are retired.
 Cloudflare is the authoritative DNS and static-site platform. GitHub is the
 source-control and CI system. No remote Python backend provider has been
 selected.
 
-The old Vercel projects `explorer` and `chatbot` still require owner-confirmed
-deletion. The `explorer` project retains old custom-domain attachments. The
-repository and Cloudflare DNS/Pages configuration no longer depend on them.
+Any remaining legacy hosting projects require separate owner-confirmed deletion.
+The repository and Cloudflare DNS/Pages configuration no longer depend on them.
 
 ## Decision
 
@@ -54,11 +53,11 @@ repository and Cloudflare DNS/Pages configuration no longer depend on them.
 
 5. **The project-owned Telegram bot remains an optional local integration.**
    - It is controlled by the `telegram` Compose profile.
-   - It is not a Vercel chatbot and is not required for the public website.
+   - It is not a hosted chatbot and is not required for the public website.
    - It must remain disabled unless its token and chat allowlist are configured.
 
 6. **No second hosting provider is approved.**
-   - Hetzner, Vercel, Render, Netlify and Railway are not active production
+   - Hetzner, Render, Netlify and Railway are not active production
      targets.
    - A future remote backend requires a separate ADR and security review.
 
@@ -81,7 +80,7 @@ repository and Cloudflare DNS/Pages configuration no longer depend on them.
 - Embedding API keys in HTML, JavaScript, static build variables or public
   source files.
 - Routing public traffic to a developer laptop or private Docker address.
-- Keeping a Vercel gateway as a hidden fallback after retiring Vercel hosting.
+- Keeping a retired provider gateway as a hidden fallback after cutover.
 - Enabling DNSSEC before the registrar DS record can be installed and verified.
 
 ## Verification requirements
