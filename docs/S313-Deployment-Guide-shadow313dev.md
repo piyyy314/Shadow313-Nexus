@@ -1,127 +1,69 @@
-# Shadow313 NEXUS — Deployment and Hosting Guide
+# Shadow313 NEXUS deployment guide
 
-This guide reflects the current hosting decisions. It replaces earlier setup
-instructions that proposed Netlify, duplicate hosting, or buying domains that
-are already owned and connected.
-
-## 1. Approved architecture
+## 1. Current platform layout
 
 | Component | Platform | Responsibility | Current state |
 |---|---|---|---|
 | Source and CI | GitHub | Code, pull requests, tests, security checks | In use |
-| Public website | Vercel | Static-site build, previews, production hosting | In use |
-| `shadow313.com` DNS | Cloudflare | DNS zone and records | In use |
-| `shadow313.dev` DNS | Vercel DNS | Existing DNS configuration | In use |
-| Backend | Hetzner | Planned API and service host | Pending purchase and provisioning |
-
-Render, Netlify, and Railway are intentionally excluded. Do not create
-additional hosting projects for these providers.
+| Public website | Cloudflare Pages | Static build, previews, production hosting | In use |
+| `shadow313.com` DNS | Cloudflare | Authoritative DNS and records | Active |
+| `shadow313.dev` DNS | Cloudflare | Authoritative DNS and records | Active |
+| Python API and SOC backend | Not yet selected | Authenticated API, persistence, SOC services | Not deployed as hosted production service |
 
 ## 2. Domains and DNS
 
-The two apex domains are attached to the existing Vercel website project:
+Both domains are active Cloudflare zones. The authoritative nameservers are:
 
-- `https://shadow313.com`
-- `https://shadow313.dev`
+- `aldo.ns.cloudflare.com`
+- `arya.ns.cloudflare.com`
 
-The `www.shadow313.com` and `www.shadow313.dev` hostnames are configured as
-permanent redirects to their matching apex hostnames.
+The apex and `www` hostnames point to the Cloudflare Pages project `shadow313-nexus` at `shadow313-nexus.pages.dev`. Keep the Pages CNAME records DNS-only unless the Cloudflare Pages documentation for the selected setup explicitly requires otherwise.
 
-DNS ownership is split by domain:
+The Pages project has all four custom hostnames attached:
 
-- Manage `shadow313.com` records in the Cloudflare zone.
-- Manage `shadow313.dev` records in the existing Vercel DNS configuration.
-- Keep Vercel website records DNS-only in Cloudflare unless a deliberate,
-  tested proxy configuration is introduced.
-- Use the exact target records shown by Vercel domain configuration; do not
-  copy old IP addresses or DNS targets from archived instructions.
-- Do not change MX, SPF, DKIM, DMARC, or other mail records as part of website
-  deployment.
+- `shadow313.com`
+- `www.shadow313.com`
+- `shadow313.dev`
+- `www.shadow313.dev`
 
-## 3. Vercel website deployment
+Do not change nameservers, CAA, MX, SPF, DKIM, DMARC, or unrelated DNS records as part of a website release.
 
-The Vercel project builds the static website with:
+## 3. Cloudflare Pages build
 
-```bash
-node scripts/build-public-site.cjs
-```
+The Pages project is connected directly to the GitHub repository `piyyy314/Shadow313-Nexus` and uses `master` as its production branch.
 
-The configured output directory is `public-site/`. The build script publishes
-the explicit allowlist in `site/public-files.json`; the repository itself is
-not served as a web root.
+Build settings:
 
-For a change:
+- Build command: `node scripts/build-public-site.cjs --cloudflare-pages`
+- Output directory: `public-site`
+- Root directory: repository root
+- Public files: explicit allowlist in `site/public-files.json`
+- Routing: `_redirects`
+- Response headers: `_headers`
 
-1. Create a focused GitHub branch and pull request.
-2. The `deploy.yml` workflow runs its `quality` job on pushes to `master`
-   and on pull requests targeting `master`. This validates routes, HTML,
-   configuration, and the repository's deployment-safety tests.
-3. Pull-request and push events do **not** deploy a preview or production site.
-   The preview and production jobs run only through `workflow_dispatch`.
-4. After required CI, security checks, and reviews pass, inspect the changes
-   and merge the pull request.
-5. To create a preview, manually dispatch `Shadow313 NEXUS — Deploy to Vercel`
-   with target `preview`. The preview job requires the quality job to succeed.
-6. To deploy production, manually dispatch the same workflow from `master`
-   with target `production`. The production job requires the quality job to
-   succeed and is restricted to the default branch. Any configured GitHub
-   production-environment approval rules also apply.
-7. Confirm the resulting Vercel deployment reaches `READY`, then test the
-   apex and `www` hostnames over HTTPS.
+The build must not publish Python source, private configuration, repository archives, local bundles, environment files, or server-only credentials.
 
-A successful quality-check job with a skipped deployment job is not a
-production deployment. Snyk or another external quota error must be reported
-as externally blocked, not represented as a successful security scan.
+## 4. CI and release checks
 
-## 4. Backend deployment — Hetzner (planned)
-
-The backend has not yet been deployed as a hosted service. The Hetzner server
-will be purchased and configured separately from the Vercel static frontend.
-
-Before creating a public API DNS record:
-
-1. Choose server resources based on measured API, database, worker, and storage
-   requirements rather than relying on an old example size or price.
-2. Add an SSH public key and restrict administrative access.
-3. Apply OS updates, firewall policy, SSH hardening, and automatic security
-   updates.
-4. Decide whether PostgreSQL and application services run in Docker or as
-   managed host services; define persistent volumes and backup retention.
-5. Configure secrets outside Git and restrict service-to-service access.
-6. Deploy the API and workers, then verify health, logs, TLS, and restart behavior.
-7. Test database backup restoration and server recovery.
-8. Configure the Vercel frontend to use the verified backend URL and API key.
-9. Add the API hostname to Cloudflare only after the backend is hardened and
-   listening on the intended interface.
-
-See [Hetzner infrastructure notes](../infra/hetzner/README.md). The existing
-scripts are provisioning aids, not proof of a finished production deployment.
-Review them before running.
-
-## 5. Release verification
+GitHub Actions validates the source and the generated static artifact. Cloudflare's Git integration performs the Pages deployment.
 
 For each production release, record:
 
-- Git commit SHA and merged pull request.
-- Required GitHub Actions conclusions.
-- Vercel deployment URL and `READY` state.
-- HTTPS checks for both apex domains and both `www` redirects.
-- Static route and 404 behavior.
-- Backend health only after a real backend is provisioned.
-- Known external CI provider blocks.
+1. Git commit SHA and merged pull request.
+2. Required GitHub Actions conclusions.
+3. Cloudflare Pages deployment ID and final status.
+4. HTTP/TLS checks for both apex domains and both `www` aliases.
+5. Static route, redirect, 404, and security-header checks.
+6. Backend health only after the backend is provisioned and independently tested.
 
-Useful links:
+A successful static-site deployment does not prove that the Python API, database, model providers, or SOC sensors are online.
 
-- [GitHub repository](https://github.com/piyyy314/Shadow313-Nexus)
-- [GitHub Actions](https://github.com/piyyy314/Shadow313-Nexus/actions)
-- [Vercel](https://vercel.com/)
-- [Cloudflare dashboard](https://dash.cloudflare.com/)
-- [Hetzner Cloud Console](https://console.hetzner.cloud/)
+## 5. Backend boundary
+
+The Python FastAPI backend is not currently deployed as a hosted production service. Keep API integrations fail-closed and disclose unavailable dependencies. Choose a backend runtime, database, secret-management strategy, backup policy, and operational owner before enabling production API traffic.
 
 ## 6. Explicit non-goals
 
-- No Netlify mirror or backup deployment.
-- No Render service.
-- No Railway backend.
 - No second static hosting platform.
-- No claim that the Hetzner API is online before provisioning and verification.
+- No unverified hosted backend.
+- No deployment claims based solely on a domain resolving or a static page loading.
