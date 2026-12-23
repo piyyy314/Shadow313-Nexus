@@ -13,6 +13,11 @@ def test_compose_builds_and_mounts_the_allowlisted_static_site():
     assert "public_site:/usr/share/nginx/html:ro" in compose
     assert "public-site-build:" in compose
     assert "condition: service_completed_successfully" in compose
+    assert "http://localhost:8080/site-health" in compose
+    api_block = compose.split("  shadow313-api:", 1)[1].split("\n  chromadb:", 1)[0]
+    assert "ollama-init" not in api_block
+    nginx_block = compose.split("  nginx:", 1)[1].split("\nvolumes:", 1)[0]
+    assert "open-webui:" not in nginx_block
 
 
 def test_nginx_serves_dashboard_files_and_proxies_real_api_health():
@@ -25,6 +30,8 @@ def test_nginx_serves_dashboard_files_and_proxies_real_api_health():
     assert static_location in nginx
     assert "root /usr/share/nginx/html;" in nginx
     assert nginx.count("proxy_pass http://shadow313_api/health;") == 2
+    assert nginx.count('location = /site-health {') == 2
+    assert nginx.count('"status":"site-online"') == 2
     assert "return 200 '{\"status\":\"ok\"" not in nginx
 
 
