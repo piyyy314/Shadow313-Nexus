@@ -57,8 +57,7 @@ def main() -> int:
         if not line or line.startswith("#"):
             continue
         source, destination, status, *_ = line.split()
-        if status == "200":
-            redirects[source] = destination.lstrip("/")
+        redirects[source] = "index.html" if destination == "/" else destination.lstrip("/")
     public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
     tracked = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts]
     if args.public_only:
