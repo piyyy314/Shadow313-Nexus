@@ -17,16 +17,10 @@
 // All responses: application/json, Cache-Control: no-store.
 // HEAD is treated as GET, as in the retired Node gateway.
 //
-// Next implementation gate: add a bounded HTTPS proxy (with client
-// X-API-Key auth, as in api/index.js — never inject the server key for
-// anonymous callers) that reads
-// SHADOW313_BACKEND_URL / SHADOW313_BACKEND_API_KEY from Pages environment
-// (server-side only) and forwards to it — do NOT just flip a flag here,
-// and do NOT proxy /api/* to the static api/index.js file in public-site/:
-// that file is Node gateway code, not a static asset, and serving it would
-// leak its source. (It is in the build allowlist only because Vercel
-// needed it as a function; on Cloudflare it must be removed from the
-// allowlist or it will be served as a downloadable file. See CONVERSION.md.)
+// A future backend proxy requires a separately hosted HTTPS origin,
+// authenticated callers, bounded request/response bodies, timeouts, redirect
+// rejection, and dedicated tests. Never forward to a local workstation or
+// expose server credentials to anonymous browser callers.
 
 const BACKEND_ROUTES = [
   ["GET", /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|events\/stats|docs|openapi\.json)$/],
