@@ -67,7 +67,7 @@
       const apiState = body.components?.api?.status || body.api_status || "online";
       const aiState = body.components?.ai_backend?.status || "not reported";
       const backend = body.components?.ai_backend?.backend || "AI provider";
-      const healthy = apiState === "online" && ["online", "configured", "disabled"].includes(aiState);
+      const healthy = apiState === "online" && ["online", "disabled"].includes(aiState);
       state(healthy ? "online" : "degraded",
         "NEXUS API " + String(apiState).toUpperCase(),
         backend + ": " + String(aiState).toUpperCase() + " · checked " + new Date().toLocaleTimeString(),
