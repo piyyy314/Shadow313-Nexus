@@ -62,7 +62,7 @@ done
 if (( healthy == 0 )); then
   docker compose ps
   docker compose logs --tail=100 shadow313-api ollama nginx
-  echo "Local API health check failed; review the service state and logs above." >&2
+  echo "Local dashboard site-health check failed; review the service state and logs above." >&2
   exit 1
 fi
 
