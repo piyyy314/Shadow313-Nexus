@@ -49,7 +49,7 @@ ensure_secret WEBUI_SECRET_KEY
 docker compose config --quiet
 docker compose up -d --build
 
-deadline=$((SECONDS + 180))
+deadline=$((SECONDS + 600))
 healthy=0
 while (( SECONDS < deadline )); do
   if curl --silent --fail --max-time 4 http://127.0.0.1:8080/health >/dev/null; then
