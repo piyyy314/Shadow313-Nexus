@@ -8,6 +8,9 @@ from shadow313.api.server import create_app
 def test_status_distinguishes_local_modules_from_remote_api_capabilities(monkeypatch):
     from shadow313.core.ai_engine import AIEngine
 
+    from shadow313.core.config import Config
+
+    monkeypatch.setattr(Config, "get", lambda self, key, default=None: {"backend": "ollama", "endpoint": "http://localhost:11434"} if key == "ai" else default)
     monkeypatch.setattr(AIEngine, "is_available", lambda self: True)
     client = TestClient(create_app(api_key="status-test-key"))
 
@@ -19,7 +22,7 @@ def test_status_distinguishes_local_modules_from_remote_api_capabilities(monkeyp
     assert body["api_status"] == "online"
     assert body["backend_connected"] is True
     assert body["components"]["api"]["status"] == "online"
-    assert body["components"]["ai_backend"]["status"] in {"online", "configured", "disabled"}
+    assert body["components"]["ai_backend"]["status"] == "online"
     assert body["modules"]["recon"] is True
     assert body["api_endpoints"]["recon_scan"] == "unavailable"
     assert body["api_endpoints"]["vulnerability_scan"] == "unavailable"
@@ -45,6 +48,9 @@ def test_production_rejects_short_or_placeholder_api_keys(monkeypatch):
 def test_status_reports_unavailable_ollama_backend_without_falsifying_api_health(monkeypatch):
     from shadow313.core.ai_engine import AIEngine
 
+    from shadow313.core.config import Config
+
+    monkeypatch.setattr(Config, "get", lambda self, key, default=None: {"backend": "ollama", "endpoint": "http://localhost:11434"} if key == "ai" else default)
     monkeypatch.setattr(AIEngine, "is_available", lambda self: False)
     client = TestClient(create_app(api_key="status-test-key"))
 
