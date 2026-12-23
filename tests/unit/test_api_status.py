@@ -39,7 +39,6 @@ def test_status_distinguishes_local_modules_from_remote_api_capabilities(monkeyp
     assert body["api_endpoints"]["bind_receipts"] == "disabled_unsigned_api_until_signed_provider"
 
 
-
 def test_production_rejects_short_or_placeholder_api_keys(monkeypatch):
     import pytest
 
@@ -54,10 +53,17 @@ def test_production_rejects_short_or_placeholder_api_keys(monkeypatch):
 
 def test_status_reports_unavailable_ollama_backend_without_falsifying_api_health(monkeypatch):
     from shadow313.core.ai_engine import AIEngine
-
     from shadow313.core.config import Config
 
-    monkeypatch.setattr(Config, "get", lambda self, key, default=None: {"backend": "ollama", "endpoint": "http://localhost:11434"} if key == "ai" else default)
+    monkeypatch.setattr(
+        Config,
+        "get",
+        lambda self, key, default=None: (
+            {"backend": "ollama", "endpoint": "http://localhost:11434"}
+            if key == "ai"
+            else default
+        ),
+    )
     monkeypatch.setattr(AIEngine, "is_available", lambda self: False)
     client = TestClient(create_app(api_key="status-test-key"))
 
