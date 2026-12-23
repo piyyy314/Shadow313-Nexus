@@ -1,5 +1,8 @@
 # Shadow313 NEXUS — Architecture and Repository Audit
 
+> **Historical audit snapshot:** This document records the repository and deployment state at the date in its filename. It is retained for audit provenance and is not current hosting or deployment guidance. The current public hosting baseline is Cloudflare Pages; see `docs/hosting/CLOUDFLARE_PAGES.md`.
+
+
 **Audit date:** 2026-11-22  
 **Reference master commit:** 76092ff411913841a65576f26d13aa492b63e9d9  
 **Audited PR #116 tree commit:** a90a8912b078587d68e5fd8ccd5f37a12a2c8f1e (the snapshot before this inventory correction)
