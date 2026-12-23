@@ -2,9 +2,8 @@
 
 **Current state: 2026-12-23**
 
-Cloudflare Pages is the canonical public static-site host for Shadow313 NEXUS.
-GitHub is the source-control and CI system. Vercel is retired and is not a
-production deployment target.
+Cloudflare Pages is the canonical and sole public static-site host for Shadow313 NEXUS.
+GitHub is the source-control and CI system.
 
 ## Pages project
 
@@ -93,26 +92,13 @@ Do not use `docker compose down -v` for routine recovery; it deletes
 persistent volumes. The local Nginx certificate is self-signed for localhost
 and is separate from Cloudflare's public edge certificate.
 
-## Remaining Vercel account cleanup
+## External legacy account cleanup
 
-The connected Vercel team currently exposes two old projects:
-
-- `explorer`: linked to `piyyy314/Shadow313-Nexus`; the four Shadow313
-  custom domains are still attached to this inactive/blocked project.
-- `chatbot`: linked to the separate `piyyy314/chatbot` repository; it has a
-  production deployment but is inactive at the project level.
-
-Official project-deletion review links were generated for the account owner.
-Neither project nor either GitHub repository has been deleted automatically;
-Vercel requires the account owner to review and confirm deletion. After
-project deletion, remove the Vercel GitHub App from GitHub Settings if it is
-still installed. The connected GitHub interface did not expose a Vercel App
-installation that could be uninstalled here.
+The repository and Cloudflare production configuration no longer depend on any legacy hosting project. Any remaining external projects or integrations are outside this repository and require separate owner-confirmed cleanup. Their deletion is not represented as complete by a repository change.
 
 ## Retired hosting
 
-Vercel configuration, the old Node gateway, Vercel AI Gateway defaults, and
-Vercel-specific deployment assumptions are removed by the Cloudflare-only
-cleanup branch. Historical audit documents may still mention Vercel to record
-the former architecture; those references are historical, not active runtime
+The legacy provider configuration, old Node gateway, provider-specific AI
+gateway defaults, and retired deployment assumptions are removed. Historical
+audit records remain preserved as evidence; they are not active runtime
 dependencies.
