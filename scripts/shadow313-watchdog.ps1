@@ -92,7 +92,8 @@ $BASELINE = @{
         "shadow313/api/server.py",
         "pyproject.toml",
         "requirements.txt",
-        "_redirects",\n        "_headers",
+        "_redirects",
+        "_headers",
         "docker-compose.yml",
         "Dockerfile",
         ".gitignore"
