@@ -20,7 +20,6 @@ ATT&CK techniques that the daemon eliminates entirely by removing the external a
 | `GITHUB_TOKEN` | GitHub Secrets (encrypted) | Runner env var — visible to all steps | T1552.001 |
 | `WEBUI_SECRET_KEY` | GitHub Secrets | Logged if `echo $SECRET` in any step | T1552.001 |
 | `SHADOW313_API_KEY` | GitHub Secrets | Accessible to any forked PR workflow | T1552.004 |
-| `VERCEL_TOKEN` | GitHub Secrets | Stolen via compromised action | T1078 |
 | `HETZNER_API_TOKEN` | GitHub Secrets | Full VPS control if leaked | T1078 |
 | Cosign OIDC token | Ephemeral (1h) | Narrow window but Sigstore logs are public | T1553.002 |
 
