@@ -221,7 +221,7 @@ class SecretScanner:
     def _redact(text: str) -> str:
         """Redact credential values from report snippets before they leave the scanner."""
         patterns = [
-            (r"(AKIA[0-9A-Z]{4})[0-9A-Z]{12}", r"\1************"),
+            (r"AKIA[0-9A-Z]{16}", "[REDACTED_AWS_KEY]"),
             (r"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}", "[REDACTED_GITHUB_TOKEN]"),
             (r"xox[baprs]-[A-Za-z0-9-]{10,48}", "[REDACTED_SLACK_TOKEN]"),
             (r"AIza[0-9A-Za-z_-]{35}", "[REDACTED_GOOGLE_KEY]"),
