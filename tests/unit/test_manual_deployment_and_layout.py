@@ -16,9 +16,15 @@ def test_public_site_deploy_is_owned_by_cloudflare_pages():
     assert "VERCEL_TOKEN" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
 
 
-def test_api_nested_paths_reach_the_legacy_handler_contract():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert {"source": "/api/:path*", "destination": "/api/index.js"} in config["rewrites"]
+def test_api_routes_are_owned_by_cloudflare_pages_function():
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+    function = ROOT / "functions/api/[[path]].js"
+    assert config["provider"] == "cloudflare-pages"
+    assert function.is_file()
+    source = function.read_text(encoding="utf-8")
+    assert "BACKEND_ROUTES" in source
+    assert "SHADOW313_BACKEND_URL" in source
+    assert "redirect: \"manual\"" in source
 
 
 def test_mobile_roadmap_has_one_column_per_visible_child():
