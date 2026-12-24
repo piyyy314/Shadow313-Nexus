@@ -496,7 +496,26 @@ class AegisForensicsDumper:
             "ebpf_kernel_execution_logs": [],
             "process_list": processes[:10],
             "listening_ports": ports[:10],
-            "collection_status": "partial" if self._collection_errors else "complete",
+            # Only process and listening-port collection is currently real.
+            # Other evidence sections below remain placeholders/simulations, so
+            # this export must never claim a complete forensic acquisition.
+            "collection_status": "partial",
+            "collection_scope": ["process_list", "listening_ports"],
+            "uncollected_sections": [
+                "real_time_statistics",
+                "ast_static_scan",
+                "signature_matching_ledger",
+                "ebpf_kernel_execution_logs",
+            ],
+            "simulated_fields": [
+                "real_time_statistics.active_mitigations_count",
+                "real_time_statistics.shannon_entropy_bytes_scanned",
+                "real_time_statistics.shannon_entropy_peak_score",
+                "real_time_statistics.active_binary_selection",
+                "real_time_statistics.diffie_hellman_handshake_prime",
+                "real_time_statistics.diffie_hellman_handshake_generator",
+                "real_time_statistics.derived_ephemeral_key",
+            ],
             "collection_errors": list(self._collection_errors),
             "session_id": session_id,
             "timestamp": _now_iso(),
@@ -645,14 +664,12 @@ class PEAnalyzerModule:
                 threat_posture=threat_posture,
             )
             result["forensics"] = dump
-            if dump["collection_status"] == "partial":
-                result["forensics_status"] = "partial"
-                self.out.warn(
-                    f"Forensics dump is partial: {len(dump['collection_errors'])} collector(s) failed"
-                )
-            else:
-                result["forensics_status"] = "complete"
-                self.out.success("Forensics dump generated")
+            result["forensics_status"] = "partial"
+            self.out.warn(
+                "Forensics dump is partial: only process and listening-port data are collected; "
+                "other evidence sections are placeholders or simulations. "
+                f"Collector errors: {len(dump['collection_errors'])}."
+            )
 
         if save and result:
             Path(save).write_text(json.dumps(result, indent=2, default=str))
