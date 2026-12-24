@@ -118,6 +118,8 @@ class ElasticsearchSender:
         try:
             with urlreq.urlopen(req, timeout=30) as resp:
                 body = json.loads(resp.read())
+                if not isinstance(body, dict):
+                    body = {}
                 items = body.get("items")
                 if not isinstance(items, list) or len(items) != len(events):
                     return {
@@ -133,7 +135,8 @@ class ElasticsearchSender:
                     if isinstance(item, dict)
                     and any(
                         isinstance(operation, dict)
-                        and 200 <= int(operation.get("status", 0)) < 300
+                        and isinstance(operation.get("status"), int)
+                        and 200 <= operation["status"] < 300
                         for operation in item.values()
                     )
                 )
