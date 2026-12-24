@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Test public-site builder and legacy API contract
+      - name: Test Cloudflare Pages static-site build
         run: node --test tests/public-site-build.test.cjs
 
       - name: Build Cloudflare Pages allowlist
