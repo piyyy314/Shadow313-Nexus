@@ -62,7 +62,7 @@ def test_diff_ignores_removed_and_context_lines_and_redacts_keys():
     assert hits[0]["file"] == "config.py"
     assert hits[0]["line"] == 5
     assert key not in hits[0]["content"]
-    assert "************" in hits[0]["content"]
+    assert "[REDACTED_AWS_KEY]" in hits[0]["content"]
 
 
 def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
@@ -317,3 +317,14 @@ def test_secret_report_redaction_covers_all_supported_credential_families():
         redacted = SecretScanner._redact(secret)
         assert secret not in redacted
         assert "REDACTED" in redacted or "************" in redacted
+
+
+def test_secret_snippet_redacts_full_value_before_truncation(tmp_path):
+    key = "AKIA" + "A" * 16
+    line = ("x" * 110) + key
+    path = tmp_path / "late-secret.txt"
+    path.write_text(line + "\n")
+    findings = SecretScanner().scan_directory(str(tmp_path))
+    assert len(findings) == 1
+    assert key not in findings[0]["content"]
+    assert "[REDACTED_AWS_KEY]" in findings[0]["content"]
