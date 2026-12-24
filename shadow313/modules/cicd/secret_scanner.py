@@ -94,43 +94,60 @@ def _shannon_entropy(s: str) -> float:
 
 class SecretScanner:
     def scan_directory(self, path: str, max_file_size: int = 1_000_000) -> list[dict]:
-        """Return secret findings from eligible files recursively below path.
-
-        Skip ignored directories, extensions, and files larger than
-        max_file_size bytes. Missing roots, traversal failures, and file-read
-        failures raise instead of being reported as a clean scan.
-        """
+        """Return findings, including blocking records for incomplete filesystem scans."""
         findings = []
         base = Path(path)
-        if not base.exists():
-            raise FileNotFoundError(f"Secret scan root does not exist: {base}")
-        if base.is_symlink():
-            raise OSError(f"Secret scan root must not be a symlink: {base}")
-        if not base.is_dir():
-            raise NotADirectoryError(f"Secret scan root is not a directory: {base}")
+
+        def scan_error(rule_id: str, description: str, target: Path, error_type: str) -> dict:
+            return {
+                "rule_id": rule_id,
+                "desc": description,
+                "file": str(target),
+                "line": 0,
+                "content": "",
+                "severity": "critical",
+                "source": "file_scan",
+                "error": error_type,
+            }
+
+        try:
+            if base.is_symlink():
+                return [scan_error("SECRET-SCAN-PATH-ERROR", "Scan root must not be a symlink", base, "SymlinkRoot")]
+            if not base.exists():
+                return [scan_error("SECRET-SCAN-PATH-ERROR", "Scan root does not exist", base, "FileNotFoundError")]
+            if not base.is_dir():
+                return [scan_error("SECRET-SCAN-PATH-ERROR", "Scan root is not a directory", base, "NotADirectoryError")]
+        except OSError as exc:
+            return [scan_error("SECRET-SCAN-PATH-ERROR", "Scan root could not be inspected", base, type(exc).__name__)]
 
         pending = [base]
         while pending:
             current = pending.pop()
-            # os.scandir raises on traversal failures; pathlib.rglob may hide
-            # some filesystem errors and make an incomplete scan look clean.
-            with os.scandir(current) as entries:
-                for entry in sorted(entries, key=lambda item: item.name):
-                    if entry.is_symlink():
-                        continue
-                    if entry.is_dir(follow_symlinks=False):
-                        if entry.name not in self.IGNORE_DIRS:
-                            pending.append(Path(entry.path))
-                        continue
-                    if not entry.is_file(follow_symlinks=False):
-                        continue
+            try:
+                with os.scandir(current) as entries:
+                    for entry in sorted(entries, key=lambda item: item.name):
+                        if entry.is_symlink():
+                            continue
+                        if entry.is_dir(follow_symlinks=False):
+                            if entry.name not in self.IGNORE_DIRS:
+                                pending.append(Path(entry.path))
+                            continue
+                        if not entry.is_file(follow_symlinks=False):
+                            continue
 
-                    file_path = Path(entry.path)
-                    if any(file_path.name.lower().endswith(ext) for ext in IGNORE_EXTENSIONS):
-                        continue
-                    if entry.stat(follow_symlinks=False).st_size > max_file_size:
-                        continue
-                    findings.extend(self._scan_file(file_path))
+                        file_path = Path(entry.path)
+                        if any(file_path.name.lower().endswith(ext) for ext in IGNORE_EXTENSIONS):
+                            continue
+                        if entry.stat(follow_symlinks=False).st_size > max_file_size:
+                            continue
+                        findings.extend(self._scan_file(file_path))
+            except OSError as exc:
+                findings.append(scan_error(
+                    "SECRET-SCAN-TRAVERSAL-ERROR",
+                    "Directory could not be completely scanned",
+                    current,
+                    type(exc).__name__,
+                ))
         return findings
 
     def scan_diff(self, diff_text: str) -> list[dict]:
@@ -178,42 +195,45 @@ class SecretScanner:
         return findings
 
     def _scan_file(self, path: Path) -> list[dict]:
-        """Return findings with one-based source line numbers.
-
-        Filesystem read errors propagate so callers cannot mistake an incomplete
-        scan for a clean result. Pattern findings are redacted before truncation;
-        entropy-only findings never include the candidate value.
-        """
+        """Return findings with one-based source line numbers, or a blocking read error."""
         findings = []
-        text = path.read_text(encoding="utf-8", errors="replace")
-        lines = text.splitlines()
-        for lineno, line in enumerate(lines, 1):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            return [{
+                "rule_id": "SECRET-SCAN-READ-ERROR",
+                "desc": "File could not be read; secret scan is incomplete",
+                "file": str(path),
+                "line": 0,
+                "content": "",
+                "severity": "critical",
+                "source": "file_scan",
+                "error": type(exc).__name__,
+            }]
+
+        for lineno, line in enumerate(text.splitlines(), 1):
             for rule_id, desc, pattern in PATTERNS:
                 if re.search(pattern, line):
-                    findings.append(
-                        {
-                            "rule_id": rule_id,
-                            "desc": desc,
-                            "file": str(path),
-                            "line": lineno,
-                            "content": self._redact(line.strip())[:120],
-                            "severity": "critical",
-                            "source": "file_scan",
-                        }
-                    )
-            for token in re.findall(r"[A-Za-z0-9+/=_\-]{20,}", line):
+                    findings.append({
+                        "rule_id": rule_id,
+                        "desc": desc,
+                        "file": str(path),
+                        "line": lineno,
+                        "content": self._redact(line.strip())[:120],
+                        "severity": "critical",
+                        "source": "file_scan",
+                    })
+            for token in re.findall(r"[A-Za-z0-9+/=_\\-]{20,}", line):
                 if _shannon_entropy(token) >= HIGH_ENTROPY_THRESHOLD:
-                    findings.append(
-                        {
-                            "rule_id": "SECRET-HIGH-ENTROPY",
-                            "desc": "High-entropy string detected",
-                            "file": str(path),
-                            "line": lineno,
-                            "content": "[REDACTED: high-entropy value]",
-                            "severity": "high",
-                            "source": "file_scan",
-                        }
-                    )
+                    findings.append({
+                        "rule_id": "SECRET-HIGH-ENTROPY",
+                        "desc": "High-entropy string detected",
+                        "file": str(path),
+                        "line": lineno,
+                        "content": "[REDACTED: high-entropy value]",
+                        "severity": "high",
+                        "source": "file_scan",
+                    })
                     break
         return findings
 
