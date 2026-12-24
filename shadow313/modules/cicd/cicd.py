@@ -384,7 +384,7 @@ class CICDModule:
             }]
 
         findings = []
-        for dep_file in dep_files[:3]:
+        for dep_file in dep_files:
             try:
                 result = vuln_module.run(audit_deps=str(dep_file), quick=True)
             except Exception as exc:
