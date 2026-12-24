@@ -80,17 +80,27 @@ def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
 def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch):
     path = tmp_path / "gone.txt"
     monkeypatch.setattr(type(path), "read_text", Mock(side_effect=PermissionError))
-    with pytest.raises(PermissionError):
-        SecretScanner()._scan_file(path)
-    with pytest.raises(FileNotFoundError, match="scan root does not exist"):
-        SecretScanner().scan_directory(str(tmp_path / "absent"))
+    file_findings = SecretScanner()._scan_file(path)
+    assert len(file_findings) == 1
+    assert file_findings[0]["rule_id"] == "SECRET-SCAN-READ-ERROR"
+    assert file_findings[0]["severity"] == "critical"
+    assert file_findings[0]["error"] == "PermissionError"
+    assert file_findings[0]["content"] == ""
+
+    root_findings = SecretScanner().scan_directory(str(tmp_path / "absent"))
+    assert len(root_findings) == 1
+    assert root_findings[0]["rule_id"] == "SECRET-SCAN-PATH-ERROR"
+    assert root_findings[0]["severity"] == "critical"
 
 
 def test_secret_scan_rejects_file_as_scan_root(tmp_path):
     path = tmp_path / "not-a-directory.txt"
     path.write_text("no secrets here")
-    with pytest.raises(NotADirectoryError, match="scan root is not a directory"):
-        SecretScanner().scan_directory(str(path))
+    findings = SecretScanner().scan_directory(str(path))
+    assert len(findings) == 1
+    assert findings[0]["rule_id"] == "SECRET-SCAN-PATH-ERROR"
+    assert findings[0]["error"] == "NotADirectoryError"
+    assert findings[0]["severity"] == "critical"
 
 
 def test_entropy_detects_one_alert_per_added_line():
@@ -269,8 +279,12 @@ def test_secret_scan_propagates_nested_directory_traversal_errors(tmp_path, monk
         return original_scandir(path)
 
     monkeypatch.setattr(secret_scanner.os, "scandir", failing_scandir)
-    with pytest.raises(PermissionError, match="directory access denied"):
-        SecretScanner().scan_directory(str(tmp_path))
+    findings = SecretScanner().scan_directory(str(tmp_path))
+    errors = [item for item in findings if item["rule_id"] == "SECRET-SCAN-TRAVERSAL-ERROR"]
+    assert len(errors) == 1
+    assert errors[0]["severity"] == "critical"
+    assert errors[0]["error"] == "PermissionError"
+    assert "directory access denied" not in json.dumps(errors)
 
 
 def test_secret_scan_does_not_follow_symlink_files_or_directories(tmp_path):
