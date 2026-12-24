@@ -84,7 +84,7 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
-node --test tests/vercel-api.test.cjs tests/site-clocks.test.cjs
+node --test tests/site-clocks.test.cjs
 node scripts/build-public-site.cjs
 ```
 
@@ -233,7 +233,7 @@ Gateway requests, use protected environment settings on the machine where the
 CLI runs:
 
 - `SHADOW313_AI_BACKEND=gateway`
-- `SHADOW313_AI_ENDPOINT=https://ai-gateway.vercel.sh/v1`
+- `SHADOW313_AI_ENDPOINT=https://api.openai.com/v1`
 - `SHADOW313_AI_MODEL=<supported provider/model ID>`
 - `AI_GATEWAY_API_KEY=<enter privately, never commit>`
 
