@@ -922,7 +922,9 @@ class TestIOCSearchSecurity:
         assert store.count() == 1
         store.close()
 
-    def test_search_database_error_is_not_reported_as_no_results(self, tmp_path, monkeypatch):
+    def test_search_database_error_is_not_reported_as_no_results(
+        self, tmp_path, monkeypatch
+    ):
         import sqlite3
         from shadow313.threat_intel.ioc_store import IOCStore
 
