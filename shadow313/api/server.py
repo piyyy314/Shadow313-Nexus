@@ -222,8 +222,14 @@ def create_app(api_key: str | None = None) -> FastAPI:
                     "detected": score >= 0.65,
                     "technique": "T1505.003",
                 }
-            except Exception as e:
-                results["webshell"] = {"error": str(e)}
+            except Exception as exc:
+                # Detector failures are reported without leaking filesystem,
+                # configuration, or provider details to API clients.
+                logger.error("Webshell detector failed (%s)", type(exc).__name__)
+                results["webshell"] = {
+                    "error": "detector_execution_failed",
+                    "error_type": type(exc).__name__,
+                }
 
         if "all" in req.detectors or "lolbin" in req.detectors:
             try:
@@ -236,8 +242,12 @@ def create_app(api_key: str | None = None) -> FastAPI:
                     "detected": alert is not None,
                     "technique": "T1218",
                 }
-            except Exception as e:
-                results["lolbin"] = {"error": str(e)}
+            except Exception as exc:
+                logger.error("LOLBin detector failed (%s)", type(exc).__name__)
+                results["lolbin"] = {
+                    "error": "detector_execution_failed",
+                    "error_type": type(exc).__name__,
+                }
 
         if any("error" in value for value in results.values()):
             raise HTTPException(503, detail={"status": "detector_unavailable", "results": results})
