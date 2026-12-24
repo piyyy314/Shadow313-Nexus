@@ -19,7 +19,7 @@ class TLSScanner:
     def scan(self) -> dict:
         """Connect to the endpoint and return TLS, certificate, and cipher findings.
 
-        Disable hostname checks while retaining certificate-chain verification.
+        Use the platform's default CA-chain and hostname verification.
         Connection, TLS, and analysis errors are captured in the result's error field.
         """
         result: dict[str, Any] = {
