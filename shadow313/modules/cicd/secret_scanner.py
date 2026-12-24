@@ -105,8 +105,19 @@ class SecretScanner:
         try:
             text  = path.read_text(encoding="utf-8", errors="replace")
             lines = text.splitlines()
-        except Exception:
-            return []
+        except OSError as exc:
+            # A skipped file makes a security scan incomplete. Emit a blocking
+            # finding without including file contents or exception messages.
+            return [{
+                "rule_id": "SECRET-SCAN-READ-ERROR",
+                "desc": "File could not be read; secret scan is incomplete",
+                "file": str(path),
+                "line": 0,
+                "content": "",
+                "severity": "critical",
+                "source": "file_scan",
+                "error": type(exc).__name__,
+            }]
         for lineno, line in enumerate(lines, 1):
             for rule_id, desc, pattern in PATTERNS:
                 if re.search(pattern, line):
