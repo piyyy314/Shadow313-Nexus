@@ -1,7 +1,13 @@
 """Persistent, tenant-scoped memory for SOC reasoning agents."""
-from .store import MemoryStore
-from .context import ContextBuilder
 from .agents import MemoryAwareSwarm, WeightedConsensus
+from .context import ContextBuilder
 from .service import MemorySOCService
+from .store import MemoryStore
 
-__all__ = ["MemorySOCService", "MemoryStore", "ContextBuilder", "MemoryAwareSwarm", "WeightedConsensus"]
+__all__ = [
+    "ContextBuilder",
+    "MemoryAwareSwarm",
+    "MemorySOCService",
+    "MemoryStore",
+    "WeightedConsensus",
+]
