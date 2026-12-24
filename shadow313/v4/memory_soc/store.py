@@ -102,7 +102,7 @@ class MemoryStore:
         if not math.isfinite(observed_at):
             raise ValueError("observed_at must be finite")
 
-        with self._connect() as db:
+        with self._session() as db:
             db.execute(
                 """INSERT OR IGNORE INTO events
                 (event_id, tenant_id, observed_at, event_type, tactic, severity,
@@ -123,7 +123,7 @@ class MemoryStore:
         if not 1 <= limit <= 100:
             raise ValueError("limit must be between 1 and 100")
         key = self._entity_hash(tenant_id, entity_id)
-        with self._connect() as db:
+        with self._session() as db:
             rows = db.execute(
                 """SELECT e.payload_json, e.observed_at, ee.role
                    FROM entity_events ee JOIN events e ON e.event_id=ee.event_id AND e.tenant_id=ee.tenant_id
@@ -145,7 +145,7 @@ class MemoryStore:
         qnorm = math.sqrt(sum(v * v for v in query))
         if qnorm == 0:
             return []
-        with self._connect() as db:
+        with self._session() as db:
             rows = db.execute(
                 "SELECT payload_json, embedding_json FROM events "
                 "WHERE tenant_id=? AND embedding_json IS NOT NULL",
