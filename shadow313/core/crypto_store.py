@@ -18,6 +18,7 @@ Key resolution hierarchy:
   4. Auto-generated key (stored in keychain if available)
 """
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Optional
@@ -26,6 +27,7 @@ from typing import Optional
 _KEY_FILE = Path("~/.shadow313/session.key").expanduser()
 _KEYRING_SERVICE = "shadow313"
 _KEYRING_USERNAME = "session_key"
+logger = logging.getLogger("shadow313.crypto")
 
 
 class KeyManager:
@@ -58,16 +60,24 @@ class KeyManager:
     def _from_keychain(self) -> Optional[bytes]:
         try:
             import keyring
+        except ImportError:
+            return None
+
+        try:
             val = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
-            if val:
-                key = bytes.fromhex(val)
-                if len(key) != 32:
-                    raise ValueError("Keychain session key has an invalid length")
-                return key
-        except Exception as _e:
-            import logging
-            logging.getLogger("shadow313.crypto").debug(f"Keychain unavailable: {_e}")
-        return None
+        except keyring.errors.KeyringError as exc:
+            logger.warning("Keychain lookup unavailable (%s)", type(exc).__name__)
+            return None
+
+        if not val:
+            return None
+        try:
+            key = bytes.fromhex(val)
+        except ValueError as exc:
+            raise RuntimeError("Stored keychain session key is malformed") from exc
+        if len(key) != 32:
+            raise RuntimeError("Keychain session key has an invalid length")
+        return key
 
     def _from_key_file(self) -> Optional[bytes]:
         if self._key_file.exists():
@@ -123,11 +133,16 @@ class KeyManager:
     def _store_key(self, key: bytes) -> None:
         try:
             import keyring
-            keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key.hex())
-            return
-        except Exception as _e:
-            import logging
-            logging.getLogger("shadow313.crypto").debug(f"Keychain store failed: {_e}")
+        except ImportError:
+            keyring = None
+
+        if keyring is not None:
+            try:
+                keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key.hex())
+                return
+            except keyring.errors.KeyringError as exc:
+                logger.warning("Keychain store unavailable (%s); using protected key file", type(exc).__name__)
+
         try:
             self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             if os.name == "posix":
