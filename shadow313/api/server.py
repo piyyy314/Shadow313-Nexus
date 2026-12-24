@@ -80,10 +80,13 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 "SHADOW313_ENV=development only for local development)"
             )
 
-    # Interactive docs/OpenAPI schema are exposed only under the explicit
-    # insecure-local-dev opt-in; otherwise they disclose the full API
-    # surface to unauthenticated callers.
-    _docs_enabled = insecure_local_dev_enabled()
+    # Interactive docs/OpenAPI are a local-development feature. Require
+    # both the development environment and the explicit opt-in so a stray
+    # opt-in variable cannot publish the schema from a production process.
+    _docs_enabled = (
+        os.environ.get("SHADOW313_ENV", "production").strip().lower() == "development"
+        and insecure_local_dev_enabled()
+    )
     app = FastAPI(
         title="Shadow313 NEXUS API",
         description="Local-First AI-Powered Security Intelligence — REST Interface",
