@@ -155,7 +155,7 @@ class SecretScanner:
                                 "desc": desc,
                                 "file": current_file,
                                 "line": lineno,
-                                "content": self._redact(content.strip()[:120]),
+                                "content": self._redact(content.strip())[:120],
                                 "severity": "critical",
                                 "source": "git_diff",
                             }
@@ -196,7 +196,7 @@ class SecretScanner:
                             "desc": desc,
                             "file": str(path),
                             "line": lineno,
-                            "content": self._redact(line.strip()[:120]),
+                            "content": self._redact(line.strip())[:120],
                             "severity": "critical",
                             "source": "file_scan",
                         }
