@@ -295,3 +295,25 @@ def test_secret_scan_ignores_compound_minified_extensions(tmp_path):
     path = tmp_path / "bundle.min.js"
     path.write_text("AKIA" + "A" * 16)
     assert SecretScanner().scan_directory(str(tmp_path)) == []
+
+
+def test_secret_report_redaction_covers_all_supported_credential_families():
+    samples = [
+        "aws_secret_access_key=" + "A" * 40,
+        "ghp_" + "A" * 36,
+        "github_pat_" + "A" * 82,
+        "xoxb-" + "A" * 20,
+        "AIza" + "A" * 35,
+        "sk_live_" + "A" * 24,
+        "SG." + "A" * 22 + "." + "B" * 43,
+        "eyJ" + "A" * 20 + "." + "B" * 20 + "." + "C" * 20,
+        "api_key=" + "A" * 24,
+        "db_password='sensitive-password-value'",
+        "password='another-sensitive-value'",
+        "-----BEGIN PRIVATE KEY-----",
+        "a" * 64,
+    ]
+    for secret in samples:
+        redacted = SecretScanner._redact(secret)
+        assert secret not in redacted
+        assert "REDACTED" in redacted or "************" in redacted
