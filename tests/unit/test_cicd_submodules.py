@@ -87,7 +87,10 @@ def test_unreadable_file_fails_closed_and_absent_directory_is_empty(tmp_path, mo
     assert findings[0]["severity"] == "critical"
     assert findings[0]["error"] == "PermissionError"
     assert findings[0]["content"] == ""
-    assert SecretScanner().scan_directory(str(tmp_path / "absent")) == []
+    missing_root = SecretScanner().scan_directory(str(tmp_path / "absent"))
+    assert len(missing_root) == 1
+    assert missing_root[0]["rule_id"] == "SECRET-SCAN-PATH-ERROR"
+    assert missing_root[0]["severity"] == "critical"
 
 
 def test_entropy_detects_one_alert_per_added_line():
