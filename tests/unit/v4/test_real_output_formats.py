@@ -693,3 +693,13 @@ def test_truncated_pe_section_table_is_a_parse_error():
     assert result.threat_level == "PARSE_ERROR"
     assert result.analysis_status == "error"
     assert result.analysis_error == "ValueError"
+
+
+def test_non_pe_file_path_is_not_applicable(tmp_path):
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    path = tmp_path / "notes.txt"
+    path.write_text("plain text")
+    result = PEAnalyzer().analyze(str(path))
+    assert result.threat_level == "NOT_PE"
+    assert result.analysis_status == "not_applicable"
