@@ -72,11 +72,6 @@ except ImportError:
 
 API_KEY        = os.getenv("SHADOW313_API_KEY", "")
 JWT_SECRET     = os.getenv("SHADOW313_JWT_SECRET")
-if not JWT_SECRET:
-    raise RuntimeError(
-        "SHADOW313_JWT_SECRET must be set in environment. "
-        "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
-    )
 JWT_ISSUER     = os.getenv("SHADOW313_JWT_ISSUER", "shadow313-nexus")
 JWT_ALGORITHM  = "HS256"
 JWT_EXPIRE_MIN = int(os.getenv("SHADOW313_JWT_EXPIRE_MIN", "60"))
@@ -124,6 +119,16 @@ else:
 
 # ── JWT Utilities ─────────────────────────────────────────────────────────────
 
+def _jwt_secret() -> str:
+    """Resolve the JWT secret only when JWT functionality is actually used."""
+    secret = os.getenv("SHADOW313_JWT_SECRET") or JWT_SECRET
+    if not secret or len(secret.encode("utf-8")) < 32:
+        raise RuntimeError(
+            "SHADOW313_JWT_SECRET must contain at least 32 characters to use JWT authentication"
+        )
+    return secret
+
+
 def create_access_token(
     subject: str,
     scopes: list[str] | None = None,
@@ -132,6 +137,7 @@ def create_access_token(
     """Create a signed JWT access token."""
     if not HAS_JOSE:
         raise RuntimeError("python-jose required for JWT: pip install python-jose[cryptography]")
+    secret = _jwt_secret()
     expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=JWT_EXPIRE_MIN))
     payload = {
         "sub": subject,
@@ -141,7 +147,7 @@ def create_access_token(
         "scopes": scopes or ["read"],
         "jti": secrets.token_hex(16),  # JWT ID for revocation
     }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    return jwt.encode(payload, secret, algorithm=JWT_ALGORITHM)
 
 
 def decode_token(token: str) -> dict[str, Any]:
@@ -149,8 +155,12 @@ def decode_token(token: str) -> dict[str, Any]:
     if not HAS_JOSE:
         raise HTTPException(status_code=501, detail="JWT not configured")
     try:
+        secret = _jwt_secret()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="JWT authentication is not configured") from exc
+    try:
         payload = jwt.decode(
-            token, JWT_SECRET,
+            token, secret,
             algorithms=[JWT_ALGORITHM],
             issuer=JWT_ISSUER,
         )
