@@ -454,8 +454,6 @@ class AegisForensicsDumper:
 
     def dump(self, session_id: str = "", threat_posture: str = "LOW") -> dict:
         """Generate a forensics dump matching aegis_forensics_dump_2026-06-25.json."""
-        import subprocess
-
         # Collect system state and preserve collection failures in the report.
         self._collection_errors = []
         processes = self._get_processes()
