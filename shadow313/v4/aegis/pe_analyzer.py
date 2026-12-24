@@ -191,6 +191,7 @@ class PEAnalyzer:
 
         # Check PE magic
         if not data[:2] == PE_MAGIC:
+            result.analysis_status = "not_applicable"
             result.threat_level = "NOT_PE"
             return result
 
