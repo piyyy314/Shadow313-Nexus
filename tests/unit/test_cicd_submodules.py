@@ -255,6 +255,8 @@ def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
 
 def test_secret_scan_propagates_nested_directory_traversal_errors(tmp_path, monkeypatch):
     import os
+    from pathlib import Path
+
     from shadow313.modules.cicd import secret_scanner
 
     nested = tmp_path / "nested"
