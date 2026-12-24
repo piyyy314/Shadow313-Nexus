@@ -129,7 +129,11 @@ class IOCStore:
         limit: int = 100,
     ) -> list[ThreatIndicator]:
         """Search IOCs with optional filters."""
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 1000
+        ):
             raise ValueError("limit must be an integer between 1 and 1000")
 
         query = "SELECT * FROM iocs WHERE 1=1"
