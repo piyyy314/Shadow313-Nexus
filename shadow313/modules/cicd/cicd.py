@@ -356,25 +356,93 @@ class CICDModule:
 
     # ── Helpers ───────────────────────────────────────────────────────────────
     def _run_vuln_scan(self, path: str) -> list[dict]:
-        """Run dependency audit if dependency files found."""
-        findings = []
-        base = Path(path)
-        dep_files = list(base.rglob("requirements.txt")) + \
-                    list(base.rglob("package.json")) + \
-                    list(base.rglob("go.mod"))
+        """Run dependency audit and return findings or explicit blocking errors."""
+        base = Path(path).expanduser()
+        if not base.exists() or not base.is_dir():
+            return [{
+                "rule_id": "DEPENDENCY-SCAN-ERROR",
+                "desc": "Dependency scan root is missing or is not a directory",
+                "severity": "critical",
+                "source": str(base),
+            }]
+
+        dep_files = sorted(
+            set(base.rglob("requirements.txt"))
+            | set(base.rglob("package.json"))
+            | set(base.rglob("go.mod"))
+        )
         if not dep_files:
             return []
+
         vuln_module = self.kernel.get_module("vuln")
         if not vuln_module:
-            return []
+            return [{
+                "rule_id": "DEPENDENCY-SCAN-UNAVAILABLE",
+                "desc": "Dependency audit module is unavailable; scan cannot be considered clean",
+                "severity": "critical",
+                "source": str(base),
+            }]
+
+        findings = []
         for dep_file in dep_files[:3]:
             try:
-                res = vuln_module.run(audit_deps=str(dep_file), quick=True)
-                for f in res.get("findings", []):
-                    f["source"] = str(dep_file)
-                findings.extend(res.get("findings", []))
-            except Exception:
-                pass
+                result = vuln_module.run(audit_deps=str(dep_file), quick=True)
+            except Exception as exc:
+                # This is a module boundary: record a blocking failure rather
+                # than silently converting an incomplete audit into zero findings.
+                logger.error(
+                    "Dependency audit failed for %s (%s)",
+                    dep_file.name,
+                    type(exc).__name__,
+                )
+                findings.append({
+                    "rule_id": "DEPENDENCY-SCAN-ERROR",
+                    "desc": f"Dependency audit failed ({type(exc).__name__})",
+                    "severity": "critical",
+                    "source": str(dep_file),
+                })
+                continue
+
+            if not isinstance(result, dict):
+                findings.append({
+                    "rule_id": "DEPENDENCY-SCAN-ERROR",
+                    "desc": "Dependency audit returned an invalid result",
+                    "severity": "critical",
+                    "source": str(dep_file),
+                })
+                continue
+
+            audit_records = result.get("dep_audit")
+            if audit_records is None:
+                # Compatibility with older vulnerability modules.
+                audit_records = result.get("findings")
+            if not isinstance(audit_records, list):
+                findings.append({
+                    "rule_id": "DEPENDENCY-SCAN-ERROR",
+                    "desc": "Dependency audit result omitted a valid findings list",
+                    "severity": "critical",
+                    "source": str(dep_file),
+                })
+                continue
+
+            for record in audit_records:
+                if not isinstance(record, dict):
+                    findings.append({
+                        "rule_id": "DEPENDENCY-SCAN-ERROR",
+                        "desc": "Dependency audit returned a malformed finding",
+                        "severity": "critical",
+                        "source": str(dep_file),
+                    })
+                elif record.get("error"):
+                    findings.append({
+                        "rule_id": "DEPENDENCY-SCAN-ERROR",
+                        "desc": "Dependency auditor reported an error; audit is incomplete",
+                        "severity": "critical",
+                        "source": str(dep_file),
+                    })
+                else:
+                    record["source"] = str(dep_file)
+                    findings.append(record)
         return findings
 
     def _build_sarif(self, findings: list[dict]) -> dict:
