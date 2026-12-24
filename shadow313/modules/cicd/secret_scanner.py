@@ -209,7 +209,7 @@ class SecretScanner:
                             "desc": "High-entropy string detected",
                             "file": str(path),
                             "line": lineno,
-                            "content": self._redact(token[:40]),
+                            "content": "[REDACTED: high-entropy value]",
                             "severity": "high",
                             "source": "file_scan",
                         }
