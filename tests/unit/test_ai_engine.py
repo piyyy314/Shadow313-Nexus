@@ -93,13 +93,10 @@ class TestAIEngineConfig:
         engine = AIEngine({"endpoint": "http://localhost:11434/"})
         assert not engine.endpoint.endswith("/")
 
-    def test_gateway_uses_gateway_endpoint_with_default_ollama_config(self, monkeypatch):
+    def test_gateway_requires_explicit_endpoint(self, monkeypatch):
         monkeypatch.delenv("SHADOW313_AI_ENDPOINT", raising=False)
-        engine = AIEngine({
-            "backend": "gateway",
-            "endpoint": "http://localhost:11434",
-        })
-        assert engine.endpoint == "https://gateway.example/v1"
+        with pytest.raises(ValueError, match="SHADOW313_AI_ENDPOINT"):
+            AIEngine({"backend": "gateway"})
 
     def test_gateway_endpoint_can_be_overridden_by_environment(self, monkeypatch):
         monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://gateway.example/v1")
@@ -161,11 +158,10 @@ def test_cloud_backends_select_their_provider_default_endpoint():
     assert openai.endpoint == "https://api.openai.com/v1"
 
 
-def test_cloud_backend_replaces_compose_local_ollama_default():
-    gateway = AIEngine({
-        "backend": "gateway",
-        "endpoint": "http://ollama:11434",
-    })
-
-    assert gateway.endpoint == "https://ai-gateway.vercel.sh/v1"
+def test_gateway_does_not_fall_back_to_a_retired_provider():
+    with pytest.raises(ValueError, match="SHADOW313_AI_ENDPOINT"):
+        AIEngine({
+            "backend": "gateway",
+            "endpoint": "http://ollama:11434",
+        })
 
