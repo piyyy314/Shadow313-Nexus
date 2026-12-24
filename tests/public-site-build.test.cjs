@@ -14,13 +14,24 @@ test('public build contains only the reviewed Cloudflare Pages static allowlist'
   const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
   const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
   assert.deepEqual(allowlist.filter(relative => restricted.includes(relative)), [], 'restricted internal documents must never enter the public allowlist');
+  assert.deepEqual(
+    allowlist.filter(relative =>
+      relative === 'vercel.json' ||
+      relative === 'api/index.js' ||
+      relative.startsWith('api/') ||
+      relative.startsWith('functions/') ||
+      relative.startsWith('.vercel/')
+    ),
+    [],
+    'hosting configuration, API handlers, and Pages Functions must never enter the static public allowlist'
+  );
   for (const relative of allowlist) {
     assert.ok(fs.statSync(path.join(output, relative)).isFile(), `missing public file: ${relative}`);
   }
   assert.ok(fs.existsSync(path.join(output, '.nojekyll')));
   assert.equal(fs.existsSync(path.join(output, 'vercel.json')), false);
   assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
-  for (const privatePath of ['.github', 'scripts', 'tests', 'shadow313', 'local_bundle', 'logs']) {
+  for (const privatePath of ['.github', '.vercel', 'api', 'functions', 'scripts', 'tests', 'shadow313', 'local_bundle', 'logs']) {
     assert.equal(fs.existsSync(path.join(output, privatePath)), false, `unexpected published path: ${privatePath}`);
   }
 });
