@@ -498,6 +498,7 @@ class AegisForensicsDumper:
             "ebpf_kernel_execution_logs": [],
             "process_list": processes[:10],
             "listening_ports": ports[:10],
+            "collection_status": "partial" if self._collection_errors else "complete",
             "collection_errors": list(self._collection_errors),
             "session_id": session_id,
             "timestamp": _now_iso(),
@@ -646,7 +647,14 @@ class PEAnalyzerModule:
                 threat_posture=threat_posture,
             )
             result["forensics"] = dump
-            self.out.success("Forensics dump generated")
+            if dump["collection_status"] == "partial":
+                result["forensics_status"] = "partial"
+                self.out.warn(
+                    f"Forensics dump is partial: {len(dump['collection_errors'])} collector(s) failed"
+                )
+            else:
+                result["forensics_status"] = "complete"
+                self.out.success("Forensics dump generated")
 
         if save and result:
             Path(save).write_text(json.dumps(result, indent=2, default=str))
