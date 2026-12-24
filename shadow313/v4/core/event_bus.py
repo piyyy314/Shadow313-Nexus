@@ -115,8 +115,10 @@ class EventBus:
         logger.info("Event bus started")
         while self._running:
             event = None
+            dequeued = False
             try:
                 event = await asyncio.wait_for(self._queue.get(), timeout=1.0)
+                dequeued = True
                 await self._dispatch(event)
             except asyncio.TimeoutError:
                 continue
@@ -126,7 +128,7 @@ class EventBus:
             finally:
                 # Every dequeued item must release its unfinished-task count,
                 # even when dispatch fails or the worker is cancelled.
-                if event is not None:
+                if dequeued:
                     self._queue.task_done()
 
     def stop(self) -> None:
