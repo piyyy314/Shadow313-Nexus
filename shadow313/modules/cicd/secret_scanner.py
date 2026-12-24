@@ -230,7 +230,7 @@ class SecretScanner:
             (r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}", "[REDACTED_JWT]"),
             (r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", "[REDACTED_PRIVATE_KEY_HEADER]"),
             (
-                r"(?i)\b(?:aws_secret_access_key|api[_-]?key|apikey|secret[_-]?key|db_password|database_password|mysql_password|postgres_password|password|passwd|pwd)\b\s*([=:])\s*(?:'[^']*'|""[^""]*""|[^\s,;]+)",
+                r"(?i)\b(?:aws_secret_access_key|api[_-]?key|apikey|secret[_-]?key|db_password|database_password|mysql_password|postgres_password|password|passwd|pwd)\b\s*([=:])\s*(?:'[^']*'|\"[^\"]*\"|[^\s,;]+)",
                 "[REDACTED_CREDENTIAL]=[REDACTED]",
             ),
             (r"(?i)\b[0-9a-f]{64}\b", "[REDACTED_HIGH_ENTROPY_KEY]"),
