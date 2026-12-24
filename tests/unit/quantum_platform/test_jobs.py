@@ -83,3 +83,17 @@ def test_job_store_rejects_hard_linked_database(tmp_path):
 
     with pytest.raises(ValueError, match="multiple hard links"):
         JobStore(database)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory permission semantics required")
+def test_job_store_tightens_owned_database_directory(tmp_path):
+    import stat
+
+    private_dir = tmp_path / "quantum"
+    private_dir.mkdir(mode=0o755)
+    private_dir.chmod(0o755)
+    database = private_dir / "jobs.sqlite3"
+
+    JobStore(database)
+
+    assert stat.S_IMODE(private_dir.stat().st_mode) == 0o700
