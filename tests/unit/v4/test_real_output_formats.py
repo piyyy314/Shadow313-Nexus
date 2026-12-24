@@ -588,6 +588,7 @@ class TestAegisForensicsDump:
         dump = AegisForensicsDumper().dump("test-session")
         assert dump["process_list"] == []
         assert dump["listening_ports"] == []
+        assert dump["collection_status"] == "partial"
         assert dump["collection_errors"] == [
             {"collector": "process_list", "status": "error", "error_type": "FileNotFoundError"},
             {"collector": "listening_ports", "status": "error", "error_type": "FileNotFoundError"},
