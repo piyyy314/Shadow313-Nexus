@@ -224,3 +224,16 @@ def test_middleware_get_current_user_fails_closed(monkeypatch):
         request=local_request, authorization=None, x_api_key=STRONG_KEY
     )
     assert ok["auth_method"] == "api_key"
+
+
+
+def test_middleware_import_does_not_require_jwt_secret(monkeypatch):
+    import importlib
+
+    monkeypatch.delenv("SHADOW313_JWT_SECRET", raising=False)
+    from shadow313.api import middleware
+
+    reloaded = importlib.reload(middleware)
+    assert reloaded.JWT_SECRET is None
+    with pytest.raises(RuntimeError, match="at least 32 characters"):
+        reloaded._jwt_secret()
