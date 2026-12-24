@@ -649,7 +649,7 @@ def test_malformed_mz_inputs_are_never_reported_clean():
     from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
 
     analyzer = PEAnalyzer()
-    truncated_dos = b"MZ" + b"\\x00" * 20
+    truncated_dos = b"MZ" + b"\x00" * 20
     invalid_signature = bytearray(96)
     invalid_signature[:2] = b"MZ"
     struct.pack_into("<I", invalid_signature, 0x3C, 64)
