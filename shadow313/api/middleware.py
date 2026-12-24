@@ -205,14 +205,25 @@ def get_current_user(
         configured_key = _api_key()
         if not configured_key:
             # No key configured: fail closed unless explicit dev opt-in.
-            if _insecure_dev_opt_in() and request.client and request.client.host in {"127.0.0.1", "::1", "localhost"}:
+            if (
+                _insecure_dev_opt_in()
+                and request.client
+                and request.client.host in {"127.0.0.1", "::1", "localhost"}
+            ):
                 logger.warning(
                     "INSECURE LOCAL DEV: accepting an unconfigured API key from "
                     "loopback because SHADOW313_ALLOW_INSECURE_LOCAL_DEV is set."
                 )
-                return {"sub": "local-dev-api-key", "scopes": ["read", "write"], "auth_method": "api_key"}
+                return {
+                    "sub": "local-dev-api-key",
+                    "scopes": ["read", "write"],
+                    "auth_method": "api_key",
+                }
             if _insecure_dev_opt_in():
-                raise HTTPException(status_code=503, detail="Insecure development authentication is restricted to loopback clients")
+                raise HTTPException(
+                    status_code=503,
+                    detail="Insecure development authentication is restricted to loopback clients",
+                )
             raise HTTPException(status_code=503, detail="API key auth not configured")
         # Constant-time comparison to prevent timing attacks
         if not secrets.compare_digest(x_api_key.encode(), configured_key.encode()):
@@ -226,14 +237,21 @@ def get_current_user(
     # ── No auth provided ──────────────────────────────────────────────────────
     # Fail closed in every environment. SHADOW313_ENV=development alone
     # grants nothing; only the explicit insecure-local-dev opt-in does.
-    if _insecure_dev_opt_in() and request.client and request.client.host in {"127.0.0.1", "::1", "localhost"}:
+    if (
+        _insecure_dev_opt_in()
+        and request.client
+        and request.client.host in {"127.0.0.1", "::1", "localhost"}
+    ):
         logger.warning(
             "INSECURE LOCAL DEV: unauthenticated loopback request allowed because "
             "SHADOW313_ALLOW_INSECURE_LOCAL_DEV is set."
         )
         return {"sub": "anonymous", "scopes": ["read"], "auth_method": "none"}
     if _insecure_dev_opt_in():
-        raise HTTPException(status_code=401, detail="Insecure development authentication is restricted to loopback clients")
+        raise HTTPException(
+            status_code=401,
+            detail="Insecure development authentication is restricted to loopback clients",
+        )
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Authentication required. Provide Bearer token or X-API-Key header.",
