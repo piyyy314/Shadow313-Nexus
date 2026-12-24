@@ -36,6 +36,29 @@ test('public build contains only the reviewed Cloudflare Pages static allowlist'
   }
 });
 
+
+test('published HTML preserves authored dashboard content without blanket demo notices', () => {
+  build();
+  const pages = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'))
+    .filter(relative => relative.endsWith('.html'));
+  for (const relative of pages) {
+    const published = fs.readFileSync(path.join(output, relative), 'utf8');
+    assert.equal(
+      published.includes('Reference / demo content. Static metrics and service labels are not live health'),
+      false,
+      `blanket demo notice must not be injected into ${relative}`
+    );
+    assert.equal(
+      published.includes('Reference/demo content; metrics are computed from the coverage map, not live results.'),
+      false,
+      `generic reference wording must not be injected into ${relative}`
+    );
+  }
+  const ssp = fs.readFileSync(path.join(output, 'docs/S313-SSP-Dashboard.html'), 'utf8');
+  assert.ok(ssp.includes('Coverage Summary by Framework'));
+  assert.ok(ssp.includes('Not assessed'));
+});
+
 test('Cloudflare Pages route destinations exist in the published allowlist', () => {
   build();
   const config = JSON.parse(fs.readFileSync(path.join(root, 'site/routes.json'), 'utf8'));
