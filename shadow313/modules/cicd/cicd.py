@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 import logging
 logger = logging.getLogger(__name__)
+from shadow313.modules.cicd.secret_scanner import SecretScanner
 
 
 
@@ -102,124 +103,6 @@ class SARIFBuilder:
 
     def to_json(self) -> str:
         return json.dumps(self.build(), indent=2)
-
-
-# ── Secret scanner ────────────────────────────────────────────────────────────
-
-class SecretScanner:
-    """Detect hardcoded secrets in source files and git diffs."""
-
-    PATTERNS: list[tuple[str, str, str]] = [
-        ("SECRET-AWS-KEY",      "AWS Access Key ID",
-         r"AKIA[0-9A-Z]{16}"),
-        ("SECRET-AWS-SECRET",   "AWS Secret Access Key",
-         r"(?i)aws_secret_access_key\s*[=:]\s*['\"]?[A-Za-z0-9/+=]{40}"),
-        ("SECRET-GITHUB-TOKEN", "GitHub Personal Access Token",
-         r"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}"),
-        ("SECRET-SLACK-TOKEN",  "Slack Token",
-         r"xox[baprs]-[A-Za-z0-9\-]{10,48}"),
-        ("SECRET-PRIVATE-KEY",  "Private Key Material",
-         r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY"),
-        ("SECRET-GENERIC-KEY",  "Generic API Key",
-         r"(?i)(api[_\-]?key|apikey|secret[_\-]?key)\s*[=:]\s*['\"]?[A-Za-z0-9]{20,}"),
-        ("SECRET-DB-PASSWORD",  "Database Password",
-         r"(?i)(db_password|database_password|mysql_password|postgres_password)\s*[=:]\s*['\"]?\S{8,}"),
-        ("SECRET-GOOGLE-KEY",   "Google API Key",
-         r"AIza[0-9A-Za-z\-_]{35}"),
-        ("SECRET-STRIPE-KEY",   "Stripe Secret Key",
-         r"sk_live_[A-Za-z0-9]{24,}"),
-        ("SECRET-PRIVATE-CERT", "Certificate / Private Key Block",
-         r"-----BEGIN CERTIFICATE-----"),
-        ("SECRET-JWT",          "JSON Web Token",
-         r"eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}"),
-        ("SECRET-SENDGRID",     "SendGrid API Key",
-         r"SG\.[A-Za-z0-9\-._]{22,}\.[A-Za-z0-9\-._]{43,}"),
-        ("SECRET-HARDCODED-PW", "Hardcoded Password Assignment",
-         r"(?i)(password|passwd|pwd)\s*=\s*['\"][^'\"]{8,}['\"]"),
-    ]
-
-    IGNORE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico",
-                         ".woff", ".woff2", ".ttf", ".eot", ".map", ".lock",
-                         ".min.js", ".min.css", ".pdf", ".zip", ".tar", ".gz"}
-    IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv",
-                   "venv", "env", "dist", "build", ".mypy_cache"}
-
-    def scan_directory(self, path: str, max_file_size: int = 1_000_000) -> list[dict]:
-        findings = []
-        try:
-            base = Path(path).expanduser().resolve()
-        except Exception as exc:
-            return [{"error": f"Invalid scan path: {exc}"}]
-        if not base.exists():
-            return [{"error": f"Path does not exist: {path}"}]
-        for fpath in base.rglob("*"):
-            if fpath.is_file():
-                if any(part in self.IGNORE_DIRS for part in fpath.parts):
-                    continue
-                if fpath.suffix.lower() in self.IGNORE_EXTENSIONS:
-                    continue
-                if fpath.stat().st_size > max_file_size:
-                    continue
-                findings.extend(self._scan_file(fpath))
-        return findings
-
-    def scan_diff(self, diff_text: str) -> list[dict]:
-        findings = []
-        lines    = diff_text.splitlines()
-        current_file = ""
-        for lineno, line in enumerate(lines, 1):
-            if line.startswith("--- ") or line.startswith("+++ "):
-                current_file = line[4:].strip().lstrip("b/")
-            if line.startswith("+") and not line.startswith("+++"):
-                content = line[1:]
-                for rule_id, desc, pattern in self.PATTERNS:
-                    if re.search(pattern, content):
-                        findings.append({
-                            "rule_id":  rule_id,
-                            "desc":     desc,
-                            "file":     current_file,
-                            "line":     lineno,
-                            "content":  self._redact(content.strip()[:120]),
-                            "severity": "critical",
-                            "source":   "git_diff",
-                        })
-        return findings
-
-    def _scan_file(self, path: Path) -> list[dict]:
-        findings = []
-        try:
-            text  = path.read_text(encoding="utf-8", errors="replace")
-            lines = text.splitlines()
-        except Exception:
-            return []
-        for lineno, line in enumerate(lines, 1):
-            for rule_id, desc, pattern in self.PATTERNS:
-                if re.search(pattern, line):
-                    findings.append({
-                        "rule_id":  rule_id,
-                        "desc":     desc,
-                        "file":     str(path),
-                        "line":     lineno,
-                        "content":  self._redact(line.strip()[:120]),
-                        "severity": "critical",
-                        "source":   "file_scan",
-                    })
-        return findings
-
-    @staticmethod
-    def _redact(text: str) -> str:
-        """Partially redact detected secrets before displaying."""
-        patterns = [
-            (r"(AKIA[0-9A-Z]{4})[0-9A-Z]{12}",          r"\1************"),
-            (r"(ghp_[A-Za-z0-9]{6})[A-Za-z0-9]{30}",     r"\1****...****"),
-            (r"=['\"]([A-Za-z0-9+/=]{20,})['\"]",        r"='***REDACTED***'"),
-        ]
-        for pat, repl in patterns:
-            try:
-                text = re.sub(pat, repl, text)
-            except re.error:
-                pass
-        return text
 
 
 # ── JUnit XML builder ─────────────────────────────────────────────────────────
