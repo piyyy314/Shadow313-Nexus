@@ -62,7 +62,7 @@ small{color:var(--text-muted)}
 
   <h2>3. API and backend status</h2>
   <div class="panel">
-    <p>The public Cloudflare Pages Function currently serves a static-only API status response. It does not forward requests to a production FastAPI backend. If a separate backend is configured in a future deployment, that service and its hosting provider may process request bodies, authentication metadata, and operational logs according to the deployment configuration.</p>
+    <p>The repository implementation defines the Cloudflare Pages Function as a fail-closed, static-only API gateway: its health and status handlers report that no production FastAPI backend is connected, and recognized backend-dependent routes return an unavailable response. This describes the checked-in implementation, not independently verified live behavior. Direct public HTTP/TLS route and response-header checks for the deployed domains remain pending. If a separate backend is configured in a future deployment, that service and its hosting provider may process request bodies, authentication metadata, and operational logs according to the deployment configuration.</p>
   </div>
 
   <h2>4. Third-party providers</h2>
