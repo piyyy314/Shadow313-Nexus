@@ -25,31 +25,41 @@ class CVEDatabase:
         return self._conn
 
     def _init_db(self) -> None:
-        """Create the database schema, using in-memory storage if file-backed setup fails.
+        """Create the file-backed CVE schema or fail explicitly.
 
-        In-memory connection and schema initialization errors propagate.
+        A failed persistent database must not silently become an empty
+        in-memory database, because that would make vulnerability searches
+        appear clean while the CVE mirror is unavailable.
         """
+        connection: sqlite3.Connection | None = None
         try:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
-            # WAL mode: allows concurrent readers + serialised writers (no "database is locked")
-            self._conn.execute("PRAGMA journal_mode=WAL")
-            self._conn.execute("PRAGMA synchronous=NORMAL")
-            self._conn.execute("PRAGMA busy_timeout=5000")
-        except Exception:
-            self._conn = sqlite3.connect(":memory:", check_same_thread=False)
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS cves (
-                id TEXT PRIMARY KEY, description TEXT,
-                cvss_v3 REAL, severity TEXT,
-                published TEXT, modified TEXT,
-                cpe TEXT, ref_urls TEXT
-            )""")
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS cpe_cve (
-                cpe TEXT, cve TEXT, PRIMARY KEY (cpe, cve)
-            )""")
-        self._conn.commit()
+            connection = sqlite3.connect(str(self.db_path), check_same_thread=False)
+            # WAL mode: allows concurrent readers + serialised writers.
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA synchronous=NORMAL")
+            connection.execute("PRAGMA busy_timeout=5000")
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS cves (
+                    id TEXT PRIMARY KEY, description TEXT,
+                    cvss_v3 REAL, severity TEXT,
+                    published TEXT, modified TEXT,
+                    cpe TEXT, ref_urls TEXT
+                )""")
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS cpe_cve (
+                    cpe TEXT, cve TEXT, PRIMARY KEY (cpe, cve)
+                )""")
+            connection.commit()
+        except (OSError, sqlite3.Error) as exc:
+            if connection is not None:
+                connection.close()
+            self._conn = None
+            raise RuntimeError(
+                f"Unable to initialize persistent CVE database at {self.db_path}"
+            ) from exc
+
+        self._conn = connection
 
     def search_by_keyword(self, keyword: str, limit: int = 20) -> list[dict]:
         """Return CVEs matching description or ID, sorted by descending CVSS score.
