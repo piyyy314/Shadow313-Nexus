@@ -77,10 +77,16 @@ def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
     assert [f["file"] for f in hits] == [str(tmp_path / "at_limit.txt")]
 
 
-def test_unreadable_file_and_absent_directory_are_safe(tmp_path, monkeypatch):
+def test_unreadable_file_fails_closed_and_absent_directory_is_empty(tmp_path, monkeypatch):
     path = tmp_path / "gone.txt"
+    path.write_text("placeholder")
     monkeypatch.setattr(type(path), "read_text", Mock(side_effect=PermissionError))
-    assert SecretScanner()._scan_file(path) == []
+    findings = SecretScanner()._scan_file(path)
+    assert len(findings) == 1
+    assert findings[0]["rule_id"] == "SECRET-SCAN-READ-ERROR"
+    assert findings[0]["severity"] == "critical"
+    assert findings[0]["error"] == "PermissionError"
+    assert findings[0]["content"] == ""
     assert SecretScanner().scan_directory(str(tmp_path / "absent")) == []
 
 
