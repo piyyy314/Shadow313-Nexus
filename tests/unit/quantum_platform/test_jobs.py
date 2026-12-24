@@ -1,5 +1,7 @@
 """Durable quantum job state-machine tests."""
 
+import os
+
 import pytest
 
 from shadow313.quantum_platform.jobs import JobStateError, JobStore
