@@ -328,3 +328,16 @@ def test_secret_snippet_redacts_full_value_before_truncation(tmp_path):
     assert len(findings) == 1
     assert key not in findings[0]["content"]
     assert "[REDACTED_AWS_KEY]" in findings[0]["content"]
+
+
+def test_file_scan_redacts_high_entropy_candidate_values(tmp_path):
+    candidate = "aB3dE5gH7jK9mN2pQ4rS6tV8xY0zA1cD3fG5hJ7kL9"
+    path = tmp_path / "high-entropy.txt"
+    path.write_text(candidate + "\n")
+    hits = [
+        finding for finding in SecretScanner().scan_directory(str(tmp_path))
+        if finding["rule_id"] == "SECRET-HIGH-ENTROPY"
+    ]
+    assert hits
+    assert candidate not in hits[0]["content"]
+    assert hits[0]["content"] == "[REDACTED: high-entropy value]"
