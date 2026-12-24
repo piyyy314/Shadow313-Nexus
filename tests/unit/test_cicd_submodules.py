@@ -251,3 +251,45 @@ def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
     with pytest.raises(RuntimeError, match="invalid result"):
         cicd._run_vuln_scan(str(tmp_path))
 
+
+
+def test_secret_scan_propagates_nested_directory_traversal_errors(tmp_path, monkeypatch):
+    import os
+    from shadow313.modules.cicd import secret_scanner
+
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    original_scandir = os.scandir
+
+    def failing_scandir(path):
+        if Path(path) == nested:
+            raise PermissionError("directory access denied")
+        return original_scandir(path)
+
+    monkeypatch.setattr(secret_scanner.os, "scandir", failing_scandir)
+    with pytest.raises(PermissionError, match="directory access denied"):
+        SecretScanner().scan_directory(str(tmp_path))
+
+
+def test_secret_scan_does_not_follow_symlink_files_or_directories(tmp_path):
+    import os
+
+    outside = tmp_path.parent / f"{tmp_path.name}-outside"
+    outside.mkdir()
+    secret = outside / "credential.txt"
+    secret.write_text("AKIA" + "A" * 16)
+    root = tmp_path / "scan"
+    root.mkdir()
+    try:
+        (root / "linked-file.txt").symlink_to(secret)
+        (root / "linked-dir").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not permitted on this platform")
+
+    assert SecretScanner().scan_directory(str(root)) == []
+
+
+def test_secret_scan_ignores_compound_minified_extensions(tmp_path):
+    path = tmp_path / "bundle.min.js"
+    path.write_text("AKIA" + "A" * 16)
+    assert SecretScanner().scan_directory(str(tmp_path)) == []
