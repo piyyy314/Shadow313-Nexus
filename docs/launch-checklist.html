@@ -104,8 +104,8 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 
 <!-- Connection Diagram -->
 <div class="conn-diagram">
-  <div><span class="node">Users</span> <span class="arrow">──HTTPS──▶</span> <span class="node">former hosting provider</span> <span class="label">(shadow313.dev)</span> <span class="arrow">◀──git push──</span> <span class="node">GitHub</span></div>
-  <div><span class="node">former hosting provider</span> <span class="arrow">──serves──▶</span> <span class="label">HTML/JS/CSS (configured routes)</span></div>
+  <div><span class="node">Users</span> <span class="arrow">──HTTPS──▶</span> <span class="node">Cloudflare Pages</span> <span class="label">(shadow313.dev)</span> <span class="arrow">◀──git push──</span> <span class="node">GitHub</span></div>
+  <div><span class="node">Cloudflare Pages</span> <span class="arrow">──serves──▶</span> <span class="label">HTML/JS/CSS (configured routes)</span></div>
   <div><span class="node">Browser</span> <span class="arrow">──API calls──▶</span> <span class="node">Hetzner VPS</span> <span class="label">(:8000 Shadow313 API)</span></div>
   <div><span class="node">Hetzner VPS</span> <span class="arrow">──WireGuard──▶</span> <span class="node">Your Laptop</span> <span class="label">(encrypted tunnel)</span></div>
   <div><span class="node">Hetzner VPS</span> <span class="arrow">──runs──▶</span> <span class="label">Docker: API + Telegram Bot + PostgreSQL + Nginx</span></div>
@@ -473,7 +473,7 @@ docker logs telegram-bot</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Deploy and verify the backend <span class="badge-today">AFTER HARDENING</span></div>
-      <div class="step-desc">Deploy the authenticated API and required services, verify TLS, health checks, logs, persistent storage, and restore procedures, then connect former hosting provider using secure environment variables. Do not publish the API DNS record before acceptance checks pass.</div>
+      <div class="step-desc">Deploy the authenticated API and required services, verify TLS, health checks, logs, persistent storage, and restore procedures, keep the Python API private until a separately hosted backend has passed acceptance checks. Cloudflare Pages serves the static site and must not receive backend secrets.</div>
     </div></div>
   </div>
 </div>
