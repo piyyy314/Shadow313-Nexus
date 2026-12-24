@@ -89,6 +89,16 @@ function sitemapXml(files) {
 
 function build() {
   const files = allowed;
+  const forbidden = files.filter(relative =>
+    relative === 'vercel.json' ||
+    relative === 'api/index.js' ||
+    relative.startsWith('api/') ||
+    relative.startsWith('functions/') ||
+    relative.startsWith('.vercel/')
+  );
+  if (forbidden.length) {
+    throw new Error(`Retired provider config, API handlers, and Pages Functions cannot be copied as static assets: ${forbidden.join(', ')}`);
+  }
   const blocked = files.filter(relative => restricted.includes(relative));
   if (blocked.length) throw new Error(`Restricted internal files cannot be published: ${blocked.join(', ')}`);
 
