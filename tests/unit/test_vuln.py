@@ -182,3 +182,20 @@ class TestComputeRiskScore:
         score = compute_risk_score(7.3, True, False)
         # Should be rounded to 1 decimal place
         assert score == round(score, 1)
+
+    def test_file_database_failure_does_not_silently_fall_back_to_memory(self, tmp_path, monkeypatch):
+        import sqlite3
+
+        requested_paths = []
+
+        def fail_connect(database, **kwargs):
+            requested_paths.append(database)
+            raise sqlite3.OperationalError("simulated disk I/O failure")
+
+        monkeypatch.setattr(sqlite3, "connect", fail_connect)
+        db_path = tmp_path / "unavailable.db"
+        with pytest.raises(RuntimeError, match="Unable to initialize persistent CVE database") as exc:
+            CVEDatabase(db_path=db_path)
+
+        assert requested_paths == [str(db_path)]
+        assert isinstance(exc.value.__cause__, sqlite3.OperationalError)
