@@ -74,6 +74,12 @@ class VSATNavigationTests(unittest.TestCase):
         self.assertIn('bind_receipt: null', self.text)
         self.assertNotIn('Report exported with 313-BIND receipt', self.text)
 
+    def test_aegis_dashboard_has_context_specific_simulation_disclosure(self):
+        page = (ROOT / "tools/aegis-nexus.html").read_text(encoding="utf-8")
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", page)
+        self.assertIn("No satellite, ground-station, customer network, RF link, or endpoint has been scanned or verified", page)
+        self.assertIn("VSAT · DEMO", page)
+
     def test_element_cards_are_links_not_fake_activation(self):
         self.assertNotIn('activateElement(', self.text)
         self.assertEqual(self.text.count('<a class="element-card"'), 6)
