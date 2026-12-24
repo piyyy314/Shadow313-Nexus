@@ -50,6 +50,29 @@ class SecretScanner:
         """
         findings = []
         base = Path(path)
+        try:
+            if not base.exists() or not base.is_dir():
+                return [{
+                    "rule_id": "SECRET-SCAN-PATH-ERROR",
+                    "desc": "Scan root is missing or is not a directory",
+                    "file": str(base),
+                    "line": 0,
+                    "content": "",
+                    "severity": "critical",
+                    "source": "file_scan",
+                    "error": "InvalidScanRoot",
+                }]
+        except OSError as exc:
+            return [{
+                "rule_id": "SECRET-SCAN-PATH-ERROR",
+                "desc": "Scan root could not be inspected",
+                "file": str(base),
+                "line": 0,
+                "content": "",
+                "severity": "critical",
+                "source": "file_scan",
+                "error": type(exc).__name__,
+            }]
         for fpath in base.rglob("*"):
             if fpath.is_file():
                 if any(part in self.IGNORE_DIRS for part in fpath.parts):
@@ -105,7 +128,7 @@ class SecretScanner:
         try:
             text  = path.read_text(encoding="utf-8", errors="replace")
             lines = text.splitlines()
-        except OSError as exc:
+        except Exception as exc:
             # A skipped file makes a security scan incomplete. Emit a blocking
             # finding without including file contents or exception messages.
             return [{
