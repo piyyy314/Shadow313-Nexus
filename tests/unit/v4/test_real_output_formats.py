@@ -677,3 +677,19 @@ def test_missing_pe_file_is_an_explicit_error(tmp_path):
     assert result.threat_level == "ERROR"
     assert result.analysis_status == "error"
     assert result.analysis_error == "FileNotFoundError"
+
+
+def test_truncated_pe_section_table_is_a_parse_error():
+    import struct
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer, PE_SIGNATURE
+
+    data = bytearray(88)
+    data[:2] = b"MZ"
+    struct.pack_into("<I", data, 0x3C, 64)
+    data[64:68] = PE_SIGNATURE
+    struct.pack_into("<H", data, 70, 1)  # one section, but no section header bytes
+    struct.pack_into("<H", data, 84, 0)  # no optional header
+    result = PEAnalyzer().analyze_bytes(bytes(data), "truncated-section.exe")
+    assert result.threat_level == "PARSE_ERROR"
+    assert result.analysis_status == "error"
+    assert result.analysis_error == "ValueError"
