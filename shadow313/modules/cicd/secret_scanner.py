@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import math
+import os
 import re
 from pathlib import Path
 
@@ -103,17 +104,33 @@ class SecretScanner:
         base = Path(path)
         if not base.exists():
             raise FileNotFoundError(f"Secret scan root does not exist: {base}")
+        if base.is_symlink():
+            raise OSError(f"Secret scan root must not be a symlink: {base}")
         if not base.is_dir():
             raise NotADirectoryError(f"Secret scan root is not a directory: {base}")
-        for fpath in base.rglob("*"):
-            if fpath.is_file():
-                if any(part in self.IGNORE_DIRS for part in fpath.parts):
-                    continue
-                if fpath.suffix.lower() in IGNORE_EXTENSIONS:
-                    continue
-                if fpath.stat().st_size > max_file_size:
-                    continue
-                findings.extend(self._scan_file(fpath))
+
+        pending = [base]
+        while pending:
+            current = pending.pop()
+            # os.scandir raises on traversal failures; pathlib.rglob may hide
+            # some filesystem errors and make an incomplete scan look clean.
+            with os.scandir(current) as entries:
+                for entry in sorted(entries, key=lambda item: item.name):
+                    if entry.is_symlink():
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        if entry.name not in self.IGNORE_DIRS:
+                            pending.append(Path(entry.path))
+                        continue
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+
+                    file_path = Path(entry.path)
+                    if any(file_path.name.lower().endswith(ext) for ext in IGNORE_EXTENSIONS):
+                        continue
+                    if entry.stat(follow_symlinks=False).st_size > max_file_size:
+                        continue
+                    findings.extend(self._scan_file(file_path))
         return findings
 
     def scan_diff(self, diff_text: str) -> list[dict]:
