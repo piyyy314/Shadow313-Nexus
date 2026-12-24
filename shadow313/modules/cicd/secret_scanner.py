@@ -136,8 +136,8 @@ class SecretScanner:
     def scan_diff(self, diff_text: str) -> list[dict]:
         """Return pattern and entropy findings from added lines in a unified diff.
 
-        Line numbers refer to the diff text, starting at one. Finding content
-        is truncated and partially redacted, so it may still contain secrets.
+        Line numbers refer to the diff text, starting at one. Pattern findings
+        are redacted before truncation; entropy-only findings never include the candidate value.
         """
         findings = []
         lines = diff_text.splitlines()
@@ -181,8 +181,8 @@ class SecretScanner:
         """Return findings with one-based source line numbers.
 
         Filesystem read errors propagate so callers cannot mistake an incomplete
-        scan for a clean result. Content is truncated and partially redacted;
-        some secrets may remain.
+        scan for a clean result. Pattern findings are redacted before truncation;
+        entropy-only findings never include the candidate value.
         """
         findings = []
         text = path.read_text(encoding="utf-8", errors="replace")
