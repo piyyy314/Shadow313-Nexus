@@ -52,7 +52,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 .badge-week{background:rgba(167,139,250,0.15);color:var(--purple);border:1px solid rgba(167,139,250,0.3);}
 .badge-done{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3);}
 
-/* Hetzner config box */
+/* Archived provider config box */
 .config-box{background:#000;border:1px solid rgba(34,197,94,0.3);border-radius:10px;padding:16px;margin-top:10px;}
 .config-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green);font-family:'JetBrains Mono',monospace;margin-bottom:10px;}
 .config-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(30,41,59,0.3);font-size:12px;}
@@ -106,9 +106,9 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 <div class="conn-diagram">
   <div><span class="node">Users</span> <span class="arrow">──HTTPS──▶</span> <span class="node">Cloudflare Pages</span> <span class="label">(shadow313.dev)</span> <span class="arrow">◀──git push──</span> <span class="node">GitHub</span></div>
   <div><span class="node">Cloudflare Pages</span> <span class="arrow">──serves──▶</span> <span class="label">HTML/JS/CSS (configured routes)</span></div>
-  <div><span class="node">Browser</span> <span class="arrow">──API calls──▶</span> <span class="node">Hetzner VPS</span> <span class="label">(:8000 Shadow313 API)</span></div>
-  <div><span class="node">Hetzner VPS</span> <span class="arrow">──WireGuard──▶</span> <span class="node">Your Laptop</span> <span class="label">(encrypted tunnel)</span></div>
-  <div><span class="node">Hetzner VPS</span> <span class="arrow">──runs──▶</span> <span class="label">Docker: API + Telegram Bot + PostgreSQL + Nginx</span></div>
+  <div><span class="node">Browser</span> <span class="arrow">──API calls──▶</span> <span class="node">Cloudflare Pages Function</span> <span class="label">(fail-closed until a hosted API is approved)</span></div>
+  <div><span class="node">Operator workstation</span> <span class="arrow">──local development──▶</span> <span class="node">Local Python API</span> <span class="label">(not publicly exposed)</span></div>
+  <div><span class="node">Local Docker</span> <span class="arrow">──runs──▶</span> <span class="label">API + Ollama + optional local services</span></div>
   <div><span class="node">Ollama</span> <span class="arrow">──localhost:11434──▶</span> <span class="node">Open WebUI</span> <span class="label">(:3000) + Shadow313 CLI</span></div>
   <div><span class="node">Telegram Bot</span> <span class="arrow">──alerts──▶</span> <span class="node">Your Phone</span> <span class="label">(HIGH/CRITICAL events)</span></div>
   <div><span class="node">Proton Mail</span> <span class="arrow">──email──▶</span> <span class="label">pitty313@proton.me (single contact address)</span></div>
@@ -165,146 +165,22 @@ ollama push matarmohamad313/shadow313-nexus</div>
   </div>
 </div>
 
-<!-- PHASE 1: HETZNER -->
+<!-- PHASE 1: REMOTE HOSTING NOT SELECTED -->
 <div class="phase">
   <div class="phase-header" style="background:rgba(167,139,250,0.08);border-bottom:1px solid rgba(167,139,250,0.2)" onclick="togglePhase(this)">
     <div class="phase-num" style="background:rgba(167,139,250,0.15);color:var(--purple)">1</div>
-    <div class="phase-title" style="color:var(--purple)">Hetzner VPS — Buy & Configure</div>
-    <div class="phase-meta">8 steps · ~45 min · BUYING IN 1 HOUR</div>
+    <div class="phase-title" style="color:var(--purple)">Remote backend hosting — not selected</div>
+    <div class="phase-meta">2 safeguards · no purchase or provisioning</div>
     <span style="color:var(--muted);font-size:18px">▼</span>
   </div>
   <div class="phase-body">
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Buy the server <span class="badge-1hr">1 HOUR</span></div>
-      <div class="step-desc">hetzner.com/cloud → review the example configuration below and verify current availability and terms before ordering</div>
-      <div class="config-box">
-        <div class="config-title">Example Hetzner Configuration (verify at checkout)</div>
-        <div class="config-row"><span class="config-key">Plan</span><span class="config-val">CX22 — 2 vCPU, 4GB RAM, 40GB SSD</span></div>
-        <div class="config-row"><span class="config-key">Price</span><span class="config-val">Verify current regional pricing in the provider console before ordering</span></div>
-        <div class="config-row"><span class="config-key">Location</span><span class="config-val">Choose a region after checking latency, data residency, and provider availability</span></div>
-        <div class="config-row"><span class="config-key">Image</span><span class="config-val">Ubuntu 24.04 LTS</span></div>
-        <div class="config-row"><span class="config-key">SSH Key</span><span class="config-val">Add your public key (generate below)</span></div>
-        <div class="config-row"><span class="config-key">Firewall</span><span class="config-val">Create new: allow 22/tcp, 51820/udp, 80/tcp, 443/tcp</span></div>
-        <div class="config-row"><span class="config-key">Name</span><span class="config-val">shadow313-nexus-vps</span></div>
-        <div class="config-row"><span class="config-key">Backups</span><span class="config-val">Verify current backup pricing, retention, and restore requirements before enabling</span></div>
-      </div>
+      <div class="step-title">Keep the Python API and data services local</div>
+      <div class="step-desc">The approved public host is Cloudflare Pages for static assets only. The Python API, database, Ollama, and background services remain local development services; public backend-dependent routes stay unavailable until a separately approved host is deployed and authenticated.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Generate SSH key on your laptop <span class="badge-1hr">BEFORE BUYING</span></div>
-      <div class="step-cmd">ssh-keygen -t ed25519 -C "shadow313-hetzner" -f "$env:USERPROFILE\.ssh\hetzner_ed25519"
-# Copy public key to paste into Hetzner:
-Get-Content "$env:USERPROFILE\.ssh\hetzner_ed25519.pub"</div>
-    </div></div>
-    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Connect to VPS and run setup script <span class="badge-1hr">AFTER BUYING</span></div>
-      <div class="step-desc">Replace 1.2.3.4 with your actual Hetzner IP</div>
-      <div class="step-cmd">ssh -i "$env:USERPROFILE\.ssh\hetzner_ed25519" root@1.2.3.4</div>
-    </div></div>
-    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Install everything on VPS (paste all at once) <span class="badge-1hr">ON VPS</span></div>
-      <div class="step-cmd">#!/bin/bash
-# Shadow313 VPS Bootstrap — paste this entire block on Hetzner
-apt-get update && apt-get upgrade -y
-apt-get install -y ufw fail2ban wireguard docker.io docker-compose nginx certbot python3-certbot-nginx git curl wget
-
-# Docker setup
-systemctl enable docker && systemctl start docker
-usermod -aG docker root
-
-# Firewall
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow 22/tcp      # SSH
-ufw allow 80/tcp      # HTTP
-ufw allow 443/tcp     # HTTPS
-ufw allow 51820/udp   # WireGuard VPN
-ufw --force enable
-
-# fail2ban
-systemctl enable fail2ban && systemctl start fail2ban
-
-# Clone Shadow313 repo
-git clone https://github.com/piyyy314/Shadow313-Nexus.git /opt/shadow313
-cd /opt/shadow313
-
-# WireGuard server keys
-wg genkey | tee /etc/wireguard/server_private.key | wg pubkey > /etc/wireguard/server_public.key
-chmod 600 /etc/wireguard/server_private.key
-
-echo "✅ VPS bootstrap complete"
-echo "Server public key: $(cat /etc/wireguard/server_public.key)"</div>
-    </div></div>
-    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Configure WireGuard server <span class="badge-1hr">ON VPS</span></div>
-      <div class="step-cmd">SERVER_PRIVATE=$(cat /etc/wireguard/server_private.key)
-cat > /etc/wireguard/wg0.conf << EOF
-[Interface]
-Address = 10.8.0.1/24
-ListenPort = 51820
-PrivateKey = $SERVER_PRIVATE
-PostUp = iptables -t nat -I POSTROUTING -o eth0 -j MASQUERADE
-PreDown = iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
-
-# Laptop peer (add after generating client keys)
-# [Peer]
-# PublicKey = YOUR_LAPTOP_PUBLIC_KEY
-# AllowedIPs = 10.8.0.2/32
-EOF
-
-echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf
-sysctl -p
-systemctl enable wg-quick@wg0
-systemctl start wg-quick@wg0</div>
-    </div></div>
-    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Start Shadow313 services on VPS <span class="badge-1hr">ON VPS</span></div>
-      <div class="step-desc">Services to run on Hetzner from day one</div>
-      <div class="step-cmd">cd /opt/shadow313
-
-# Create .env for VPS
-cat > .env << EOF
-SHADOW313_ENV=production
-SHADOW313_API_KEY=$(openssl rand -hex 32)
-SHADOW313_JWT_SECRET=$(openssl rand -hex 32)
-TELEGRAM_BOT_TOKEN=your_token_here
-TELEGRAM_CHAT_ID=your_chat_id_here
-SHADOW313_AI_BACKEND=disabled
-SHADOW313_CORS_ORIGINS=https://shadow313.dev,https://shadow313.com
-EOF
-
-# Start production stack
-docker compose -f docker-compose.yml up -d shadow313-api postgresql nginx
-docker ps</div>
-    </div></div>
-    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Connect WireGuard on your laptop <span class="badge-today">PLANNED</span></div>
-      <div class="step-cmd"># On your laptop — generate client keys:
-wg genkey | Out-File -Encoding ASCII "$env:USERPROFILE\.ssh\wg-private.key"
-Get-Content "$env:USERPROFILE\.ssh\wg-private.key" | wg pubkey | Out-File -Encoding ASCII "$env:USERPROFILE\.ssh\wg-public.key"
-$pub = Get-Content "$env:USERPROFILE\.ssh\wg-public.key"
-Write-Host "Add this to Hetzner VPS wg0.conf: $pub"
-
-# Create tunnel config (replace placeholders):
-$conf = @"
-[Interface]
-PrivateKey = $(Get-Content "$env:USERPROFILE\.ssh\wg-private.key")
-Address = 10.8.0.2/32
-DNS = 9.9.9.9
-
-[Peer]
-PublicKey = HETZNER_SERVER_PUBLIC_KEY
-Endpoint = HETZNER_IP:51820
-AllowedIPs = 0.0.0.0/0
-PersistentKeepalive = 25
-"@
-$conf | Out-File "$env:USERPROFILE\shadow313-vpn.conf" -Encoding ASCII
-# Import in WireGuard app → "Import tunnel from file"</div>
-    </div></div>
-    <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Test VPN connection <span class="badge-today">PLANNED</span></div>
-      <div class="step-cmd"># Activate VPN in WireGuard app, then:
-Invoke-WebRequest -Uri "https://api.ipify.org" -UseBasicParsing | Select-Object -ExpandProperty Content
-# Should show Hetzner IP, not your home IP ✅</div>
+      <div class="step-title">Do not purchase or provision an unapproved VPS or VPN</div>
+      <div class="step-desc">No remote server, public API origin, or VPN endpoint is currently selected. Do not run archived infrastructure bootstrap scripts or publish backend DNS records. Revisit only after an explicit architecture, cost, security, and recovery review.</div>
     </div></div>
   </div>
 </div>
@@ -352,7 +228,7 @@ Invoke-WebRequest -Uri "https://api.ipify.org" -UseBasicParsing | Select-Object 
   <div class="phase-body">
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Fix GitHub Pages <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">github.com/piyyy314/Shadow313-Nexus → Settings → Pages → Source: Deploy from branch → Branch: master → Folder: /docs</div>
+      <div class="step-desc">Cloudflare Pages is the production publisher. Verify the current production deployment, route map, public-file allowlist, all four custom domains, HTTPS, and response headers. Do not enable a separate GitHub Pages publisher.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Create v4.0.0 release tag <span class="badge-today">PLANNED</span></div>
@@ -454,26 +330,26 @@ docker logs telegram-bot</div>
   </div>
 </div>
 
-<!-- PHASE 6: HETZNER BACKEND (PENDING) -->
+<!-- PHASE 6: BACKEND HOSTING ACCEPTANCE (BLOCKED) -->
 <div class="phase">
   <div class="phase-header" style="background:rgba(6,182,212,0.08);border-bottom:1px solid rgba(6,182,212,0.2)" onclick="togglePhase(this)">
     <div class="phase-num" style="background:rgba(6,182,212,0.15);color:var(--cyan)">6</div>
-    <div class="phase-title" style="color:var(--cyan)">Hetzner — Backend Host (Pending Purchase)</div>
-    <div class="phase-meta">3 steps · after server purchase</div>
+    <div class="phase-title" style="color:var(--cyan)">Backend hosting — not selected</div>
+    <div class="phase-meta">3 acceptance gates · blocked until host approval</div>
     <span style="color:var(--muted);font-size:18px">▼</span>
   </div>
   <div class="phase-body">
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Select server resources and region <span class="badge-1hr">BEFORE ORDERING</span></div>
-      <div class="step-desc">Choose CPU, RAM, storage, region, backups, and networking based on the API and database workload. Verify current Hetzner pricing and availability at checkout; old CX22 examples are not a sizing recommendation.</div>
+      <div class="step-title">Record the current backend boundary</div>
+      <div class="step-desc">The public site is static Cloudflare Pages content. The Pages Function is fail-closed; no hosted Python API is connected. Local Docker services do not constitute a public backend.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Provision and harden the host <span class="badge-today">AFTER PURCHASE</span></div>
-      <div class="step-desc">Install a supported Ubuntu LTS release, add SSH-key access, patch the OS, apply a default-deny firewall, configure backups and monitoring, and review the scripts in infra/hetzner/ before running them.</div>
+      <div class="step-title">Approve a hosting architecture before provisioning</div>
+      <div class="step-desc">Compare operational cost, data residency, network isolation, secrets management, database persistence, backups, monitoring, and recovery. Do not purchase or configure a server until the target is explicitly approved.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Deploy and verify the backend <span class="badge-today">AFTER HARDENING</span></div>
-      <div class="step-desc">Deploy the authenticated API and required services, verify TLS, health checks, logs, persistent storage, and restore procedures, keep the Python API private until a separately hosted backend has passed acceptance checks. Cloudflare Pages serves the static site and must not receive backend secrets.</div>
+      <div class="step-title">Require production acceptance before connecting Cloudflare</div>
+      <div class="step-desc">A future backend must pass authentication, authorization, TLS, rate-limit, request-size, logging, backup-restore, and health checks. Only then configure Pages Function secrets server-side; never place backend credentials in browser code.</div>
     </div></div>
   </div>
 </div>
@@ -511,7 +387,7 @@ powershell.exe -Command "Resume-BitLocker -MountPoint C:"</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Set up KeePassXC database <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">Open KeePassXC → New Database → save to OneDrive → add entries for: GitHub token, Hetzner SSH key, Telegram token, API keys, BitLocker key, Proton Mail recovery material</div>
+      <div class="step-desc">Open KeePassXC → New Database → save to OneDrive → add entries for: GitHub token, approved host SSH key (only if selected), Telegram token, API keys, BitLocker key, Proton Mail recovery material</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Run full system verification <span class="badge-today">PLANNED</span></div>
