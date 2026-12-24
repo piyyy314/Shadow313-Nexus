@@ -175,6 +175,8 @@ class PEAnalyzer:
         path = Path(file_path)
         if not path.exists():
             result = PEAnalysisResult(file_name=path.name)
+            result.analysis_status = "error"
+            result.analysis_error = "FileNotFoundError"
             result.threat_level = "ERROR"
             return result
 
@@ -213,13 +215,17 @@ class PEAnalyzer:
             md5=hashlib.md5(data, usedforsecurity=False).hexdigest(),
             overall_entropy=round(shannon_entropy(data), 3),
         )
-        if data[:2] == PE_MAGIC:
-            try:
-                self._parse_pe(data, result)
-            except Exception as exc:
-                result.analysis_status = "error"
-                result.analysis_error = type(exc).__name__
-                result.threat_level = "PARSE_ERROR"
+        if data[:2] != PE_MAGIC:
+            result.analysis_status = "not_applicable"
+            result.threat_level = "NOT_PE"
+            return result
+
+        try:
+            self._parse_pe(data, result)
+        except (ValueError, struct.error) as exc:
+            result.analysis_status = "error"
+            result.analysis_error = type(exc).__name__
+            result.threat_level = "PARSE_ERROR"
 
         # Always check for packer signatures regardless of PE validity
         if not result.packer_detected:
@@ -236,12 +242,12 @@ class PEAnalyzer:
         """Parse PE headers and populate result."""
         # PE offset at 0x3C
         if len(data) < 0x40:
-            return
+            raise ValueError("Truncated DOS header")
         pe_offset = struct.unpack("<I", data[0x3C:0x40])[0]
-        if pe_offset + 24 > len(data):
-            return
+        if pe_offset < 0x40 or pe_offset + 24 > len(data):
+            raise ValueError("Invalid or truncated PE header offset")
         if data[pe_offset : pe_offset + 4] != PE_SIGNATURE:
-            return
+            raise ValueError("Invalid PE signature")
 
         # COFF header
         machine = struct.unpack("<H", data[pe_offset + 4 : pe_offset + 6])[0]
@@ -249,6 +255,9 @@ class PEAnalyzer:
         opt_hdr_size = struct.unpack("<H", data[pe_offset + 20 : pe_offset + 22])[0]
 
         result.target_machine = self.MACHINE_TYPES.get(machine, f"Unknown (0x{machine:04x})")
+
+        if pe_offset + 24 + opt_hdr_size > len(data):
+            raise ValueError("Truncated optional header or section table")
 
         # Optional header — entry point
         if opt_hdr_size >= 16 and pe_offset + 24 + 16 <= len(data):
@@ -260,7 +269,7 @@ class PEAnalyzer:
         for i in range(min(num_sections, 20)):
             sh_off = section_offset + i * 40
             if sh_off + 40 > len(data):
-                break
+                raise ValueError("Truncated PE section table")
             sh = data[sh_off : sh_off + 40]
             name_bytes = sh[:8].rstrip(b"\x00")
             name = name_bytes.decode("ascii", errors="replace")
