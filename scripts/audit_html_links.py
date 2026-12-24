@@ -91,12 +91,10 @@ def main() -> int:
                 continue
             parsed = urlsplit(raw)
             path = parsed.path
-            if path.startswith("/_vercel/"):
-                continue  # Vercel injects these managed analytics endpoints at deploy time.
             if not path:
                 target = source
             elif path.startswith("/api/"):
-                target = "api/index.js"
+                target = "functions/api/[[path]].js"
             elif path.startswith("/"):
                 target = rewrites.get(path, path.lstrip("/"))
                 if target == path.lstrip("/") and path.endswith("/"):
