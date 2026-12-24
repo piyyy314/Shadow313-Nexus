@@ -170,11 +170,19 @@ def test_keychain_key_file_reader_rejects_symlink(tmp_path):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX symlink semantics required")
-def test_keychain_key_file_writer_rejects_symlink(tmp_path):
+def test_keychain_key_file_writer_rejects_symlink(tmp_path, monkeypatch):
     target = tmp_path / "target"
     target.write_bytes(b"original-target-content")
     key_file = tmp_path / "session.key"
     key_file.symlink_to(target)
+    class KeyringError(Exception):
+        pass
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=KeyringError),
+        set_password=lambda *args: (_ for _ in ()).throw(KeyringError("unavailable")),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
     manager = KeyManager(key_file)
 
     with pytest.raises(RuntimeError, match="must not be a symlink"):
@@ -182,7 +190,15 @@ def test_keychain_key_file_writer_rejects_symlink(tmp_path):
     assert target.read_bytes() == b"original-target-content"
 
 
-def test_keychain_key_file_write_is_atomic_and_private(tmp_path):
+def test_keychain_key_file_write_is_atomic_and_private(tmp_path, monkeypatch):
+    class KeyringError(Exception):
+        pass
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=KeyringError),
+        set_password=lambda *args: (_ for _ in ()).throw(KeyringError("unavailable")),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
     manager = KeyManager(tmp_path / "session.key")
     manager._store_key(b"k" * 32)
     assert manager._key_file.read_bytes() == b"k" * 32
