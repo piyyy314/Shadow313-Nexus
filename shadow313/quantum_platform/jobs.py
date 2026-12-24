@@ -37,6 +37,13 @@ class JobStore:
 
         if os.name == "posix":
             parent_metadata = parent.stat()
+            if (
+                hasattr(os, "getuid")
+                and parent_metadata.st_uid == os.getuid()
+                and parent_metadata.st_mode & 0o077
+            ):
+                parent.chmod(0o700)
+                parent_metadata = parent.stat()
             if parent_metadata.st_mode & 0o077:
                 raise ValueError("Quantum job database directory permissions must be 0700 or stricter")
             if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
