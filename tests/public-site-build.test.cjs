@@ -64,7 +64,7 @@ test('Cloudflare Pages route destinations exist in the published allowlist', () 
   const config = JSON.parse(fs.readFileSync(path.join(root, 'site/routes.json'), 'utf8'));
   const allowlist = new Set(JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8')));
   for (const rewrite of config.rewrites || []) {
-    const destination = rewrite.destination.replace(/^\\//, '');
+    const destination = rewrite.destination.replace(/^\//, '');
     assert.ok(allowlist.has(destination), `route destination is not allowlisted: ${rewrite.destination}`);
     assert.ok(fs.existsSync(path.join(output, destination)), `missing route destination: ${rewrite.destination}`);
   }
