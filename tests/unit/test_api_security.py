@@ -184,3 +184,28 @@ def test_detect_lolbin_failure_does_not_expose_raw_exception(monkeypatch):
         "error_type": "RuntimeError",
     }
     assert "provider token leaked" not in response.text
+
+
+
+def test_production_never_exposes_openapi_even_with_local_dev_optin(monkeypatch):
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.setenv("SHADOW313_API_KEY", "p" * 48)
+    monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
+
+    app = create_app()
+
+    assert app.docs_url is None
+    assert app.redoc_url is None
+    assert app.openapi_url is None
+
+
+def test_development_openapi_requires_explicit_optin(monkeypatch):
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+    monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
+    monkeypatch.delenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", raising=False)
+    assert create_app(api_key="test-key").openapi_url is None
+
+    monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
+    app = create_app(api_key="test-key")
+    assert app.docs_url == "/api/docs"
+    assert app.openapi_url == "/api/openapi.json"
