@@ -719,3 +719,44 @@ class TestCrossVersionDataFlow:
         assert hasattr(g, "to_stix_bundle")
         # Verify it's actually a subclass
         assert isinstance(g, IGv4)
+
+    def test_wildcard_dispatch_does_not_mutate_topic_subscriber_registry(self):
+        from shadow313.v4.core.event_bus import EventBus, Event
+
+        async def exercise():
+            bus = EventBus()
+            topic_calls = []
+            wildcard_calls = []
+            bus.subscribe_fn("topic.alpha", lambda event: topic_calls.append(event.topic))
+            bus.subscribe_fn("*", lambda event: wildcard_calls.append(event.topic))
+
+            await bus._dispatch(Event(topic="topic.alpha", payload={}))
+            await bus._dispatch(Event(topic="topic.alpha", payload={}))
+
+            assert len(bus._subscribers["topic.alpha"]) == 1
+            assert topic_calls == ["topic.alpha", "topic.alpha"]
+            assert wildcard_calls == ["topic.alpha", "topic.alpha"]
+
+        asyncio.run(exercise())
+
+    def test_dispatch_failure_always_completes_dequeued_queue_task(self):
+        from shadow313.v4.core.event_bus import EventBus, Event
+
+        async def exercise():
+            bus = EventBus()
+
+            async def fail_dispatch(event):
+                raise RuntimeError("dispatch failed")
+
+            bus._dispatch = fail_dispatch
+            worker = asyncio.create_task(bus.run())
+            await bus.publish(Event(topic="topic.failure", payload={}))
+            await asyncio.wait_for(bus._queue.join(), timeout=1.0)
+            bus.stop()
+            worker.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await worker
+            assert bus.status()["errors_total"] == 1
+            assert bus.status()["queue_size"] == 0
+
+        asyncio.run(exercise())
