@@ -221,7 +221,7 @@ sample dashboards remain labelled as samples; their demo events are not live
 security telemetry.
 
 Ollama is the default local model provider. An external OpenAI-compatible
-gateway requires an explicit `AI_GATEWAY_ENDPOINT` and key; no external gateway
+gateway requires an explicit `SHADOW313_AI_ENDPOINT` and `AI_GATEWAY_API_KEY`; no external gateway
 is selected by default.
 
 ## Repository structure
