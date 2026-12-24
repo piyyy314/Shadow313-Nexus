@@ -36,7 +36,7 @@ function injectMeta(html, relative) {
   const title = escapeAttr(pageTitle(html, relative));
   const description = escapeAttr(
     `${pageTitle(html, relative)} — Shadow313 Nexus defensive security platform. ` +
-    'Reference/demo content; metrics are computed from the coverage map, not live results.');
+    'Platform information and security operations tools for the Shadow313 NEXUS environment.');
   const url = cleanUrl(relative);
   const tags = [];
   if (!/<meta[^>]+name=["']description["']/i.test(html)) {
@@ -116,9 +116,9 @@ function build() {
     fs.mkdirSync(path.dirname(dest), {recursive:true});
     if (relative.endsWith('.html') &&
         relative !== 'docs/shiatoali-console.html') {
-      const notice = '<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px/1.6 system-ui">Reference / demo content. Static metrics and service labels are not live health, scan results, certifications, or signed receipts. Run and verify the local tools separately.</aside>';
-      let html = fs.readFileSync(file, 'utf8')
-        .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
+      // Preserve each page's authored content and its own telemetry/provenance
+      // labels. Do not inject a blanket reference/demo notice into every page.
+      let html = fs.readFileSync(file, 'utf8');
       html = addNoopener(injectMeta(html, relative));
       fs.writeFileSync(dest, html);
     } else if (relative === '_redirects') {
