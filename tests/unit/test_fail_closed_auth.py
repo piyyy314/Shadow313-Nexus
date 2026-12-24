@@ -152,19 +152,9 @@ def test_middleware_get_current_user_fails_closed(monkeypatch):
     monkeypatch.setenv("SHADOW313_JWT_SECRET", "test-secret-for-middleware-tests")
     monkeypatch.delenv("SHADOW313_ENV", raising=False)
     from fastapi import HTTPException
+    from starlette.requests import Request
 
     from shadow313.api import middleware
-
-    # No auth, no key, no opt-in: rejected even though env is unset.
-    with pytest.raises(HTTPException) as exc:
-        middleware.get_current_user(request=make_request("198.51.100.1"), authorization=None, x_api_key=None)
-    assert exc.value.status_code == 401
-    # Arbitrary key with none configured: rejected (was read+write bypass).
-    with pytest.raises(HTTPException) as exc:
-        middleware.get_current_user(authorization=None, x_api_key="anything")
-    assert exc.value.status_code == 503
-
-    from starlette.requests import Request
 
     def make_request(host):
         return Request({
@@ -180,24 +170,57 @@ def test_middleware_get_current_user_fails_closed(monkeypatch):
             "server": ("testserver", 80),
         })
 
+    # No auth, no key, no opt-in: rejected even though env is unset.
+    with pytest.raises(HTTPException) as exc:
+        middleware.get_current_user(
+            request=make_request("127.0.0.1"),
+            authorization=None,
+            x_api_key=None,
+        )
+    assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as exc:
+        middleware.get_current_user(
+            request=make_request("127.0.0.1"),
+            authorization=None,
+            x_api_key="anything",
+        )
+    assert exc.value.status_code == 503
+
     # Explicit opt-in grants development access only to loopback callers.
     monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
     local_request = make_request("127.0.0.1")
-    anon = middleware.get_current_user(request=local_request, authorization=None, x_api_key=None)
+    anon = middleware.get_current_user(
+        request=local_request, authorization=None, x_api_key=None
+    )
     assert anon["scopes"] == ["read"]
-    keyed = middleware.get_current_user(request=local_request, authorization=None, x_api_key="dev-key")
+    keyed = middleware.get_current_user(
+        request=local_request, authorization=None, x_api_key="dev-key"
+    )
     assert keyed["scopes"] == ["read", "write"]
+
     with pytest.raises(HTTPException) as exc:
-        middleware.get_current_user(request=make_request("198.51.100.1"), authorization=None, x_api_key=None)
+        middleware.get_current_user(
+            request=make_request("198.51.100.1"),
+            authorization=None,
+            x_api_key=None,
+        )
     assert exc.value.status_code == 401
     with pytest.raises(HTTPException) as exc:
-        middleware.get_current_user(request=make_request("198.51.100.1"), authorization=None, x_api_key="dev-key")
+        middleware.get_current_user(
+            request=make_request("198.51.100.1"),
+            authorization=None,
+            x_api_key="dev-key",
+        )
     assert exc.value.status_code == 503
 
     # Configured key: opt-in does not bypass it; wrong key rejected.
     monkeypatch.setenv("SHADOW313_API_KEY", STRONG_KEY)
     with pytest.raises(HTTPException) as exc:
-        middleware.get_current_user(authorization=None, x_api_key="wrong")
+        middleware.get_current_user(
+            request=local_request, authorization=None, x_api_key="wrong"
+        )
     assert exc.value.status_code == 401
-    ok = middleware.get_current_user(authorization=None, x_api_key=STRONG_KEY)
+    ok = middleware.get_current_user(
+        request=local_request, authorization=None, x_api_key=STRONG_KEY
+    )
     assert ok["auth_method"] == "api_key"
