@@ -643,3 +643,37 @@ class TestAegisForensicsDump:
         dumper = AegisForensicsDumper()
         dump   = dumper.dump("my-session-xyz")
         assert dump["session_id"] == "my-session-xyz"
+
+def test_malformed_mz_inputs_are_never_reported_clean():
+    import struct
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    analyzer = PEAnalyzer()
+    truncated_dos = b"MZ" + b"\\x00" * 20
+    invalid_signature = bytearray(96)
+    invalid_signature[:2] = b"MZ"
+    struct.pack_into("<I", invalid_signature, 0x3C, 64)
+    invalid_signature[64:68] = b"NOPE"
+
+    for data in (truncated_dos, bytes(invalid_signature)):
+        result = analyzer.analyze_bytes(data, "malformed.exe")
+        assert result.threat_level == "PARSE_ERROR"
+        assert result.analysis_status == "error"
+        assert result.analysis_error == "ValueError"
+
+
+def test_non_pe_input_is_reported_as_not_applicable():
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    result = PEAnalyzer().analyze_bytes(b"plain text", "notes.txt")
+    assert result.threat_level == "NOT_PE"
+    assert result.analysis_status == "not_applicable"
+
+
+def test_missing_pe_file_is_an_explicit_error(tmp_path):
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    result = PEAnalyzer().analyze(str(tmp_path / "missing.exe"))
+    assert result.threat_level == "ERROR"
+    assert result.analysis_status == "error"
+    assert result.analysis_error == "FileNotFoundError"
