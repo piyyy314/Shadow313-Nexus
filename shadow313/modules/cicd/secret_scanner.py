@@ -223,7 +223,7 @@ class SecretScanner:
                         "severity": "critical",
                         "source": "file_scan",
                     })
-            for token in re.findall(r"[A-Za-z0-9+/=_\\-]{20,}", line):
+            for token in re.findall(r"[A-Za-z0-9+/=_\-]{20,}", line):
                 if _shannon_entropy(token) >= HIGH_ENTROPY_THRESHOLD:
                     findings.append({
                         "rule_id": "SECRET-HIGH-ENTROPY",
