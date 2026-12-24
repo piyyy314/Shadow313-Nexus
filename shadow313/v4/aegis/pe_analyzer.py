@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 shadow313.v4.aegis.pe_analyzer  — NEXUS Complete
 Aegis PE Static Header Analyzer and Entropy Profiler.
@@ -20,6 +18,8 @@ Capabilities:
   - eBPF kernel execution log capture
   - Diffie-Hellman handshake simulation for key negotiation analysis
 """
+from __future__ import annotations
+
 import hashlib
 import json
 import math
@@ -53,6 +53,20 @@ SECTION_FLAGS = {
 
 # Suspicious imports that indicate malicious behavior
 SUSPICIOUS_IMPORTS = {
+    "VirtualAllocEx": "Process injection — allocates memory in remote process",
+    "WriteProcessMemory": "Process injection — writes to remote process memory",
+    "CreateRemoteThread": "Process injection — creates thread in remote process",
+    "NtCreateThread": "Process injection — NT-level thread creation",
+    "SetWindowsHookEx": "Keylogger — installs system-wide hook",
+    "GetAsyncKeyState": "Keylogger — reads key state",
+    "RegSetValueEx": "Persistence — modifies registry",
+    "RegCreateKeyEx": "Persistence — creates registry key",
+    "InternetOpenUrl": "Network — opens URL",
+    "HttpSendRequest": "Network — sends HTTP request",
+    "WSAStartup": "Network — initializes Winsock",
+    "CryptEncrypt": "Crypto — encrypts data (possible ransomware)",
+    "CryptDecrypt": "Crypto — decrypts data",
+    "IsDebuggerPresent": "Anti-debug — checks for debugger",
     "CheckRemoteDebugger": "Anti-debug — checks remote debugger",
     "NtQueryInformationProcess": "Anti-debug — queries process info",
 }
