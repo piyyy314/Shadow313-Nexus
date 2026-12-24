@@ -223,21 +223,20 @@ class SecretScanner:
         patterns = [
             (r"(AKIA[0-9A-Z]{4})[0-9A-Z]{12}", r"\1************"),
             (r"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}", "[REDACTED_GITHUB_TOKEN]"),
-            (r"xox[baprs]-[A-Za-z0-9\\-]{10,48}", "[REDACTED_SLACK_TOKEN]"),
-            (r"AIza[0-9A-Za-z_\\-]{35}", "[REDACTED_GOOGLE_KEY]"),
+            (r"xox[baprs]-[A-Za-z0-9-]{10,48}", "[REDACTED_SLACK_TOKEN]"),
+            (r"AIza[0-9A-Za-z_-]{35}", "[REDACTED_GOOGLE_KEY]"),
             (r"sk_live_[A-Za-z0-9]{24,}", "[REDACTED_STRIPE_KEY]"),
-            (r"SG\\.[A-Za-z0-9\\-._]{22,}\\.[A-Za-z0-9\\-._]{43,}", "[REDACTED_SENDGRID_KEY]"),
-            (r"eyJ[A-Za-z0-9_\\-]{20,}\\.[A-Za-z0-9_\\-]{20,}\\.[A-Za-z0-9_\\-]{20,}", "[REDACTED_JWT]"),
+            (r"SG\.[A-Za-z0-9._-]{22,}\.[A-Za-z0-9._-]{43,}", "[REDACTED_SENDGRID_KEY]"),
+            (r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}", "[REDACTED_JWT]"),
             (r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", "[REDACTED_PRIVATE_KEY_HEADER]"),
             (
-                r"(?i)\\b(?:api[_-]?key|apikey|secret[_-]?key|db_password|database_password|mysql_password|postgres_password|password|passwd|pwd)\\b\\s*([=:])\\s*(?:'[^']*'|\\\"[^\\\"]*\\\"|[^\\s,;]+)",
-                r"[REDACTED_CREDENTIAL]=[REDACTED]",
+                r"(?i)\b(?:aws_secret_access_key|api[_-]?key|apikey|secret[_-]?key|db_password|database_password|mysql_password|postgres_password|password|passwd|pwd)\b\s*([=:])\s*(?:'[^']*'|""[^""]*""|[^\s,;]+)",
+                "[REDACTED_CREDENTIAL]=[REDACTED]",
             ),
-            (r"(?i)\\b[0-9a-f]{64}\\b", "[REDACTED_HIGH_ENTROPY_KEY]"),
+            (r"(?i)\b[0-9a-f]{64}\b", "[REDACTED_HIGH_ENTROPY_KEY]"),
         ]
         for pattern, replacement in patterns:
             text = re.sub(pattern, replacement, text)
         return text
-
     # Expose IGNORE_DIRS as class attribute for external use
     IGNORE_DIRS = IGNORE_DIRS
