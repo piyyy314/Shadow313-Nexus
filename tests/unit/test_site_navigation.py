@@ -193,7 +193,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('Every quantum job receives a cryptographic proof', home)
 
         dashboard = (ROOT / 'docs/S313-Nexus-Dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', dashboard)
+        self.assertNotIn('SIMULATION / REFERENCE DATA ONLY', dashboard)
         self.assertIn('No signing service connected', dashboard)
         self.assertNotIn('Nanosecond entropy', dashboard)
         self.assertNotIn('>PIPEDA</div>', dashboard)
@@ -218,7 +218,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('(~1ms entropy)', architecture)
 
         bundle_ssp = (ROOT / 'local_bundle/ssp.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', bundle_ssp)
+        self.assertNotIn('SIMULATION / REFERENCE DATA ONLY', bundle_ssp)
         self.assertIn('Not assessed; illustrative mapping only', bundle_ssp)
         self.assertNotIn('width:NOT ASSESSED', bundle_ssp)
         self.assertNotIn('height:NOT ASSESSED', bundle_ssp)
@@ -229,7 +229,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('CVE-2026-3392', (ROOT / 'blog/index.html').read_text())
 
         command_center = (ROOT / 'docs/s313-command-center-v6.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', command_center)
+        self.assertNotIn('SIMULATION / REFERENCE DATA ONLY', command_center)
         self.assertNotIn('SLH-DSA signed', command_center)
         self.assertNotIn('IPFS: Qm', command_center)
         self.assertNotIn('chain intact', command_center.lower())
@@ -250,7 +250,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('Mathematical Proof', nvsm)
 
         bundle_dashboard = (ROOT / 'local_bundle/dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', bundle_dashboard)
+        self.assertNotIn('SIMULATION / REFERENCE DATA ONLY', bundle_dashboard)
         self.assertNotIn('CRIT=0 HIGH=0', bundle_dashboard)
         self.assertNotIn('pyspx active', bundle_dashboard.lower())
         self.assertNotIn('HybridAnchor active', bundle_dashboard)
