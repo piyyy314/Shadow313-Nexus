@@ -341,3 +341,59 @@ def test_file_scan_redacts_high_entropy_candidate_values(tmp_path):
     assert hits
     assert candidate not in hits[0]["content"]
     assert hits[0]["content"] == "[REDACTED: high-entropy value]"
+
+
+def test_cicd_dependency_scan_consumes_dep_audit_results(tmp_path, cicd):
+    manifest = tmp_path / "requirements.txt"
+    manifest.write_text("example-package==1.2.3\n")
+
+    class VulnerabilityModule:
+        def run(self, **kwargs):
+            assert kwargs["audit_deps"] == str(manifest)
+            return {
+                "dep_audit": [
+                    {"cve": "CVE-2026-0001", "package": "example-package", "severity": "high"}
+                ]
+            }
+
+    cicd.kernel.get_module = lambda name: VulnerabilityModule() if name == "vuln" else None
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert len(findings) == 1
+    assert findings[0]["cve"] == "CVE-2026-0001"
+    assert findings[0]["source"] == str(manifest)
+
+
+def test_cicd_dependency_scan_missing_module_fails_closed(tmp_path, cicd):
+    (tmp_path / "requirements.txt").write_text("example-package==1.2.3\n")
+    cicd.kernel.get_module = lambda name: None
+
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert len(findings) == 1
+    assert findings[0]["rule_id"] == "DEPENDENCY-SCAN-UNAVAILABLE"
+    assert findings[0]["severity"] == "critical"
+
+
+def test_cicd_dependency_scan_error_record_fails_closed(tmp_path, cicd):
+    (tmp_path / "requirements.txt").write_text("example-package==1.2.3\n")
+
+    class VulnerabilityModule:
+        def run(self, **kwargs):
+            return {"dep_audit": [{"error": "unsupported or malformed manifest"}]}
+
+    cicd.kernel.get_module = lambda name: VulnerabilityModule() if name == "vuln" else None
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert findings[0]["rule_id"] == "DEPENDENCY-SCAN-ERROR"
+    assert findings[0]["severity"] == "critical"
+
+
+def test_cicd_dependency_scan_exception_fails_closed(tmp_path, cicd):
+    (tmp_path / "requirements.txt").write_text("example-package==1.2.3\n")
+
+    class VulnerabilityModule:
+        def run(self, **kwargs):
+            raise RuntimeError("simulated dependency audit failure")
+
+    cicd.kernel.get_module = lambda name: VulnerabilityModule() if name == "vuln" else None
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert findings[0]["rule_id"] == "DEPENDENCY-SCAN-ERROR"
+    assert findings[0]["severity"] == "critical"
