@@ -36,10 +36,9 @@
 
 ## 🟡 PRIORITY 3 — Integrations
 - [ ] Telegram Bot (alert notifications, SOAR approval gates)
-- [ ] GitHub Pages (enable in repo Settings → Pages → GitHub Actions)
+- [x] Cloudflare Pages connected to GitHub for public-site deployment (verify current build and domains)
 - [ ] PyPI Publishing (run workflow, publish shadow313 package)
-- [ ] WireGuard VPN (Hetzner VPS setup)
-- [ ] Hetzner VPS (provision, deploy, nginx)
+- [ ] Remote VPN or backend host — not selected; do not provision without an approved architecture decision
 - [ ] 313-BIND real IPFS (connect to actual IPFS node)
 - [ ] Atlassian/Jira (finish OAuth, create issues from SOAR)
 
@@ -54,14 +53,14 @@
 - [ ] Update index.html with Ghost Watch, Identity, SOAR Builder, Quantum Lab cards
 - [ ] Update local_bundle with all new pages
 - [ ] Update site/routes.json with new dashboard routes
-- [ ] Update GitHub Pages workflow for new directories
+- [ ] Update Cloudflare Pages route manifest and public-file allowlist for new directories
 - [ ] Ollama model retrain with full ATT&CK context
 - [ ] README.md update (45 routes, new modules, install guide)
 
 ## ⚫ PRIORITY 6 — Laptop Setup Remaining
 - [ ] Kali Linux tool installation complete
 - [ ] Docker sign in + containers configured
-- [ ] WireGuard tunnel on laptop
+- [ ] Remote VPN client — not selected; local lab only
 - [ ] Windows Terminal all profiles in one window
 
 ## 📐 RECENTLY BUILT (this session, not yet pushed)
