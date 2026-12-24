@@ -169,7 +169,7 @@ class SecretScanner:
                                 "desc": "High-entropy string detected",
                                 "file": current_file,
                                 "line": lineno,
-                                "content": self._redact(token[:40]),
+                                "content": "[REDACTED: high-entropy value]",
                                 "severity": "high",
                                 "source": "git_diff",
                             }
@@ -219,17 +219,24 @@ class SecretScanner:
 
     @staticmethod
     def _redact(text: str) -> str:
-        """Mask supported AWS keys, GitHub tokens, and quoted assignments in text."""
+        """Redact credential values from report snippets before they leave the scanner."""
         patterns = [
             (r"(AKIA[0-9A-Z]{4})[0-9A-Z]{12}", r"\1************"),
-            (r"(ghp_[A-Za-z0-9]{6})[A-Za-z0-9]{30}", r"\1****...****"),
-            (r"=['\"]([A-Za-z0-9+/=]{20,})['\"]", r"='***REDACTED***'"),
+            (r"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}", "[REDACTED_GITHUB_TOKEN]"),
+            (r"xox[baprs]-[A-Za-z0-9\\-]{10,48}", "[REDACTED_SLACK_TOKEN]"),
+            (r"AIza[0-9A-Za-z_\\-]{35}", "[REDACTED_GOOGLE_KEY]"),
+            (r"sk_live_[A-Za-z0-9]{24,}", "[REDACTED_STRIPE_KEY]"),
+            (r"SG\\.[A-Za-z0-9\\-._]{22,}\\.[A-Za-z0-9\\-._]{43,}", "[REDACTED_SENDGRID_KEY]"),
+            (r"eyJ[A-Za-z0-9_\\-]{20,}\\.[A-Za-z0-9_\\-]{20,}\\.[A-Za-z0-9_\\-]{20,}", "[REDACTED_JWT]"),
+            (r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", "[REDACTED_PRIVATE_KEY_HEADER]"),
+            (
+                r"(?i)\\b(?:api[_-]?key|apikey|secret[_-]?key|db_password|database_password|mysql_password|postgres_password|password|passwd|pwd)\\b\\s*([=:])\\s*(?:'[^']*'|\\\"[^\\\"]*\\\"|[^\\s,;]+)",
+                r"[REDACTED_CREDENTIAL]=[REDACTED]",
+            ),
+            (r"(?i)\\b[0-9a-f]{64}\\b", "[REDACTED_HIGH_ENTROPY_KEY]"),
         ]
-        for pat, repl in patterns:
-            try:
-                text = re.sub(pat, repl, text)
-            except re.error:
-                pass
+        for pattern, replacement in patterns:
+            text = re.sub(pattern, replacement, text)
         return text
 
     # Expose IGNORE_DIRS as class attribute for external use
