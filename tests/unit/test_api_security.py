@@ -132,3 +132,55 @@ def test_313_bind_routes_still_require_api_key(monkeypatch):
     ]
 
     assert [response.status_code for response in responses] == [401, 401, 401]
+
+
+def test_detect_webshell_failure_does_not_expose_raw_exception(monkeypatch):
+    from fastapi.testclient import TestClient
+    from shadow313.v4.detection.webshell_detector import WebShellDetector
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+
+    def fail(self, event):
+        raise RuntimeError("private path /srv/secret/config.yml")
+
+    monkeypatch.setattr(WebShellDetector, "score_event", fail)
+    client = TestClient(create_app(api_key="test-api-key"))
+    response = client.post(
+        "/api/detect",
+        headers={"X-API-Key": "test-api-key"},
+        json={"event": {"type": "test"}, "detectors": ["webshell"]},
+    )
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]["results"]["webshell"]
+    assert detail == {
+        "error": "detector_execution_failed",
+        "error_type": "RuntimeError",
+    }
+    assert "/srv/secret/config.yml" not in response.text
+
+
+def test_detect_lolbin_failure_does_not_expose_raw_exception(monkeypatch):
+    from fastapi.testclient import TestClient
+    from shadow313.v4.detection.lolbin_detector import LOLBinDetector
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+
+    def fail(self, event):
+        raise RuntimeError("provider token leaked in exception")
+
+    monkeypatch.setattr(LOLBinDetector, "analyze_event", fail)
+    client = TestClient(create_app(api_key="test-api-key"))
+    response = client.post(
+        "/api/detect",
+        headers={"X-API-Key": "test-api-key"},
+        json={"event": {"type": "test"}, "detectors": ["lolbin"]},
+    )
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]["results"]["lolbin"]
+    assert detail == {
+        "error": "detector_execution_failed",
+        "error_type": "RuntimeError",
+    }
+    assert "provider token leaked" not in response.text
