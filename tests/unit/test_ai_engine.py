@@ -107,12 +107,14 @@ class TestAIEngineConfig:
         assert engine.endpoint == "https://gateway.example/v1"
 
     def test_gateway_key_does_not_fall_back_to_openai_key(self, monkeypatch):
+        monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://gateway.example/v1")
         monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
         monkeypatch.delenv("AI_GATEWAY_API_KEY", raising=False)
         engine = AIEngine({"backend": "gateway"})
         assert engine._api_key == ""
 
     def test_gateway_uses_gateway_key(self, monkeypatch):
+        monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://gateway.example/v1")
         monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "gateway-secret")
         engine = AIEngine({"backend": "gateway"})
