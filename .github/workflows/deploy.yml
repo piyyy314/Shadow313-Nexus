@@ -1,364 +1,69 @@
-name: Shadow313 NEXUS — Deploy to Vercel
+name: Shadow313 NEXUS — Public Site Validation
 
 on:
-  workflow_dispatch:
-    inputs:
-      target:
-        description: Deployment environment (production requires the master branch)
-        type: choice
-        options: [preview, production]
-        default: preview
-        required: true
   push:
     branches: [master]
   pull_request:
     branches: [master]
 
-# Keep manual deployments separate from CI; never cancel them mid-publication
-
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
-
-env:
-  DEFAULT_BRANCH: master
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  group: shadow313-public-site-validation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  # ════════════════════════════════════════════════════════════════════════════
-  # JOB 1 — Quality Checks (runs on every push + PR)
-  # ════════════════════════════════════════════════════════════════════════════
   quality:
-    name: Quality Checks
+    name: Public Site and Repository Validation
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
-      - name: Setup Node.js for API tests
+      - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
 
-      - name: Test website API
-        run: node --test tests/vercel-api.test.cjs
-
-      - name: Build and verify allowlisted deployment artifact
+      - name: Test public-site builder and legacy API contract
         run: node --test tests/public-site-build.test.cjs
 
-      - name: Setup Python for deployment safety tests
+      - name: Build Cloudflare Pages allowlist
+        run: node scripts/build-public-site.cjs --cloudflare-pages
+
+      - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
 
-      - name: Test manual deployment controls and static routing
-        run: |
-          python -m pip install pytest pytest-timeout pyyaml
-          python -m pytest tests/unit/test_manual_deployment_and_layout.py tests/unit/test_static_homepage.py tests/unit/test_domain_split.py tests/unit/test_deploy_workflow_config.py tests/unit/test_manual_workflow.py tests/unit/test_manual_workflow_patch.py -q
+      - name: Install test dependencies
+        run: python -m pip install pytest pytest-timeout pyyaml
 
-      - name: Verify required files exist
+      - name: Run deployment-boundary and provenance regressions
+        run: >-
+          python -m pytest
+          tests/unit/test_static_homepage.py
+          tests/unit/test_domain_split.py
+          tests/unit/test_manual_deployment_and_layout.py
+          tests/unit/test_manual_workflow.py
+          tests/unit/test_manual_workflow_patch.py
+          tests/unit/test_deploy_workflow_config.py
+          tests/unit/test_delivery_provenance.py
+          -q
+
+      - name: Verify generated public-site artifact
         run: |
-          echo "🔍 Checking required files..."
-          required=(
-            "index.html"
-            "vercel.json"
-            "docs/index.html"
-            "docs/shadow313-nexus-dashboard.html"
-            "docs/S313-Nexus-Dashboard-v3.html"
-            "docs/S313-SSP-Dashboard.html"
-            "docs/shadow313-nexus-architecture.html"
-            "docs/shadow313-ai-stack-map.html"
-          )
-          missing=0
-          for f in "${required[@]}"; do
-            if [ -f "$f" ]; then
-              echo "  ✓ $f"
-            else
-              echo "  ✗ MISSING: $f"
-              missing=$((missing + 1))
-            fi
-          done
-          if [ $missing -gt 0 ]; then
-            echo "❌ $missing required file(s) missing. Aborting."
+          test -d public-site
+          test -f public-site/index.html
+          test ! -e public-site/api/index.js
+
+      - name: Scan public HTML for credential patterns
+        run: |
+          if grep -rEn --include='*.html' --include='*.js' --include='*.json' \
+            '(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN (RSA|OPENSSH|EC) PRIVATE KEY-----|client_secret)' public-site; then
+            echo "Potential credential material found in public-site output."
             exit 1
           fi
-          echo "✅ All required files present."
-
-      - name: Validate vercel.json
-        run: |
-          echo "🔍 Validating vercel.json..."
-          python3 -c "
-          import json, sys
-
-          with open('vercel.json') as f:
-              cfg = json.load(f)
-
-          assert cfg.get('version') == 2,        'version must be 2'
-          assert cfg.get('name'),                 'name is required'
-          assert isinstance(cfg.get('rewrites'), list), 'rewrites must be a list'
-
-          # Verify all rewrite destinations exist
-          missing = []
-          for r in cfg['rewrites']:
-              dest = r['destination'].lstrip('/')
-              import os
-              if not os.path.exists(dest):
-                  missing.append(dest)
-
-          if missing:
-              print('❌ Rewrite destinations not found:')
-              for m in missing:
-                  print(f'   {m}')
-              sys.exit(1)
-
-          print(f'✅ vercel.json valid — {len(cfg[\"rewrites\"])} routes, {len(cfg.get(\"redirects\", []))} redirects')
-          "
-
-      - name: Check HTML files are non-empty and well-formed
-        run: |
-          echo "🔍 Checking HTML files..."
-          errors=0
-          while IFS= read -r -d '' file; do
-            size=$(wc -c < "$file")
-            if [ "$size" -lt 100 ]; then
-              echo "  ✗ Too small ($size bytes): $file"
-              errors=$((errors + 1))
-              continue
-            fi
-            # Check for basic HTML structure
-            if ! grep -q "<!DOCTYPE\|<html" "$file" 2>/dev/null; then
-              echo "  ✗ Missing DOCTYPE/html tag: $file"
-              errors=$((errors + 1))
-              continue
-            fi
-            echo "  ✓ $file ($size bytes)"
-          done < <(find . -name "*.html" -print0)
-
-          if [ $errors -gt 0 ]; then
-            echo "❌ $errors HTML file(s) failed checks."
-            exit 1
-          fi
-          echo "✅ All HTML files valid."
-
-      - name: Check for exposed secrets in HTML
-        run: |
-          echo "🔍 Scanning for exposed secrets..."
-          patterns=(
-            "client_secret"
-            "AKIA[0-9A-Z]{16}"
-            "sk-[a-zA-Z0-9]{32}"
-            "ghp_[a-zA-Z0-9]{36}"
-            "xoxb-[0-9]+-[0-9]+-[a-zA-Z0-9]+"
-            "-----BEGIN RSA PRIVATE KEY-----"
-            "-----BEGIN OPENSSH PRIVATE KEY-----"
-          )
-          found=0
-          for pattern in "${patterns[@]}"; do
-            matches=$(grep -rE "$pattern" --include="*.html" --include="*.js" --include="*.json" . 2>/dev/null | grep -v ".github" || true)
-            if [ -n "$matches" ]; then
-              echo "  ⚠️  Potential secret pattern '$pattern' found:"
-              echo "$matches" | head -3
-              found=$((found + 1))
-            fi
-          done
-          if [ $found -gt 0 ]; then
-            echo "❌ Potential secrets detected. Review before deploying."
-            exit 1
-          fi
-          echo "✅ No exposed secrets detected."
-
-      - name: Validate robots.txt and sitemap.xml
-        run: |
-          echo "🔍 Checking SEO files..."
-          [ -f robots.txt ]  && echo "  ✓ robots.txt"  || echo "  ⚠ robots.txt missing (not blocking)"
-          [ -f sitemap.xml ] && echo "  ✓ sitemap.xml" || echo "  ⚠ sitemap.xml missing (not blocking)"
-          echo "✅ SEO check complete."
-
-  # ════════════════════════════════════════════════════════════════════════════
-  # JOB 2 — Preview Deployment (explicit manual request only)
-  # ════════════════════════════════════════════════════════════════════════════
-  preview:
-    name: Deploy Preview
-    runs-on: ubuntu-latest
-    needs: quality
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'preview'
-    outputs:
-      preview_url: ${{ steps.deploy.outputs.preview_url }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '20'
-      - name: Build allowlisted deployment root
-        run: node scripts/build-public-site.cjs
-
-      - name: Install Vercel CLI
-        run: npm install -g vercel@68.0.0
-
-      - name: Pull Vercel environment
-        working-directory: public-site
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment=preview
-
-      - name: Deploy Preview
-        id: deploy
-        working-directory: public-site
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          output=$(vercel deploy --yes 2>&1)
-          echo "$output"
-          url=$(printf '%s\n' "$output" | grep -Eo 'https?://[a-zA-Z0-9.-]+\.vercel\.(app|dev)' | tail -1 || true)
-          if [ -z "$url" ]; then
-            echo "❌ Failed to extract preview deployment URL from Vercel output."
-            exit 1
-          fi
-          echo "preview_url=$url" >> $GITHUB_OUTPUT
-          echo "🔗 Preview URL: $url"
-
-      - name: Summarize preview deployment
-        run: echo "Preview ready at ${{ steps.deploy.outputs.preview_url }}" >> "$GITHUB_STEP_SUMMARY"
-
-  # ════════════════════════════════════════════════════════════════════════════
-  # JOB 3 — Production Deployment (manual request on default branch only)
-  # ════════════════════════════════════════════════════════════════════════════
-  production:
-    name: Deploy Production
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    needs: quality
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/master'
-    environment:
-      name: production
-      url: https://shadow313.dev
-    outputs:
-      deployment_url: ${{ steps.deploy.outputs.deployment_url }}
-      deployment_id: ${{ steps.deploy.outputs.deployment_id }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '20'
-      - name: Build allowlisted deployment root
-        run: node scripts/build-public-site.cjs
-
-      - name: Install Vercel CLI
-        run: npm install -g vercel@68.0.0
-
-      - name: Pull Vercel environment
-        working-directory: public-site
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment=production
-
-      - name: Deploy to Production
-        id: deploy
-        working-directory: public-site
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          output=$(vercel deploy --prod --yes 2>&1)
-          echo "$output"
-          url=$(echo "$output" | grep -E "^https://" | tail -1)
-          # Extract deployment ID from URL
-          dep_id=$(echo "$url" | grep -oE '[a-z0-9]+-[a-z0-9]+-[a-z0-9]+\.vercel\.app' | head -1 || echo "unknown")
-          echo "deployment_url=$url" >> $GITHUB_OUTPUT
-          echo "deployment_id=$dep_id" >> $GITHUB_OUTPUT
-          echo "🚀 Production URL: $url"
-
-      - name: Smoke test production deployment
-        id: smoke
-        run: |
-          echo "🔍 Running smoke tests against production..."
-          base="https://shadow313.dev"
-          routes=(
-            "/"
-            "/docs"
-            "/dashboard"
-            "/dashboard-v3"
-            "/ssp"
-            "/architecture"
-            "/ai-stack"
-          )
-          failed=0
-          for route in "${routes[@]}"; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$base$route")
-            curl_status=$?
-            if [ $curl_status -ne 0 ] || ! [[ "$code" =~ ^[0-9]{3}$ ]]; then
-              code="000"
-            fi
-            if [ "$code" = "200" ]; then
-              echo "  ✓ $code  $base$route"
-            else
-              echo "  ✗ $code  $base$route  ← FAILED"
-              failed=$((failed + 1))
-            fi
-          done
-
-          if [ $failed -gt 0 ]; then
-            echo "❌ $failed route(s) failed smoke test."
-            echo "smoke_failed=true" >> $GITHUB_OUTPUT
-            exit 1
-          fi
-          echo "✅ All routes passed smoke test."
-          echo "smoke_failed=false" >> $GITHUB_OUTPUT
-
-      - name: Report smoke test failure
-        if: failure() && steps.smoke.outputs.smoke_failed == 'true'
-        run: |
-          echo "Smoke tests failed. Review the production deployment before an explicit rollback."
-          echo "No automatic promotion or rollback has been performed."
-
-  # ════════════════════════════════════════════════════════════════════════════
-  # JOB 4 — Notify on failure
-  # ════════════════════════════════════════════════════════════════════════════
-  notify-failure:
-    name: Notify on Failure
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    needs: [quality, production]
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && failure() && github.ref == 'refs/heads/master'
-    steps:
-      - name: Post failure summary
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
-        with:
-          script: |
-            const sha     = context.sha.slice(0, 7);
-            const runUrl  = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const message = [
-              '## ❌ Shadow313 NEXUS — Deployment Failed',
-              '',
-              `**Branch:** \`${{ env.DEFAULT_BRANCH }}\``,
-              `**Commit:** \`${sha}\``,
-              `**Run:** [View logs](${runUrl})`,
-              '',
-              'The production deployment to `shadow313.dev` failed.',
-              'The newly deployed version may be live. Review the logs and deployment before an explicit rollback.',
-            ].join('\n');
-
-            // Create a commit comment with failure details
-            await github.rest.repos.createCommitComment({
-              owner:      context.repo.owner,
-              repo:       context.repo.repo,
-              commit_sha: context.sha,
-              body:       message,
-            });

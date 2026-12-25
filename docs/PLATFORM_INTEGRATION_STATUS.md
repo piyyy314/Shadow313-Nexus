@@ -1,16 +1,16 @@
 # Shadow313 Platform Integration Status
 
-Last reviewed: 2026-11-22  
+Last reviewed: 2026-12-21  
 Audited master revision: `f95c99b24613d781527f19550360987bedd362b1`
 
-This is the current integration control sheet. It supersedes older status notes in this file that referred to PRs #115/#116 as open or described earlier infrastructure and CI states. For the repository relationship inventory and branch reconciliation findings, see [Repository Relationship Audit](REPOSITORY_RELATIONSHIP_AUDIT_2026-11-22.md).
+This is a historical integration snapshot, not the live hosting authority. Use `docs/hosting/CLOUDFLARE_PAGES.md` and the root README for the current hosting target and verification gates. Historical branch, test, and PR counts below refer to the audited revision only. For the repository relationship inventory and branch reconciliation findings, see [Repository Relationship Audit](REPOSITORY_RELATIONSHIP_AUDIT_2026-11-22.md).
 
 ## System of record
 
 - **Shadow313-Nexus** is the canonical repository for the Shadow313 Python package, CLI, API, SDK, platform modules, static website, and delivery workflows.
 - **SentinelOS** is retained under `sentinelos/` in this repository. It is a dashboard/UI subsystem with an in-repository NEXUS API bridge; it is not a separate repository or independent backend.
 - **ShiatoAli SOC** is an embedded subsystem under `shadow313/v4/shiatoali/`, with API routing and migration assets in this repository. Do not create a second SOC service or duplicate its event/case data stores without an architecture decision.
-- The Python API is the authoritative service boundary. The Vercel-hosted website and Node API gateway are not the Python backend.
+- The Python API is the authoritative service boundary. Cloudflare Pages is the intended static-site host, not the Python backend. The legacy Vercel gateway is not an approved production deployment.
 
 ## Verified repository state
 
@@ -37,13 +37,14 @@ A successful workflow run is evidence for that exact commit and job set. It does
 | Component | Current responsibility | Verified state |
 |---|---|---|
 | GitHub | Source control, reviews, CI | In use |
-| Vercel | Public static website and Node API gateway | Workflow checks passing |
-| Cloudflare | DNS for `shadow313.com` | User-designated DNS provider |
-| Vercel DNS | Existing `shadow313.dev` DNS configuration | Retained |
-| GitHub Pages | Secondary delivery portal for generated `dist/` artifacts | Separate from the website |
-| Hetzner | Planned Python API/backend host | Not yet provisioned/deployed |
+| Cloudflare Pages | Intended public static website host | Project configured; PR preview succeeded; canonical production and custom-domain HTTP/TLS checks pending |
+| Cloudflare DNS | `shadow313.com` zone | In use; live route state must be re-verified |
+| `shadow313.dev` DNS | Registrar/nameserver/record state | Not verified in this audit |
+| GitHub Actions artifacts | Versioned delivery manifests and receipts | Artifact retention only; not a website host |
+| Vercel | Legacy deployment configuration and gateway code | GitHub Actions deployment workflow disabled; not an approved host |
+| Backend host | Python API, database, and workers | Provider not selected; not deployed |
 
-The Python backend is not yet deployed as a hosted service. The Vercel gateway forwards only its reviewed route allowlist and requires server-side `SHADOW313_BACKEND_URL` and `SHADOW313_BACKEND_API_KEY` configuration. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
+The Python backend is not yet deployed as a hosted service. Legacy Vercel gateway code remains in the repository for compatibility review only; its deployment path is disabled. Do not expose backend credentials to browser code or public build variables. Do not describe website availability as proof that backend-dependent features are online.
 
 Render, Netlify, and Railway are not part of the approved hosting topology. Do not add another host without an explicit architecture decision.
 
@@ -100,7 +101,7 @@ Use a versioned envelope with stable event IDs, UTC occurrence/ingestion times, 
 ## Ordered integration backlog
 
 ### P0 — production boundary and security evidence
-- [ ] Provision and harden the planned Hetzner backend host before enabling backend-dependent production routes.
+- [ ] Select a backend provider only after API, database, worker, storage, security, and operating-cost requirements are documented; do not assume Hetzner.
 - [ ] Configure backend URL/key as server-side secrets only, then verify TLS, auth, health checks, backups, restore, and external exposure.
 - [ ] Reconcile the remaining divergent branches; salvage unique fixes through fresh branches based on current master.
 - [ ] Recheck the historical TLS-key rotation/history-remediation follow-up before claiming the old exposure is fully remediated.

@@ -1,0 +1,6 @@
+name: safe-plugin
+version: 1.0.0
+hooks:
+  - recon.post
+entry: C:\Users\shiatoali\shadow313-nexus\shadow313-pytest-recoveryall-unit-audit-final2\test_manifest_rejects_absolute0\outside.py
+requires: []

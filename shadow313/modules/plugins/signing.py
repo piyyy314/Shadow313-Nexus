@@ -12,6 +12,7 @@ import hmac
 import json
 import os
 import secrets
+import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,40 +37,67 @@ class PluginArtifactSigner:
 
     def _load_key(self, *, create: bool) -> bytes | None:
         if self._configured_key is not None:
-            if len(self._configured_key) < 32:
-                raise ValueError("Plugin signing key must be at least 32 bytes")
+            if not 32 <= len(self._configured_key) <= 4096:
+                raise ValueError("Plugin signing key must be between 32 bytes and 4 KiB")
             return self._configured_key
         configured = os.environ.get("SHADOW313_PLUGIN_SIGNING_KEY")
         if configured:
             key = configured.encode("utf-8")
-            if len(key) < 32:
-                raise ValueError("SHADOW313_PLUGIN_SIGNING_KEY must be at least 32 bytes")
+            if not 32 <= len(key) <= 4096:
+                raise ValueError("SHADOW313_PLUGIN_SIGNING_KEY must be between 32 bytes and 4 KiB")
             return key
 
+        def read_existing_key() -> bytes:
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(self.key_path, flags)
+            with os.fdopen(descriptor, "rb") as key_file:
+                metadata = os.fstat(key_file.fileno())
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError("Plugin signing key must be a regular file")
+                if os.name == "posix":
+                    if metadata.st_mode & 0o077:
+                        raise ValueError("Plugin signing key permissions must be 0600 or stricter")
+                    if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                        raise ValueError("Plugin signing key must be owned by the current user")
+                key = key_file.read(4097)
+                if len(key) > 4096:
+                    raise ValueError("Plugin signing key file exceeds 4 KiB")
+                if len(key) < 32:
+                    raise ValueError("Plugin signing key file is invalid or too short")
+                return key
+
+        parent = self.key_path.parent
+        if not parent.exists() and create:
+            parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if parent.exists():
+            if parent.is_symlink() or not parent.is_dir():
+                raise ValueError("Plugin signing key directory must be a real directory")
+            if os.name == "posix":
+                parent_metadata = parent.stat()
+                if parent_metadata.st_mode & 0o077:
+                    raise ValueError("Plugin signing key directory permissions must be 0700 or stricter")
+                if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
+                    raise ValueError("Plugin signing key directory must be owned by the current user")
         if self.key_path.is_symlink():
             raise ValueError("Plugin signing key must not be a symlink")
-        if self.key_path.is_file():
-            key = self.key_path.read_bytes()
-            if len(key) < 32:
-                raise ValueError("Plugin signing key file is invalid or too short")
-            return key
-
+        if self.key_path.exists():
+            return read_existing_key()
         if not create:
             return None
-
-        self.key_path.parent.mkdir(parents=True, exist_ok=True)
         key = secrets.token_bytes(32)
         try:
             descriptor = os.open(
                 self.key_path,
-                os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
                 0o600,
             )
         except FileExistsError:
-            return self._load_key(create=False)
+            return read_existing_key()
 
         with os.fdopen(descriptor, "wb") as key_file:
             key_file.write(key)
+            key_file.flush()
+            os.fsync(key_file.fileno())
         return key
 
     @staticmethod
@@ -80,31 +108,63 @@ class PluginArtifactSigner:
         root = requested_root.resolve()
         if not root.is_dir():
             raise ValueError("Plugin artifact must be a real directory")
+        if os.name == "posix":
+            root_metadata = root.stat()
+            if root_metadata.st_mode & 0o022:
+                raise ValueError("Plugin artifact root must not be group/world writable")
+            if hasattr(os, "getuid") and root_metadata.st_uid != os.getuid():
+                raise ValueError("Plugin artifact root must be owned by the current user")
 
         digest = hashlib.sha256()
         total_bytes = 0
         for item in sorted(root.rglob("*")):
-            if item.is_symlink():
+            item_metadata = item.lstat()
+            if stat.S_ISLNK(item_metadata.st_mode):
                 raise ValueError(f"Plugin artifact contains a symlink: {item.relative_to(root)}")
-            if item == root / SIGNATURE_NAME or item.is_dir():
+            if item == root / SIGNATURE_NAME:
                 continue
-            if not item.is_file():
-                raise ValueError(
-                    "Plugin artifact contains a non-regular file: " f"{item.relative_to(root)}"
-                )
+            if stat.S_ISDIR(item_metadata.st_mode):
+                if os.name == "posix":
+                    if item_metadata.st_mode & 0o022:
+                        raise ValueError(f"Plugin directory is group/world writable: {item.relative_to(root)}")
+                    if hasattr(os, "getuid") and item_metadata.st_uid != os.getuid():
+                        raise ValueError(f"Plugin directory has unexpected owner: {item.relative_to(root)}")
+                continue
 
-            size = item.stat().st_size
-            if size > MAX_FILE_BYTES:
-                raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
-            total_bytes += size
-            if total_bytes > MAX_ARTIFACT_BYTES:
-                raise ValueError("Plugin artifact exceeds 100 MiB")
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(item, flags)
+            with os.fdopen(descriptor, "rb") as artifact_file:
+                metadata = os.fstat(artifact_file.fileno())
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError(
+                        "Plugin artifact contains a non-regular file: "
+                        f"{item.relative_to(root)}"
+                    )
+                if os.name == "posix":
+                    if metadata.st_mode & 0o022:
+                        raise ValueError(f"Plugin file is group/world writable: {item.relative_to(root)}")
+                    if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                        raise ValueError(f"Plugin file has unexpected owner: {item.relative_to(root)}")
+                if metadata.st_size > MAX_FILE_BYTES:
+                    raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
+                total_bytes += metadata.st_size
+                if total_bytes > MAX_ARTIFACT_BYTES:
+                    raise ValueError("Plugin artifact exceeds 100 MiB")
+
+                content_hash = hashlib.sha256()
+                bytes_read = 0
+                while chunk := artifact_file.read(64 * 1024):
+                    bytes_read += len(chunk)
+                    if bytes_read > MAX_FILE_BYTES:
+                        raise ValueError(f"Plugin file exceeds 10 MiB: {item.relative_to(root)}")
+                    content_hash.update(chunk)
+                if bytes_read != metadata.st_size:
+                    raise ValueError(f"Plugin file changed while being hashed: {item.relative_to(root)}")
 
             relative_path = item.relative_to(root).as_posix().encode("utf-8")
-            content_hash = hashlib.sha256(item.read_bytes()).digest()
             digest.update(len(relative_path).to_bytes(4, "big"))
             digest.update(relative_path)
-            digest.update(content_hash)
+            digest.update(content_hash.digest())
 
         return digest.hexdigest()
 
@@ -152,11 +212,8 @@ class PluginArtifactSigner:
             }
         root = requested_root.resolve()
         signature_path = root / SIGNATURE_NAME
-        if not signature_path.is_file() or signature_path.is_symlink():
-            return {"valid": False, "reason": "Plugin artifact signature is missing"}
-
-        if signature_path.stat().st_size > 64 * 1024:
-            return {"valid": False, "reason": "Plugin signature file exceeds 64 KiB"}
+        if signature_path.is_symlink():
+            return {"valid": False, "reason": "Plugin signature file must not be a symlink"}
         try:
             key = self._load_key(create=False)
             if key is None:
@@ -164,7 +221,18 @@ class PluginArtifactSigner:
                     "valid": False,
                     "reason": "Plugin signing trust key is not configured",
                 }
-            record = json.loads(signature_path.read_text(encoding="utf-8"))
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            try:
+                descriptor = os.open(signature_path, flags)
+            except FileNotFoundError:
+                return {"valid": False, "reason": "Plugin artifact signature is missing"}
+            with os.fdopen(descriptor, "r", encoding="utf-8") as signature_file:
+                metadata = os.fstat(signature_file.fileno())
+                if not stat.S_ISREG(metadata.st_mode):
+                    return {"valid": False, "reason": "Plugin signature must be a regular file"}
+                if metadata.st_size > 64 * 1024:
+                    return {"valid": False, "reason": "Plugin signature file exceeds 64 KiB"}
+                record = json.load(signature_file)
             if not isinstance(record, dict):
                 return {
                     "valid": False,

@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import logging
 import os
-import secrets
-import time
 from datetime import UTC, datetime
 from typing import Any
 
@@ -113,9 +109,6 @@ def create_app(api_key: str | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    # In-memory receipt store (replace with SQLite/Redis in production)
-    _receipts: dict[str, dict] = {}
-
     # ── Auth dependency ───────────────────────────────────────────
     def verify_api_key(request: Request) -> str:
         authorize(request, api_key)
@@ -156,7 +149,7 @@ def create_app(api_key: str | None = None) -> FastAPI:
                 "detection": "available",
                 "webshell_scan": "available",
                 "shiatoali_soc": "available",
-                "bind_receipts": "unsigned_demo_only",
+                "bind_receipts": "disabled_unsigned_api_until_signed_provider",
             },
         }
 
@@ -278,54 +271,33 @@ def create_app(api_key: str | None = None) -> FastAPI:
 
     @app.post("/api/bind/create")
     async def bind_create(req: BindCreateRequest, _: str = Depends(verify_api_key)):
-        if len(_receipts) >= 1000:
-            raise HTTPException(503, "Receipt store is full; configure persistent storage")
-        # Explicit unsigned simulation; installing a library does not wire a signer.
-        ts = time.time_ns()
-        ts = int(str(ts)[:-3] + "313")  # nudge to end in ...313
-
-        payload_bytes = json.dumps(req.payload, sort_keys=True, default=str).encode()
-        payload_hash = "sha3_256:" + hashlib.sha3_256(payload_bytes).hexdigest()
-
-        prev_hash = "0" * 128
-        if _receipts:
-            last = list(_receipts.values())[-1]
-            prev_hash = last.get("chain_hash", "0" * 128)
-
-        chain_input = f"{payload_hash}:{prev_hash}:{ts}".encode()
-        chain_hash = "sha3_512:" + hashlib.sha3_512(chain_input).hexdigest()
-
-        bind_id = f"313-API-{secrets.token_hex(4).upper()}"
-
-        receipt = {
-            "bind_id": bind_id,
-            "timestamp_ns": ts,
-            "timestamp_iso": datetime.now(UTC).isoformat(),
-            "payload_hash": payload_hash,
-            "chain_hash": chain_hash,
-            "prev_chain_hash": prev_hash,
-            "signature_algorithm": "UNSIGNED-SHA3-512-DEMO",
-            "ipfs_cid": None,
-            "ipfs_anchored": False,
-            "metadata": req.metadata or {},
-            "app_id": "shadow313-nexus-api",
-            "app_version": __version__,
-        }
-        _receipts[bind_id] = receipt
-        return receipt
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Signed 313-BIND is not configured. Unsigned receipt creation is disabled; "
+                "configure the trusted ML-DSA-65 signer and durable receipt store."
+            ),
+        )
 
     @app.get("/api/bind/{bind_id}")
     async def bind_get(bind_id: str, _: str = Depends(verify_api_key)):
-        if bind_id not in _receipts:
-            raise HTTPException(status_code=404, detail=f"Receipt {bind_id} not found")
-        return _receipts[bind_id]
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Signed 313-BIND receipt retrieval is unavailable until the durable store "
+                "is configured."
+            ),
+        )
 
     @app.get("/api/bind")
     async def bind_list(_: str = Depends(verify_api_key)):
-        return {
-            "count": len(_receipts),
-            "receipts": list(_receipts.values()),
-        }
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Signed 313-BIND receipt listing is unavailable until the durable store "
+                "is configured."
+            ),
+        )
 
     # Keep unavailable integrations explicit without fabricating successful work.
     @app.post("/api/scan/recon", dependencies=[Depends(verify_api_key)])

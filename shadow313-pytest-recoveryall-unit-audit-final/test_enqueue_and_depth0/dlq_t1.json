@@ -1,0 +1,10 @@
+{
+  "task_id": "t1",
+  "name": "test",
+  "tool_id": "web_search_v3",
+  "idempotency_key": "03e2ac3f-b7fc-7022-a0f0-f09bac93ec02",
+  "retry_count": 0,
+  "error": "Test error",
+  "enqueued_at": "2026-12-25T07:37:33.180280+00:00",
+  "kwargs": {}
+}

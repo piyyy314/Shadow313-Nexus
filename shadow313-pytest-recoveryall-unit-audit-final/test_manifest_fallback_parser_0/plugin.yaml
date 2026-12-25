@@ -1,0 +1,8 @@
+# comment
+name: "fallback"
+version: 2
+hooks:
+  - recon.post
+  - vuln.post
+requires:
+  - sample-dependency

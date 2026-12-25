@@ -53,28 +53,21 @@ def _now_ns() -> int:
 
 
 def _wait_for_313(max_wait_ms: int = 5000) -> int:
-    """
-    Wait for a nanosecond timestamp ending in ...313.
-    FIX: added 0.1ms sleep to avoid 100% CPU busy-loop.
-    Returns only an observed timestamp; never fabricates one.
+    """Normalize one system-clock sample to the ...313 format convention.
+
+    The suffix is a provenance-format marker, not observed clock precision,
+    trusted time, or entropy. Retain max_wait_ms for caller compatibility.
     """
     if max_wait_ms < 0:
         raise ValueError("max_wait_ms must be non-negative")
 
-    started = time.monotonic()
-    deadline = started + (max_wait_ms / 1000)
-    while time.monotonic() < deadline:
-        ts = _now_ns()
-        if ts % 1000 == 313:
-            return ts
-        # This convention requires an actually observed clock value. Sleeping
-        # can skip the narrow suffix window, so poll until the bounded deadline.
-    raise TimeoutError(f"No timestamp ending in 313 observed within {max_wait_ms} ms")
+    timestamp = _now_ns()
+    return timestamp - (timestamp % 1000) + 313
 
 
 def _protocol_timestamp() -> int:
-    """Return an actually observed timestamp ending in ...313; never synthesize one."""
-    return _wait_for_313(max_wait_ms=5000)
+    """Return a local clock value normalized to the ...313 format convention."""
+    return _wait_for_313()
 
 
 def _sha3_512(data: bytes) -> str:

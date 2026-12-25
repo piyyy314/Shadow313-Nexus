@@ -1,0 +1,105 @@
+name: Shadow313 NEXUS — Deploy to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment environment (production requires master)
+        type: choice
+        options: [preview, production]
+        default: preview
+        required: true
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+env:
+  CLOUDFLARE_PROJECT_NAME: shadow313-nexus
+
+jobs:
+  validate-cloudflare-bundle:
+    name: Validate Cloudflare Pages Static & Edge Bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+
+      - name: Run edge Function & allowlist build tests
+        run: |
+          node --test tests/vercel-api.test.cjs tests/cloudflare-functions-api.test.cjs tests/public-site-build.test.cjs
+          node scripts/build-public-site.cjs --cloudflare-pages
+
+      - name: Verify Cloudflare Pages output excludes server-only artifacts
+        run: |
+          python3 - << 'PYEOF'
+          from pathlib import Path
+          out = Path("public-site")
+          assert not (out / "api/index.js").exists()
+          assert not (out / "vercel.json").exists()
+          assert (out / "_headers").is_file()
+          assert (out / "_redirects").is_file()
+          for line in (out / "_redirects").read_text(encoding="utf-8").splitlines():
+              s = line.strip()
+              if not s or s.startswith("#"):
+                  continue
+              parts = s.split()
+              if len(parts) == 3 and parts[2] == "200":
+                  assert (out / parts[1].lstrip("/")).is_file(), f"Missing target: {parts[1]}"
+          print("Cloudflare Pages static output verified.")
+          PYEOF
+
+  deploy-preview:
+    name: Deploy Cloudflare Preview
+    runs-on: ubuntu-24.04
+    needs: validate-cloudflare-bundle
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'preview'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - run: node scripts/build-public-site.cjs --cloudflare-pages
+      - name: Publish preview via Wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@3 pages deploy public-site --project-name="$CLOUDFLARE_PROJECT_NAME" --branch="preview-${GITHUB_SHA::7}"
+
+  deploy-production:
+    name: Deploy Cloudflare Production
+    runs-on: ubuntu-24.04
+    needs: validate-cloudflare-bundle
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/master'
+    environment:
+      name: production
+      url: https://shadow313.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - run: node scripts/build-public-site.cjs --cloudflare-pages
+      - name: Publish production via Wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@3 pages deploy public-site --project-name="$CLOUDFLARE_PROJECT_NAME" --branch=master

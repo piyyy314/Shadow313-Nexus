@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from shadow313.api.server import create_app
 
 
-def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch):
+def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch, tmp_path):
     from shadow313.core import ai_engine
 
     captured = {}
@@ -26,7 +26,11 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch):
     monkeypatch.setattr(ai_engine, "AIEngine", FakeAIEngine)
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "gateway")
     monkeypatch.setenv("SHADOW313_AI_MODEL", "provider/model-name")
-    monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
+    monkeypatch.setenv("SHADOW313_AI_ENDPOINT", "https://ai-gateway.example.invalid/v1")
+    # Keep the test independent of the runner's home-directory permissions
+    # and never create or reuse a developer's persistent SOC database.
+    tmp_path.chmod(0o700)
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(tmp_path / "shiatoali.sqlite3"))
 
     client = TestClient(create_app(api_key="chat-test-key"))
     payload = {
@@ -51,7 +55,7 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch):
         "model": "provider/model-name",
         "response": "Mocked defensive analysis",
     }
-    assert captured["config"]["endpoint"] == "https://ai-gateway.vercel.sh/v1"
+    assert captured["config"]["endpoint"] == "https://ai-gateway.example.invalid/v1"
     assert captured["request"] == (
         payload["prompt"],
         payload["system_prompt"],
@@ -59,8 +63,11 @@ def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch):
     )
 
 
-def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(monkeypatch):
+def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(monkeypatch, tmp_path):
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "disabled")
+    # Keep app construction isolated from runner-level home permissions.
+    tmp_path.chmod(0o700)
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(tmp_path / "shiatoali.sqlite3"))
     client = TestClient(create_app(api_key="chat-test-key"))
 
     response = client.post(

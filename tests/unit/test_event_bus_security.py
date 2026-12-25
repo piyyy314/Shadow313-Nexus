@@ -41,6 +41,8 @@ def test_sqlite_event_store_deduplicates_and_bounds_retention(tmp_path):
     store.append(first)
     store.append(first)
     store.append(second)
+    for _ in range(10):
+        store.append(second)
     store.append(third)
 
     assert len(store) == 2
@@ -228,3 +230,93 @@ def test_event_bus_api_normalizes_configured_key_whitespace(tmp_path, monkeypatc
     )
 
     assert response.status_code == 200
+
+def test_event_store_rejects_symlink_database_path(tmp_path):
+    import pytest
+
+    if os.name != "posix":
+        pytest.skip("symlink permission semantics are platform-specific")
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"not a database")
+    link = tmp_path / "linked.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        SQLiteEventStore(link)
+
+def test_event_store_rejects_hard_linked_database(tmp_path):
+    import pytest
+
+    database = tmp_path / "events.sqlite3"
+    database.write_bytes(b"not a database")
+    try:
+        os.link(database, tmp_path / "second-link.sqlite3")
+    except OSError:
+        pytest.skip("hard links are unavailable in this environment")
+    with pytest.raises(ValueError, match="multiple hard links"):
+        SQLiteEventStore(database)
+
+def test_event_store_rejects_shared_writable_parent(tmp_path):
+    import pytest
+
+    shared = tmp_path / "shared"
+    shared.mkdir(mode=0o700)
+    if os.name == "posix":
+        shared.chmod(0o777)
+        with pytest.raises(ValueError, match="permissions must be 0700"):
+            SQLiteEventStore(shared / "events.sqlite3")
+def test_secure_publisher_redacts_sensitive_payload_fields_and_strings(tmp_path):
+    publisher = SecureEventPublisher(tmp_path / "redaction.sqlite3")
+    publisher.publish(
+        PlatformEvent(
+            event_type="detection.alert",
+            source="unit-test",
+            severity="HIGH",
+            payload={
+                "password": "do-not-store",
+                "nested": {"api_key": "secret-key", "note": "Authorization: Bearer abc.def.ghi"},
+                "message": "token=raw-token-value",
+            },
+        )
+    )
+    stored = publisher.get_events()[0]
+    assert stored.payload["password"] == "[REDACTED]"
+    assert stored.payload["nested"]["api_key"] == "[REDACTED]"
+    assert "abc.def.ghi" not in stored.payload["nested"]["note"]
+    assert "raw-token-value" not in stored.payload["message"]
+
+def test_secure_publisher_rejects_non_finite_payload_values(tmp_path):
+    import pytest
+
+    publisher = SecureEventPublisher(tmp_path / "invalid-payload.sqlite3")
+    with pytest.raises(ValueError, match="finite JSON values"):
+        publisher.publish(
+            PlatformEvent(
+                event_type="test",
+                source="unit-test",
+                severity="INFO",
+                payload={"score": float("nan")},
+            )
+        )
+
+def test_secure_publisher_returns_redacted_detection_event(tmp_path):
+    publisher = SecureEventPublisher(tmp_path / "detection-redaction.sqlite3")
+    event = publisher.publish_detection(
+        source="unit-test",
+        technique_id="T1059",
+        score=0.9,
+        details={"authorization": "Bearer do-not-return", "summary": "alert"},
+    )
+    assert event.payload["details"]["authorization"] == "[REDACTED]"
+    stored = publisher.get_events()[0]
+    assert stored.payload["details"]["authorization"] == "[REDACTED]"
+def test_sqlite_store_redacts_payloads_even_when_appended_directly(tmp_path):
+    store = SQLiteEventStore(tmp_path / "direct-redaction.sqlite3")
+    store.append(PlatformEvent(
+        event_type="detection.alert",
+        source="unit-test",
+        severity="HIGH",
+        payload={"password": "do-not-store", "note": "Bearer token-value"},
+    ))
+    event = store.get_all()[0]
+    assert event.payload["password"] == "[REDACTED]"
+    assert "token-value" not in event.payload["note"]

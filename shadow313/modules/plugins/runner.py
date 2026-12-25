@@ -34,6 +34,8 @@ class PluginRunner:
         require_signed: bool = True,
         signer: PluginArtifactSigner | None = None,
     ) -> None:
+        if not isinstance(require_signed, bool):
+            raise ValueError("require_signed must be a boolean")
         self.manifest = manifest
         self.require_signed = require_signed
         self.signer = signer or PluginArtifactSigner()
@@ -57,6 +59,8 @@ class PluginRunner:
             "--die-with-parent",
             "--new-session",
             "--unshare-all",
+            "--cap-drop",
+            "ALL",
         ]
 
         mounted_roots: list[Path] = []
@@ -352,13 +356,25 @@ class PluginRunner:
 
     @staticmethod
     def _set_resource_limits() -> None:
-        """Apply process, memory, CPU, file-size, and descriptor limits in Linux."""
+        """Apply conservative Linux process, memory, CPU, file, and descriptor limits."""
         import resource
 
-        resource.setrlimit(resource.RLIMIT_CPU, (20, 25))
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
-        resource.setrlimit(resource.RLIMIT_FSIZE, (10 * 1024 * 1024, 10 * 1024 * 1024))
-        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+        def apply(limit_name: str, soft_target: int, hard_target: int) -> None:
+            limit = getattr(resource, limit_name, None)
+            if limit is None:
+                return
+            current_soft, current_hard = resource.getrlimit(limit)
+            hard = hard_target if current_hard == resource.RLIM_INFINITY else min(hard_target, current_hard)
+            soft = min(soft_target, hard)
+            resource.setrlimit(limit, (soft, hard))
+
+        apply("RLIMIT_CPU", 20, 25)
+        apply("RLIMIT_AS", 512 * 1024 * 1024, 512 * 1024 * 1024)
+        apply("RLIMIT_FSIZE", 10 * 1024 * 1024, 10 * 1024 * 1024)
+        apply("RLIMIT_NOFILE", 64, 64)
+        apply("RLIMIT_NPROC", 32, 32)
+        apply("RLIMIT_CORE", 0, 0)
+        apply("RLIMIT_MEMLOCK", 0, 0)
 
     @staticmethod
     def _build_scoped_context(context: dict) -> dict:

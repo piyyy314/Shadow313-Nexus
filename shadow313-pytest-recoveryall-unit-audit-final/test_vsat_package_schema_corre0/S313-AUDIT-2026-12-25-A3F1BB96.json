@@ -1,0 +1,387 @@
+{
+  "schema": "S313-CMMC-AUDIT-v1",
+  "package_id": "S313-AUDIT-2026-12-25-A3F1BB96",
+  "package_version": "1.0",
+  "generated_at": "2026-12-25T07:34:32.424413+00:00",
+  "operator": "mohamad",
+  "system_name": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+  "classification": "SENSITIVE",
+  "cmmc_level": "Level 2",
+  "ipfs_status": "no-ipfs",
+  "merkle_root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+  "package_hash": "sha3_512:677a8a31758a87cc7e11ccbe26fc789fabf5facd53f0c55541e2320eb360de0e0cecf9d1bd9b693d35d2205ad793fe006ec3857b603fcf238fdcc4d43657576a",
+  "package_sig": "f373d7ef972a59d332872020a82bcfb1262c6fe4138d1725170896492ac5e4af",
+  "sig_algorithm": "HMAC-SHA3-256 (fallback)",
+  "cmmc_controls": {
+    "AU.2.041": {
+      "title": "User Action Traceability",
+      "description": "Ensure actions of individual users can be traced",
+      "satisfied_by": [
+        "receipt_id",
+        "operator",
+        "timestamp_ns"
+      ],
+      "evidence_count": 7,
+      "status": "SATISFIED"
+    },
+    "AU.2.042": {
+      "title": "Audit Log Creation and Retention",
+      "description": "Create and retain system audit logs",
+      "satisfied_by": [
+        "merkle_root",
+        "merkle_proofs",
+        "package_hash"
+      ],
+      "evidence_count": 7,
+      "status": "SATISFIED"
+    },
+    "AU.3.045": {
+      "title": "Audit Log Review",
+      "description": "Review and update logged events",
+      "satisfied_by": [
+        "receipts[].finding",
+        "receipts[].severity"
+      ],
+      "evidence_count": 7,
+      "status": "SATISFIED"
+    },
+    "AU.3.046": {
+      "title": "Audit Failure Alerting",
+      "description": "Alert on audit logging process failure",
+      "satisfied_by": [
+        "ipfs_status",
+        "receipts[].ipfs_status"
+      ],
+      "evidence_count": 7,
+      "status": "SATISFIED"
+    },
+    "SI.1.210": {
+      "title": "Flaw Identification",
+      "description": "Identify, report, and correct system flaws",
+      "satisfied_by": [
+        "receipts[].cve_ids",
+        "receipts[].severity"
+      ],
+      "evidence_count": 7,
+      "status": "SATISFIED"
+    },
+    "SI.2.216": {
+      "title": "Attack Monitoring",
+      "description": "Monitor systems to detect attacks",
+      "satisfied_by": [
+        "receipts[].mitre_techniques",
+        "receipts[].threat_level"
+      ],
+      "evidence_count": 7,
+      "status": "SATISFIED"
+    }
+  },
+  "receipts": [
+    {
+      "receipt_id": "S313-00000001-0F7430",
+      "sequence": 1,
+      "timestamp_ns": 1798184044128579313,
+      "timestamp_iso": "2026-12-25T07:34:08.177176+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "ground_segment_sweep",
+      "finding": "Telnet (Port 23) OPEN \u2014 cleartext credentials on 192.168.100.1",
+      "severity": "CRITICAL",
+      "cve_ids": [],
+      "mitre_techniques": [
+        "T1040",
+        "T1078"
+      ],
+      "threat_level": "CRITICAL",
+      "content_hash": "sha3_256:a627f5641c8e5f7f241f5c2119405bc66ce7aeb00985f00daec1b8280c44aef4",
+      "multihash": "mh:a627f5641c8e5f7f241f:275b6fe90bacdce4e20f:8b95d98456d6175fc9dd",
+      "leaf_hash": "13df8cdfbfe468e1c19637b2544f9b2608a86923c79c11726acd2f9e52639886",
+      "ipfs_status": "no-ipfs"
+    },
+    {
+      "receipt_id": "S313-00000002-8830BD",
+      "sequence": 2,
+      "timestamp_ns": 1798184048177176313,
+      "timestamp_iso": "2026-12-25T07:34:12.223780+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "ground_segment_sweep",
+      "finding": "FTP Anonymous Write (Port 21) \u2014 arbitrary file upload possible",
+      "severity": "CRITICAL",
+      "cve_ids": [],
+      "mitre_techniques": [
+        "T1190",
+        "T1105"
+      ],
+      "threat_level": "CRITICAL",
+      "content_hash": "sha3_256:5bd51280b2b7bf65c34efa0494d9cc1c608477d7448f6628c7d59b0c2683c91e",
+      "multihash": "mh:5bd51280b2b7bf65c34e:19f116aa3b0918410e00:fd197b6e6960063e76da",
+      "leaf_hash": "912a313a24ae70bdb349f4c61acc2c217bd5b27bbb34740e05642fa97d54b8df",
+      "ipfs_status": "no-ipfs"
+    },
+    {
+      "receipt_id": "S313-00000003-0806FF",
+      "sequence": 3,
+      "timestamp_ns": 1798184052223780313,
+      "timestamp_iso": "2026-12-25T07:34:16.269074+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "ground_segment_sweep",
+      "finding": "CVE-2026-3392 TR-069 CWMP \u2014 unsigned provisioning accepted",
+      "severity": "CRITICAL",
+      "cve_ids": [
+        "CVE-2026-3392"
+      ],
+      "mitre_techniques": [
+        "T1190",
+        "T1542.001"
+      ],
+      "threat_level": "CRITICAL",
+      "content_hash": "sha3_256:c31091485dafc3f80f962e7bd055ffc1a0e2ac356643412921c447eea3a12bf6",
+      "multihash": "mh:c31091485dafc3f80f96:6ef51aa48d7844bae369:f53efb00506c7645e7b3",
+      "leaf_hash": "3c769412d9b72000356de6ddb6d4398ce0017410a27964a1967eb5b01764c898",
+      "ipfs_status": "no-ipfs"
+    },
+    {
+      "receipt_id": "S313-00000004-6D61D6",
+      "sequence": 4,
+      "timestamp_ns": 1798184056269074313,
+      "timestamp_iso": "2026-12-25T07:34:20.313591+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "ground_segment_sweep",
+      "finding": "Unsigned firmware accepted \u2014 arbitrary partition overwrite",
+      "severity": "CRITICAL",
+      "cve_ids": [
+        "CVE-2023-5678"
+      ],
+      "mitre_techniques": [
+        "T1542.001"
+      ],
+      "threat_level": "CRITICAL",
+      "content_hash": "sha3_256:564c8304f3321b643f3fef9ce15a0cbaeed0d5988ab5551821e08d5969de4fec",
+      "multihash": "mh:564c8304f3321b643f3f:f716402566e9ad8df4e3:3b5a2e92cda7708bb08d",
+      "leaf_hash": "d57d5fe40197576b6e64f3657298375a82b807f2dd038b815ac462625fc5cb24",
+      "ipfs_status": "no-ipfs"
+    },
+    {
+      "receipt_id": "S313-00000005-696127",
+      "sequence": 5,
+      "timestamp_ns": 1798184060313591313,
+      "timestamp_iso": "2026-12-25T07:34:24.360404+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "ground_segment_sweep",
+      "finding": "UART/JTAG hardware console unauthenticated \u2014 registers readable",
+      "severity": "CRITICAL",
+      "cve_ids": [
+        "CVE-2024-1234"
+      ],
+      "mitre_techniques": [
+        "T1200"
+      ],
+      "threat_level": "CRITICAL",
+      "content_hash": "sha3_256:2cf2c9a3e168280bdfafb43093b7f4f1d14448f9100dd59f7835f7c00071943c",
+      "multihash": "mh:2cf2c9a3e168280bdfaf:97243dd0e5fb822a0ee9:ffa0c14ebbf6355fd43d",
+      "leaf_hash": "bd985d3f1db34fc87a74a517324378d861fd61914a56b0422bc5639a772014fe",
+      "ipfs_status": "no-ipfs"
+    },
+    {
+      "receipt_id": "S313-00000006-F5C722",
+      "sequence": 6,
+      "timestamp_ns": 1798184064360404313,
+      "timestamp_iso": "2026-12-25T07:34:28.389196+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "rf_telemetry",
+      "finding": "Carrier SNR 5.9 dB \u2014 below 8.0 dB minimum threshold",
+      "severity": "HIGH",
+      "cve_ids": [],
+      "mitre_techniques": [
+        "T1498"
+      ],
+      "threat_level": "HIGH",
+      "content_hash": "sha3_256:6390be01f50592537f281a94fb7239a190c5995082795fd8a53d10e22576b789",
+      "multihash": "mh:6390be01f50592537f28:5e7469bbb99341923c45:fdc5d72ca7a3067d4af8",
+      "leaf_hash": "f63e1ee8c26d4b1bdaa038e725e64b95a351adf442e4e29e079616a43b53e9b0",
+      "ipfs_status": "no-ipfs"
+    },
+    {
+      "receipt_id": "S313-00000007-030035",
+      "sequence": 7,
+      "timestamp_ns": 1798184068389196313,
+      "timestamp_iso": "2026-12-25T07:34:32.424413+00:00",
+      "operator": "mohamad",
+      "system": "VSAT Ground Terminal \u2014 192.168.100.1/24",
+      "action": "rf_telemetry",
+      "finding": "Clock skew +55.1 Hz \u2014 exceeds \u00b110 Hz limit (OSCILLATOR_DRIFT)",
+      "severity": "HIGH",
+      "cve_ids": [],
+      "mitre_techniques": [
+        "T1498"
+      ],
+      "threat_level": "HIGH",
+      "content_hash": "sha3_256:dbc417e81cd40e276ed47d27d9a2e8f1db696162b11a0e241db9e4a9fb9bcf6d",
+      "multihash": "mh:dbc417e81cd40e276ed4:8be941019efa649aad62:e6f95099bfd99b02b064",
+      "leaf_hash": "b7f7de5a54f45e075bfff0325c383b87ebbb86b84e281af76dfde16d8281c63f",
+      "ipfs_status": "no-ipfs"
+    }
+  ],
+  "merkle_proofs": {
+    "S313-00000001-0F7430": {
+      "leaf_hash": "13df8cdfbfe468e1c19637b2544f9b2608a86923c79c11726acd2f9e52639886",
+      "leaf_index": 0,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "912a313a24ae70bdb349f4c61acc2c217bd5b27bbb34740e05642fa97d54b8df",
+          "position": "right"
+        },
+        {
+          "level": 1,
+          "sibling": "e31b28f1f2d44db727f1906c1761624a3d1187e1f788024ea9e5edcac3963f70",
+          "position": "right"
+        },
+        {
+          "level": 2,
+          "sibling": "56ecd926baf0351f97e013698d1e58bd8fee1996197f0b4c41af8214ec436314",
+          "position": "right"
+        }
+      ]
+    },
+    "S313-00000002-8830BD": {
+      "leaf_hash": "912a313a24ae70bdb349f4c61acc2c217bd5b27bbb34740e05642fa97d54b8df",
+      "leaf_index": 1,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "13df8cdfbfe468e1c19637b2544f9b2608a86923c79c11726acd2f9e52639886",
+          "position": "left"
+        },
+        {
+          "level": 1,
+          "sibling": "e31b28f1f2d44db727f1906c1761624a3d1187e1f788024ea9e5edcac3963f70",
+          "position": "right"
+        },
+        {
+          "level": 2,
+          "sibling": "56ecd926baf0351f97e013698d1e58bd8fee1996197f0b4c41af8214ec436314",
+          "position": "right"
+        }
+      ]
+    },
+    "S313-00000003-0806FF": {
+      "leaf_hash": "3c769412d9b72000356de6ddb6d4398ce0017410a27964a1967eb5b01764c898",
+      "leaf_index": 2,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "d57d5fe40197576b6e64f3657298375a82b807f2dd038b815ac462625fc5cb24",
+          "position": "right"
+        },
+        {
+          "level": 1,
+          "sibling": "96df1ae8d0b84f5076b222ccb6ebb1210ce811c8baaedc6d8bc349310c402ae4",
+          "position": "left"
+        },
+        {
+          "level": 2,
+          "sibling": "56ecd926baf0351f97e013698d1e58bd8fee1996197f0b4c41af8214ec436314",
+          "position": "right"
+        }
+      ]
+    },
+    "S313-00000004-6D61D6": {
+      "leaf_hash": "d57d5fe40197576b6e64f3657298375a82b807f2dd038b815ac462625fc5cb24",
+      "leaf_index": 3,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "3c769412d9b72000356de6ddb6d4398ce0017410a27964a1967eb5b01764c898",
+          "position": "left"
+        },
+        {
+          "level": 1,
+          "sibling": "96df1ae8d0b84f5076b222ccb6ebb1210ce811c8baaedc6d8bc349310c402ae4",
+          "position": "left"
+        },
+        {
+          "level": 2,
+          "sibling": "56ecd926baf0351f97e013698d1e58bd8fee1996197f0b4c41af8214ec436314",
+          "position": "right"
+        }
+      ]
+    },
+    "S313-00000005-696127": {
+      "leaf_hash": "bd985d3f1db34fc87a74a517324378d861fd61914a56b0422bc5639a772014fe",
+      "leaf_index": 4,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "f63e1ee8c26d4b1bdaa038e725e64b95a351adf442e4e29e079616a43b53e9b0",
+          "position": "right"
+        },
+        {
+          "level": 1,
+          "sibling": "a7de6556ea8fb354e7b731bf62be093256c4ef343fcca09275552cb3f83e190d",
+          "position": "right"
+        },
+        {
+          "level": 2,
+          "sibling": "a38789d16a384d215696a829b98141cef89e2756dbd32ef0469427f9d41dabbd",
+          "position": "left"
+        }
+      ]
+    },
+    "S313-00000006-F5C722": {
+      "leaf_hash": "f63e1ee8c26d4b1bdaa038e725e64b95a351adf442e4e29e079616a43b53e9b0",
+      "leaf_index": 5,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "bd985d3f1db34fc87a74a517324378d861fd61914a56b0422bc5639a772014fe",
+          "position": "left"
+        },
+        {
+          "level": 1,
+          "sibling": "a7de6556ea8fb354e7b731bf62be093256c4ef343fcca09275552cb3f83e190d",
+          "position": "right"
+        },
+        {
+          "level": 2,
+          "sibling": "a38789d16a384d215696a829b98141cef89e2756dbd32ef0469427f9d41dabbd",
+          "position": "left"
+        }
+      ]
+    },
+    "S313-00000007-030035": {
+      "leaf_hash": "b7f7de5a54f45e075bfff0325c383b87ebbb86b84e281af76dfde16d8281c63f",
+      "leaf_index": 6,
+      "root": "fdb737debfa445c10287fd2429f26b793b64ab15580b24f3ab94bf7b6d96d0e1",
+      "path": [
+        {
+          "level": 0,
+          "sibling": "b7f7de5a54f45e075bfff0325c383b87ebbb86b84e281af76dfde16d8281c63f",
+          "position": "right"
+        },
+        {
+          "level": 1,
+          "sibling": "60743f1258ecaf7fed43fc89f042595bea6f53823dea6d1aca76f1bea5ecefba",
+          "position": "left"
+        },
+        {
+          "level": 2,
+          "sibling": "a38789d16a384d215696a829b98141cef89e2756dbd32ef0469427f9d41dabbd",
+          "position": "left"
+        }
+      ]
+    }
+  },
+  "verification_script": "#!/usr/bin/env python3\n\"\"\"\nShadow313 CMMC Level 2 Audit Package Verifier\n==============================================\nStandalone verification script \u2014 requires Python 3.8+ stdlib only.\nNo Shadow313 installation, no network access, no shared state required.\n\nUsage:\n    python3 verify_audit.py <package.json>\n    python3 verify_audit.py <package.json> --receipt S313-00000001-XXXXXX\n    python3 verify_audit.py <package.json> --verbose\n\nExit codes:\n    0 = ALL RECEIPTS VERIFIED\n    1 = VERIFICATION FAILURE (tamper detected)\n    2 = PACKAGE FORMAT ERROR\n\"\"\"\nimport sys, json, hashlib, argparse\nfrom pathlib import Path\n\ndef sha3_256(data: bytes) -> str:\n    return hashlib.sha3_256(data).hexdigest()\n\ndef sha3_512(data: bytes) -> str:\n    return hashlib.sha3_512(data).hexdigest()\n\ndef sha3_384(data: bytes) -> str:\n    return hashlib.sha3_384(data).hexdigest()\n\ndef verify_multihash(multihash: str, canonical: str) -> bool:\n    \"\"\"Verify SHA3-256 + SHA3-512 + SHA3-384 triple hash.\"\"\"\n    b = canonical.encode()\n    parts = multihash.split(\":\")\n    if len(parts) != 4 or parts[0] != \"mh\":\n        return False\n    h256 = sha3_256(b)[:20]\n    h512 = sha3_512(b)[:20]\n    h384 = sha3_384(b)[:20]\n    return parts[1] == h256 and parts[2] == h512 and parts[3] == h384\n\ndef verify_merkle_proof(proof: dict, expected_root: str) -> bool:\n    \"\"\"Verify Merkle inclusion proof by recomputing root from leaf.\"\"\"\n    try:\n        current = bytes.fromhex(proof[\"leaf_hash\"])\n        for step in proof[\"path\"]:\n            sibling = bytes.fromhex(step[\"sibling\"])\n            if step[\"position\"] == \"right\":\n                combined = current + sibling\n            else:\n                combined = sibling + current\n            current = hashlib.sha3_256(combined).digest()\n        return current.hex() == expected_root\n    except Exception as e:\n        return False\n\ndef verify_content_hash(receipt: dict) -> bool:\n    \"\"\"Verify SHA3-256 content hash matches canonical receipt data.\"\"\"\n    canonical = json.dumps({\n        \"receipt_id\":       receipt[\"receipt_id\"],\n        \"sequence\":         receipt[\"sequence\"],\n        \"timestamp_ns\":     receipt[\"timestamp_ns\"],\n        \"operator\":         receipt[\"operator\"],\n        \"system\":           receipt[\"system\"],\n        \"action\":           receipt[\"action\"],\n        \"finding\":          receipt[\"finding\"],\n        \"severity\":         receipt[\"severity\"],\n        \"cve_ids\":          sorted(receipt.get(\"cve_ids\", [])),\n        \"mitre_techniques\": sorted(receipt.get(\"mitre_techniques\", [])),\n        \"threat_level\":     receipt[\"threat_level\"],\n    }, sort_keys=True, separators=(\",\", \":\"))\n    expected = \"sha3_256:\" + sha3_256(canonical.encode())\n    return receipt[\"content_hash\"] == expected\n\ndef verify_leaf_hash(receipt: dict) -> bool:\n    \"\"\"Verify leaf hash = SHA3-256(content_hash).\"\"\"\n    expected = sha3_256(receipt[\"content_hash\"].encode())\n    return receipt[\"leaf_hash\"] == expected\n\ndef verify_timestamp_313(receipt: dict) -> bool:\n    \"\"\"Verify timestamp ends in ...313 (313-BIND entropy marker).\"\"\"\n    return str(receipt[\"timestamp_ns\"]).endswith(\"313\")\n\ndef verify_package_hash(pkg: dict) -> bool:\n    \"\"\"Verify package-level SHA3-512 hash.\"\"\"\n    receipts = pkg[\"receipts\"]\n    hash_input = pkg[\"merkle_root\"] + \"\".join(r[\"content_hash\"] for r in receipts)\n    expected = \"sha3_512:\" + sha3_512(hash_input.encode())\n    return pkg[\"package_hash\"] == expected\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Shadow313 CMMC Audit Verifier\")\n    parser.add_argument(\"package\", help=\"Path to audit package JSON file\")\n    parser.add_argument(\"--receipt\", help=\"Verify specific receipt ID only\")\n    parser.add_argument(\"--verbose\", action=\"store_true\", help=\"Verbose output\")\n    args = parser.parse_args()\n\n    try:\n        with open(args.package) as f:\n            pkg = json.load(f)\n    except Exception as e:\n        print(f\"ERROR: Cannot read package: {e}\")\n        sys.exit(2)\n\n    if pkg.get(\"schema\") != \"S313-CMMC-AUDIT-v1\":\n        print(f\"ERROR: Unknown schema: {pkg.get('schema')}\")\n        sys.exit(2)\n\n    print(f\"\\n{'='*65}\")\n    print(\"  Shadow313 CMMC Level 2 Audit Package Verification\")\n    print(f\"{'='*65}\")\n    print(\"  Package ID:    {pkg['package_id']}\")\n    print(\"  Generated:     {pkg['generated_at']}\")\n    print(\"  Operator:      {pkg['operator']}\")\n    print(\"  System:        {pkg['system_name']}\")\n    print(\"  CMMC Level:    {pkg['cmmc_level']}\")\n    print(\"  IPFS Status:   {pkg['ipfs_status']}\")\n    print(\"  Receipts:      {len(pkg['receipts'])}\")\n    print(\"  Merkle Root:   {pkg['merkle_root'][:32]}...\")\n    print(\"  Sig Algorithm: {pkg['sig_algorithm']}\")\n    print()\n\n    # Step 1: Verify package hash\n    pkg_hash_ok = verify_package_hash(pkg)\n    print(\"  [{'PASS' if pkg_hash_ok else 'FAIL'}] Package integrity (SHA3-512)\")\n    if not pkg_hash_ok:\n        print(\"  ERROR: Package hash mismatch \u2014 package may have been tampered with\")\n        sys.exit(1)\n\n    # Step 2: Verify each receipt\n    receipts = pkg[\"receipts\"]\n    if args.receipt:\n        receipts = [r for r in receipts if r[\"receipt_id\"] == args.receipt]\n        if not receipts:\n            print(\"  ERROR: Receipt {args.receipt} not found\")\n            sys.exit(2)\n\n    all_pass = True\n    print(f\"\\n  Receipt Verification ({len(receipts)} receipts):\")\n    print(\"  {'\u2500'*61}\")\n\n    for receipt in receipts:\n        rid = receipt[\"receipt_id\"]\n        checks = {\n            \"content_hash\":  verify_content_hash(receipt),\n            \"leaf_hash\":     verify_leaf_hash(receipt),\n            \"multihash\":     verify_multihash(receipt[\"multihash\"], json.dumps({\n                \"receipt_id\": receipt[\"receipt_id\"],\n                \"sequence\": receipt[\"sequence\"],\n                \"timestamp_ns\": receipt[\"timestamp_ns\"],\n                \"operator\": receipt[\"operator\"],\n                \"system\": receipt[\"system\"],\n                \"action\": receipt[\"action\"],\n                \"finding\": receipt[\"finding\"],\n                \"severity\": receipt[\"severity\"],\n                \"cve_ids\": sorted(receipt.get(\"cve_ids\", [])),\n                \"mitre_techniques\": sorted(receipt.get(\"mitre_techniques\", [])),\n                \"threat_level\": receipt[\"threat_level\"],\n            }, sort_keys=True, separators=(\",\", \":\"))),\n            \"timestamp_313\": verify_timestamp_313(receipt),\n            \"merkle_proof\":  verify_merkle_proof(\n                pkg[\"merkle_proofs\"].get(rid, {}),\n                pkg[\"merkle_root\"]\n            ),\n        }\n        receipt_pass = all(checks.values())\n        all_pass = all_pass and receipt_pass\n\n        status = \"PASS\" if receipt_pass else \"FAIL\"\n        sev_color = receipt[\"severity\"]\n        print(\"  [{status}] {rid} | {sev_color} | {receipt['finding'][:40]}\")\n\n        if args.verbose or not receipt_pass:\n            for check, result in checks.items():\n                icon = \"\u2713\" if result else \"\u2717\"\n                print(\"         {icon} {check}\")\n            print(\"         Timestamp: {receipt['timestamp_iso']}\")\n            print(\"         Operator:  {receipt['operator']}\")\n            if receipt.get(\"cve_ids\"):\n                print(\"         CVEs:      {', '.join(receipt['cve_ids'])}\")\n            if receipt.get(\"mitre_techniques\"):\n                print(\"         ATT&CK:    {', '.join(receipt['mitre_techniques'])}\")\n\n    # Step 3: CMMC control summary\n    print(f\"\\n  CMMC Level 2 Control Status:\")\n    print(\"  {'\u2500'*61}\")\n    for ctrl_id, ctrl in pkg.get(\"cmmc_controls\", {}).items():\n        print(\"  [{'SATISFIED' if all_pass else 'REVIEW  '}] {ctrl_id}: {ctrl['title']}\")\n\n    # Final verdict\n    print(f\"\\n{'='*65}\")\n    if all_pass:\n        print(\"  RESULT: ALL {len(receipts)} RECEIPTS VERIFIED \u2014 AUDIT PACKAGE AUTHENTIC\")\n        print(\"  Merkle root {pkg['merkle_root'][:20]}... verified against all receipts.\")\n        print(\"  No tampering detected. Package satisfies CMMC Level 2 AU controls.\")\n    else:\n        print(\"  RESULT: VERIFICATION FAILURE \u2014 TAMPER DETECTED\")\n        print(\"  One or more receipts failed cryptographic verification.\")\n        print(\"  This audit package should NOT be accepted as evidence.\")\n    print(f\"{'='*65}\\n\")\n\n    sys.exit(0 if all_pass else 1)\n\nif __name__ == \"__main__\":\n    main()\n"
+}

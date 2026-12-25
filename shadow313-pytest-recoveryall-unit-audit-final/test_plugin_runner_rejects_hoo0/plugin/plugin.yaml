@@ -1,0 +1,6 @@
+name: safe-plugin
+version: 1.0.0
+hooks:
+  - vuln.post
+entry: plugin.py
+requires: []

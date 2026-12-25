@@ -1,0 +1,31 @@
+{
+  "campaign_id": "2e8874f7-294a-48b2-8fcc-86cdf5749ef5",
+  "name": "file campaign",
+  "state": "complete",
+  "modules": [
+    "recon"
+  ],
+  "concurrency": 2,
+  "targets": [
+    {
+      "target": "example.com",
+      "type": "domain",
+      "tags": [],
+      "kwargs": {}
+    }
+  ],
+  "results": [
+    {
+      "target": "example.com",
+      "session_uuid": "test-session",
+      "findings_count": 1,
+      "severity_breakdown": {
+        "high": 1
+      },
+      "status": "complete",
+      "duration": 0.0,
+      "error": ""
+    }
+  ],
+  "updated": "2026-12-25T07:45:28.636158+00:00"
+}

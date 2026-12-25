@@ -31,7 +31,7 @@ jobs:
         run: |
           if [ ! -f "404.html" ]; then
             echo "CRITICAL: 404.html is MISSING from the repository root."
-            echo "This file is required by 4 security-block routes in vercel.json."
+            echo "This file is the Cloudflare Pages custom 404 response."
             echo "FIX: Run fix_shadow313.sh (Mac/Linux) or fix_shadow313.ps1 (Windows)"
             exit 1
           fi
@@ -45,7 +45,7 @@ jobs:
       - name: "FAIL-FAST: Verify all required core files"
         run: |
           required=(
-            "index.html" "404.html" "vercel.json" "robots.txt" "sitemap.xml"
+            "index.html" "404.html" "robots.txt" "sitemap.xml"
             "README.md" "LICENSE" "pyproject.toml" ".gitignore" "requirements.txt"
             "docs/index.html" "docs/shadow313-nexus-dashboard.html"
             "docs/S313-Nexus-Dashboard-v3.html" "docs/S313-SSP-Dashboard.html"
@@ -66,25 +66,47 @@ jobs:
           fi
           echo "OK: All ${#required[@]} required files present."
 
-      - name: "FAIL-FAST: Validate all vercel.json route destinations"
+      - name: "Validate Cloudflare Pages route manifest"
         run: |
-          python3 << 'PYEOF'
-          import json, os, sys
-          with open("vercel.json") as f:
-              cfg = json.load(f)
-          if cfg.get("version") != 2: print("ERROR: version must be 2"); sys.exit(1)
-          if not cfg.get("name"):     print("ERROR: name is required");   sys.exit(1)
-          rewrites = cfg.get("rewrites", [])
-          missing = [(r["source"], r["destination"].lstrip("/"))
-                     for r in rewrites if not os.path.exists(r["destination"].lstrip("/"))]
-          print(f"Routes: {len(rewrites) - len(missing)}/{len(rewrites)} OK")
-          if missing:
-              print(f"FAIL: {len(missing)} missing route destination(s):")
-              for src, dst in missing:
-                  print(f"  {src} -> {dst}")
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          routes_path = Path("site/routes.json")
+          allowlist_path = Path("site/public-files.json")
+          if not routes_path.is_file() or not allowlist_path.is_file():
+              print("FAIL: Cloudflare Pages route manifest or public allowlist is missing.")
               sys.exit(1)
-          print("OK: All vercel.json routes resolve.")
-          PYEOF
+
+          config = json.loads(routes_path.read_text(encoding="utf-8"))
+          allowlist = set(json.loads(allowlist_path.read_text(encoding="utf-8")))
+          rewrites = config.get("rewrites", [])
+          errors = []
+          for rule in rewrites:
+              source = rule.get("source")
+              destination = rule.get("destination", "").lstrip("/")
+              if not source or not destination:
+                  errors.append(f"Malformed route entry: {rule!r}")
+              elif destination not in allowlist:
+                  errors.append(f"Route destination is not public-allowlisted: {source} -> {destination}")
+
+          required = ["_redirects", "_headers", "functions/api/[[path]].js"]
+          for path in required:
+              if not Path(path).is_file():
+                  errors.append(f"Missing Cloudflare Pages artifact: {path}")
+
+          for legacy in ("vercel.json", "api/index.js"):
+              if legacy in allowlist:
+                  errors.append(f"Retired deployment artifact must not be public: {legacy}")
+
+          print(f"Cloudflare Pages rewrites checked: {len(rewrites)}")
+          if errors:
+              for error in errors:
+                  print(f"FAIL: {error}")
+              sys.exit(1)
+          print("OK: Cloudflare Pages route destinations and deployment artifacts are consistent.")
+          PY
 
   html-validation:
     name: "HTML File Validation"
@@ -131,7 +153,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12", cache: pip }
-      - run: pip install -e ".[dev]" -q 2>/dev/null || pip install -r requirements.txt -q
+      - run: pip install -e ".[dev,ml]" -q 2>/dev/null || pip install -r requirements.txt -q
       - name: "Python syntax check"
         run: |
           python3 << 'PYEOF'
@@ -263,7 +285,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: { python-version: "3.12", cache: pip }
       - run: |
-          pip install -e ".[dev]" -q 2>/dev/null || pip install -r requirements.txt -q
+          pip install -e ".[dev,ml]" -q 2>/dev/null || pip install -r requirements.txt -q
           pip install pytest pytest-cov pytest-timeout -q
       - run: |
           python3 -m pytest tests/ --tb=short --timeout=60 -q \

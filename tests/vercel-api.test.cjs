@@ -13,13 +13,13 @@ async function withServer(handler, callback) {
   }
 }
 
-async function request(handler, path, method = 'GET', body) {
+async function request(handler, path, method = 'GET', body, extraHeaders = {}) {
   const server = http.createServer(handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
       method,
-      headers: body ? { 'content-type': 'application/json' } : {},
+      headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...extraHeaders },
       body,
     });
     return {
@@ -71,7 +71,7 @@ test('protected API requests are proxied with a server-side credential', async (
   const handler = handlerModule.createHandler({
     env: {
       SHADOW313_BACKEND_URL: 'https://api.example.test',
-      SHADOW313_BACKEND_API_KEY: 'server-only-test-key',
+      SHADOW313_BACKEND_API_KEY: 'server-only-test-key-0123456789abcdef',
     },
     fetch: async (url, options) => {
       upstreamRequest = { url, options };
@@ -80,11 +80,11 @@ test('protected API requests are proxied with a server-side credential', async (
       });
     },
   });
-  const response = await request(handler, '/api/modules?limit=5');
+  const response = await request(handler, '/api/modules?limit=5', 'GET', undefined, { 'x-api-key': 'server-only-test-key-0123456789abcdef' });
   assert.equal(response.status, 200);
   assert.equal(response.body.modules[0].name, 'detect');
   assert.equal(upstreamRequest.url, 'https://api.example.test/api/modules?limit=5');
-  assert.equal(upstreamRequest.options.headers['X-API-Key'], 'server-only-test-key');
+  assert.equal(upstreamRequest.options.headers['X-API-Key'], 'server-only-test-key-0123456789abcdef');
 });
 
 test('protected routes fail closed when the server-side API key is absent', async () => {
@@ -145,11 +145,11 @@ test('request bodies are bounded before forwarding', async () => {
   const handler = handlerModule.createHandler({
     env: {
       SHADOW313_BACKEND_URL: 'https://api.example.test',
-      SHADOW313_BACKEND_API_KEY: 'server-only-test-key',
+      SHADOW313_BACKEND_API_KEY: 'server-only-test-key-0123456789abcdef',
     },
     fetch: async () => { throw new Error('must not call backend'); },
   });
-  const response = await request(handler, '/api/chat', 'POST', JSON.stringify({ prompt: 'x'.repeat(1_048_600) }));
+  const response = await request(handler, '/api/chat', 'POST', JSON.stringify({ prompt: 'x'.repeat(1_048_600) }), { 'x-api-key': 'server-only-test-key-0123456789abcdef' });
   assert.equal(response.status, 413);
   assert.equal(response.body.error, 'request_too_large');
 });
@@ -199,7 +199,7 @@ test('PATCH case updates are allowlisted and receive the server credential', asy
   const handler = handlerModule.createHandler({
     env: {
       SHADOW313_BACKEND_URL: 'https://api.example.test',
-      SHADOW313_BACKEND_API_KEY: 'server-only-test-key',
+      SHADOW313_BACKEND_API_KEY: 'server-only-test-key-0123456789abcdef',
     },
     fetch: async (url, options) => {
       upstreamRequest = { url, options };
@@ -209,11 +209,11 @@ test('PATCH case updates are allowlisted and receive the server credential', asy
     },
   });
   const response = await request(handler, '/api/shiatoali/cases/case-1', 'PATCH',
-    JSON.stringify({ status: 'in_progress', note: 'Investigating' }));
+    JSON.stringify({ status: 'in_progress', note: 'Investigating' }), { 'x-api-key': 'server-only-test-key-0123456789abcdef' });
   assert.equal(response.status, 200);
   assert.equal(upstreamRequest.url, 'https://api.example.test/api/shiatoali/cases/case-1');
   assert.equal(upstreamRequest.options.method, 'PATCH');
-  assert.equal(upstreamRequest.options.headers['X-API-Key'], 'server-only-test-key');
+  assert.equal(upstreamRequest.options.headers['X-API-Key'], 'server-only-test-key-0123456789abcdef');
   assert.equal(JSON.parse(upstreamRequest.options.body.toString()).status, 'in_progress');
 });
 
@@ -230,4 +230,77 @@ test('bind create is POST-only and is not treated as a receipt identifier', asyn
   const response = await request(handler, '/api/bind/create', 'GET');
   assert.equal(response.status, 405);
   assert.equal(response.headers.get('allow'), 'POST');
+});
+
+
+test('anonymous and wrong-key callers get 401 and never reach the backend', async () => {
+  const handler = handlerModule.createHandler({
+    env: {
+      SHADOW313_BACKEND_URL: 'https://api.example.test',
+      SHADOW313_BACKEND_API_KEY: 'server-only-test-key-0123456789abcdef',
+    },
+    fetch: async () => { throw new Error('must not call backend'); },
+  });
+  for (const headers of [{}, { 'x-api-key': 'wrong-key-wrong-key-wrong-key-00' }]) {
+    const response = await request(handler, '/api/chat', 'POST',
+      JSON.stringify({ prompt: 'hi' }), headers);
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error, 'unauthorized');
+  }
+  // Public endpoints stay public.
+  const status = await request(handlerModule.createHandler({ env: {} }), '/api/status');
+  assert.equal(status.status, 200);
+});
+
+test('short server-side API key fails closed with 503', async () => {
+  const handler = handlerModule.createHandler({
+    env: {
+      SHADOW313_BACKEND_URL: 'https://api.example.test',
+      SHADOW313_BACKEND_API_KEY: 'too-short',
+    },
+    fetch: async () => { throw new Error('must not call backend'); },
+  });
+  const response = await request(handler, '/api/modules', 'GET', undefined,
+    { 'x-api-key': 'too-short' });
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error, 'backend_auth_not_configured');
+});
+
+test('event-bus publish and stats routes are allowlisted like the Python API', async () => {
+  // No backend: honest 503 static-site-only, not 404/405.
+  const offline = handlerModule.createHandler({ env: {} });
+  assert.equal((await request(offline, '/api/events', 'POST', '{}')).status, 503);
+  assert.equal((await request(offline, '/api/events/stats')).status, 503);
+  // With backend + client key: proxied.
+  const seen = [];
+  const handler = handlerModule.createHandler({
+    env: {
+      SHADOW313_BACKEND_URL: 'https://api.example.test',
+      SHADOW313_BACKEND_API_KEY: 'server-only-test-key-0123456789abcdef',
+    },
+    fetch: async url => {
+      seen.push(url);
+      return new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  const auth = { 'x-api-key': 'server-only-test-key-0123456789abcdef' };
+  assert.equal((await request(handler, '/api/events', 'POST', '{}', auth)).status, 200);
+  assert.equal((await request(handler, '/api/events/stats', 'GET', undefined, auth)).status, 200);
+  assert.deepEqual(seen, [
+    'https://api.example.test/api/events',
+    'https://api.example.test/api/events/stats',
+  ]);
+});
+
+test('Cloudflare Pages gateway allowlist matches the Vercel gateway routes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const cf = fs.readFileSync(
+    path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
+  const vercel = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
+  const routes = source => source.split('\n')
+    .filter(line => line.includes('/^\\/api\\/'))
+    .map(line => line.slice(line.indexOf('/^'), line.indexOf('$/') + 2));
+  assert.equal(routes(vercel).length, 7);
+  assert.deepEqual(routes(cf), routes(vercel));
 });

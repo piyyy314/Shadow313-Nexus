@@ -1,0 +1,13 @@
+{
+  "2ad5ca72360b9241": {
+    "doc_id": "52f720ad-b26",
+    "filename": "NIST FIPS 213 (ML-KEM-768) Secret Parameter Set",
+    "watermark_id": "2ad5ca72360b9241",
+    "sha256": "a1f4dc5b901a1541bf53f49f5520051ec2fdcd5d53582d1eb971ae478bc89536",
+    "recipient": "alice",
+    "deployed_at": "2026-12-25T07:37:46.031484+00:00",
+    "triggered": false,
+    "trigger_ts": "",
+    "trigger_source": ""
+  }
+}

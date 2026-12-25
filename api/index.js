@@ -1,12 +1,14 @@
 'use strict';
 
+const { timingSafeEqual } = require('node:crypto');
+
 // Vercel is the public website/API gateway. The Python FastAPI service is hosted
 // separately and is reached only through server-side environment variables.
 const backendRoutes = [
-  ['GET', /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|docs|openapi\.json)$/],
+  ['GET', /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|events\/stats|docs|openapi\.json)$/],
   ['GET', /^\/api\/bind\/(?!create$)[^/]+$/],
   ['GET', /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
-  ['POST', /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
+  ['POST', /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat|events)$/],
   ['GET', /^\/api\/shiatoali(?:\/.*)?$/],
   ['POST', /^\/api\/shiatoali(?:\/.*)?$/],
   ['PATCH', /^\/api\/shiatoali\/cases\/[^/]+$/],
@@ -19,7 +21,7 @@ function send(res, req, status, body, headers = {}) {
   res.statusCode = status;
   res.setHeader('Content-Type', headers['content-type'] || 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  for (const name of ['allow', 'retry-after']) {
+  for (const name of ['allow', 'retry-after', 'www-authenticate']) {
     if (headers[name]) res.setHeader(name, headers[name]);
   }
   res.end(req.method === 'HEAD' ? undefined : body);
@@ -87,6 +89,19 @@ async function readResponseBody(response) {
     chunks.push(Buffer.from(value));
   }
   return Buffer.concat(chunks, size);
+}
+
+// Protected routes require the caller to present the API key. The gateway
+// must never inject the server-side credential for anonymous callers: that
+// would bypass the backend's fail-closed API-key auth for anyone on the
+// internet (chat/scan/shiatoali writes included). Only /api/health and
+// /api/status are public.
+function clientAuthorized(req, expectedKey) {
+  const presented = req.headers && req.headers['x-api-key'];
+  if (typeof presented !== 'string' || !expectedKey) return false;
+  const a = Buffer.from(presented);
+  const b = Buffer.from(expectedKey);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function createHandler(options = {}) {
@@ -172,13 +187,18 @@ function createHandler(options = {}) {
       });
     }
 
-    if (route && !health && !status && !env.SHADOW313_BACKEND_API_KEY) {
+    if (route && !health && !status &&
+        (!env.SHADOW313_BACKEND_API_KEY || env.SHADOW313_BACKEND_API_KEY.length < 32)) {
       return json(res, req, 503, {
         status: 'unavailable',
         backend_connected: true,
         error: 'backend_auth_not_configured',
-        message: 'The backend URL is configured but the server-side API credential is missing.',
+        message: 'The backend URL is configured but the server-side API credential is missing or shorter than 32 characters.',
       });
+    }
+    if (route && !health && !status && !clientAuthorized(req, env.SHADOW313_BACKEND_API_KEY)) {
+      return json(res, req, 401, { error: 'unauthorized' },
+        { 'www-authenticate': 'ApiKey realm="shadow313"' });
     }
 
     try {

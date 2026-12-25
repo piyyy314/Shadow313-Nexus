@@ -1,0 +1,22 @@
+{
+  "entry_id": "91f2bc1b-86bb-4d3c-946c-f7c3940e6b3d",
+  "sequence": 1,
+  "epoch": 1,
+  "key": "key1",
+  "payload": "{'v': 1}",
+  "payload_hash": "831484b69fc809e2c0d029d898629eb7cf6cdd6f1a773036273fc164edb6652e",
+  "vector_clock": {
+    "test-node": 1,
+    "peer-1": 0,
+    "peer-2": 0
+  },
+  "node_id": "test-node",
+  "timestamp_ms": 1798184236482,
+  "signature": "ef893edb131a06d0e77d97b1f479003b9211b6b0e133455f093a9b650de9271d",
+  "signature_algorithm": "HMAC-SHA3-256",
+  "signature_status": "SIGNED",
+  "signer_public_key": "",
+  "hmac_signature": "",
+  "hmac_algorithm": "",
+  "prev_hash": ""
+}

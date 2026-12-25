@@ -1,0 +1,21 @@
+title: Shadow313 — Kerberoasting Weak RC4-HMAC Service Ticket Request (Event 4769)
+id: 31300004-a1b2-4c3d-9e0f-444444444444
+status: stable
+description: Detects non-machine Kerberos TGS requests using legacy RC4-HMAC (0x17) encryption associated with offline SPN cracking (T1558.003).
+author: Shadow313 NEXUS Detection Engineering
+date: 2026/12/19
+tags:
+  - attack.credential_access
+  - attack.t1558.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    TicketEncryptionType: '0x17'
+  filter_machine:
+    ServiceName|endswith: '$'
+    ServiceName: 'krbtgt'
+  condition: selection and not filter_machine
+level: high

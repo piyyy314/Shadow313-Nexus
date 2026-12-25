@@ -1,0 +1,22 @@
+{
+  "entry_id": "868b6561-892a-425f-ae67-e307512f91b9",
+  "sequence": 1,
+  "epoch": 1,
+  "key": "security.event",
+  "payload": "{'kind': 'original'}",
+  "payload_hash": "1e170b9a15c477f4c6844fda20da582c343b07fa63afaf37c07dbf9595153b27",
+  "vector_clock": {
+    "ledger-node": 1,
+    "peer-1": 0,
+    "peer-2": 0
+  },
+  "node_id": "ledger-node",
+  "timestamp_ms": 1798184236914,
+  "signature": "f7b0cfd52361cfa26062f4e7cfc2b971ff9357d7b3934a4366650829c47aee24",
+  "signature_algorithm": "HMAC-SHA3-256",
+  "signature_status": "SIGNED",
+  "signer_public_key": "",
+  "hmac_signature": "",
+  "hmac_algorithm": "",
+  "prev_hash": ""
+}

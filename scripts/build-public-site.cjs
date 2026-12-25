@@ -86,7 +86,7 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
-function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') } = {}) {
+function build({ cloudflarePages = true } = {}) {
   const files = cloudflarePages
     ? allowed.filter(relative => relative !== 'api/index.js' && relative !== 'vercel.json')
     : allowed;
@@ -110,6 +110,15 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
         .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
       html = addNoopener(injectMeta(html, relative));
       fs.writeFileSync(dest, html);
+    } else if (cloudflarePages && relative === '_redirects') {
+      // Pages already resolves directory index files. This legacy Vercel
+      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+      const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
+      const safeRedirects = redirects.filter(line => {
+        const [source, destination, status] = line.trim().split(' ').filter(Boolean);
+        return !(source === '/docs/' && destination === '/docs/index.html' && status === '200');
+      });
+      fs.writeFileSync(dest, safeRedirects.join(String.fromCharCode(10)) + String.fromCharCode(10));
     } else {
       fs.copyFileSync(file, dest);
     }

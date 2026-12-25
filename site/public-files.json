@@ -3,7 +3,6 @@
   "_headers",
   "_redirects",
   "about/index.html",
-  "api/index.js",
   "assets/site-nav.css",
   "assets/site-theme.css",
   "blog/index.html",
@@ -172,6 +171,5 @@
   "tools/soar-builder.html",
   "tools/sovereign-shield.html",
   "tools/threat-predictor.html",
-  "tools/vsat-tactical-suite.html",
-  "vercel.json"
+  "tools/vsat-tactical-suite.html"
 ]

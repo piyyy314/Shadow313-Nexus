@@ -4,16 +4,44 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import sqlite3
+import stat
 from collections.abc import Iterator
+from dataclasses import replace
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal
 
 from .event_bus import FASTAPI_AVAILABLE, EventPublisher, PlatformEvent
 
+_SENSITIVE_PAYLOAD_KEY = re.compile(r"(?:password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie|private[_-]?key)", re.I)
+_SENSITIVE_PAYLOAD_ASSIGNMENT = re.compile(r"""(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|client[_-]?secret|authorization|cookie)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
+_BEARER_PAYLOAD = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
+_PRIVATE_KEY_PAYLOAD = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S)
+
+def _redact_payload_text(value: str) -> str:
+    value = _BEARER_PAYLOAD.sub("Bearer [REDACTED]", value)
+    value = _SENSITIVE_PAYLOAD_ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", value)
+    return _PRIVATE_KEY_PAYLOAD.sub("[REDACTED PRIVATE KEY]", value)
+
+def _redact_payload(value: Any, *, depth: int = 0) -> Any:
+    if depth > 20:
+        raise ValueError("Event payload nesting exceeds 20 levels")
+    if isinstance(value, dict):
+        if len(value) > 5000:
+            raise ValueError("Event payload object contains too many fields")
+        return {str(key)[:256]: "[REDACTED]" if _SENSITIVE_PAYLOAD_KEY.search(str(key)) else _redact_payload(item, depth=depth + 1) for key, item in value.items()}
+    if isinstance(value, list):
+        if len(value) > 5000:
+            raise ValueError("Event payload array contains too many items")
+        return [_redact_payload(item, depth=depth + 1) for item in value]
+    if isinstance(value, str):
+        return _redact_payload_text(value[:20_000])
+    return value
+
 DEFAULT_DB_PATH = "~/.shadow313/platform-events.sqlite3"
-VALID_SEVERITIES = {"INFO", "MEDIUM", "HIGH", "CRITICAL"}
+VALID_SEVERITIES = {"INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"}
 
 
 class SQLiteEventStore:
@@ -46,18 +74,57 @@ class SQLiteEventStore:
         requested_path = Path(os.path.abspath(configured_text))
         if requested_path.is_symlink():
             raise ValueError("Event database path must not be a symlink")
-        parent_existed = requested_path.parent.exists()
-        requested_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if not parent_existed:
-            requested_path.parent.chmod(0o700)
-        resolved_parent = requested_path.parent.resolve()
+        parent = requested_path.parent
+        missing_directories: list[Path] = []
+        cursor = parent
+        while not cursor.exists():
+            missing_directories.append(cursor)
+            cursor = cursor.parent
+        if cursor.is_symlink() or not cursor.is_dir():
+            raise ValueError("Event database parent must be a real directory")
+        for directory in reversed(missing_directories):
+            directory.mkdir(mode=0o700)
+            directory.chmod(0o700)
+        if parent.is_symlink() or not parent.is_dir():
+            raise ValueError("Event database parent must be a real directory")
+        resolved_parent = parent.resolve()
+        if resolved_parent != parent:
+            raise ValueError("Event database path must not traverse symlinked directories")
+        if os.name == "posix":
+            parent_metadata = parent.stat()
+            private_home_dir = Path.home() / ".shadow313"
+            if (
+                parent == private_home_dir
+                and hasattr(os, "getuid")
+                and parent_metadata.st_uid == os.getuid()
+                and parent_metadata.st_mode & 0o077
+            ):
+                parent.chmod(0o700)
+                parent_metadata = parent.stat()
+            if parent_metadata.st_mode & 0o077:
+                raise ValueError("Event database directory permissions must be 0700 or stricter")
+            if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
+                raise ValueError("Event database directory must be owned by the current user")
+            for ancestor in parent.parents:
+                if ancestor == Path(ancestor.anchor):
+                    continue
+                ancestor_mode = ancestor.stat().st_mode
+                if ancestor_mode & 0o022 and not ancestor_mode & stat.S_ISVTX:
+                    raise ValueError("Event database path traverses a writable shared directory")
         self.path = resolved_parent / requested_path.name
         if self.path.is_symlink():
             raise ValueError("Event database path must not be a symlink")
-        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         descriptor = os.open(self.path, flags, 0o600)
         try:
-            if hasattr(os, "fchmod"):
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ValueError("Event database must be a regular file")
+            if metadata.st_nlink > 1:
+                raise ValueError("Event database must not have multiple hard links")
+            if os.name == "posix":
+                if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                    raise ValueError("Event database must be owned by the current user")
                 os.fchmod(descriptor, 0o600)
         finally:
             os.close(descriptor)
@@ -114,6 +181,27 @@ class SQLiteEventStore:
         return events
 
     def append(self, event: PlatformEvent) -> None:
+        if not isinstance(event, PlatformEvent):
+            raise TypeError("event must be a PlatformEvent")
+        if event.severity not in VALID_SEVERITIES:
+            raise ValueError("Invalid event severity")
+        if not isinstance(event.event_type, str) or not 1 <= len(event.event_type) <= 128:
+            raise ValueError("Invalid event type")
+        if not isinstance(event.source, str) or not 1 <= len(event.source) <= 128:
+            raise ValueError("Invalid event source")
+        if not isinstance(event.payload, dict):
+            raise ValueError("Event payload must be an object")
+        safe_payload = _redact_payload(event.payload)
+        try:
+            payload_json = json.dumps(safe_payload, sort_keys=True, default=str, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Event payload must contain finite JSON values") from exc
+        if len(payload_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Event payload exceeds 64 KiB")
+        safe_event = replace(event, payload=json.loads(payload_json))
+        event_json = json.dumps(safe_event.to_dict(), sort_keys=True, default=str, allow_nan=False)
+        if len(event_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Serialized event exceeds 64 KiB")
         with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
@@ -124,26 +212,26 @@ class SQLiteEventStore:
                     VALUES (?, ?, ?, ?, ?)
                     """,
                     (
-                        event.event_id,
-                        event.event_type,
-                        event.severity,
-                        event.timestamp,
-                        event.to_json(),
+                        safe_event.event_id,
+                        safe_event.event_type,
+                        safe_event.severity,
+                        safe_event.timestamp,
+                        event_json,
                     ),
                 )
                 connection.execute(
                     """
                     DELETE FROM platform_events
-                    WHERE rowid <= (
+                    WHERE rowid NOT IN (
                         SELECT rowid FROM platform_events
-                        ORDER BY rowid DESC LIMIT 1 OFFSET ?
+                        ORDER BY rowid DESC LIMIT ?
                     )
                     """,
                     (self.max_events,),
                 )
-                connection.execute("COMMIT")
+                connection.commit()
             except Exception:
-                connection.execute("ROLLBACK")
+                connection.rollback()
                 raise
 
     def query(
@@ -261,6 +349,38 @@ class SecureEventPublisher(EventPublisher):
         max_events: int = 10_000,
     ) -> None:
         super().__init__(store=SQLiteEventStore(db_path, max_events=max_events))
+
+    def publish(self, event: PlatformEvent) -> None:
+        if not isinstance(event, PlatformEvent):
+            raise TypeError("event must be a PlatformEvent")
+        if event.severity not in VALID_SEVERITIES:
+            raise ValueError("Invalid event severity")
+        if not isinstance(event.event_type, str) or not 1 <= len(event.event_type) <= 128 or any(ord(ch) < 32 for ch in event.event_type):
+            raise ValueError("Invalid event type")
+        if not isinstance(event.source, str) or not 1 <= len(event.source) <= 128 or any(ord(ch) < 32 for ch in event.source):
+            raise ValueError("Invalid event source")
+        if not isinstance(event.event_id, str) or not 1 <= len(event.event_id) <= 128:
+            raise ValueError("Invalid event ID")
+        if event.bind_id is not None and (not isinstance(event.bind_id, str) or len(event.bind_id) > 128):
+            raise ValueError("Invalid bind ID")
+        if not isinstance(event.payload, dict):
+            raise ValueError("Event payload must be an object")
+        safe_payload = _redact_payload(event.payload)
+        try:
+            payload_json = json.dumps(safe_payload, sort_keys=True, default=str, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Event payload must contain finite JSON values") from exc
+        if len(payload_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Event payload exceeds 64 KiB")
+        safe_event = replace(event, payload=json.loads(payload_json))
+        super().publish(safe_event)
+
+    def publish_detection(
+        self, source: str, technique_id: str, score: float, details: dict[str, Any],
+        bind_id: str | None = None,
+    ) -> PlatformEvent:
+        event = super().publish_detection(source, technique_id, score, details, bind_id)
+        return replace(event, payload=_redact_payload(event.payload))
 
     def get_events(
         self,

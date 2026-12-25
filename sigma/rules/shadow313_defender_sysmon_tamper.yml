@@ -1,0 +1,21 @@
+title: Shadow313 — Microsoft Defender or Sysmon Telemetry Service Tampering
+id: 31300003-a1b2-4c3d-9e0f-333333333333
+status: stable
+description: Detects command-line attempts to unload Sysmon drivers, stop telemetry services, or disable Defender real-time monitoring (T1562.001).
+author: Shadow313 NEXUS Detection Engineering
+date: 2026/12/19
+tags:
+  - attack.defense_evasion
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_cmd:
+    CommandLine|contains:
+      - 'DisableRealtimeMonitoring $true'
+      - 'fltmc unload SysmonDrv'
+      - 'sc stop Sysmon'
+      - 'Sysmon64.exe -u'
+  condition: selection_cmd
+level: critical

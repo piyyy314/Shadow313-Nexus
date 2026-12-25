@@ -31,6 +31,8 @@ def _safe_name(name: str) -> bool:
 
 def plugin_require_signed(config: Any) -> bool:
     """Read the security-critical signature policy without coercing invalid values."""
+    if not isinstance(config, dict):
+        raise ValueError("plugins configuration must be an object")
     value = config.get("require_signed", True)
     if not isinstance(value, bool):
         raise ValueError("plugins.require_signed must be a boolean")
@@ -46,6 +48,8 @@ class PluginRegistry:
         require_signed: bool = True,
         signer: PluginArtifactSigner | None = None,
     ) -> None:
+        if not isinstance(require_signed, bool):
+            raise ValueError("plugins.require_signed must be a boolean")
         configured = Path(plugins_dir).expanduser()
         configured.mkdir(parents=True, exist_ok=True)
         self.plugins_dir = configured.resolve()

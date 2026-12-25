@@ -152,8 +152,13 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
 def test_repository_root_is_not_a_second_github_pages_publisher():
     assert not (ROOT / ".github/workflows/github-pages.yml").exists()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Delivery artifacts are retained as GitHub Actions artifacts" in readme
-    assert "Vercel remains the canonical public website host" in readme
+    assert "Cloudflare Pages is the intended static-site host" in readme
+    assert "Cloudflare API" in readme
+    assert "direct public HTTP/TLS route probe and security-header check remain" in readme
+    assert "The GitHub Actions Vercel deployment workflow" in readme
+    assert "has been disabled" in readme
+    assert "`.github/workflows/deliver.yml` workflow only builds versioned delivery files" in readme
+    assert "it is not the Cloudflare Pages publisher" in readme
 
 
 def test_provenance_coverage_does_not_count_unclassified_as_classified():
@@ -172,3 +177,12 @@ def test_provenance_coverage_does_not_count_unclassified_as_classified():
     assert report["unclassified"] == 1
     assert report["coverage_pct"] == 50.0
     assert report["production_eligible"] == 1
+
+
+def test_legacy_hetzner_plan_is_not_misrepresented_as_selected_host():
+    legacy = (ROOT / "infra" / "hetzner" / "README.md").read_text(encoding="utf-8")
+    assert "archived reference material" in legacy
+    assert "backend provider and deployment topology remain" in legacy
+    assert "Do not execute them" in legacy
+    assert "Cloudflare Pages" in legacy
+    assert "Vercel" not in legacy

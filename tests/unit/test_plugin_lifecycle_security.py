@@ -265,6 +265,7 @@ def test_sandbox_mounts_merged_usr_runtime_aliases(tmp_path, monkeypatch):
     command = PluginRunner(plugin, require_signed=False)._sandbox_command()
 
     assert command is not None
+    assert ["--cap-drop", "ALL"] == command[command.index("--cap-drop") : command.index("--cap-drop") + 2]
     if Path("/lib").is_symlink():
         expected = ["--ro-bind", str(Path("/lib").resolve()), "/lib"]
         assert any(
@@ -435,3 +436,93 @@ def test_plugin_entrypoints_reject_null_signature_policy(tmp_path, module_name):
     with pytest.raises(ValueError, match="plugins.require_signed must be a boolean"):
         module(kernel)
 
+
+@pytest.mark.parametrize("invalid", [None, "false", 0, 1, []])
+def test_plugin_registry_rejects_non_boolean_signature_policy(tmp_path, invalid):
+    with pytest.raises(ValueError, match="plugins.require_signed must be a boolean"):
+        PluginRegistry(str(tmp_path / "plugins"), require_signed=invalid)
+
+def test_plugin_runner_rejects_non_boolean_signature_policy(tmp_path):
+    manifest = PluginManifest(_plugin(tmp_path / "plugin"))
+    with pytest.raises(ValueError, match="require_signed must be a boolean"):
+        PluginRunner(manifest, require_signed="false")
+
+def test_plugin_signature_policy_rejects_non_object_config():
+    from shadow313.modules.plugins.manager import plugin_require_signed
+    with pytest.raises(ValueError, match="plugins configuration must be an object"):
+        plugin_require_signed(None)
+@pytest.mark.skipif(os.name != "posix", reason="POSIX key permission checks are platform-specific")
+def test_plugin_signer_rejects_group_or_world_readable_key(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin)
+    signer.key_path.chmod(0o644)
+    result = signer.verify(plugin)
+    assert result["valid"] is False
+    assert "permissions must be 0600" in result["reason"]
+
+def test_plugin_signer_rejects_symlink_key_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    real_key = tmp_path / "real.key"
+    real_key.write_bytes(b"k" * 32)
+    linked_key = tmp_path / "linked.key"
+    linked_key.symlink_to(real_key)
+    signer = PluginArtifactSigner(linked_key)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        signer.sign(plugin)
+
+def test_plugin_signer_rejects_oversized_key_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    key_path = tmp_path / "signing.key"
+    key_path.write_bytes(b"k" * 4097)
+    key_path.chmod(0o600)
+    signer = PluginArtifactSigner(key_path)
+    with pytest.raises(ValueError, match="exceeds 4 KiB"):
+        signer.sign(plugin)
+
+def test_plugin_signer_rejects_symlinked_signature_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    signer.sign(plugin)
+    signature = plugin / "plugin.shadow313sig"
+    signature.unlink()
+    outside = tmp_path / "outside.sig"
+    outside.write_text("{}", encoding="utf-8")
+    signature.symlink_to(outside)
+    result = signer.verify(plugin)
+    assert result["valid"] is False
+    assert "must not be a symlink" in result["reason"]
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory permission checks are platform-specific")
+def test_plugin_signer_rejects_insecure_key_directory(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    key_dir = tmp_path / "key-dir"
+    key_dir.mkdir(mode=0o700)
+    key_path = key_dir / "signing.key"
+    key_path.write_bytes(b"k" * 32)
+    key_path.chmod(0o600)
+    key_dir.chmod(0o755)
+    signer = PluginArtifactSigner(key_path)
+    result = signer.verify(plugin)
+    assert result["valid"] is False
+    assert "directory permissions must be 0700" in result["reason"]
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and mode checks are platform-specific")
+def test_plugin_signer_rejects_group_world_writable_artifact_root(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    plugin.chmod(0o777)
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    with pytest.raises(ValueError, match="artifact root must not be group/world writable"):
+        signer.sign(plugin)
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and mode checks are platform-specific")
+def test_plugin_signer_rejects_group_world_writable_artifact_file(tmp_path):
+    plugin = _plugin(tmp_path / "plugin")
+    (plugin / "plugin.py").chmod(0o666)
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    with pytest.raises(ValueError, match="Plugin file is group/world writable"):
+        signer.sign(plugin)
+def test_plugin_signer_rejects_oversized_environment_key(tmp_path, monkeypatch):
+    plugin = _plugin(tmp_path / "plugin")
+    monkeypatch.setenv("SHADOW313_PLUGIN_SIGNING_KEY", "x" * 4097)
+    signer = PluginArtifactSigner(tmp_path / "signing.key")
+    with pytest.raises(ValueError, match="between 32 bytes and 4 KiB"):
+        signer.sign(plugin)

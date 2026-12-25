@@ -41,6 +41,12 @@ def test_unavailable_integrations_document_200_without_503_and_event_auth_503():
             assert "200" in operation["responses"]
             assert "503" not in operation["responses"]
 
+    for path in ("/api/bind/create", "/api/bind", "/api/bind/{bind_id}"):
+        operation = contract["paths"][path]
+        verb = "post" if path.endswith("/create") else "get"
+        assert "503" in operation[verb]["responses"]
+        assert "200" not in operation[verb]["responses"]
+
     event_operations = contract["paths"]["/api/events"]
     for operation in event_operations.values():
         assert "503" in operation["responses"]
@@ -48,6 +54,9 @@ def test_unavailable_integrations_document_200_without_503_and_event_auth_503():
 
 def test_static_api_adapter_returns_503_when_backend_is_not_configured():
     cases = [
+        ("POST", "/api/bind/create"),
+        ("GET", "/api/bind"),
+        ("GET", "/api/bind/313-API-EXAMPLE"),
         ("POST", "/api/scan/recon"),
         ("POST", "/api/scan/vuln"),
         ("POST", "/api/mobile/scan"),
@@ -139,7 +148,7 @@ def test_openapi_auth_and_request_schemas_match_api_behavior():
         assert "requestBody" not in operation
         assert "No remote scan worker is connected" in operation["description"]
 
-    assert contract["paths"]["/api/bind/{bind_id}"]["get"].get("security") is None
+    assert contract["paths"]["/api/bind/{bind_id}"]["get"]["security"] == [{"ApiKeyAuth": []}]
     assert contract["paths"]["/api/attck/coverage"]["get"]["security"] == [{"ApiKeyAuth": []}]
 
     event_query = contract["paths"]["/api/events"]["get"]["parameters"]

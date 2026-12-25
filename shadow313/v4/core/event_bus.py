@@ -4,13 +4,14 @@ shadow313.v4.core.event_bus
 ─────────────────────────────
 FastAPI-based event bus for Shadow313 NEXUS v4.
 
-Provides async pub/sub event routing between modules:
-  - Threat detection events → enforcement engine
-  - Aegis telemetry → LIF detector
-  - Ledger entries → IPFS anchoring
-  - Plugin lifecycle events → trust registry
+Provides legacy in-process async pub/sub routing between v4 modules.
 
-Uses asyncio queues internally; FastAPI WebSocket for external consumers.
+SECURITY / DURABILITY BOUNDARY:
+- This queue is memory-only and loses events on process exit.
+- It is not an audit ledger and must not be used as the durable incident record.
+- Use shadow313_platform.event_bus.EventPublisher for authenticated, persistent events.
+
+Uses asyncio queues internally; it does not provide durable delivery or replay.
 """
 
 import asyncio
@@ -36,7 +37,8 @@ class Event:
 
 class EventBus:
     """
-    Async event bus for inter-module communication.
+    Legacy in-memory event bus for best-effort inter-module communication.
+    Use the persistent platform publisher for evidence and audit events.
 
     Usage:
         bus = EventBus()

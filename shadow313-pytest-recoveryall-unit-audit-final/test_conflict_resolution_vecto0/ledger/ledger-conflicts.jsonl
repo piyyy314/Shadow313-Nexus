@@ -1,0 +1,1 @@
+{"conflict_id": "c7aa56a4-916a-48ad-af9c-6a454910566c", "key": "k", "winner_id": "e1", "loser_id": "e2", "resolution": "vector_clock", "timestamp_ms": 1798184236452, "winner_ts": 1000, "loser_ts": 1000}

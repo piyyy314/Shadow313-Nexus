@@ -1,0 +1,6 @@
+name: declared-name
+version: 1.0.0
+hooks:
+  - recon.post
+entry: plugin.py
+requires: []

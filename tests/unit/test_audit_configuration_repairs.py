@@ -66,7 +66,7 @@ def test_public_output_is_exact_explicit_allowlist():
     actual = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     assert actual == expected
     api_files = {p.relative_to(out / "api").as_posix() for p in (out / "api").rglob("*") if p.is_file()}
-    assert api_files == {"index.js"}, "only the public Vercel serverless entry point may be shipped"
+    assert api_files == set(), "Cloudflare Pages output must not ship the Vercel serverless entry point"
     for excluded in (
         "README.md",
         "requirements.txt",

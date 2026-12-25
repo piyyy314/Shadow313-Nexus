@@ -1,0 +1,95 @@
+shadow313:
+  agent:
+    default_approval: gate_high
+    max_chain_length: 20
+    plans_dir: ~/.shadow313/agent_runs
+  ai:
+    backend: ollama
+    context_window: 8192
+    endpoint: http://localhost:11434
+    model: mistral:7b
+    openai_api_key: ''
+    timeout: 120
+  campaign:
+    campaigns_dir: ~/.shadow313/campaigns
+    default_concurrency: 3
+  collab:
+    e2e_encrypt: true
+    enabled: false
+    server_url: ''
+  crypto_agility:
+    scan_languages:
+    - python
+    - javascript
+    - java
+    - go
+    urgency_threshold: medium
+  dashboard:
+    auto_open: true
+    host: 127.0.0.1
+    port: 7313
+  defense:
+    default_profile: cis-level1
+    ssh_timeout: 10
+  docker_sandbox:
+    cpu_limit: '0.5'
+    enabled: false
+    memory_limit: 512m
+    network: sandbox
+  network:
+    capture_filter: not port 22
+    capture_timeout: 60
+    default_interface: eth0
+    ml_model_path: ''
+    snap_len: 65535
+  output:
+    color: true
+    format: rich
+    verbose: false
+  plugins:
+    dir: ~/.shadow313/plugins
+    enabled: []
+    require_signed: true
+  quantum:
+    crqc_arrival_year: 2032
+    scan_depth: full
+  rag:
+    chroma_path: ~/.shadow313/chroma
+    embedding_model: ''
+    top_k: 5
+    vector_store: tfidf
+  recon:
+    apis:
+      greynoise: ''
+      shodan: ''
+      urlscan: ''
+    default_mode: full
+    default_ports: 1-1024
+    stealth_rps: 10
+    wordlist: ''
+  reports:
+    include_recon_appendix: true
+    output_dir: ~/.shadow313/reports
+    template: default
+  siem:
+    backend: disabled
+    elastic_url: ''
+    splunk_hec_url: ''
+    wazuh_url: ''
+  storage:
+    db_path: ~/.shadow313/shadow313.db
+    encrypt: false
+    sessions_dir: ~/.shadow313/sessions
+  temporal_binding:
+    enabled: true
+    ipfs_gateway: https://ipfs.io
+    sign_receipts: true
+  threat_intel:
+    enabled_feeds:
+    - feodo
+    - urlhaus
+    - malwarebazaar
+    - shodan
+    otx_api_key: ''
+    sync_interval_hours: 24
+  version: 4.0.0

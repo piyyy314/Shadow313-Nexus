@@ -95,3 +95,7 @@ and is not written to browser storage. Serve the console over HTTPS and keep
 the API behind TLS and authentication. If the website and API use different
 origins, configure the API's CORS allowlist for the exact console origin before
 connecting. Never embed a production API key in the HTML or source repository.
+The local SQLite database is opened through a no-follow file descriptor, must be a regular single-link file, and is forced to mode 0600 on POSIX. Its parent directory must be owner-only (0700); symlinked paths and shared writable parents are rejected. Windows effective ACL validation remains an operating-system deployment prerequisite.
+
+
+Event ingestion validates source IPs, bounds identifiers and fields, rejects non-JSON/non-finite raw values, and caps the raw JSON payload at 64 KiB. Common credential fields, bearer tokens, authorization/cookie values, and PEM private-key blocks are redacted before persistence. This is defense-in-depth, not a substitute for source-side redaction or encrypted evidence storage.
