@@ -77,7 +77,7 @@ This review covered the active and adjacent repositories identified for the Shad
 - `site/public-files.json` now contains 171 files, including 146 HTML pages; the sitemap contains 145 URL entries (the 404 page is excluded).
 - The explicitly internal comparative-analysis page and the legacy Vercel/Hetzner launch checklist remain in the private GitHub repository but are no longer published by Cloudflare Pages. Their old aliases now route to public documentation/quickstart pages.
 - The source HTML files were retained; no dashboard or evidence file was deleted as part of this public-site boundary change.
-- The architecture map remains available in the private repository and public allowlist; its personal location label was removed. The AI stack map and `local_bundle/` remain excluded from public output.
+- The architecture dashboard and deep code-analysis/ecosystem map remain in the private repository but are excluded from the public allowlist because they expose internal service topology, local service ports, repository relationships, code-level findings, and PAT setup guidance. Their `/architecture` and `/analysis` aliases now resolve to the public documentation index. The AI stack map and `local_bundle/` remain excluded from public output.
 
 ## Vercel review
 
@@ -114,3 +114,17 @@ This review covered the active and adjacent repositories identified for the Shad
 
 - OmniSec PR #65 remains open; its latest build, CI, and nightly-scan workflows failed before any steps were recorded. No logs were available, so the failures are infrastructure/runner-unresolved rather than confirmed code-test failures.
 - JWT PR #14 remains open and mergeable; its latest three `Run Tests` executions succeeded. The old Vercel preview deployment run failed on the old default-branch commit and is not part of the new workflow set.
+
+
+## Live verification addendum — 2026-12-25 18:24 EST
+
+- The repository visibility check confirms `piyyy314/Shadow313-Nexus` is **private**. Internal-only architecture, security, compliance, and operations records can remain in this private repository; public-site exposure is controlled separately by the explicit allowlist.
+- The public architecture dashboard (`docs/shadow313-nexus-architecture.html`) includes local service ports, service/component topology, repository details, and a PAT setup instruction. The deep-analysis page (`docs/shadow313-analysis.html`) includes historical code-level vulnerability findings and ecosystem repository mapping. Both source files are retained in the private repository but removed from `site/public-files.json`; their route aliases now resolve to the public documentation index, and both sitemap entries are removed.
+- Personal-location strings were removed from `docs/shadow313-analysis.html` and `docs/technical-deep-dive.html` (three replacements in each file). A follow-up read confirmed zero remaining matches for Ottawa, Ontario, Gloucester, or Canada in those two files.
+- The public allowlist now has 169 entries, including 144 HTML pages. The sitemap has 143 URLs. The 148 route aliases and four static 301 redirects remain unchanged.
+- PR #335 removes **150 complete files**, not merely 157 line fragments. The deletion set includes historical architecture audits, event-bus and plugin security guides, repository structure and hosting records, ShiatoAli guides, security scan dispositions, test policy, Vault/OIDC rotation guidance, compliance rehearsal records, and original dashboard HTML. These require individual retention/classification decisions. Many are important records that should remain in this private repository even when excluded from public publishing.
+- PR #342 changes 32 paths that overlap with PR #335's deletion set. PR #342 is based on `master`, not on PR #335's head, so merging PR #335 first would not automatically restore the other 118 deleted files that PR #342 does not change. Do not merge PR #335 until the full 150-file reconciliation is complete.
+- PR #336 removes five complete legacy files: `api/index.js`, `docs/audit-repair-status.csv`, `scripts/route-guardian.py`, `tests/vercel-api.test.cjs`, and `vercel.json`. Its `secrets_manager.py` and test changes remove only the retired Vercel-token registry entry/assertion; the secrets manager module and its tests remain. PR #336's base commit is 33 commits behind PR #335's current head and needs branch reconciliation before merge.
+- Current PR #342 head: `58896ef45de1ae51884ce4bfa56a28a299f89897`. Its latest observed Actions state has six completed failures and five queued workflows. Job-step/log retrieval for representative failures remains unavailable; no code-test failure root cause is established.
+- JWT PR #14 current head `389b9f239ed60631d04cf1216e2a6d1460b86e5b` has a successful `Run Tests` workflow: quality and test jobs both passed, including lint, type-check, build, Vitest, and Playwright.
+- No PR was merged, no production deployment was promoted, and no DNS or hosting credentials were changed during this continuation.
