@@ -1,5 +1,15 @@
-"""Authentication and bounded request handling for local APIs."""
+"""Authentication and bounded request handling for local APIs.
 
+Fail-closed by default: when no API key is configured, protected routes
+reject every request. The only exception is an explicit, loudly-logged
+local-development opt-in (``SHADOW313_ALLOW_INSECURE_LOCAL_DEV=1``) combined
+with a loopback client address. The opt-in never bypasses a configured key,
+and loopback alone is never sufficient — a reverse proxy on the same host
+would otherwise turn every remote request into a "local" one.
+"""
+
+import logging
+import os
 import secrets
 from collections import deque
 from threading import Lock
@@ -7,6 +17,20 @@ from time import monotonic
 
 from fastapi import HTTPException, Request
 from starlette.responses import JSONResponse
+
+logger = logging.getLogger("shadow313.api.access")
+
+DEV_OPT_IN_ENV = "SHADOW313_ALLOW_INSECURE_LOCAL_DEV"
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+def insecure_local_dev_enabled() -> bool:
+    """True only when the operator explicitly opted in to insecure local dev."""
+    return os.environ.get(DEV_OPT_IN_ENV, "").strip().lower() in {"1", "true", "yes"}
+
+
+def _is_loopback(request: Request) -> bool:
+    return bool(request.client) and request.client.host in _LOOPBACK_HOSTS
 
 
 def authorize(request: Request, expected: str | None) -> None:
@@ -19,8 +43,22 @@ def authorize(request: Request, expected: str | None) -> None:
     if expected:
         if not secrets.compare_digest(provided.encode(), expected.encode()):
             raise HTTPException(401, "API key required or invalid")
-    elif not request.client or request.client.host not in {"127.0.0.1", "::1", "localhost"}:
-        raise HTTPException(503, "Configure an API key before remote access")
+        return
+    # No key configured: fail closed. Explicit opt-in + loopback only.
+    if insecure_local_dev_enabled() and _is_loopback(request):
+        logger.warning(
+            "INSECURE LOCAL DEV: unauthenticated loopback request allowed "
+            "because %s is set and no API key is configured. "
+            "Never enable this on a reachable deployment.",
+            DEV_OPT_IN_ENV,
+        )
+        return
+    raise HTTPException(
+        503,
+        "API key is not configured; access denied. Configure "
+        "SHADOW313_API_KEY, or set "
+        f"{DEV_OPT_IN_ENV}=1 for loopback-only local development.",
+    )
 
 
 class _RequestLimits:

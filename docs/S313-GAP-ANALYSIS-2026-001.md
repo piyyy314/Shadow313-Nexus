@@ -6,6 +6,9 @@
 **Owner:** mohamad | **Location:** Ottawa, ON, Canada  
 **Companion to:** S313-SSP-2026-001
 
+> **Status sync 2026-12-18 (self-assessed, aspirational planning only):** Shadow313 NEXUS has **no FedRAMP authorization, no agency sponsor, no 3PAO/C3PAO assessment, no CMMC certification, and no SOC 2 report**. Any simulated 3PAO material in this repository is a rehearsal, not an assessment. NIST IR 8547 is final (2026-10-27): the classical algorithms it covers are **deprecated after 2030 and disallowed after 2035**. Current crypto reality: DW-1 real ML-DSA-65 (FIPS 204, via pqcrypto — not a FIPS-validated module) signs ledger/trust-registry entries; SLH-DSA is simulated/planned only, with no verified SLH-DSA receipts; there is no real ML-KEM key establishment; DW-2 HSM custody is open (keys are AES-256-GCM-wrapped, wrapping key in the OS keychain — not an HSM). Do not quote older figures in this document as current results.
+> Coverage percentages and control counts below are the author's 2026-08-31 self-estimates, not assessed coverage.
+
 ---
 
 ## Executive Summary
@@ -18,7 +21,7 @@ Shadow313 NEXUS v4 documents **31 controls across 9 of 20 required NIST families
 | FedRAMP Moderate | 323 controls/enhancements | ~18–22% | ~250+ gaps |
 | CMMC Level 2 | 110 practices (14 domains) | ~38–45% | ~60–68 practices |
 
-**Critical finding:** The SSP's own "~95% compliant" figure reflects controls *within the 9 documented families only*, not the full baseline. The primary path to authorization is **documentation and governance** — the cryptographic and technical security posture already exceeds FedRAMP Moderate baseline in several areas.
+**Critical finding:** Any "~95% compliant" figure in older material reflected controls *within the 9 documented families only*, not the full baseline, and is withdrawn as a compliance claim. The primary path to any future authorization is **documentation, governance, a deployed boundary, a sponsor, and independent assessment** — none of which a self-assessment can substitute for.
 
 ---
 
@@ -111,7 +114,7 @@ Estimated coverage: **~38–45% of 110 required practices**.
 | AT-1, AT-2, AT-3 | Create security awareness training program + records | Medium |
 | PS-1 through PS-8 | Draft personnel security policy + access agreements | Medium |
 | IR-1, IR-2, IR-8 | Formalize IR Plan document; schedule tabletop (in POA&M) | Low |
-| DW-1: liboqs ML-DSA-65 | Replace HMAC proxy with real ML-DSA-65 via liboqs | High |
+| DW-1: ML-DSA-65 | DONE 2026-12-18 for ledger + trust registry via pqcrypto (FIPS 204; not liboqs, not a FIPS-validated module); KATs/ML-KEM/binder persistence remain | High |
 
 ### 🟡 Priority 2 — Q1 2027
 
@@ -123,7 +126,7 @@ Estimated coverage: **~38–45% of 110 required practices**.
 | MP-1 through MP-7 | Media protection policy + sanitization procedures | Low |
 | SR-1, SR-2, SR-3 | Supply chain risk plan (Vercel, Azure, pyspx, IPFS) | Medium |
 | CP-1, CP-2, CP-4 | Contingency plan document + test (BCP/DR) | Medium |
-| DW-2: HSM key storage | Migrate in-memory keys to Azure Key Vault HSM | High |
+| DW-2: HSM key storage | HSM custody (vendor not selected/deployed; currently OS-keychain-wrapped keys) | High |
 
 ### 🟢 Priority 3 — Q2 2027
 
@@ -137,27 +140,27 @@ Estimated coverage: **~38–45% of 110 required practices**.
 
 ---
 
-## 6. Genuine Strengths — Areas That Exceed Baseline
+## 6. Self-assessed strengths (not baseline determinations)
 
-Shadow313 genuinely exceeds the NIST/FedRAMP/CMMC baseline in several areas that most systems do not reach:
+The following are self-assessed engineering observations. They do not establish that any NIST/FedRAMP/CMMC baseline is met or exceeded; only an independent assessor could determine that:
 
 | Strength | Standard Requirement | Shadow313 Implementation | Exceeds By |
 |----------|---------------------|--------------------------|-----------|
-| **Post-Quantum Cryptography** | RSA/ECDSA acceptable until 2030 | FIPS 203/204/205 fully deployed | 4+ years ahead of NSA CNSA 2.0 deadline |
-| **AU-9/AU-10 Non-repudiation** | Hash-based audit logs | SLH-DSA + IPFS + 313-BIND chain | Quantum-resistant, independently verifiable |
-| **SI-2 Flaw Remediation** | Patch within 30 days | SDS=0, 2,071/2,071 tests, posture GREEN | Zero known defects |
-| **CRQC Migration** | Not yet required | 12/14 CRQC items closed | Ahead of 2030 NIST IR 8547 deadline |
-| **CMMC AU domain** | 9 practices | IR domain 100% complete | Only domain fully satisfied |
-| **PIPEDA compliance** | Privacy controls | Zero PII collected by design | Clean by architecture |
-| **CMMC Audit Packages** | Manual audit logs | S313-CMMC-AUDIT-v1 with Merkle proofs | 3PAO-verifiable without Shadow313 runtime |
+| **Post-Quantum Cryptography** | NIST IR 8547 (final 2026-10-27): covered classical algorithms deprecated after 2030, disallowed after 2035 | Real ML-DSA-65 (FIPS 204) ledger/trust-registry signing (DW-1); SLH-DSA simulated; no ML-KEM | Head start on signature migration only; not a baseline determination |
+| **AU-9/AU-10 Non-repudiation** | Hash-based audit logs | ML-DSA-65-signed ledger (DW-1); SLH-DSA simulated; IPFS anchoring planned, not verified | Tamper-evident design; independent verifiability not established |
+| **SI-2 Flaw Remediation** | Patch within 30 days | CI/scanner results vary by commit; see exact-commit CI | No fixed test total or zero-defect claim is made |
+| **CRQC Migration** | IR 8547: deprecate after 2030, disallow after 2035 | DW-1 done; DW-2 HSM, ML-KEM, KATs open | Partial, self-assessed; no closed-item count claimed |
+| **CMMC domains** | 110 practices | Self-estimated partial coverage (see §4) | No domain is claimed complete or certified |
+| **Privacy** | Privacy controls | No privacy audit evidence | Not assessed; no PIPEDA claim |
+| **CMMC Audit Packages** | Manual audit logs | S313-CMMC-AUDIT-v1 format (self-generated) | Not independently verified by any 3PAO/C3PAO |
 
 ---
 
 ## 7. Key Insight for Authorization Path
 
-**The primary gap is documentation and governance, not technical security.**
+**The gaps are documentation, governance, deployment, sponsorship, and assessment — and some technical items (DW-2 HSM, ML-KEM, KATs) remain open.**
 
-The cryptographic posture (FIPS 203/204/205, SLH-DSA, Argon2id, SHA3-256 throughout) already exceeds FedRAMP Moderate technical requirements. What's missing:
+No claim is made that the cryptographic posture meets or exceeds FedRAMP Moderate or High technical requirements; that is an assessor's determination, and no assessor is engaged. What's missing:
 
 1. **Policy documents** for each control family (AT-1, AU-1, CM-1, etc.) — these are 1–3 page documents, not technical implementations
 2. **Training records** — AT-2 requires evidence of annual training completion
@@ -165,7 +168,7 @@ The cryptographic posture (FIPS 203/204/205, SLH-DSA, Argon2id, SHA3-256 through
 4. **Contingency plan** — CP-2 is a document, not a system change
 5. **Personnel security** — PS controls are HR processes, not technical controls
 
-**Estimated effort to reach FedRAMP Moderate readiness:** 6–9 months of documentation work + 3PAO engagement, assuming no new technical implementations required.
+**Effort to any FedRAMP readiness state:** not estimated. It depends on a deployed boundary, sponsor, assessment scope, and closing DW-2/ML-KEM/KAT gaps.
 
 ---
 
@@ -174,6 +177,7 @@ The cryptographic posture (FIPS 203/204/205, SLH-DSA, Argon2id, SHA3-256 through
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-08-31 | mohamad | Initial gap analysis |
+| 1.1 | 2026-12-18 | maintainers | Honesty sync: IR 8547 final dates, withdrawn exceeds-baseline/test-count claims, no authorization/sponsor/3PAO |
 
 **Next Review:** 2027-02-28 (semi-annual)  
 **Companion Documents:** S313-SSP-2026-001.md, docs/crqc_attack_surface_analysis.md, docs/d3fend_mapping.md

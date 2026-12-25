@@ -77,9 +77,10 @@ code{font-family:'JetBrains Mono',monospace;background:rgba(34,197,94,0.08);colo
    </div>
    <h2>Cryptographic implementation boundaries</h2>
    <div class="panel">
-    <p><strong>NIST FIPS 203 (ML-KEM):</strong> defines a key-encapsulation mechanism. The presence of a dependency or documentation does not establish that the application uses a validated module or negotiates ML-KEM in production.</p>
-    <p><strong>NIST FIPS 204 (ML-DSA):</strong> defines a digital-signature algorithm. The API demo receipt is not ML-DSA-signed. Do not label HMAC or a placeholder adapter as ML-DSA.</p>
-    <p><strong>NIST FIPS 205 (SLH-DSA):</strong> defines a stateless hash-based signature algorithm. The API receipt route explicitly labels its output <code>UNSIGNED-SHA3-512-DEMO</code>; it does not create an SLH-DSA signature.</p>
+    <p><strong>NIST FIPS 203 (ML-KEM):</strong> defines a key-encapsulation mechanism. This project has no real ML-KEM key establishment; a dependency or documentation mention does not establish ML-KEM use.</p>
+    <p><strong>NIST FIPS 204 (ML-DSA):</strong> defines a digital-signature algorithm. DW-1 real ML-DSA-65 (via pqcrypto, not a FIPS-validated module) signs ledger and trust-registry entries, fail-closed, with HMAC as a labelled co-signature/legacy path. Demo/API receipts that are not on that path must not be labelled ML-DSA-signed.</p>
+    <p><strong>NIST FIPS 205 (SLH-DSA):</strong> defines a stateless hash-based signature algorithm. SLH-DSA here is simulated/planned only; there are no verified SLH-DSA receipts, and demo receipt routes label their output accordingly (e.g. <code>UNSIGNED-SHA3-512-DEMO</code>).</p>
+    <p><strong>NIST IR 8547</strong> (final 2026-10-27) deprecates the covered classical algorithms after 2030 and disallows them after 2035. DW-2 HSM custody is open: signing keys are AES-256-GCM-wrapped with the wrapping key in the OS keychain, which is not an HSM. There is no FedRAMP authorization, agency sponsor, or 3PAO/C3PAO assessment; simulated 3PAO documents are rehearsals only.</p>
     <p>Algorithm support must be established from the exact code path, installed implementation, test vectors, key lifecycle, and independent validation—not from a badge or package dependency.</p>
    </div>
   </div>
@@ -89,7 +90,7 @@ code{font-family:'JetBrains Mono',monospace;background:rgba(34,197,94,0.08);colo
   </div>
   <div class="section">
    <h2>Evidence sources</h2>
-   <p>Use the <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/fix/ci-audit-blockers/api/openapi.yaml">API contract</a>, <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/fix/ci-audit-blockers/shadow313/api/server.py">API implementation</a>, <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/fix/ci-audit-blockers/README.md">README</a>, and exact-commit <a href="https://github.com/piyyy314/Shadow313-Nexus/actions">CI results</a>. Passing CI is software test evidence, not a compliance certification.</p>
+   <p>Use the <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/master/api/openapi.yaml">API contract</a>, <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/master/shadow313/api/server.py">API implementation</a>, <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/master/README.md">README</a>, and exact-commit <a href="https://github.com/piyyy314/Shadow313-Nexus/actions">CI results</a>. Passing CI is software test evidence, not a compliance certification.</p>
   </div>
  </div>
  <div class="footer">Shadow313 NEXUS · Ottawa, ON, Canada · pitty313@proton.me · MIT License · no compliance certification claimed</div>

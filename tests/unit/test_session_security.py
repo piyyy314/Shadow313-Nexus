@@ -170,59 +170,48 @@ class TestWrongKeyFailClosed:
     silently returning None without signalling the error.
     """
 
-    def test_wrong_key_does_not_return_plaintext(self, tmp_path):
-        """Write with key A, read with key B — must not return original data."""
-        try:
-            from cryptography.fernet import Fernet
-        except ImportError:
-            pytest.skip("cryptography not installed")
+    def test_wrong_key_does_not_return_plaintext(self, tmp_path, monkeypatch):
+        """A different key must fail authenticated decryption."""
+        from shadow313.core.crypto_store import KeyManager
 
-        # Write with session using one key
-        s1 = Session(str(tmp_path / "sessions"), encrypt=True)
+        monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+        key_file = tmp_path / "session.key"
+        s1 = Session(str(tmp_path / "sessions"), encrypt=True, key_file=key_file)
         s1.write("secret.json", {"classified": "top-secret-313"})
 
-        # Tamper: replace the key file with a different key
-        key_file = s1.session_dir / ".session.key"
-        if key_file.exists():
-            key_file.write_bytes(Fernet.generate_key())
+        key_file.write_bytes(os.urandom(32))
+        def reopen_with_wrong_key():
+            return Session(
+                str(tmp_path / "sessions"),
+                session_id=s1.id,
+                encrypt=True,
+                key_file=key_file,
+            )
 
-        # Read with corrupted key — must NOT return the original plaintext
-        s2 = Session(str(tmp_path / "sessions"), encrypt=True)
-        result = s2.read("secret.json")
+        with pytest.raises(ValueError, match="meta.json"):
+            reopen_with_wrong_key()
 
-        # Either returns None (graceful failure) or raises — never returns original data
-        if result is not None:
-            assert result.get("classified") != "top-secret-313", \
-                "SECURITY: Wrong key returned original plaintext!"
+    def test_tampered_ciphertext_does_not_return_data(self, tmp_path, monkeypatch):
+        """Bit-flip the ciphertext — authenticated decryption must fail."""
+        from shadow313.core.crypto_store import KeyManager
 
-    def test_tampered_ciphertext_does_not_return_data(self, tmp_path):
-        """Bit-flip the ciphertext — must not return original data."""
-        try:
-            from cryptography.fernet import Fernet
-        except ImportError:
-            pytest.skip("cryptography not installed")
+        monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+        key_file = tmp_path / "session.key"
+        session = Session(
+            str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        session.write("secret.json", {"classified": "top-secret-313"})
 
-        s = Session(str(tmp_path / "sessions"), encrypt=True)
-        s.write("secret.json", {"classified": "top-secret-313"})
+        encrypted_file = session.session_dir / "secret.json"
+        ciphertext = bytearray(encrypted_file.read_bytes())
+        ciphertext[-1] ^= 0x01
+        encrypted_file.write_bytes(ciphertext)
 
-        # Find and corrupt the encrypted file
-        enc_files = list(s.session_dir.glob("secret.json*"))
-        if not enc_files:
-            pytest.skip("No encrypted file found to tamper with")
+        with pytest.raises(ValueError, match="failed authentication or decryption"):
+            session.read("secret.json")
 
-        enc_file = enc_files[0]
-        raw = bytearray(enc_file.read_bytes())
-        # Flip bytes in the middle of the ciphertext
-        mid = len(raw) // 2
-        for i in range(mid, min(mid + 8, len(raw))):
-            raw[i] ^= 0xFF
-        enc_file.write_bytes(bytes(raw))
-
-        # Read must not return original data
-        result = s.read("secret.json")
-        if result is not None:
-            assert result.get("classified") != "top-secret-313", \
-                "SECURITY: Tampered ciphertext returned original plaintext!"
 
     def test_read_nonexistent_returns_none(self, tmp_enc_session):
         """Reading a file that doesn't exist must return None, not raise."""

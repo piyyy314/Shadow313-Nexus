@@ -1,29 +1,22 @@
-from __future__ import annotations
-import os
-"""
-shadow313.v4.aegis.aegis  — NEXUS Complete
-Aegis: Active defense platform with CADL escalation and automated response.
+"""Aegis active-defense orchestration with explicit execution outcomes.
 
 CADL (Cyber Active Defense Levels):
   L1 Monitor    — Passive observation, logging, alerting
-  L2 Detect     — Active detection, honeypot deployment
-  L3 Contain    — Network isolation, traffic blocking
-  L4 Respond    — Automated countermeasures, deception
-  L5 Neutralize — Active response (requires explicit authorization)
-
-Features:
-  - 5-tier CADL escalation with 8-second automated response
-  - Threat scoring and automatic level promotion
-  - Integration with threat intel feeds
-  - Honeypot token deployment (AETHER-lite)
-  - Incident timeline and forensic capture
-  - 313 Temporal Binding for all response actions
+  L2 Detect     — Detection and canary preparation
+  L3 Contain    — Block decisions recorded; firewall enforcement requires an adapter
+  L4 Respond    — Local deception artifacts; external actions require adapters
+  L5 Neutralize — Operator authorization plan only; no automatic neutralization
 """
+from __future__ import annotations
+
+import ipaddress
 import json
+import os
+import tempfile
 import threading
 import time
 from collections import defaultdict
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
@@ -116,56 +109,101 @@ class CADLResponder:
         self._honeypots:   list[dict] = []
 
     def register_callback(self, level: int, callback: Callable) -> None:
-        """Register a callback for a specific CADL level."""
+        """Register a callback for a valid CADL level."""
+        CADLLevel(level)
+        if not callable(callback):
+            raise TypeError("callback must be callable")
         self._callbacks[level].append(callback)
 
     def respond(self, incident: AegisIncident, target_level: int) -> dict:
-        """Execute CADL response for the given level."""
+        """Execute CADL actions and report completed, recorded, and failed outcomes."""
+        level_value = int(target_level)
+        try:
+            selected_level = CADLLevel(level_value)
+        except ValueError as exc:
+            raise ValueError("target_level must be between 1 and 5") from exc
+
         start = time.time()
         actions_taken = []
+        action_results = []
+        callback_results = []
 
-        if target_level >= CADLLevel.L1_MONITOR:
-            action = self._l1_monitor(incident)
-            actions_taken.append(action)
-            incident.add_timeline_entry("L1_MONITOR", action)
+        def execute_level(level_name: str, operation: Callable, outcome: str) -> None:
+            try:
+                message = operation(incident)
+            except Exception as exc:
+                error_type = type(exc).__name__
+                action_results.append(
+                    {"level": level_name, "status": "failed", "error_type": error_type}
+                )
+                actions_taken.append(f"{level_name}: failed ({error_type})")
+                incident.add_timeline_entry(level_name, f"failed ({error_type})")
+                return
 
-        if target_level >= CADLLevel.L2_DETECT:
-            action = self._l2_detect(incident)
-            actions_taken.append(action)
-            incident.add_timeline_entry("L2_DETECT", action)
+            action_results.append(
+                {"level": level_name, "status": outcome, "message": message}
+            )
+            actions_taken.append(message)
+            incident.add_timeline_entry(level_name, message)
 
-        if target_level >= CADLLevel.L3_CONTAIN:
-            action = self._l3_contain(incident)
-            actions_taken.append(action)
-            incident.add_timeline_entry("L3_CONTAIN", action)
+        level_handlers = (
+            (CADLLevel.L1_MONITOR, "L1_MONITOR", self._l1_monitor, "completed"),
+            (CADLLevel.L2_DETECT, "L2_DETECT", self._l2_detect, "prepared"),
+            (CADLLevel.L3_CONTAIN, "L3_CONTAIN", self._l3_contain, "decision_recorded"),
+            (CADLLevel.L4_RESPOND, "L4_RESPOND", self._l4_respond, "artifact_recorded"),
+            (
+                CADLLevel.L5_NEUTRALIZE,
+                "L5_NEUTRALIZE",
+                self._l5_neutralize,
+                "authorization_required",
+            ),
+        )
+        for required_level, level_name, operation, outcome in level_handlers:
+            if level_value >= required_level:
+                execute_level(level_name, operation, outcome)
 
-        if target_level >= CADLLevel.L4_RESPOND:
-            action = self._l4_respond(incident)
-            actions_taken.append(action)
-            incident.add_timeline_entry("L4_RESPOND", action)
-
-        if target_level >= CADLLevel.L5_NEUTRALIZE:
-            action = self._l5_neutralize(incident)
-            actions_taken.append(action)
-            incident.add_timeline_entry("L5_NEUTRALIZE", action)
-
-        # Fire registered callbacks
-        for callback in self._callbacks.get(target_level, []):
+        for callback in self._callbacks.get(level_value, []):
+            callback_name = getattr(callback, "__name__", type(callback).__name__)
             try:
                 callback(incident)
-            except Exception:
-                pass
+            except Exception as exc:
+                callback_results.append(
+                    {
+                        "callback": callback_name,
+                        "status": "failed",
+                        "error_type": type(exc).__name__,
+                    }
+                )
+            else:
+                callback_results.append(
+                    {"callback": callback_name, "status": "completed"}
+                )
+
+        statuses = [item["status"] for item in action_results + callback_results]
+        if any(status == "failed" for status in statuses):
+            overall_status = "partial" if any(
+                status != "failed" for status in statuses
+            ) else "failed"
+        elif all(status == "completed" for status in statuses):
+            overall_status = "completed"
+        else:
+            overall_status = "partial"
 
         elapsed_ms = int((time.time() - start) * 1000)
-        incident.cadl_level = target_level
+        if overall_status == "completed":
+            incident.cadl_level = level_value
 
         return {
-            "incident_id":  incident.incident_id,
-            "cadl_level":   target_level,
-            "level_label":  CADLLevel(target_level).label,
-            "actions_taken":actions_taken,
-            "response_ms":  elapsed_ms,
-            "target_met":   elapsed_ms <= 8000,  # 8-second target
+            "incident_id": incident.incident_id,
+            "requested_cadl_level": level_value,
+            "cadl_level": incident.cadl_level,
+            "level_label": selected_level.label,
+            "status": overall_status,
+            "actions_taken": actions_taken,
+            "action_results": action_results,
+            "callback_results": callback_results,
+            "response_ms": elapsed_ms,
+            "target_met": overall_status == "completed" and elapsed_ms <= 8000,
         }
 
     def _l1_monitor(self, incident: AegisIncident) -> str:
@@ -196,28 +234,83 @@ class CADLResponder:
             "incident_id":incident.incident_id,
         }
         self._honeypots.append(honeypot)
-        return f"L2: Deployed canary token for {len(source_ips)} source IPs"
+        return (
+            f"L2: Prepared canary token metadata for {len(source_ips)} source IPs; "
+            "token not deployed"
+        )
 
     def _l3_contain(self, incident: AegisIncident) -> str:
-        """L3: Network isolation — block source IPs."""
-        source_ips = {e.source_ip for e in incident.events}
-        newly_blocked = source_ips - self._blocked_ips
-        self._blocked_ips.update(newly_blocked)
+        """Persist block decisions atomically; no firewall enforcement is claimed."""
+        source_ips = set()
+        for event in incident.events:
+            try:
+                source_ips.add(str(ipaddress.ip_address(event.source_ip)))
+            except ValueError as exc:
+                raise ValueError("Aegis incident contains an invalid source IP") from exc
 
-        # In production: would call firewall API or iptables
-        # Here: record the block decision for operator action
         block_file = Path("~/.shadow313/aegis_blocks.json").expanduser()
+        block_file.parent.mkdir(parents=True, exist_ok=True)
         blocks = []
         if block_file.exists():
             try:
-                blocks = json.loads(block_file.read_text())
-            except Exception:
-                pass
-        for ip in newly_blocked:
-            blocks.append({"ip": ip, "blocked_at": _now_iso(), "incident": incident.incident_id})
-        block_file.write_text(json.dumps(blocks, indent=2))
+                blocks = json.loads(block_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise RuntimeError(
+                    "Aegis block state is unreadable; refusing to overwrite it"
+                ) from exc
+            if not isinstance(blocks, list):
+                raise RuntimeError(
+                    "Aegis block state has an invalid structure; refusing to overwrite it"
+                )
 
-        return f"L3: Blocked {len(newly_blocked)} IPs (total blocked: {len(self._blocked_ips)})"
+        existing_ips = set()
+        for record in blocks:
+            if not isinstance(record, dict) or not isinstance(record.get("ip"), str):
+                raise RuntimeError(
+                    "Aegis block state contains an invalid record; refusing to overwrite it"
+                )
+            try:
+                existing_ips.add(str(ipaddress.ip_address(record["ip"])))
+            except ValueError as exc:
+                raise RuntimeError(
+                    "Aegis block state contains an invalid IP; refusing to overwrite it"
+                ) from exc
+
+        newly_recorded = source_ips - existing_ips
+        updated_blocks = list(blocks)
+        for ip in sorted(newly_recorded):
+            updated_blocks.append(
+                {"ip": ip, "recorded_at": _now_iso(), "incident": incident.incident_id}
+            )
+
+        if newly_recorded:
+            temporary_path = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=block_file.parent,
+                    prefix=".aegis-blocks-",
+                    suffix=".tmp",
+                    delete=False,
+                ) as temporary_file:
+                    temporary_path = Path(temporary_file.name)
+                    json.dump(updated_blocks, temporary_file, indent=2)
+                    temporary_file.flush()
+                    os.fsync(temporary_file.fileno())
+                os.replace(temporary_path, block_file)
+            except (OSError, TypeError) as exc:
+                if temporary_path is not None:
+                    temporary_path.unlink(missing_ok=True)
+                raise RuntimeError(
+                    "Aegis block decisions could not be persisted"
+                ) from exc
+
+        self._blocked_ips = existing_ips | source_ips
+        return (
+            f"L3: Recorded {len(newly_recorded)} IP block decisions "
+            f"(total recorded: {len(self._blocked_ips)}); firewall enforcement is not configured"
+        )
 
     def _l4_respond(self, incident: AegisIncident) -> str:
         """L4: Active countermeasures — deception and misdirection."""
@@ -235,7 +328,7 @@ class CADLResponder:
         }
         deception_file = Path("~/.shadow313/aegis_deception.json").expanduser()
         deception_file.write_text(json.dumps(deception_payload, indent=2))
-        actions.append("Deployed deceptive findings")
+        actions.append("Wrote local deception artifact; not deployed to target")
 
         # Alert via SIEM if configured
         if self._kernel:
@@ -244,9 +337,11 @@ class CADLResponder:
                 try:
                     siem.run(test=True)
                     actions.append("SIEM alert sent")
-                except Exception as _exc:  # S01-fixed
-                    import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
-                    pass
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"SIEM test hook failed: {type(exc).__name__}"
+                    ) from exc
+                actions.append("SIEM test hook executed; no production alert claimed")
 
         return f"L4: {'; '.join(actions)}"
 
@@ -269,10 +364,11 @@ class CADLResponder:
         }
         plan_file = Path("~/.shadow313/aegis_neutralize_plan.json").expanduser()
         plan_file.write_text(json.dumps(plan, indent=2))
-        return f"L5: Neutralization plan generated → {plan_file} (requires operator authorization)"
+        return f"L5: Neutralization plan generated at {plan_file}; no neutralization executed, operator authorization required"
 
     def get_blocked_ips(self) -> list[str]:
-        return list(self._blocked_ips)
+        """Return persisted block decisions; these are not firewall-enforced blocks."""
+        return sorted(self._blocked_ips)
 
     def get_honeypots(self) -> list[dict]:
         return list(self._honeypots)
@@ -307,7 +403,7 @@ class ThreatScorer:
     }
 
     def score_event(self, event_type: str, details: dict) -> float:
-        base = self.EVENT_SCORES.get(event_type, 20)
+        base: float = float(self.EVENT_SCORES.get(event_type, 20))
 
         # Modifiers
         if details.get("repeated", False):
@@ -530,9 +626,9 @@ class AegisModule:
                 self.out.info(f"  [{event.severity}] {etype} from {ip} → CADL L{event.cadl_level} (score={event.score})")
                 time.sleep(0.1)
 
-            stats = self.engine.stats()
-            self.out.result(stats, "Simulation Complete")
-            return {"simulation": results, "stats": stats}
+            simulation_stats = self.engine.stats()
+            self.out.result(simulation_stats, "Simulation Complete")
+            return {"simulation": results, "stats": simulation_stats}
 
         if ingest or source_ip != "127.0.0.1":
             event = self.engine.ingest_event(
@@ -554,7 +650,7 @@ class AegisModule:
             return asdict(event)
 
         # Default: show status
-        stats = self.engine.stats()
-        self.out.info(f"Aegis: {stats['total_events']} events, {stats['active_incidents']} active incidents")
-        self.out.info(f"Blocked IPs: {stats['blocked_ips']} | Honeypots: {stats['honeypots']}")
-        return stats
+        status_stats = self.engine.stats()
+        self.out.info(f"Aegis: {status_stats['total_events']} events, {status_stats['active_incidents']} active incidents")
+        self.out.info(f"Blocked IPs: {status_stats['blocked_ips']} | Honeypots: {status_stats['honeypots']}")
+        return status_stats

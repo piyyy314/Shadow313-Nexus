@@ -3,6 +3,8 @@
 **Date:** 2026-08-31 | **Classification:** Internal — Audit Preparation  
 **Purpose:** Prepare mohamad for hard 3PAO questions on Wave 1 documents
 
+> **SIMULATED REHEARSAL — NOT AN ASSESSMENT (status sync 2026-12-18).** No 3PAO/C3PAO has assessed this project, there is no agency sponsor, no FedRAMP authorization, no CMMC certification, and no SOC 2 report. The scripted answers below are practice material written 2026-08-31; several describe a posture that was never verified (SLH-DSA signing, IPFS anchoring, fixed test totals, scanner GREEN, autonomous monitoring). **Do not quote them as current state or evidence.** Current reality: DW-1 real ML-DSA-65 (FIPS 204 via pqcrypto, not a FIPS-validated module) for ledger/trust registry; SLH-DSA simulated/planned only, no verified SLH-DSA receipts; no real ML-KEM; DW-2 HSM open (OS-keychain-wrapped keys). NIST IR 8547 final 2026-10-27: deprecate after 2030, disallow after 2035.
+
 ---
 
 ## How to Use This Document
@@ -40,12 +42,12 @@ This simulates a real C3PAO/3PAO interview session. For each question:
 
 **TRAP:** This is the core weakness of sole-operator AT documentation. The auditor is testing whether you understand the limitation and have a compensating control.
 
-**A:** *"You're correct that self-certification has inherent limitations for a sole-operator system. Three compensating controls address this: First, the training content references are verifiable — the CRQC analysis document is 6,542 words of technical content that I demonstrably authored and understand, which proves engagement with the material. Second, the technical implementation itself is evidence of training — the 2,071 passing tests, the Argon2id KDF deployment, and the SLH-DSA signing chain demonstrate applied knowledge of the security concepts covered in training. Third, I acknowledge this gap in the PS-3 screening note and commit to obtaining a formal third-party training verification before FedRAMP authorization. For CMMC Level 2, NIST SP 800-171A assessment procedures allow self-attestation with documented evidence, which this record provides."*
+**A:** *"You're correct that self-certification has inherent limitations for a sole-operator system. Three compensating controls address this: First, the training content references are verifiable — the CRQC analysis document is 6,542 words of technical content that I demonstrably authored and understand, which proves engagement with the material. Second, the technical implementation itself is evidence of training — the test suite (exact-commit CI results), the Argon2id KDF, and the ML-DSA-65 ledger signing (DW-1; SLH-DSA is simulated) demonstrate applied knowledge of the security concepts covered in training. Third, I acknowledge this gap in the PS-3 screening note and commit to obtaining a formal third-party training verification before FedRAMP authorization. For CMMC Level 2, NIST SP 800-171A assessment procedures allow self-attestation with documented evidence, which this record provides."*
 
 **EVIDENCE:**
 - docs/crqc_attack_surface_analysis.md (show length and technical depth)
 - docs/pq_threat_landscape_slhdsa_evolution.md (6,542 words)
-- Test suite results (2,071 passing — applied knowledge)
+- Test suite results for the exact commit (applied knowledge)
 - NIST SP 800-171A Section 3.2 (allows documented self-attestation)
 
 **FAIL:** *"I'm the only person here, so I have to sign my own records"* — defensive, no compensating control.
@@ -74,7 +76,7 @@ This simulates a real C3PAO/3PAO interview session. For each question:
 
 **TRAP:** Same-day policy creation and training completion looks suspicious. The auditor is testing your honesty and your understanding of the control intent.
 
-**A:** *"That's a fair observation. The honest answer is: this is initial documentation for a system that has been operating with implicit security practices that weren't formally documented. The training content — the CRQC analysis, the PQC threat landscape, the framework comparison — was written by me over the preceding months as part of building the system. The 2026-08-31 date reflects when I formally documented that training, not when the learning occurred. For future cycles, training will be completed and documented before the annual due date, not on the same day. I acknowledge this is a weakness in the initial documentation and have noted it in the POA&M as an area for process improvement. The compensating control is that the technical implementation itself — 2,071 tests, FIPS 205 deployment, CRQC migration — demonstrates the applied knowledge that training is meant to produce."*
+**A:** *"That's a fair observation. The honest answer is: this is initial documentation for a system that has been operating with implicit security practices that weren't formally documented. The training content — the CRQC analysis, the PQC threat landscape, the framework comparison — was written by me over the preceding months as part of building the system. The 2026-08-31 date reflects when I formally documented that training, not when the learning occurred. For future cycles, training will be completed and documented before the annual due date, not on the same day. I acknowledge this is a weakness in the initial documentation and have noted it in the POA&M as an area for process improvement. The compensating control is that the technical implementation itself — tests, ML-DSA-65 signing (DW-1), CRQC work — demonstrates the applied knowledge that training is meant to produce."*
 
 **EVIDENCE:**
 - Git commit history showing docs were written over months (not all on 2026-08-31)
@@ -159,11 +161,11 @@ This simulates a real C3PAO/3PAO interview session. For each question:
 
 **TRAP:** ConMon plans are easy to write and hard to execute. The auditor wants evidence of actual execution, not just a plan.
 
-**A:** *"The formal monthly scan schedule was established with this ConMon plan on 2026-08-31, so there are no historical monthly reports yet — this is the initial documentation. However, I can show you the equivalent evidence: the CI/CD pipeline runs Snyk and Bandit on every commit, which is more frequent than monthly. I can show you the current scan output right now: [run `pip-audit` and `python scripts/shadow313_posture_scanner.py` live]. The posture scanner shows GREEN with CRIT=0 HIGH=0. Going forward, I'll archive monthly reports in the `reports/` directory as specified in the ConMon plan. The first formal monthly report will be generated on 2026-09-01."*
+**A:** *"The formal monthly scan schedule was established with this ConMon plan on 2026-08-31, so there are no historical monthly reports yet — this is the initial documentation. However, I can show you the equivalent evidence: the CI/CD pipeline runs Snyk and Bandit on every commit, which is more frequent than monthly. I can show you the current scan output right now: [run `pip-audit` and `python scripts/shadow313_posture_scanner.py` live]. The posture scanner output is whatever it reports for that commit — do not claim GREEN in advance. Going forward, I'll archive monthly reports in the `reports/` directory as specified in the ConMon plan. The first formal monthly report will be generated on 2026-09-01."*
 
 **EVIDENCE:**
 - Live demo: `python scripts/shadow313_posture_scanner.py` → GREEN
-- Live demo: `python -m pytest --tb=no -q` → 2071 passing
+- Live demo: `python -m pytest --tb=no -q` → exact-commit result, whatever it is
 - CI/CD pipeline configuration (shows continuous scanning)
 - Commit to generating first formal monthly report on 2026-09-01
 
@@ -192,7 +194,7 @@ This simulates a real C3PAO/3PAO interview session. For each question:
 
 **TRAP:** The auditor is testing whether you understand the difference between exceeding a control and satisfying it. Exceeding SC-13 doesn't compensate for missing AT-1.
 
-**A:** *"You're absolutely right — exceeding SC-13 with FIPS 205 doesn't compensate for missing AT-1. I'm not claiming PQC as a compensating control for documentation gaps. The PQC implementation is relevant in two specific ways: First, it demonstrates that the technical security posture is strong, which means the 3PAO assessment will find fewer technical findings and can focus on the documentation gaps. Second, for AU-9 and AU-10 specifically, the SLH-DSA + IPFS + 313-BIND implementation genuinely exceeds the baseline — it provides quantum-resistant non-repudiation that NIST SP 800-53 doesn't require but explicitly recognizes as exceeding the baseline. The documentation gaps — AT, PS, CA, MA, MP — are real gaps that I'm addressing through the Wave 1 roadmap. PQC doesn't fix those."*
+**A:** *"You're absolutely right — PQC work doesn't compensate for missing AT-1, and I'm not claiming it as a compensating control. ML-DSA-65 ledger signing (DW-1) is one implemented component; SLH-DSA is simulated, IPFS anchoring is planned/not verified, and whether AU-9/AU-10 are satisfied is the assessor's determination, not mine. The documentation gaps — AT, PS, CA, MA, MP — are real gaps that I'm addressing through the Wave 1 roadmap. PQC doesn't fix those."*
 
 **EVIDENCE:**
 - S313-GAP-2026-001.md (shows honest gap acknowledgment)
@@ -231,7 +233,7 @@ This simulates a real C3PAO/3PAO interview session. For each question:
 - shadow313/v4/temporal_binding/anchor_strategies.py (shows RFC3161 is planned)
 - IPFS anchoring in temporal_binding.py (shows external anchor when available)
 - NIST SP 800-53 AU-9 and AU-10 control text (doesn't require third-party signing)
-- CMMC audit package (shows 3PAO-verifiable offline verification)
+- CMMC audit package (self-generated format; not independently verified)
 
 **FAIL:** *"The timestamps prove it's real"* — doesn't address the key control concern.
 

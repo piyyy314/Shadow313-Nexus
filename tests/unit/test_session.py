@@ -1,10 +1,24 @@
 """Unit tests — shadow313.core.session v4"""
 import json
+import os
 import pytest
 from shadow313.core.session import Session
+from shadow313.core.crypto_store import KeyManager
 
 
 class TestSession:
+    @pytest.fixture(autouse=True)
+    def isolate_key_manager(self, monkeypatch):
+        monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
+
+        def store_to_test_file(self, key):
+            self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            self._key_file.write_bytes(key)
+            if os.name == "posix":
+                self._key_file.chmod(0o600)
+
+        monkeypatch.setattr(KeyManager, "_store_key", store_to_test_file)
+
     def test_creates_session_dir(self, tmp_path):
         s = Session(sessions_dir=str(tmp_path))
         assert s.session_dir.exists()
@@ -93,6 +107,76 @@ class TestSession:
         meta_path = s.session_dir / "meta.json"
         meta = json.loads(meta_path.read_text())
         assert meta["version"] == "4.0.0"
+
+    def test_encrypted_session_protects_metadata_audit_and_text_artifacts(self, tmp_path):
+        key_file = tmp_path / "session.key"
+        session = Session(
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        session.set_target("internal-lab.example")
+        session.write("evidence.txt", "sensitive evidence", mode="text")
+        session.audit("recon", "completed", "internal-lab.example")
+
+        assert b"internal-lab.example" not in (session.session_dir / "meta.json").read_bytes()
+        assert b"sensitive evidence" not in (session.session_dir / "evidence.txt").read_bytes()
+        assert b"recon" not in (session.session_dir / "audit.json").read_bytes()
+        assert not (session.session_dir / "audit.log").exists()
+
+        resumed = Session.resume(
+            session.id,
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        assert resumed.target == "internal-lab.example"
+        assert resumed.read("evidence.txt") == "sensitive evidence"
+        assert resumed.get_audit_log()[0]["module"] == "recon"
+
+    def test_encrypted_session_refuses_tampered_file(self, tmp_path):
+        session = Session(
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=tmp_path / "session.key",
+        )
+        session.write("evidence.txt", "sensitive evidence", mode="text")
+        path = session.session_dir / "evidence.txt"
+        corrupted = bytearray(path.read_bytes())
+        corrupted[-1] ^= 0x01
+        path.write_bytes(corrupted)
+
+        with pytest.raises(ValueError, match="failed authentication or decryption"):
+            session.read("evidence.txt")
+
+    def test_unencrypted_resume_refuses_to_overwrite_encrypted_metadata(self, tmp_path):
+        key_file = tmp_path / "session.key"
+        session = Session(
+            sessions_dir=str(tmp_path / "sessions"),
+            encrypt=True,
+            key_file=key_file,
+        )
+        metadata_path = session.session_dir / "meta.json"
+        original_ciphertext = metadata_path.read_bytes()
+
+        with pytest.raises(ValueError, match="refusing plaintext overwrite"):
+            Session.resume(
+                session.id,
+                sessions_dir=str(tmp_path / "sessions"),
+                encrypt=False,
+            )
+
+        assert metadata_path.read_bytes() == original_ciphertext
+
+    def test_rejects_windows_style_path_traversal(self, tmp_path):
+        session = Session(sessions_dir=str(tmp_path))
+
+        with pytest.raises(ValueError, match="Invalid filename"):
+            session.write("..\\outside.txt", "sensitive")
+        with pytest.raises(ValueError, match="Invalid filename"):
+            session.read("..\\outside.txt")
+        with pytest.raises(ValueError, match="Invalid filename"):
+            session.path("..\\outside.txt")
 
     def test_delete_session(self, tmp_path):
         s = Session(sessions_dir=str(tmp_path))

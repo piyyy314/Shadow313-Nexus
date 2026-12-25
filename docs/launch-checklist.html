@@ -111,7 +111,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
   <div><span class="node">Hetzner VPS</span> <span class="arrow">──runs──▶</span> <span class="label">Docker: API + Telegram Bot + PostgreSQL + Nginx</span></div>
   <div><span class="node">Ollama</span> <span class="arrow">──localhost:11434──▶</span> <span class="node">Open WebUI</span> <span class="label">(:3000) + Shadow313 CLI</span></div>
   <div><span class="node">Telegram Bot</span> <span class="arrow">──alerts──▶</span> <span class="node">Your Phone</span> <span class="label">(HIGH/CRITICAL events)</span></div>
-  <div><span class="node">Zoho/Google</span> <span class="arrow">──email──▶</span> <span class="label">pitty313@proton.me · security@ · support@</span></div>
+  <div><span class="node">Proton Mail</span> <span class="arrow">──email──▶</span> <span class="label">pitty313@proton.me (single contact address)</span></div>
   <div><span class="node">313-BIND</span> <span class="arrow">──anchors──▶</span> <span class="node">IPFS</span> <span class="label">(public tamper-evidence)</span></div>
 </div>
 
@@ -313,39 +313,30 @@ Invoke-WebRequest -Uri "https://api.ipify.org" -UseBasicParsing | Select-Object 
 <div class="phase">
   <div class="phase-header" style="background:rgba(6,182,212,0.08);border-bottom:1px solid rgba(6,182,212,0.2)" onclick="togglePhase(this)">
     <div class="phase-num" style="background:rgba(6,182,212,0.15);color:var(--cyan)">2</div>
-    <div class="phase-title" style="color:var(--cyan)">Email — Zoho Business / Google Workspace</div>
-    <div class="phase-meta">5 steps · ~30 min</div>
+    <div class="phase-title" style="color:var(--cyan)">Email — Proton Mail</div>
+    <div class="phase-meta">5 steps · ~20 min</div>
     <span style="color:var(--muted);font-size:18px">▼</span>
   </div>
   <div class="phase-body">
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Choose ONE email provider <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">Use Google Workspace ($6/mo) — better spam filtering, Meet, Drive integration, more professional for enterprise. Keep Zoho as backup alias only.</div>
+      <div class="step-title">Confirm Proton Mail as the sole contact provider <span class="badge-today">CURRENT</span></div>
+      <div class="step-desc">Use pitty313@proton.me for security, support, billing, and operational notices. Do not configure Google Workspace or Zoho aliases.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Add shadow313.dev domain to Google Workspace <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">workspace.google.com → Admin Console → Domains → Add domain → shadow313.dev</div>
+      <div class="step-title">Secure the Proton account</div>
+      <div class="step-desc">Enable strong multi-factor authentication, verify recovery methods, and store recovery material in the approved password vault.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Add DNS records in Vercel/Cloudflare <span class="badge-today">PLANNED</span></div>
-      <div class="step-cmd"># Add these MX records to shadow313.dev DNS:
-MX  @  ASPMX.L.GOOGLE.COM       priority: 1
-MX  @  ALT1.ASPMX.L.GOOGLE.COM  priority: 5
-MX  @  ALT2.ASPMX.L.GOOGLE.COM  priority: 5
-TXT @  "v=spf1 include:_spf.google.com ~all"
-# Also add DKIM record from Google Admin Console</div>
+      <div class="step-title">Configure a custom domain only if intentionally adopted</div>
+      <div class="step-desc">If custom-domain mail is approved later, follow Proton Mail's domain setup wizard and publish the exact MX, SPF, DKIM, and DMARC records it provides. No Google DKIM record is required.</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Create email addresses <span class="badge-today">PLANNED</span></div>
-      <div class="step-cmd">pitty313@proton.me      # Primary — you
-security@shadow313.dev     # Security disclosures; no paid bounty program
-support@shadow313.dev      # Customer support
-billing@shadow313.dev      # License / payment
-noreply@shadow313.dev      # Automated emails</div>
+      <div class="step-title">Verify the single contact address</div>
+      <div class="step-cmd">pitty313@proton.me  # Security, support, billing, and notices</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
-      <div class="step-title">Update contact info across all pages <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">Update contact.html, security-policy.html, privacy.html, footer — replace pitty313@proton.me with pitty313@proton.me</div>
+      <div class="step-title">Validate contact links across the platform</div>
+      <div class="step-desc">Verify every contact link, footer, policy, and notification template uses pitty313@proton.me.</div>
     </div></div>
   </div>
 </div>
@@ -382,7 +373,7 @@ Topics: cybersecurity, post-quantum, cli, python, mitre-attack, threat-detection
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Add SECURITY.md to repo root <span class="badge-today">PLANNED</span></div>
       <div class="step-desc">GitHub shows a "Security" tab when SECURITY.md exists — links to your security policy</div>
-      <div class="step-cmd">echo "# Security Policy\nSee https://shadow313.dev/security-policy for our responsible disclosure policy.\nReport vulnerabilities to: security@shadow313.dev" > SECURITY.md
+      <div class="step-cmd">echo "# Security Policy\nSee https://shadow313.dev/security-policy for our responsible disclosure policy.\nReport vulnerabilities to: pitty313@proton.me" > SECURITY.md
 git add SECURITY.md && git commit -m "docs: add SECURITY.md" && git push</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
@@ -527,7 +518,7 @@ powershell.exe -Command "Resume-BitLocker -MountPoint C:"</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Set up KeePassXC database <span class="badge-today">PLANNED</span></div>
-      <div class="step-desc">Open KeePassXC → New Database → save to OneDrive → add entries for: GitHub token, Hetzner SSH key, Telegram token, API keys, BitLocker key, Zoho/Google passwords</div>
+      <div class="step-desc">Open KeePassXC → New Database → save to OneDrive → add entries for: GitHub token, Hetzner SSH key, Telegram token, API keys, BitLocker key, Proton Mail recovery material</div>
     </div></div>
     <div class="step"><div class="step-check" onclick="toggleStep(this)"></div><div class="step-content">
       <div class="step-title">Run full system verification <span class="badge-today">PLANNED</span></div>

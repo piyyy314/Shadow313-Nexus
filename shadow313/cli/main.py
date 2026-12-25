@@ -197,11 +197,38 @@ Docs:
     )
     p_upd.add_argument("--api-key", metavar="KEY", dest="api_key", default="")
 
+    # ── Quantum Thought Engine local-first commands ─────────────────────────
+    p_qte = sub.add_parser(
+        "qte",
+        help="Quantum Thought Engine commands (status, plan, run, bind, verify, history)",
+    )
+    p_qte.add_argument("qte_args", nargs=argparse.REMAINDER)
+
+    sub.add_parser("chat", help="Interactive local Quantum Chat")
+    p_run = sub.add_parser("run", help="Run an allowlisted quantum-computing goal")
+    p_run.add_argument("goal")
+    p_run.add_argument("--backend", default="aer")
+    p_run.add_argument("--shots", type=int, default=1024)
+
+    p_bind = sub.add_parser("bind", help="Create a signed 313 provenance binding")
+    p_bind.add_argument("payload_file")
+    p_bind.add_argument("--output")
+
+    p_verify = sub.add_parser("verify", help="Verify a 313 provenance binding")
+    p_verify.add_argument("binding_file")
+    p_verify.add_argument("--trusted-public-key")
+
+    p_history = sub.add_parser("history", help="Show local quantum job history")
+    p_history.add_argument("--limit", type=int, default=50)
+
+    sub.add_parser("config", help="Show local quantum configuration without secrets")
+
     # ── status ────────────────────────────────────────────────────────────────
     sub.add_parser("status", help="System status — AI engine, modules, session info")
 
     # ── V2 commands ───────────────────────────────────────────────────────────
-    p_agent = sub.add_parser("agent", help="Agentic auto-chain module execution")
+    p_agent = sub.add_parser("agent", help="Agentic auto-chain module execution or QTE goal")
+    p_agent.add_argument("goal", nargs="?", default="")
     p_agent.add_argument(
         "--plan", default="quick_vuln",
         choices=["full_pentest", "quick_vuln", "defense_audit", "crypto_audit"],
@@ -560,6 +587,43 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args   = parser.parse_args(argv)
 
+    # Quantum computing commands run locally without booting the security kernel.
+    if args.command in {"qte", "chat", "run", "bind", "verify", "history", "config"} or (
+        args.command == "agent" and getattr(args, "goal", "")
+    ):
+        from shadow313.quantum_platform.cli import main as quantum_main
+
+        if args.command == "qte":
+            return quantum_main(args.qte_args or ["status"])
+        if args.command == "chat":
+            return quantum_main(["chat"])
+        if args.command == "run":
+            return quantum_main(
+                [
+                    "run",
+                    args.goal,
+                    "--backend",
+                    args.backend,
+                    "--shots",
+                    str(args.shots),
+                ]
+            )
+        if args.command == "agent":
+            return quantum_main(["agent", args.goal])
+        if args.command == "bind":
+            command = ["bind", args.payload_file]
+            if args.output:
+                command.extend(["--output", args.output])
+            return quantum_main(command)
+        if args.command == "verify":
+            command = ["verify", args.binding_file]
+            if args.trusted_public_key:
+                command.extend(["--trusted-public-key", args.trusted_public_key])
+            return quantum_main(command)
+        if args.command == "history":
+            return quantum_main(["history", "--limit", str(args.limit)])
+        return quantum_main(["config"])
+
     # Local skill commands are standard-library-only and must not boot the kernel.
     if args.command == "skill":
         from shadow313.cli.skills import run_skill_command
@@ -724,7 +788,7 @@ def _dispatch(kernel, args, parser) -> int:
                             target       = getattr(args,"target","") or "")
 
     elif cmd == "network":
-        kernel.dispatch("network",
+        network_result = kernel.dispatch("network",
                         capture    = getattr(args,"capture","") or "",
                         duration   = args.duration,
                         analyze    = getattr(args,"analyze","") or "",
@@ -734,7 +798,31 @@ def _dispatch(kernel, args, parser) -> int:
                         bpf_filter = getattr(args,"bpf_filter","") or "")
         # V2 network upgrades
         if args.ml_anomaly:
-            kernel.dispatch("ml_anomaly")
+            flows = network_result.get("flows") if isinstance(network_result, dict) else None
+            required_flow_fields = {"src_ip", "dst_ip", "dport", "proto", "packets", "bytes"}
+            if (
+                isinstance(flows, list)
+                and flows
+                and all(
+                    isinstance(flow, dict) and required_flow_fields <= flow.keys()
+                    for flow in flows
+                )
+            ):
+                normalized = [
+                    {
+                        **flow,
+                        "dst_port": flow["dport"],
+                        "protocol": flow["proto"],
+                        "pkt_count": flow["packets"],
+                        "byte_count": flow["bytes"],
+                    }
+                    for flow in flows
+                ]
+                kernel.dispatch("ml_anomaly", action="detect", flows=normalized)
+            else:
+                kernel.out.warn(
+                    "ML anomaly detection requires normalized flows from network analysis."
+                )
         if args.ja3:
             kernel.dispatch("ja3", analyze=getattr(args,"analyze","") or "")
         if args.dns_covert:

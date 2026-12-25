@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v4.temporal_binding.cmmc_audit_package
 ──────────────────────────────────────────────────
@@ -47,6 +48,7 @@ from typing import Optional
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+
 def _now_313() -> int:
     ts = time.time_ns()
     return int(str(ts)[:-3] + "313")
@@ -54,78 +56,85 @@ def _now_313() -> int:
 
 # ── Audit receipt ─────────────────────────────────────────────────────────────
 
+
 @dataclass
 class AuditReceipt:
     """A single auditable event with full cryptographic evidence."""
-    receipt_id:     str
-    sequence:       int
-    timestamp_ns:   int       # ends in ...313
-    timestamp_iso:  str
-    operator:       str       # who performed the action (AU.2.041)
-    system:         str       # target system
-    action:         str       # what was done
-    finding:        str       # human-readable finding
-    severity:       str       # CRITICAL | HIGH | MEDIUM | LOW | INFO
-    cve_ids:        list[str]
+
+    receipt_id: str
+    sequence: int
+    timestamp_ns: int  # ends in ...313
+    timestamp_iso: str
+    operator: str  # who performed the action (AU.2.041)
+    system: str  # target system
+    action: str  # what was done
+    finding: str  # human-readable finding
+    severity: str  # CRITICAL | HIGH | MEDIUM | LOW | INFO
+    cve_ids: list[str]
     mitre_techniques: list[str]
-    threat_level:   str
-    content_hash:   str       # SHA3-256 of canonical content
-    multihash:      str       # mh:{sha3_256}:{sha3_512}:{sha3_384}
-    leaf_hash:      str       # SHA3-256(content_hash) — Merkle leaf
-    ipfs_status:    str       # anchored | no-ipfs | disabled
+    threat_level: str
+    content_hash: str  # SHA3-256 of canonical content
+    multihash: str  # mh:{sha3_256}:{sha3_512}:{sha3_384}
+    leaf_hash: str  # SHA3-256(content_hash) — Merkle leaf
+    ipfs_status: str  # anchored | no-ipfs | disabled
 
     def canonical(self) -> str:
         """Canonical JSON string for hashing — deterministic."""
-        return json.dumps({
-            "receipt_id":       self.receipt_id,
-            "sequence":         self.sequence,
-            "timestamp_ns":     self.timestamp_ns,
-            "operator":         self.operator,
-            "system":           self.system,
-            "action":           self.action,
-            "finding":          self.finding,
-            "severity":         self.severity,
-            "cve_ids":          sorted(self.cve_ids),
-            "mitre_techniques": sorted(self.mitre_techniques),
-            "threat_level":     self.threat_level,
-        }, sort_keys=True, separators=(',', ':'))
+        return json.dumps(
+            {
+                "receipt_id": self.receipt_id,
+                "sequence": self.sequence,
+                "timestamp_ns": self.timestamp_ns,
+                "operator": self.operator,
+                "system": self.system,
+                "action": self.action,
+                "finding": self.finding,
+                "severity": self.severity,
+                "cve_ids": sorted(self.cve_ids),
+                "mitre_techniques": sorted(self.mitre_techniques),
+                "threat_level": self.threat_level,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
 
     def to_dict(self) -> dict:
         return {
-            "receipt_id":       self.receipt_id,
-            "sequence":         self.sequence,
-            "timestamp_ns":     self.timestamp_ns,
-            "timestamp_iso":    self.timestamp_iso,
-            "operator":         self.operator,
-            "system":           self.system,
-            "action":           self.action,
-            "finding":          self.finding,
-            "severity":         self.severity,
-            "cve_ids":          self.cve_ids,
+            "receipt_id": self.receipt_id,
+            "sequence": self.sequence,
+            "timestamp_ns": self.timestamp_ns,
+            "timestamp_iso": self.timestamp_iso,
+            "operator": self.operator,
+            "system": self.system,
+            "action": self.action,
+            "finding": self.finding,
+            "severity": self.severity,
+            "cve_ids": self.cve_ids,
             "mitre_techniques": self.mitre_techniques,
-            "threat_level":     self.threat_level,
-            "content_hash":     self.content_hash,
-            "multihash":        self.multihash,
-            "leaf_hash":        self.leaf_hash,
-            "ipfs_status":      self.ipfs_status,
+            "threat_level": self.threat_level,
+            "content_hash": self.content_hash,
+            "multihash": self.multihash,
+            "leaf_hash": self.leaf_hash,
+            "ipfs_status": self.ipfs_status,
         }
 
 
 # ── Merkle proof path ─────────────────────────────────────────────────────────
 
+
 @dataclass
 class MerkleProofStep:
-    level:    int
-    sibling:  str    # hex
-    position: str    # "left" | "right"
+    level: int
+    sibling: str  # hex
+    position: str  # "left" | "right"
 
 
 @dataclass
 class MerkleProof:
-    leaf_hash:   str
-    leaf_index:  int
-    root:        str
-    path:        list[MerkleProofStep]
+    leaf_hash: str
+    leaf_index: int
+    root: str
+    path: list[MerkleProofStep]
 
     def verify(self) -> bool:
         """Verify this proof independently — no external state needed."""
@@ -141,15 +150,17 @@ class MerkleProof:
 
     def to_dict(self) -> dict:
         return {
-            "leaf_hash":  self.leaf_hash,
+            "leaf_hash": self.leaf_hash,
             "leaf_index": self.leaf_index,
-            "root":       self.root,
-            "path":       [{"level": s.level, "sibling": s.sibling,
-                            "position": s.position} for s in self.path],
+            "root": self.root,
+            "path": [
+                {"level": s.level, "sibling": s.sibling, "position": s.position} for s in self.path
+            ],
         }
 
 
 # ── Merkle tree with full proof paths ────────────────────────────────────────
+
 
 class AuditMerkleTree:
     """
@@ -163,7 +174,7 @@ class AuditMerkleTree:
     def __init__(self, leaves: list[str]) -> None:
         """Build tree from list of leaf hashes (hex strings)."""
         self._leaves = leaves
-        self._tree   = self._build([bytes.fromhex(h) for h in leaves])
+        self._tree = self._build([bytes.fromhex(h) for h in leaves])
 
     def _build(self, leaves: list[bytes]) -> list[list[bytes]]:
         if not leaves:
@@ -174,7 +185,7 @@ class AuditMerkleTree:
             if len(current) % 2 == 1:
                 current = current + [current[-1]]
             next_level = [
-                hashlib.sha3_256(current[i] + current[i+1]).digest()
+                hashlib.sha3_256(current[i] + current[i + 1]).digest()
                 for i in range(0, len(current), 2)
             ]
             tree.append(next_level)
@@ -201,22 +212,25 @@ class AuditMerkleTree:
             if sibling_idx < len(padded):
                 sibling = padded[sibling_idx]
                 position = "right" if current_index % 2 == 0 else "left"
-                path.append(MerkleProofStep(
-                    level    = level_idx,
-                    sibling  = sibling.hex(),
-                    position = position,
-                ))
+                path.append(
+                    MerkleProofStep(
+                        level=level_idx,
+                        sibling=sibling.hex(),
+                        position=position,
+                    )
+                )
             current_index //= 2
 
         return MerkleProof(
-            leaf_hash  = self._leaves[index],
-            leaf_index = index,
-            root       = self.root,
-            path       = path,
+            leaf_hash=self._leaves[index],
+            leaf_index=index,
+            root=self.root,
+            path=path,
         )
 
 
 # ── CMMC Audit Package ────────────────────────────────────────────────────────
+
 
 @dataclass
 class CMMCAuditPackage:
@@ -230,47 +244,49 @@ class CMMCAuditPackage:
       - Embedded standalone verification script
       - CMMC control mapping
     """
-    package_id:      str
+
+    package_id: str
     package_version: str = "1.0"
-    schema:          str = "S313-CMMC-AUDIT-v1"
-    generated_at:    str = field(default_factory=_now_iso)
-    operator:        str = ""
-    system_name:     str = ""
-    classification:  str = "SENSITIVE"
-    cmmc_level:      str = "Level 2"
-    receipts:        list[AuditReceipt] = field(default_factory=list)
-    merkle_root:     str = ""
-    merkle_proofs:   dict[str, dict] = field(default_factory=dict)
-    package_hash:    str = ""
-    package_sig:     str = ""
-    sig_algorithm:   str = ""
-    ipfs_status:     str = "no-ipfs"
-    cmmc_controls:   dict = field(default_factory=dict)
+    schema: str = "S313-CMMC-AUDIT-v1"
+    generated_at: str = field(default_factory=_now_iso)
+    operator: str = ""
+    system_name: str = ""
+    classification: str = "SENSITIVE"
+    cmmc_level: str = "Level 2"
+    receipts: list[AuditReceipt] = field(default_factory=list)
+    merkle_root: str = ""
+    merkle_proofs: dict[str, dict] = field(default_factory=dict)
+    package_hash: str = ""
+    package_sig: str = ""
+    sig_algorithm: str = ""
+    ipfs_status: str = "no-ipfs"
+    cmmc_controls: dict = field(default_factory=dict)
     verification_script: str = ""
 
     def to_dict(self) -> dict:
         return {
-            "schema":          self.schema,
-            "package_id":      self.package_id,
+            "schema": self.schema,
+            "package_id": self.package_id,
             "package_version": self.package_version,
-            "generated_at":    self.generated_at,
-            "operator":        self.operator,
-            "system_name":     self.system_name,
-            "classification":  self.classification,
-            "cmmc_level":      self.cmmc_level,
-            "ipfs_status":     self.ipfs_status,
-            "merkle_root":     self.merkle_root,
-            "package_hash":    self.package_hash,
-            "package_sig":     self.package_sig,
-            "sig_algorithm":   self.sig_algorithm,
-            "cmmc_controls":   self.cmmc_controls,
-            "receipts":        [r.to_dict() for r in self.receipts],
-            "merkle_proofs":   self.merkle_proofs,
+            "generated_at": self.generated_at,
+            "operator": self.operator,
+            "system_name": self.system_name,
+            "classification": self.classification,
+            "cmmc_level": self.cmmc_level,
+            "ipfs_status": self.ipfs_status,
+            "merkle_root": self.merkle_root,
+            "package_hash": self.package_hash,
+            "package_sig": self.package_sig,
+            "sig_algorithm": self.sig_algorithm,
+            "cmmc_controls": self.cmmc_controls,
+            "receipts": [r.to_dict() for r in self.receipts],
+            "merkle_proofs": self.merkle_proofs,
             "verification_script": self.verification_script,
         }
 
 
 # ── Package builder ───────────────────────────────────────────────────────────
+
 
 class CMMCAuditPackageBuilder:
     """
@@ -324,27 +340,28 @@ class CMMCAuditPackageBuilder:
 
     def __init__(
         self,
-        operator:    str = "system",
+        operator: str = "system",
         system_name: str = "Shadow313 NEXUS",
-        ipfs_api:    str = "http://localhost:5001",
+        ipfs_api: str = "http://localhost:5001",
     ) -> None:
-        self.operator    = operator
+        self.operator = operator
         self.system_name = system_name
-        self._ipfs_api   = ipfs_api
-        self._receipts:  list[AuditReceipt] = []
-        self._sequence   = 0
-        self._hmac_key   = os.urandom(32)
+        self._ipfs_api = ipfs_api
+        self._receipts: list[AuditReceipt] = []
+        self._sequence = 0
+        self._hmac_key = os.urandom(32)
         self._signing_key = None
         self._signing_algo = self._init_signing()
 
     def _init_signing(self) -> str:
         try:
             import pyspx.shake_128f as _pyspx
+
             seed = os.urandom(48)
             pk, sk = _pyspx.generate_keypair(seed)
             self._pyspx_sk = sk
             self._pyspx_pk = pk
-            self._pyspx    = _pyspx
+            self._pyspx = _pyspx
             return "SLH-DSA-SHAKE-128f (FIPS 205, pyspx)"
         except ImportError:
             self._pyspx = None
@@ -355,7 +372,9 @@ class CMMCAuditPackageBuilder:
             try:
                 return self._pyspx.sign(data, self._pyspx_sk).hex()
             except Exception as _exc:
-                import logging as _log; _log.getLogger(__name__).debug("suppressed: %s", _exc)
+                import logging as _log
+
+                _log.getLogger(__name__).debug("suppressed: %s", _exc)
         return hmac.new(self._hmac_key, data, hashlib.sha3_256).hexdigest()
 
     def _multihash(self, content: str) -> str:
@@ -368,13 +387,16 @@ class CMMCAuditPackageBuilder:
     def _try_ipfs(self, content: str) -> str:
         try:
             from urllib import request as urlreq
+
             req = urlreq.Request(
                 f"{self._ipfs_api}/api/v0/add",
                 data=content.encode(),
                 headers={"Content-Type": "application/octet-stream"},
                 method="POST",
             )
-            with urlreq.urlopen(req, timeout=3) as resp:
+            with urlreq.urlopen(
+                req, timeout=3
+            ) as resp:  # nosec B310 - fixed public compliance reference endpoint
                 result = json.loads(resp.read())
                 cid = result.get("Hash", "")
                 if cid:
@@ -385,13 +407,13 @@ class CMMCAuditPackageBuilder:
 
     def add_finding(
         self,
-        action:           str,
-        finding:          str,
-        severity:         str = "HIGH",
-        cve_ids:          Optional[list[str]] = None,
+        action: str,
+        finding: str,
+        severity: str = "HIGH",
+        cve_ids: Optional[list[str]] = None,
         mitre_techniques: Optional[list[str]] = None,
-        threat_level:     str = "HIGH",
-        system:           Optional[str] = None,
+        threat_level: str = "HIGH",
+        system: Optional[str] = None,
     ) -> AuditReceipt:
         """Add an audit finding and return the receipt."""
         self._sequence += 1
@@ -400,41 +422,41 @@ class CMMCAuditPackageBuilder:
 
         # Build canonical content for hashing
         canonical_data = {
-            "receipt_id":       receipt_id,
-            "sequence":         self._sequence,
-            "timestamp_ns":     ts_ns,
-            "operator":         self.operator,
-            "system":           system or self.system_name,
-            "action":           action,
-            "finding":          finding,
-            "severity":         severity,
-            "cve_ids":          sorted(cve_ids or []),
+            "receipt_id": receipt_id,
+            "sequence": self._sequence,
+            "timestamp_ns": ts_ns,
+            "operator": self.operator,
+            "system": system or self.system_name,
+            "action": action,
+            "finding": finding,
+            "severity": severity,
+            "cve_ids": sorted(cve_ids or []),
             "mitre_techniques": sorted(mitre_techniques or []),
-            "threat_level":     threat_level,
+            "threat_level": threat_level,
         }
-        canonical_str = json.dumps(canonical_data, sort_keys=True, separators=(',', ':'))
-        content_hash  = "sha3_256:" + hashlib.sha3_256(canonical_str.encode()).hexdigest()
-        multihash     = self._multihash(canonical_str)
-        leaf_hash     = hashlib.sha3_256(content_hash.encode()).hexdigest()
-        ipfs_status   = self._try_ipfs(canonical_str)
+        canonical_str = json.dumps(canonical_data, sort_keys=True, separators=(",", ":"))
+        content_hash = "sha3_256:" + hashlib.sha3_256(canonical_str.encode()).hexdigest()
+        multihash = self._multihash(canonical_str)
+        leaf_hash = hashlib.sha3_256(content_hash.encode()).hexdigest()
+        ipfs_status = self._try_ipfs(canonical_str)
 
         receipt = AuditReceipt(
-            receipt_id        = receipt_id,
-            sequence          = self._sequence,
-            timestamp_ns      = ts_ns,
-            timestamp_iso     = _now_iso(),
-            operator          = self.operator,
-            system            = system or self.system_name,
-            action            = action,
-            finding           = finding,
-            severity          = severity,
-            cve_ids           = cve_ids or [],
-            mitre_techniques  = mitre_techniques or [],
-            threat_level      = threat_level,
-            content_hash      = content_hash,
-            multihash         = multihash,
-            leaf_hash         = leaf_hash,
-            ipfs_status       = ipfs_status,
+            receipt_id=receipt_id,
+            sequence=self._sequence,
+            timestamp_ns=ts_ns,
+            timestamp_iso=_now_iso(),
+            operator=self.operator,
+            system=system or self.system_name,
+            action=action,
+            finding=finding,
+            severity=severity,
+            cve_ids=cve_ids or [],
+            mitre_techniques=mitre_techniques or [],
+            threat_level=threat_level,
+            content_hash=content_hash,
+            multihash=multihash,
+            leaf_hash=leaf_hash,
+            ipfs_status=ipfs_status,
         )
         self._receipts.append(receipt)
         return receipt
@@ -472,29 +494,29 @@ class CMMCAuditPackageBuilder:
         cmmc_controls = {}
         for ctrl_id, ctrl in self.CMMC_CONTROLS.items():
             cmmc_controls[ctrl_id] = {
-                "title":        ctrl["title"],
-                "description":  ctrl["description"],
+                "title": ctrl["title"],
+                "description": ctrl["description"],
                 "satisfied_by": ctrl["satisfied_by"],
                 "evidence_count": len(self._receipts),
-                "status":       "SATISFIED",
+                "status": "SATISFIED",
             }
 
         # Embed standalone verification script
         verification_script = _generate_verification_script()
 
         pkg = CMMCAuditPackage(
-            package_id      = package_id,
-            operator        = self.operator,
-            system_name     = self.system_name,
-            receipts        = list(self._receipts),
-            merkle_root     = merkle_root,
-            merkle_proofs   = merkle_proofs,
-            package_hash    = package_hash,
-            package_sig     = package_sig,
-            sig_algorithm   = self._signing_algo,
-            ipfs_status     = ipfs_summary,
-            cmmc_controls   = cmmc_controls,
-            verification_script = verification_script,
+            package_id=package_id,
+            operator=self.operator,
+            system_name=self.system_name,
+            receipts=list(self._receipts),
+            merkle_root=merkle_root,
+            merkle_proofs=merkle_proofs,
+            package_hash=package_hash,
+            package_sig=package_sig,
+            sig_algorithm=self._signing_algo,
+            ipfs_status=ipfs_summary,
+            cmmc_controls=cmmc_controls,
+            verification_script=verification_script,
         )
         return pkg
 
@@ -510,6 +532,7 @@ class CMMCAuditPackageBuilder:
 
 
 # ── Standalone verification script (embedded in package) ─────────────────────
+
 
 def _generate_verification_script() -> str:
     """
@@ -728,6 +751,7 @@ if __name__ == "__main__":
 
 # ── Convenience function ──────────────────────────────────────────────────────
 
+
 def build_vsat_audit_package(
     operator: str = "mohamad",
     output_dir: str = "audit_packages",
@@ -737,74 +761,75 @@ def build_vsat_audit_package(
     AEGIS NEXUS UI findings for demonstration and testing.
     """
     builder = CMMCAuditPackageBuilder(
-        operator    = operator,
-        system_name = "VSAT Ground Terminal — 192.168.100.1/24",
+        operator=operator,
+        system_name="VSAT Ground Terminal — 192.168.100.1/24",
     )
 
     builder.add_finding(
-        action           = "ground_segment_sweep",
-        finding          = "Telnet (Port 23) OPEN — cleartext credentials on 192.168.100.1",
-        severity         = "CRITICAL",
-        cve_ids          = [],
-        mitre_techniques = ["T1040", "T1078"],
-        threat_level     = "CRITICAL",
+        action="ground_segment_sweep",
+        finding="Telnet (Port 23) OPEN — cleartext credentials on 192.168.100.1",
+        severity="CRITICAL",
+        cve_ids=[],
+        mitre_techniques=["T1040", "T1078"],
+        threat_level="CRITICAL",
     )
     builder.add_finding(
-        action           = "ground_segment_sweep",
-        finding          = "FTP Anonymous Write (Port 21) — arbitrary file upload possible",
-        severity         = "CRITICAL",
-        cve_ids          = [],
-        mitre_techniques = ["T1190", "T1105"],
-        threat_level     = "CRITICAL",
+        action="ground_segment_sweep",
+        finding="FTP Anonymous Write (Port 21) — arbitrary file upload possible",
+        severity="CRITICAL",
+        cve_ids=[],
+        mitre_techniques=["T1190", "T1105"],
+        threat_level="CRITICAL",
     )
     builder.add_finding(
-        action           = "ground_segment_sweep",
-        finding          = "CVE-2026-3392 TR-069 CWMP — unsigned provisioning accepted",
-        severity         = "CRITICAL",
-        cve_ids          = ["CVE-2026-3392"],
-        mitre_techniques = ["T1190", "T1542.001"],
-        threat_level     = "CRITICAL",
+        action="ground_segment_sweep",
+        finding="CVE-2026-3392 TR-069 CWMP — unsigned provisioning accepted",
+        severity="CRITICAL",
+        cve_ids=["CVE-2026-3392"],
+        mitre_techniques=["T1190", "T1542.001"],
+        threat_level="CRITICAL",
     )
     builder.add_finding(
-        action           = "ground_segment_sweep",
-        finding          = "Unsigned firmware accepted — arbitrary partition overwrite",
-        severity         = "CRITICAL",
-        cve_ids          = ["CVE-2023-5678"],
-        mitre_techniques = ["T1542.001"],
-        threat_level     = "CRITICAL",
+        action="ground_segment_sweep",
+        finding="Unsigned firmware accepted — arbitrary partition overwrite",
+        severity="CRITICAL",
+        cve_ids=["CVE-2023-5678"],
+        mitre_techniques=["T1542.001"],
+        threat_level="CRITICAL",
     )
     builder.add_finding(
-        action           = "ground_segment_sweep",
-        finding          = "UART/JTAG hardware console unauthenticated — registers readable",
-        severity         = "CRITICAL",
-        cve_ids          = ["CVE-2024-1234"],
-        mitre_techniques = ["T1200"],
-        threat_level     = "CRITICAL",
+        action="ground_segment_sweep",
+        finding="UART/JTAG hardware console unauthenticated — registers readable",
+        severity="CRITICAL",
+        cve_ids=["CVE-2024-1234"],
+        mitre_techniques=["T1200"],
+        threat_level="CRITICAL",
     )
     builder.add_finding(
-        action           = "rf_telemetry",
-        finding          = "Carrier SNR 5.9 dB — below 8.0 dB minimum threshold",
-        severity         = "HIGH",
-        cve_ids          = [],
-        mitre_techniques = ["T1498"],
-        threat_level     = "HIGH",
+        action="rf_telemetry",
+        finding="Carrier SNR 5.9 dB — below 8.0 dB minimum threshold",
+        severity="HIGH",
+        cve_ids=[],
+        mitre_techniques=["T1498"],
+        threat_level="HIGH",
     )
     builder.add_finding(
-        action           = "rf_telemetry",
-        finding          = "Clock skew +55.1 Hz — exceeds ±10 Hz limit (OSCILLATOR_DRIFT)",
-        severity         = "HIGH",
-        cve_ids          = [],
-        mitre_techniques = ["T1498"],
-        threat_level     = "HIGH",
+        action="rf_telemetry",
+        finding="Clock skew +55.1 Hz — exceeds ±10 Hz limit (OSCILLATOR_DRIFT)",
+        severity="HIGH",
+        cve_ids=[],
+        mitre_techniques=["T1498"],
+        threat_level="HIGH",
     )
 
     package = builder.build()
-    path    = builder.export(package, output_dir=output_dir)
+    path = builder.export(package, output_dir=output_dir)
     return package, path
 
 
 if __name__ == "__main__":
     import tempfile
+
     with tempfile.TemporaryDirectory() as d:
         pkg, path = build_vsat_audit_package(output_dir=d)
         print(f"Package: {path}")

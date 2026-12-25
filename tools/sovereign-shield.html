@@ -67,20 +67,20 @@
 </nav>
 
 <div class="hero"><h1>Sovereign <span class="accent">Shield</span></h1>
-<p>Post-quantum cryptography toolkit — NIST FIPS 203, 204, and 205 with the 313 Temporal Binding Protocol for tamper-evident audit chains.</p>
-<div class="badges"><span class="badge bg">FIPS 203 ML-KEM</span><span class="badge bc">FIPS 204 ML-DSA</span><span class="badge bp">FIPS 205 SLH-DSA</span><span class="badge ba">313-BIND</span></div></div>
+<p>Post-quantum cryptography reference — real ML-DSA-65 (FIPS 204) signing in the ledger, trust registry, and temporal binding; ML-KEM and SLH-DSA are simulated/reference only, and no HSM is deployed (DW-2 open).</p>
+<div class="badges"><span class="badge bg">FIPS 203 ML-KEM · SIMULATED</span><span class="badge bc">FIPS 204 ML-DSA · REAL</span><span class="badge bp">FIPS 205 SLH-DSA · SIMULATED</span><span class="badge ba">313-BIND</span></div></div>
 <div class="sec con"><div class="g3" style="margin-bottom:28px">
-<div class="card"><h3 style="color:var(--green);font-family:JetBrains Mono,monospace;font-size:16px">ML-KEM-768</h3><p style="font-size:10px;color:var(--muted);margin-bottom:10px">NIST FIPS 203 · Key Encapsulation</p><p>Replaces RSA/ECDH for quantum-safe key exchange. Shor-resistant. PubKey: 1184B · SecKey: 2400B · CT: 1088B · NIST Level 3</p></div>
-<div class="card"><h3 style="color:var(--cyan);font-family:JetBrains Mono,monospace;font-size:16px">ML-DSA-65</h3><p style="font-size:10px;color:var(--muted);margin-bottom:10px">NIST FIPS 204 · Digital Signatures</p><p>Replaces ECDSA/RSA for quantum-safe signing. Used for plugin signing and auth. Sig: 3309B · NIST Level 3</p></div>
-<div class="card"><h3 style="color:var(--purple);font-family:JetBrains Mono,monospace;font-size:16px">SLH-DSA</h3><p style="font-size:10px;color:var(--muted);margin-bottom:10px">NIST FIPS 205 · Hash-Based Signatures</p><p>Root of trust for 313-BIND receipts. Secure even if lattice assumptions fail. PubKey: 32B · Sig: 17088B · NIST Level 5</p></div>
+<div class="card"><h3 style="color:var(--green);font-family:JetBrains Mono,monospace;font-size:16px">ML-KEM-768</h3><p style="font-size:10px;color:var(--muted);margin-bottom:10px">NIST FIPS 203 · Key Encapsulation</p><p>Reference parameters only — no real ML-KEM key establishment is implemented yet. PubKey: 1184B · SecKey: 2400B · CT: 1088B · NIST Level 3</p></div>
+<div class="card"><h3 style="color:var(--cyan);font-family:JetBrains Mono,monospace;font-size:16px">ML-DSA-65</h3><p style="font-size:10px;color:var(--muted);margin-bottom:10px">NIST FIPS 204 · Digital Signatures</p><p>Real FIPS 204 signing via pqcrypto in the ledger, trust registry, and temporal binding. Sig: 3309B · NIST Level 3</p></div>
+<div class="card"><h3 style="color:var(--purple);font-family:JetBrains Mono,monospace;font-size:16px">SLH-DSA</h3><p style="font-size:10px;color:var(--muted);margin-bottom:10px">NIST FIPS 205 · Hash-Based Signatures</p><p>Simulated only — not a root of trust for any live receipt. Reference parameters: PubKey: 32B · Sig: 17088B · NIST Level 5</p></div>
 </div>
 <div class="sec-title">🔐 313 Temporal Binding Protocol</div>
 <div class="code-block">bind_id:      <span style="color:var(--cyan)">313-BIND-A4F2C1</span>
 timestamp_ns: <span style="color:var(--green)">1727234567890123<span style="color:var(--amber)">313</span></span>  <span style="color:#475569"># ends in ...313</span>
 payload_hash: <span style="color:var(--cyan)">sha3_256:a4f2c1d8e9b3...</span>
 chain_hash:   <span style="color:var(--cyan)">sha3_512:prev_hash + payload + ts</span>
-signature:    <span style="color:var(--purple)">SLH-DSA-SHAKE-128f (FIPS 205)</span>
-ipfs_cid:     <span style="color:#475569">QmX7k9... (IPFS anchor)</span>
+signature:    <span style="color:var(--purple)">ML-DSA-65 (FIPS 204) in ledger/trust registry; SLH-DSA simulated</span>
+ipfs_cid:     <span style="color:#475569">planned — no verified IPFS anchor</span>
 bind_index:   <span style="color:#475569">sequential — gap detection prevents tampering</span></div></div>
 <footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)">github.com/piyyy314/Shadow313-Nexus</a> &nbsp;·&nbsp; MIT License</footer>
 </body></html>

@@ -379,6 +379,203 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertNotIn(sample_metric, bundle_analytics)
         self.assertIn("SAMPLE DATA", bundle_analytics)
 
+    # ── Metric consistency gate ──────────────────────────────────────
+    # COVERAGE_MAP in shadow313/v4/attack/attack_coverage.py is the
+    # single source of truth for published ATT&CK coverage figures.
+    # The API endpoint and site pages must derive from it; hardcoded
+    # copies (the old 136/265 = 51.4% claim, whose own tactic table
+    # summed to 45/61) must not return.
+
+    def _coverage_stats(self):
+        sys.path.insert(0, str(ROOT))
+        from shadow313.v4.attack.attack_coverage import coverage_summary, get_stats
+        return get_stats(), coverage_summary()
+
+    def test_coverage_summary_headline_agrees_with_tactic_table(self):
+        stats, summary = self._coverage_stats()
+        self.assertEqual(summary['techniques_total'], stats['total'])
+        self.assertEqual(summary['techniques_covered'], stats['covered'])
+        self.assertEqual(
+            summary['techniques_covered'],
+            sum(c['covered'] for c in summary['tactics'].values()),
+        )
+        self.assertEqual(
+            summary['techniques_total'],
+            sum(c['total'] for c in summary['tactics'].values()),
+        )
+        self.assertEqual(
+            summary['overall_pct'],
+            round(summary['techniques_covered'] / summary['techniques_total'] * 100, 1),
+        )
+        self.assertEqual(
+            summary['detected'],
+            sum(c['detected'] for c in summary['tactics'].values()),
+        )
+
+    def test_api_coverage_endpoint_derives_from_coverage_map(self):
+        for relative in ('shadow313/api/server.py', 'shadow313/api/__init__.py'):
+            source = (ROOT / relative).read_text()
+            with self.subTest(source=relative):
+                self.assertIn('coverage_summary', source)
+                for stale in ('51.4', '136', '265'):
+                    self.assertNotIn(stale, source)
+
+    def test_site_coverage_figures_match_computed_stats(self):
+        stats, _ = self._coverage_stats()
+        graph = (ROOT / 'docs/attck-coverage-graph.html').read_text()
+        self.assertIn(f"{stats['detection_pct']:.1f}%", graph)
+        self.assertIn(f"{stats['coverage_pct']:.1f}%", graph)
+        self.assertIn(f"({stats['detected']}/{stats['total']})", graph)
+        self.assertIn(f"({stats['covered']}/{stats['total']})", graph)
+        entries = re.findall(
+            r'\{name:"([^"]+)",detected:(\d+),total:(\d+)', graph)
+        self.assertEqual(
+            {name: (int(d), int(tot)) for name, d, tot in entries},
+            {name: (c['detected'], c['total'])
+             for name, c in stats['by_tactic'].items()},
+        )
+
+        matrix = (ROOT / 'docs/coverage_matrix.html').read_text()
+        self.assertIn(f"{stats['covered']}/{stats['total']} COVERAGE-MAP RECORDS", matrix)
+        rows = {}
+        for row in re.findall(r'<tr[^>]*>(.*?)</tr>', matrix, re.S):
+            cells = [re.sub(r'<[^>]+>', '', c).strip()
+                     for c in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
+            if len(cells) == 4 and '/' in cells[2]:
+                rows[cells[0]] = cells[2]
+        self.assertEqual(
+            rows,
+            {name: f"{c['detected']}/{c['total']}"
+             for name, c in stats['by_tactic'].items()},
+        )
+
+        expected = (f"{stats['detected']}/{stats['total']} detected or blocked "
+                    f"({stats['detection_pct']:.1f}%)")
+        for relative in ('docs/shadow313-nexus-architecture.html',
+                         'local_bundle/architecture.html'):
+            with self.subTest(page=relative):
+                self.assertIn(expected, (ROOT / relative).read_text())
+
+    def test_stale_coverage_and_count_claims_stay_banned(self):
+        banned = (
+            '51.4', '136/265', '136 of 265', '2084', '2,084', '278+',
+            '29 active detectors', 'Active Detectors', '4,140',
+            # HTML residual claims corrected 2026-12-18: stale counts,
+            # unqualified PQC/HSM claims, pre-DW-1 wording, Vercel refs.
+            '29 detectors', '100+ techniques', 'post-quantum secured',
+            'zero data exfiltration', 'lives in an HSM', 'DW-1 liboqs',
+            'proxy → liboqs', 'proxy→liboqs', 'Live Threat Data',
+            '/_vercel/', '23% coverage',
+            # Docs honesty sync 2026-12-18: unqualified FedRAMP/PQC/
+            # compliance claims and stale counts withdrawn from
+            # SSP/FedRAMP/SOC 2/CMMC/blog docs must not return.
+            'exceeds High', 'FedRAMP Moderate Ready',
+            'FIPS 203/204/205 fully deployed', '3PAO-verifiable',
+            '2,071', 'closes this gap permanently',
+            'already exceeds FedRAMP',
+        )
+        roots = [ROOT / d for d in
+                 ('docs', 'local_bundle', 'marketplace', 'platform',
+                  'tools', 'about', 'blog', 'pricing', 'ollama')]
+        files = [p for r in roots for p in r.rglob('*')
+                 if p.is_file() and p.suffix in ('.html', '.md', '')]
+        files += [ROOT / 'index.html', ROOT / 'README.md']
+        for path in files:
+            if 'public-site' in path.parts:
+                continue
+            text = path.read_text(errors='ignore')
+            for claim in banned:
+                with self.subTest(page=str(path.relative_to(ROOT)), claim=claim):
+                    self.assertNotIn(claim, text)
+
+    def test_html_residual_crypto_claims_match_reality(self):
+        # Post-DW-1 reality: real ML-DSA-65 in ledger/trust registry/
+        # temporal binding; SLH-DSA simulated; no HSM (DW-2 open).
+        blog = (ROOT / 'blog/sha3-bypass.html').read_text()
+        self.assertIn('ML-DSA-65 Signature (FIPS 204)', blog)
+        self.assertIn('no HSM is deployed yet (DW-2 open)', blog)
+        self.assertNotIn('SLH-DSA signed', blog)
+        self.assertNotIn('HSM-backed', blog)
+        blog_index = (ROOT / 'blog/index.html').read_text()
+        self.assertIn('SLH-DSA remains simulated', blog_index)
+        # Blog honesty sync 2026-12-18: unlabelled CVE/product claims.
+        self.assertIn('UNVERIFIED RESEARCH NOTE / DEMO', blog)
+        self.assertIn('no verified SLH-DSA receipts', blog)
+        self.assertNotIn('Burp Suite', blog)
+        self.assertNotIn('Burp Suite', blog_index)
+        bundle_blog = (ROOT / 'local_bundle/blog-sha3.html').read_text()
+        self.assertIn('UNVERIFIED RESEARCH NOTE / DEMO', bundle_blog)
+        self.assertNotIn('Burp Suite', bundle_blog)
+        # Compliance docs: IR 8547 final dates + no authorization/
+        # sponsor/3PAO, in SSP, roadmap, gap, CA, SOC 2, dashboard.
+        for relative in ('docs/S313-SSP-2026-001.md',
+                         'docs/FEDRAMP_HIGH_ROADMAP.md',
+                         'docs/S313-GAP-ANALYSIS-2026-001.md',
+                         'docs/cmmc_wave1/CA-Readiness-S313.md',
+                         'docs/S313-SOC2-Type2-Readiness-Plan-2026.md',
+                         'docs/S313-SSP-Dashboard.html',
+                         'local_bundle/ssp.html',
+                         'docs/compliance.html'):
+            text = (ROOT / relative).read_text()
+            with self.subTest(doc=relative):
+                self.assertIn('IR 8547', text)
+                self.assertIn('2035', text)
+                self.assertIn('DW-2', text)
+
+        shield = (ROOT / 'tools/sovereign-shield.html').read_text()
+        self.assertIn('FIPS 203 ML-KEM · SIMULATED', shield)
+        self.assertIn('FIPS 204 ML-DSA · REAL', shield)
+        self.assertIn('FIPS 205 SLH-DSA · SIMULATED', shield)
+        self.assertNotIn('Root of trust for 313-BIND receipts', shield)
+
+        for stub in ('blue-team-soc', 'ghost-watch', 'identity-platform',
+                     'plugin-studio', 'purple-team', 'quantum-lab',
+                     'red-team', 'soar-builder', 'threat-predictor'):
+            text = (ROOT / f'tools/{stub}.html').read_text()
+            with self.subTest(stub=stub):
+                self.assertIn('Reference / demo page', text)
+                self.assertIn('SLH-DSA is simulated', text)
+                self.assertNotIn('SLH-DSA + SHA3-512 + IPFS anchoring', text)
+
+        for relative in ('docs/S313-Nexus-Dashboard-v3.html',
+                         'docs/S313-SSP-Dashboard.html',
+                         'docs/case-studies.html',
+                         'docs/pqc-migration-graph.html'):
+            text = (ROOT / relative).read_text()
+            with self.subTest(page=relative):
+                self.assertIn('DW-1', text)
+                self.assertNotIn('liboqs', text)
+
+    def test_demo_notice_injected_into_all_shipped_html(self):
+        build = (ROOT / 'scripts/build-public-site.cjs').read_text()
+        self.assertIn("relative.endsWith('.html')", build)
+        self.assertNotIn("relative.startsWith('docs/')", build)
+        self.assertIn("relative !== 'docs/shiatoali-console.html'", build)
+
+    def test_sitemap_and_meta_generated_from_allowlist(self):
+        # Sitemap must cover every shipped page except 404, and the build
+        # must inject meta/OG/canonical + noopener so they cannot drift.
+        import json as _json
+        allowed = _json.loads((ROOT / 'site/public-files.json').read_text())
+        html_pages = [p for p in allowed if p.endswith('.html')]
+        sitemap = (ROOT / 'sitemap.xml').read_text()
+        self.assertEqual(sitemap.count('<url>'), len(html_pages) - 1)
+        self.assertNotIn('404', sitemap)
+        build = (ROOT / 'scripts/build-public-site.cjs').read_text()
+        for marker in ('sitemapXml', 'injectMeta', 'addNoopener',
+                       'og:title', 'rel="canonical"', 'noopener noreferrer'):
+            self.assertIn(marker, build)
+
+    def test_coverage_map_modules_exist(self):
+        sys.path.insert(0, str(ROOT))
+        from shadow313.v4.attack.attack_coverage import COVERAGE_MAP
+        module_files = {p.name for p in ROOT.rglob('*.py')
+                        if '.git' not in p.parts and 'public-site' not in p.parts}
+        for record in COVERAGE_MAP:
+            for token in re.findall(r'[\w./-]+\.py', record.module):
+                with self.subTest(technique=record.technique_id, module=token):
+                    self.assertIn(token.split('/')[-1], module_files)
+
     def test_launch_checklist_avoids_unverified_prices_and_unsafe_install_commands(self):
         checklist = (ROOT / "docs/launch-checklist.html").read_text()
         self.assertNotIn("€3.29/mo", checklist)

@@ -1,4 +1,5 @@
 """shadow313.modules.cicd.cicd_module — CICDModule orchestrator."""
+
 from __future__ import annotations
 import json
 import sys
@@ -6,9 +7,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .sarif_builder  import SARIFBuilder
+from .sarif_builder import SARIFBuilder
 from .secret_scanner import SecretScanner
-from .junit_builder  import build_junit_xml
+from .junit_builder import build_junit_xml
 
 GITHUB_ACTIONS_WORKFLOW = """\
 # Shadow313 v2 Security Scan — GitHub Actions
@@ -93,24 +94,35 @@ class CICDModule:
 
     def __init__(self, kernel) -> None:
         """Bind pipeline checks to the kernel and its session services."""
-        self.kernel  = kernel
-        self.out     = kernel.out
-        self.ai      = kernel.ai
+        self.kernel = kernel
+        self.out = kernel.out
+        self.ai = kernel.ai
         self.session = kernel.session
 
     def register(self, kernel) -> None:
         """Register the cicd command with the supplied kernel."""
         kernel.register("cicd", self.run)
 
-    def run(self, scan: bool = False, threshold: str = "high",
-            output: str = "rich", secrets: bool = False, diff: str = "",
-            scan_path: str = ".", generate: str = "",
-            pr_summary: bool = False, from_file: str = "",
-            quiet: bool = False,
-            # v2 flag names
-            scan_secrets: str = "", scan_diff: str = "",
-            output_sarif: str = "", output_junit: bool = False,
-            gen_workflow: str = "", severity_threshold: str = "") -> dict:
+    def run(
+        self,
+        scan: bool = False,
+        threshold: str = "high",
+        output: str = "rich",
+        secrets: bool = False,
+        diff: str = "",
+        scan_path: str = ".",
+        generate: str = "",
+        pr_summary: bool = False,
+        from_file: str = "",
+        quiet: bool = False,
+        # v2 flag names
+        scan_secrets: str = "",
+        scan_diff: str = "",
+        output_sarif: str = "",
+        output_junit: bool = False,
+        gen_workflow: str = "",
+        severity_threshold: str = "",
+    ) -> dict:
         """Run selected security checks and return the pipeline gate result.
 
         The v2 aliases override their corresponding v1 options. Secret diff
@@ -127,7 +139,7 @@ class CICDModule:
 
         # Normalise v1/v2 flag aliases
         if scan_secrets:
-            secrets   = True
+            secrets = True
             scan_path = scan_secrets
         if scan_diff:
             diff = scan_diff
@@ -137,11 +149,11 @@ class CICDModule:
             generate = gen_workflow
 
         result: dict[str, Any] = {
-            "timestamp":    _now(),
-            "findings":     [],
-            "secret_hits":  [],
-            "threshold":    threshold,
-            "gate_passed":  True,
+            "timestamp": _now(),
+            "findings": [],
+            "secret_hits": [],
+            "threshold": threshold,
+            "gate_passed": True,
         }
 
         if generate:
@@ -159,10 +171,15 @@ class CICDModule:
             else:
                 result["secret_hits"] = scanner.scan_directory(scan_path)
             if result["secret_hits"] and not quiet:
-                rows = [[h["rule_id"], h["file"], h["line"],
-                         h["content"][:60]] for h in result["secret_hits"][:20]]
-                self.out.table(["Rule", "File", "Line", "Content (redacted)"],
-                               rows, f"Secrets Detected ({len(result['secret_hits'])})")
+                rows = [
+                    [h["rule_id"], h["file"], h["line"], h["content"][:60]]
+                    for h in result["secret_hits"][:20]
+                ]
+                self.out.table(
+                    ["Rule", "File", "Line", "Content (redacted)"],
+                    rows,
+                    f"Secrets Detected ({len(result['secret_hits'])})",
+                )
             result["findings"].extend(result["secret_hits"])
 
         if scan:
@@ -170,16 +187,21 @@ class CICDModule:
             result["findings"].extend(vuln_findings)
 
         threshold_level = self.SEVERITY_ORDER.get(threshold.lower(), 2)
-        blocking = [f for f in result["findings"]
-                    if self.SEVERITY_ORDER.get(f.get("severity", "").lower(), 0) >= threshold_level]
-        result["gate_passed"]    = len(blocking) == 0
+        blocking = [
+            f
+            for f in result["findings"]
+            if self.SEVERITY_ORDER.get(f.get("severity", "").lower(), 0) >= threshold_level
+        ]
+        result["gate_passed"] = len(blocking) == 0
         result["blocking_count"] = len(blocking)
 
         if not quiet:
             if result["gate_passed"]:
                 self.out.success(f"Pipeline gate PASSED (threshold: {threshold})")
             else:
-                self.out.error(f"Pipeline gate FAILED — {len(blocking)} finding(s) at or above '{threshold}'")
+                self.out.error(
+                    f"Pipeline gate FAILED — {len(blocking)} finding(s) at or above '{threshold}'"
+                )
 
         sarif_path = output_sarif
         if output == "sarif" or sarif_path:
@@ -203,8 +225,9 @@ class CICDModule:
         if not result["gate_passed"]:
             sys.exit(1)
 
-        self.session.audit("cicd", "complete",
-                           f"gate={'pass' if result['gate_passed'] else 'fail'}")
+        self.session.audit(
+            "cicd", "complete", f"gate={'pass' if result['gate_passed'] else 'fail'}"
+        )
         return result
 
     def ai_context(self) -> dict:
@@ -214,27 +237,43 @@ class CICDModule:
     def _run_vuln_scan(self, path: str) -> list[dict]:
         """Audit up to three dependency files below path using the vuln module.
 
-        Return collected findings; absent modules and individual audit failures
-        contribute no findings.
+        Scanner unavailability, malformed results, and audit failures raise
+        explicit errors; they must never be represented as a clean zero-finding
+        result.
         """
         findings = []
         base = Path(path)
-        dep_files = (list(base.rglob("requirements.txt")) +
-                     list(base.rglob("package.json")) +
-                     list(base.rglob("go.mod")))
+        dep_files = (
+            list(base.rglob("requirements.txt"))
+            + list(base.rglob("package.json"))
+            + list(base.rglob("go.mod"))
+        )
         if not dep_files:
             return []
         vuln_module = self.kernel.get_module("vuln")
-        if not vuln_module:
-            return []
+        if vuln_module is None:
+            raise RuntimeError(
+                "Dependency vulnerability scanner module is unavailable; "
+                "refusing to report a clean scan."
+            )
         for dep_file in dep_files[:3]:
             try:
                 res = vuln_module.run(audit_deps=str(dep_file), quick=True)
-                for f in res.get("findings", []):
-                    f["source"] = str(dep_file)
-                findings.extend(res.get("findings", []))
-            except Exception:
-                pass
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Dependency vulnerability scan failed for {dep_file}: {type(exc).__name__}"
+                ) from exc
+            if not isinstance(res, dict) or not isinstance(res.get("findings"), list):
+                raise RuntimeError(
+                    f"Dependency vulnerability scanner returned an invalid result for {dep_file}."
+                )
+            for finding in res["findings"]:
+                if not isinstance(finding, dict):
+                    raise RuntimeError(
+                        f"Dependency vulnerability scanner returned a malformed finding for {dep_file}."
+                    )
+                finding["source"] = str(dep_file)
+                findings.append(finding)
         return findings
 
     def _build_sarif(self, findings: list[dict]) -> dict:
@@ -242,12 +281,12 @@ class CICDModule:
         builder = SARIFBuilder()
         for f in findings:
             builder.add_finding(
-                rule_id   = f.get("rule_id", f.get("cve", "SHADOW313-FINDING")),
-                message   = f.get("desc", f.get("description", "Security finding")),
-                level     = f.get("severity", "medium"),
-                file_path = f.get("file", ""),
-                line      = int(f.get("line", 0)),
-                cve       = f.get("cve", ""),
+                rule_id=f.get("rule_id", f.get("cve", "SHADOW313-FINDING")),
+                message=f.get("desc", f.get("description", "Security finding")),
+                level=f.get("severity", "medium"),
+                file_path=f.get("file", ""),
+                line=int(f.get("line", 0)),
+                cve=f.get("cve", ""),
             )
         return builder.build()
 
@@ -258,10 +297,10 @@ class CICDModule:
         """
         templates = {
             "github-actions": (".github/workflows/shadow313.yml", GITHUB_ACTIONS_WORKFLOW),
-            "github":         (".github/workflows/shadow313.yml", GITHUB_ACTIONS_WORKFLOW),
-            "gitlab-ci":      (".shadow313-ci.yml",               GITLAB_CI_TEMPLATE),
-            "gitlab":         (".shadow313-ci.yml",               GITLAB_CI_TEMPLATE),
-            "pre-commit":     (".git/hooks/pre-commit",            PRE_COMMIT_HOOK),
+            "github": (".github/workflows/shadow313.yml", GITHUB_ACTIONS_WORKFLOW),
+            "gitlab-ci": (".shadow313-ci.yml", GITLAB_CI_TEMPLATE),
+            "gitlab": (".shadow313-ci.yml", GITLAB_CI_TEMPLATE),
+            "pre-commit": (".git/hooks/pre-commit", PRE_COMMIT_HOOK),
         }
         if target not in templates:
             self.out.error(f"Unknown template '{target}'. Available: {', '.join(templates)}")
@@ -276,10 +315,10 @@ class CICDModule:
         """Return an AI security summary of the findings; from_file is unused."""
         ctx = {
             "total_findings": len(data.get("findings", [])),
-            "secrets_found":  len(data.get("secret_hits", [])),
-            "gate_passed":    data.get("gate_passed", True),
-            "threshold":      data.get("threshold", "high"),
-            "top_findings":   data.get("findings", [])[:10],
+            "secrets_found": len(data.get("secret_hits", [])),
+            "gate_passed": data.get("gate_passed", True),
+            "threshold": data.get("threshold", "high"),
+            "top_findings": data.get("findings", [])[:10],
         }
         return self.ai.chat(
             "Generate a concise GitHub PR security review comment in Markdown. "

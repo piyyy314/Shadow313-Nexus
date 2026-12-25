@@ -1,8 +1,9 @@
 """
 Ghost-Watch Terminal — PQC Library
 ====================================
-Unified post-quantum cryptography interface.
-FIPS 203 (ML-KEM-768) + FIPS 204 (ML-DSA-65) + FIPS 205 (SLH-DSA) + AES-256-GCM hybrid.
+Simulated PQC interface — ML-KEM-768/ML-DSA-65 are placeholders, signing
+is pyspx SPHINCS+-SHAKE-128f or HMAC-SHA3-256, AES-256-GCM is real and
+fails closed. See PQCLayer in engine.py; status() reports simulated flags.
 """
 from __future__ import annotations
 import hashlib, hmac, os

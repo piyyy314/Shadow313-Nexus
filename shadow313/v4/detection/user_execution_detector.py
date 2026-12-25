@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v4.detection.user_execution_detector
 User Execution Detector — T1204
@@ -18,111 +19,183 @@ Covers:
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, TypedDict
 
+
+class MaliciousExtensionSignature(TypedDict):
+    risk: float
+    technique: str
+    desc: str
 
 # ── Malicious file extension patterns ────────────────────────────────────────
 
-MALICIOUS_EXTENSIONS = {
+MALICIOUS_EXTENSIONS: dict[str, MaliciousExtensionSignature] = {
     # Script files — high risk
-    ".hta":  {"risk": 0.90, "technique": "T1204.002", "desc": "HTML Application — executes VBScript/JScript"},
-    ".vbs":  {"risk": 0.85, "technique": "T1204.002", "desc": "VBScript — executes arbitrary commands"},
-    ".vbe":  {"risk": 0.88, "technique": "T1204.002", "desc": "Encoded VBScript — obfuscated execution"},
-    ".js":   {"risk": 0.82, "technique": "T1204.002", "desc": "JScript — Windows Script Host execution"},
-    ".jse":  {"risk": 0.85, "technique": "T1204.002", "desc": "Encoded JScript — obfuscated execution"},
-    ".wsf":  {"risk": 0.83, "technique": "T1204.002", "desc": "Windows Script File — multi-language scripts"},
-    ".wsh":  {"risk": 0.80, "technique": "T1204.002", "desc": "Windows Script Host settings file"},
-    ".bat":  {"risk": 0.75, "technique": "T1204.002", "desc": "Batch file — command execution"},
-    ".cmd":  {"risk": 0.75, "technique": "T1204.002", "desc": "Command file — command execution"},
-    ".ps1":  {"risk": 0.80, "technique": "T1204.002", "desc": "PowerShell script"},
-    ".lnk":  {"risk": 0.85, "technique": "T1204.002", "desc": "LNK shortcut — can execute arbitrary commands"},
+    ".hta": {
+        "risk": 0.90,
+        "technique": "T1204.002",
+        "desc": "HTML Application — executes VBScript/JScript",
+    },
+    ".vbs": {
+        "risk": 0.85,
+        "technique": "T1204.002",
+        "desc": "VBScript — executes arbitrary commands",
+    },
+    ".vbe": {
+        "risk": 0.88,
+        "technique": "T1204.002",
+        "desc": "Encoded VBScript — obfuscated execution",
+    },
+    ".js": {
+        "risk": 0.82,
+        "technique": "T1204.002",
+        "desc": "JScript — Windows Script Host execution",
+    },
+    ".jse": {
+        "risk": 0.85,
+        "technique": "T1204.002",
+        "desc": "Encoded JScript — obfuscated execution",
+    },
+    ".wsf": {
+        "risk": 0.83,
+        "technique": "T1204.002",
+        "desc": "Windows Script File — multi-language scripts",
+    },
+    ".wsh": {"risk": 0.80, "technique": "T1204.002", "desc": "Windows Script Host settings file"},
+    ".bat": {"risk": 0.75, "technique": "T1204.002", "desc": "Batch file — command execution"},
+    ".cmd": {"risk": 0.75, "technique": "T1204.002", "desc": "Command file — command execution"},
+    ".ps1": {"risk": 0.80, "technique": "T1204.002", "desc": "PowerShell script"},
+    ".lnk": {
+        "risk": 0.85,
+        "technique": "T1204.002",
+        "desc": "LNK shortcut — can execute arbitrary commands",
+    },
     # Container files — medium-high risk (MOTW bypass)
-    ".iso":  {"risk": 0.88, "technique": "T1204.002", "desc": "ISO image — bypasses Mark-of-the-Web"},
-    ".img":  {"risk": 0.85, "technique": "T1204.002", "desc": "Disk image — bypasses Mark-of-the-Web"},
-    ".vhd":  {"risk": 0.83, "technique": "T1204.002", "desc": "Virtual Hard Disk — MOTW bypass"},
+    ".iso": {
+        "risk": 0.88,
+        "technique": "T1204.002",
+        "desc": "ISO image — bypasses Mark-of-the-Web",
+    },
+    ".img": {
+        "risk": 0.85,
+        "technique": "T1204.002",
+        "desc": "Disk image — bypasses Mark-of-the-Web",
+    },
+    ".vhd": {"risk": 0.83, "technique": "T1204.002", "desc": "Virtual Hard Disk — MOTW bypass"},
     ".vhdx": {"risk": 0.83, "technique": "T1204.002", "desc": "Virtual Hard Disk — MOTW bypass"},
     # Office files with macros
     ".xlsm": {"risk": 0.80, "technique": "T1204.002", "desc": "Excel macro-enabled workbook"},
-    ".xlsb": {"risk": 0.78, "technique": "T1204.002", "desc": "Excel binary workbook (can contain macros)"},
+    ".xlsb": {
+        "risk": 0.78,
+        "technique": "T1204.002",
+        "desc": "Excel binary workbook (can contain macros)",
+    },
     ".docm": {"risk": 0.80, "technique": "T1204.002", "desc": "Word macro-enabled document"},
-    ".pptm": {"risk": 0.78, "technique": "T1204.002", "desc": "PowerPoint macro-enabled presentation"},
-    ".xll":  {"risk": 0.85, "technique": "T1204.002", "desc": "Excel add-in — DLL execution via Excel"},
+    ".pptm": {
+        "risk": 0.78,
+        "technique": "T1204.002",
+        "desc": "PowerPoint macro-enabled presentation",
+    },
+    ".xll": {
+        "risk": 0.85,
+        "technique": "T1204.002",
+        "desc": "Excel add-in — DLL execution via Excel",
+    },
     ".xlam": {"risk": 0.82, "technique": "T1204.002", "desc": "Excel macro-enabled add-in"},
 }
 
 # ── Office macro execution chain patterns ────────────────────────────────────
 
 OFFICE_PROCESSES = {
-    "winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe",
-    "onenote.exe", "access.exe", "publisher.exe", "visio.exe",
-    "msproject.exe", "infopath.exe",
+    "winword.exe",
+    "excel.exe",
+    "powerpnt.exe",
+    "outlook.exe",
+    "onenote.exe",
+    "access.exe",
+    "publisher.exe",
+    "visio.exe",
+    "msproject.exe",
+    "infopath.exe",
 }
 
 MACRO_CHILD_PROCESSES = {
-    "cmd.exe", "powershell.exe", "pwsh.exe", "wscript.exe",
-    "cscript.exe", "mshta.exe", "regsvr32.exe", "rundll32.exe",
-    "certutil.exe", "bitsadmin.exe", "wmic.exe", "msiexec.exe",
-    "installutil.exe", "odbcconf.exe", "forfiles.exe",
+    "cmd.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "wscript.exe",
+    "cscript.exe",
+    "mshta.exe",
+    "regsvr32.exe",
+    "rundll32.exe",
+    "certutil.exe",
+    "bitsadmin.exe",
+    "wmic.exe",
+    "msiexec.exe",
+    "installutil.exe",
+    "odbcconf.exe",
+    "forfiles.exe",
 }
 
 # ── LNK file suspicious patterns ─────────────────────────────────────────────
 
 LNK_SUSPICIOUS_PATTERNS = [
-    r"powershell.*-enc",           # encoded PowerShell
-    r"cmd.*\/c.*http",             # cmd downloading from URL
-    r"mshta.*http",                # mshta remote execution
-    r"wscript.*http",              # wscript remote execution
-    r"certutil.*-urlcache",        # certutil download
-    r"bitsadmin.*\/transfer",      # BITS download
-    r"\\\\.*\\.*\.exe",            # UNC path execution
-    r"-windowstyle\s+hidden",      # hidden window
-    r"-noprofile.*-noninteractive", # PowerShell stealth flags
+    r"powershell.*-enc",  # encoded PowerShell
+    r"cmd.*\/c.*http",  # cmd downloading from URL
+    r"mshta.*http",  # mshta remote execution
+    r"wscript.*http",  # wscript remote execution
+    r"certutil.*-urlcache",  # certutil download
+    r"bitsadmin.*\/transfer",  # BITS download
+    r"\\\\.*\\.*\.exe",  # UNC path execution
+    r"-windowstyle\s+hidden",  # hidden window
+    r"-noprofile.*-noninteractive",  # PowerShell stealth flags
 ]
 
 # ── HTML smuggling indicators ─────────────────────────────────────────────────
 
 HTML_SMUGGLING_PATTERNS = [
-    r"msSaveOrOpenBlob",           # IE/Edge blob download
-    r"createObjectURL",            # URL.createObjectURL
-    r"atob\(",                     # base64 decode in JS
-    r"Uint8Array",                 # binary array construction
-    r"navigator\.msSaveBlob",      # IE save blob
-    r"download.*\.exe",            # forced download of executable
-    r"download.*\.zip",            # forced download of archive
+    r"msSaveOrOpenBlob",  # IE/Edge blob download
+    r"createObjectURL",  # URL.createObjectURL
+    r"atob\(",  # base64 decode in JS
+    r"Uint8Array",  # binary array construction
+    r"navigator\.msSaveBlob",  # IE save blob
+    r"download.*\.exe",  # forced download of executable
+    r"download.*\.zip",  # forced download of archive
 ]
 
 
 @dataclass
 class UserExecutionAlert:
     """Alert for user execution of malicious file."""
-    technique:       str
-    technique_name:  str
-    risk_score:      float
-    execution_type:  str   # "malicious_file", "macro_chain", "lnk", "iso_motw", "html_smuggling"
-    file_path:       str
-    file_extension:  str
-    parent_process:  str
-    child_process:   str
-    command_line:    str
-    severity:        str
-    description:     str
-    timestamp:       str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    technique: str
+    technique_name: str
+    risk_score: float
+    execution_type: str  # "malicious_file", "macro_chain", "lnk", "iso_motw", "html_smuggling"
+    file_path: str
+    file_extension: str
+    parent_process: str
+    child_process: str
+    command_line: str
+    severity: str
+    description: str
+    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     recommendations: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
-            "technique":      self.technique,
+            "technique": self.technique,
             "technique_name": self.technique_name,
-            "risk_score":     self.risk_score,
+            "risk_score": self.risk_score,
             "execution_type": self.execution_type,
-            "file_path":      self.file_path,
+            "file_path": self.file_path,
             "file_extension": self.file_extension,
             "parent_process": self.parent_process,
-            "child_process":  self.child_process,
-            "command_line":   self.command_line[:200],
-            "severity":       self.severity,
-            "description":    self.description,
-            "timestamp":      self.timestamp,
+            "child_process": self.child_process,
+            "command_line": self.command_line[:200],
+            "severity": self.severity,
+            "description": self.description,
+            "timestamp": self.timestamp,
         }
 
 
@@ -173,8 +246,8 @@ class UserExecutionDetector:
                 - parent_process: str (optional)
                 - command_line: str (optional)
         """
-        file_path    = event.get("file_path", "")
-        parent       = event.get("parent_process", "explorer.exe").lower()
+        file_path = event.get("file_path", "")
+        parent = event.get("parent_process", "explorer.exe").lower()
         command_line = event.get("command_line", "")
 
         # Extract extension
@@ -187,7 +260,7 @@ class UserExecutionDetector:
         if not ext:
             return None
 
-        sig  = MALICIOUS_EXTENSIONS[ext]
+        sig = MALICIOUS_EXTENSIONS[ext]
         risk = sig["risk"]
 
         # Boost risk for ISO/IMG (MOTW bypass)
@@ -205,26 +278,31 @@ class UserExecutionDetector:
                     break
 
         # Boost if downloaded (common download paths)
-        download_paths = ["\\downloads\\", "\\temp\\", "\\appdata\\local\\temp\\",
-                          "/tmp/", "/downloads/"]
+        download_paths = [
+            "\\downloads\\",
+            "\\temp\\",
+            "\\appdata\\local\\temp\\",
+            "/tmp/",
+            "/downloads/",
+        ]  # nosec B108 - detection indicator strings, not filesystem writes
         if any(p in file_path.lower() for p in download_paths):
             risk = min(1.0, risk + 0.05)
 
         severity = self._severity(risk)
 
         alert = UserExecutionAlert(
-            technique       = sig["technique"],
-            technique_name  = "Malicious File",
-            risk_score      = round(risk, 3),
-            execution_type  = execution_type,
-            file_path       = file_path,
-            file_extension  = ext,
-            parent_process  = parent,
-            child_process   = "",
-            command_line    = command_line,
-            severity        = severity,
-            description     = sig["desc"],
-            recommendations = [
+            technique=sig["technique"],
+            technique_name="Malicious File",
+            risk_score=round(risk, 3),
+            execution_type=execution_type,
+            file_path=file_path,
+            file_extension=ext,
+            parent_process=parent,
+            child_process="",
+            command_line=command_line,
+            severity=severity,
+            description=sig["desc"],
+            recommendations=[
                 f"Quarantine file: {file_path}",
                 f"Scan with AV/EDR — extension {ext} is high-risk",
                 f"Check if file was downloaded from internet (MOTW)",
@@ -244,13 +322,13 @@ class UserExecutionDetector:
                 - child_process: str
                 - command_line: str (optional)
         """
-        parent       = event.get("parent_process", "").lower()
-        child        = event.get("child_process", "").lower()
+        parent = event.get("parent_process", "").lower()
+        child = event.get("child_process", "").lower()
         command_line = event.get("command_line", "")
 
         # Check for Office → shell child (macro execution)
         is_office_parent = any(op in parent for op in OFFICE_PROCESSES)
-        is_shell_child   = any(cp in child for cp in MACRO_CHILD_PROCESSES)
+        is_shell_child = any(cp in child for cp in MACRO_CHILD_PROCESSES)
 
         if not (is_office_parent and is_shell_child):
             return None
@@ -268,18 +346,18 @@ class UserExecutionDetector:
         severity = self._severity(risk)
 
         alert = UserExecutionAlert(
-            technique       = "T1204.002",
-            technique_name  = "Malicious File — Office Macro Chain",
-            risk_score      = round(risk, 3),
-            execution_type  = "macro_chain",
-            file_path       = "",
-            file_extension  = "",
-            parent_process  = parent,
-            child_process   = child,
-            command_line    = command_line,
-            severity        = severity,
-            description     = f"Office application '{parent}' spawned shell process '{child}' — likely macro execution",
-            recommendations = [
+            technique="T1204.002",
+            technique_name="Malicious File — Office Macro Chain",
+            risk_score=round(risk, 3),
+            execution_type="macro_chain",
+            file_path="",
+            file_extension="",
+            parent_process=parent,
+            child_process=child,
+            command_line=command_line,
+            severity=severity,
+            description=f"Office application '{parent}' spawned shell process '{child}' — likely macro execution",
+            recommendations=[
                 f"CRITICAL: {parent} spawned {child} — macro execution detected",
                 "Isolate host immediately",
                 "Check recently opened Office documents",
@@ -290,7 +368,9 @@ class UserExecutionDetector:
         self._alerts.append(alert)
         return alert
 
-    def analyze_html_content(self, html_content: str, source_url: str = "") -> Optional[UserExecutionAlert]:
+    def analyze_html_content(
+        self, html_content: str, source_url: str = ""
+    ) -> Optional[UserExecutionAlert]:
         """
         Analyze HTML content for smuggling patterns.
 
@@ -310,18 +390,18 @@ class UserExecutionDetector:
         severity = self._severity(risk)
 
         alert = UserExecutionAlert(
-            technique       = "T1204.001",
-            technique_name  = "Malicious Link — HTML Smuggling",
-            risk_score      = round(risk, 3),
-            execution_type  = "html_smuggling",
-            file_path       = source_url,
-            file_extension  = ".html",
-            parent_process  = "browser",
-            child_process   = "",
-            command_line    = "",
-            severity        = severity,
-            description     = f"HTML smuggling detected — {len(matched)} indicators: {matched[:3]}",
-            recommendations = [
+            technique="T1204.001",
+            technique_name="Malicious Link — HTML Smuggling",
+            risk_score=round(risk, 3),
+            execution_type="html_smuggling",
+            file_path=source_url,
+            file_extension=".html",
+            parent_process="browser",
+            child_process="",
+            command_line="",
+            severity=severity,
+            description=f"HTML smuggling detected — {len(matched)} indicators: {matched[:3]}",
+            recommendations=[
                 "Block URL at proxy/firewall",
                 "Check for downloaded files from this page",
                 "Scan endpoint for recently created executables",
@@ -336,14 +416,14 @@ class UserExecutionDetector:
 
     def get_stats(self) -> dict:
         by_type: dict[str, int] = {}
-        by_ext:  dict[str, int] = {}
+        by_ext: dict[str, int] = {}
         for a in self._alerts:
             by_type[a.execution_type] = by_type.get(a.execution_type, 0) + 1
             if a.file_extension:
                 by_ext[a.file_extension] = by_ext.get(a.file_extension, 0) + 1
         return {
             "total_alerts": len(self._alerts),
-            "by_type":      by_type,
+            "by_type": by_type,
             "by_extension": by_ext,
         }
 
@@ -352,9 +432,12 @@ class UserExecutionDetector:
 
     @staticmethod
     def _severity(risk: float) -> str:
-        if risk >= 0.90: return "CRITICAL"
-        if risk >= 0.80: return "HIGH"
-        if risk >= 0.65: return "MEDIUM"
+        if risk >= 0.90:
+            return "CRITICAL"
+        if risk >= 0.80:
+            return "HIGH"
+        if risk >= 0.65:
+            return "MEDIUM"
         return "LOW"
 
     @staticmethod

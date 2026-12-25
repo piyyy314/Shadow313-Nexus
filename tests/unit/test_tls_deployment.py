@@ -23,9 +23,11 @@ def test_compose_initializes_tls_volume_for_unprivileged_nginx():
     assert "nginx_ssl" in compose["volumes"]
     assert services["ollama-init"]["depends_on"]["ollama"]["condition"] == "service_started"
     assert services["open-webui"]["depends_on"]["ollama"]["condition"] == "service_healthy"
-    for service_name in ("shadow313-cli", "shadow313-api", "telegram-bot"):
+    for service_name in ("shadow313-cli", "shadow313-api"):
         assert services[service_name]["depends_on"]["ollama-init"]["condition"] == "service_completed_successfully"
     assert services["telegram-bot"]["depends_on"]["shadow313-api"]["condition"] == "service_healthy"
+    assert services["telegram-bot"]["environment"]
+    assert "host.docker.internal:host-gateway" in services["telegram-bot"]["extra_hosts"]
     assert set(services["shadow313-cli"]["networks"]) == {
         "shadow313_internal",
         "shadow313_external",

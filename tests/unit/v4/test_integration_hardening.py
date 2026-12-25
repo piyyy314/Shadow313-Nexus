@@ -519,7 +519,7 @@ class TestLedgerConcurrentWrites:
     def test_concurrent_appends_no_sequence_collision(self):
         """Concurrent ledger appends must produce unique, sequential entries."""
         from shadow313.v4.ledger.ledger_engine import LedgerSyncEngine
-        engine = LedgerSyncEngine("node-1", [])
+        engine = LedgerSyncEngine("node-1", [], signing_mode="hmac")
         results = []
         errors = []
 
@@ -545,7 +545,7 @@ class TestLedgerConcurrentWrites:
     def test_ledger_chain_valid_after_concurrent_writes(self):
         """Ledger chain must remain valid after concurrent writes."""
         from shadow313.v4.ledger.ledger_engine import LedgerSyncEngine
-        engine = LedgerSyncEngine("node-1", [])
+        engine = LedgerSyncEngine("node-1", [], signing_mode="hmac")
 
         def write(n):
             for i in range(n):

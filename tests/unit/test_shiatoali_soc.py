@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
@@ -466,3 +468,82 @@ def test_soc_database_calls_run_in_worker_threads(tmp_path, monkeypatch):
         "update_case",
     } <= set(dispatched)
 
+
+def test_sqlite_database_uses_owner_only_file_permissions(tmp_path):
+    import os
+    import stat
+
+    store = make_store(tmp_path)
+    database = Path(store.database_path)
+    if os.name == "posix":
+        assert stat.S_IMODE(database.stat().st_mode) == 0o600
+        assert stat.S_IMODE(database.parent.stat().st_mode) == 0o700
+
+def test_sqlite_database_rejects_symlink_path(tmp_path):
+    import os
+    import pytest
+
+    if os.name != "posix":
+        pytest.skip("symlink permission semantics are platform-specific")
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"not a database")
+    link = tmp_path / "linked.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        ShiatoAliStore(link)
+
+def test_sqlite_database_rejects_shared_writable_directory(tmp_path):
+    import os
+    import pytest
+
+    shared = tmp_path / "shared"
+    shared.mkdir(mode=0o700)
+    if os.name == "posix":
+        shared.chmod(0o777)
+        with pytest.raises(ValueError, match="permissions must be 0700"):
+            ShiatoAliStore(shared / "events.sqlite3")
+
+def test_sqlite_database_rejects_hard_linked_file(tmp_path):
+    import os
+    import pytest
+
+    database = tmp_path / "events.sqlite3"
+    database.write_bytes(b"not a database")
+    try:
+        os.link(database, tmp_path / "second-link.sqlite3")
+    except OSError:
+        pytest.skip("hard links are unavailable in this environment")
+    with pytest.raises(ValueError, match="multiple hard links"):
+        ShiatoAliStore(database)
+def test_ingestion_redacts_credentials_from_messages_and_raw_payloads(tmp_path):
+    import json
+
+    store = make_store(tmp_path)
+    result = store.ingest(EventInput(
+        source="windows",
+        host="redaction-host",
+        event_type="process_creation",
+        message="powershell.exe -EncodedCommand AAAA password=hunter2 Authorization: Bearer abc.def.ghi",
+        event_id="redaction-event",
+        raw={"password": "hunter2", "nested": {"api_key": "secret-key", "safe": "password=visible-secret"}},
+    ))
+    stored = store.list_events()[0]
+    serialized = json.dumps(stored)
+    assert result["status"] == "accepted"
+    assert "hunter2" not in serialized
+    assert "abc.def.ghi" not in serialized
+    assert stored["raw"]["password"] == "[REDACTED]"
+    assert stored["raw"]["nested"]["api_key"] == "[REDACTED]"
+    assert "[REDACTED]" in stored["message"]
+
+def test_ingestion_rejects_invalid_source_ip_and_non_json_raw_values(tmp_path):
+    import pytest
+
+    store = make_store(tmp_path)
+    base = dict(source="linux", host="host-1", event_type="system", message="event")
+    with pytest.raises(ValueError, match="src_ip must be a valid IP address"):
+        store.ingest(EventInput(**base, src_ip="not-an-ip"))
+    with pytest.raises(ValueError, match="finite JSON values"):
+        store.ingest(EventInput(**base, raw={"score": float("nan")}))
+    with pytest.raises(ValueError, match="raw event payload must be an object"):
+        store.ingest(EventInput(**base, raw=["not", "an", "object"]))

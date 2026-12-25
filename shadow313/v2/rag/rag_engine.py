@@ -118,13 +118,29 @@ class VectorStore:
     """
 
     def __init__(
-        self, namespace: str = "default", persist_dir: str = "~/.shadow313/vectordb"
+        self,
+        namespace: str = "default",
+        persist_dir: str = "~/.shadow313/vectordb",
+        *,
+        backend: str = "auto",
+        embedding_fn: Any | None = None,
+        qdrant_path: str | None = None,
+        qdrant_url: str | None = None,
+        qdrant_api_key: str | None = None,
+        qdrant_collection: str = "shadow313_knowledge",
+        vector_size: int = 384,
+        embedding_model: str | None = None,
     ) -> None:
         self.namespace = namespace
         self.persist_dir = Path(persist_dir).expanduser()
         self.persist_dir.mkdir(parents=True, exist_ok=True)
+        if backend not in {"auto", "chromadb", "tfidf", "qdrant"}:
+            raise ValueError("backend must be auto, chromadb, tfidf, or qdrant")
 
-        if _HAS_CHROMA:
+        selected = ("chromadb" if _HAS_CHROMA else "tfidf") if backend == "auto" else backend
+        if selected == "chromadb":
+            if not _HAS_CHROMA:
+                raise RuntimeError("ChromaDB backend requested but chromadb is not installed")
             self._client = chromadb.PersistentClient(
                 path=str(self.persist_dir),
                 settings=Settings(anonymized_telemetry=False),
@@ -134,6 +150,23 @@ class VectorStore:
                 metadata={"hnsw:space": "cosine"},
             )
             self._backend = "chromadb"
+        elif selected == "qdrant":
+            if not callable(embedding_fn):
+                raise ValueError("Qdrant backend requires an embedding_fn callable")
+            if not isinstance(embedding_model, str) or not embedding_model.strip():
+                raise ValueError("Qdrant backend requires an embedding_model identity")
+            from .qdrant_store import QdrantVectorStore
+
+            self._qdrant = QdrantVectorStore.connect(
+                embedding_fn=embedding_fn,
+                path=qdrant_path,
+                url=qdrant_url,
+                api_key=qdrant_api_key,
+                collection=f"{qdrant_collection}_{namespace}",
+                dimensions=vector_size,
+                embedding_model=embedding_model,
+            )
+            self._backend = "qdrant"
         else:
             self._fallback = _FallbackVectorStore()
             self._backend = "fallback"
@@ -147,7 +180,9 @@ class VectorStore:
         namespace: str = "default",
     ) -> None:
         meta = metadata or {}
-        if self._backend == "chromadb":
+        if self._backend == "qdrant":
+            self._qdrant.upsert(doc_id, text, meta)
+        elif self._backend == "chromadb":
             # Chroma rejects empty metadata dictionaries. Omit the optional
             # argument rather than invent a field in the user's metadata.
             kwargs: dict[str, Any] = {"ids": [doc_id], "documents": [text]}
@@ -158,6 +193,8 @@ class VectorStore:
             self._fallback.add(doc_id, text, meta)
 
     def query(self, text: str, top_k: int = 5, where: dict | None = None) -> list[dict]:
+        if self._backend == "qdrant":
+            return self._qdrant.query(text, top_k=top_k, where=where)
         if self._backend == "chromadb":
             kwargs: dict[str, Any] = {
                 "query_texts": [text],
@@ -186,12 +223,16 @@ class VectorStore:
             return self._fallback.query(text, top_k)
 
     def count(self) -> int:
+        if self._backend == "qdrant":
+            return self._qdrant.count()
         if self._backend == "chromadb":
             return self._col.count()
         return self._fallback.count()
 
     def delete(self, doc_id: str) -> None:
-        if self._backend == "chromadb":
+        if self._backend == "qdrant":
+            self._qdrant.delete(doc_id)
+        elif self._backend == "chromadb":
             try:
                 self._col.delete(ids=[doc_id])
             except Exception as exc:
@@ -219,13 +260,35 @@ class SecurityKnowledgeBase:
         self,
         persist_dir: str = "~/.shadow313/vectordb",
         chroma_path: str | None = None,
+        *,
+        backend: str = "auto",
+        embedding_fn: Any | None = None,
+        qdrant_path: str | None = None,
+        qdrant_url: str | None = None,
+        qdrant_api_key: str | None = None,
+        qdrant_collection: str = "shadow313_knowledge",
+        vector_size: int = 384,
+        embedding_model: str | None = None,
     ) -> None:
         # Honor the existing constructor alias instead of accidentally writing
         # tests/callers using chroma_path into the default home directory.
         if chroma_path is not None:
             persist_dir = chroma_path
+        self._last_query_errors: dict[str, str] = {}
         self._stores: dict[str, VectorStore] = {
-            ns: VectorStore(namespace=ns, persist_dir=persist_dir) for ns in self.NAMESPACES
+            ns: VectorStore(
+                namespace=ns,
+                persist_dir=persist_dir,
+                backend=backend,
+                embedding_fn=embedding_fn,
+                qdrant_path=(str(Path(qdrant_path).expanduser() / ns) if qdrant_path else None),
+                qdrant_url=qdrant_url,
+                qdrant_api_key=qdrant_api_key,
+                qdrant_collection=qdrant_collection,
+                vector_size=vector_size,
+                embedding_model=embedding_model,
+            )
+            for ns in self.NAMESPACES
         }
 
     def store(self, ns: str) -> VectorStore:
@@ -306,10 +369,15 @@ class SecurityKnowledgeBase:
     def query_all(self, question: str, top_k: int = 3) -> list[dict]:
         """Query all namespaces and merge results."""
         results = []
+        self._last_query_errors = {}
         for ns, store in self._stores.items():
-            for r in store.query(question, top_k):
-                r["namespace"] = ns
-                results.append(r)
+            try:
+                for r in store.query(question, top_k):
+                    r["namespace"] = ns
+                    results.append(r)
+            except Exception as exc:
+                self._last_query_errors[ns] = type(exc).__name__
+                logger.warning("RAG namespace %s is unavailable: %s", ns, type(exc).__name__)
         results.sort(key=lambda x: x.get("score", 0), reverse=True)
         return results[: top_k * 2]
 
@@ -324,18 +392,32 @@ class SecurityKnowledgeBase:
     def query(self, query_text: str, top_k: int = 5, namespace: str | None = None) -> list:
         """Query across all or specific namespace."""
         results = []
+        self._last_query_errors = {}
         namespaces = [namespace] if namespace else self.NAMESPACES
         for ns in namespaces:
             store = self._stores.get(ns)
             if store and hasattr(store, "query"):
-                results.extend(store.query(query_text, top_k=top_k))
+                try:
+                    results.extend(store.query(query_text, top_k=top_k))
+                except Exception as exc:
+                    self._last_query_errors[ns] = type(exc).__name__
+                    logger.warning("RAG namespace %s is unavailable: %s", ns, type(exc).__name__)
         results.sort(key=lambda x: -x.get("score", 0))
         return results[:top_k]
 
     def stats(self) -> dict:
-        result: dict[str, Any] = {ns: s.count() for ns, s in self._stores.items()}
-        result["backend"] = "tfidf"
+        result: dict[str, Any] = {}
+        count_errors: dict[str, str] = {}
+        for ns, store in self._stores.items():
+            try:
+                result[ns] = store.count()
+            except Exception as exc:
+                result[ns] = None
+                count_errors[ns] = type(exc).__name__
+        result["backend"] = self._stores["cve"].backend
         result["namespaces"] = self.NAMESPACES
+        result["query_errors"] = dict(self._last_query_errors)
+        result["count_errors"] = count_errors
         return result
 
 
@@ -359,9 +441,32 @@ class RAGEngine:
                                         namespace="cve")
     """
 
-    def __init__(self, ai_engine: Any, persist_dir: str = "~/.shadow313/vectordb") -> None:
+    def __init__(
+        self,
+        ai_engine: Any,
+        persist_dir: str = "~/.shadow313/vectordb",
+        *,
+        backend: str = "auto",
+        embedding_fn: Any | None = None,
+        qdrant_path: str | None = None,
+        qdrant_url: str | None = None,
+        qdrant_api_key: str | None = None,
+        qdrant_collection: str = "shadow313_knowledge",
+        vector_size: int = 384,
+        embedding_model: str | None = None,
+    ) -> None:
         self.ai = ai_engine
-        self.kb = SecurityKnowledgeBase(persist_dir=persist_dir)
+        self.kb = SecurityKnowledgeBase(
+            persist_dir=persist_dir,
+            backend=backend,
+            embedding_fn=embedding_fn,
+            qdrant_path=qdrant_path,
+            qdrant_url=qdrant_url,
+            qdrant_api_key=qdrant_api_key,
+            qdrant_collection=qdrant_collection,
+            vector_size=vector_size,
+            embedding_model=embedding_model,
+        )
         self._hist: list[dict] = []
 
     # ── Core API ───────────────────────────────────────────────────────────
@@ -380,6 +485,17 @@ class RAGEngine:
             score = r.get("score", 0)
             context_blocks.append(f"[{ns.upper()} | score={score:.2f}]\n{r['text']}")
         context_str = "\n\n---\n\n".join(context_blocks)
+        diagnostics = self.kb.stats()
+        unavailable_sources = {
+            **diagnostics.get("query_errors", {}),
+            **diagnostics.get("count_errors", {}),
+        }
+        if unavailable_sources:
+            unavailable = ", ".join(
+                f"{name} ({error})" for name, error in sorted(unavailable_sources.items())
+            )
+            warning = f"RETRIEVAL WARNING: unavailable knowledge namespaces: {unavailable}"
+            context_str = f"{context_str}\n\n{warning}" if context_str else warning
 
         # 2. Build conversation with history
         history_str = ""
@@ -799,3 +915,33 @@ class TFIDFVectorStore:
         idf = {t: _math.log((n + 1) / (df[t] + 1)) + 1 for t in df}
         self._idf_cache[namespace] = idf
         return idf
+
+
+class RAGModule:
+    """Kernel adapter for the V2 RAG engine."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.engine = RAGEngine(kernel.ai)
+
+    def register(self, kernel) -> None:
+        kernel.register("rag", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", "stats")
+
+        if action == "stats":
+            return self.engine.stats()
+
+        if action == "query":
+            query = kwargs.pop("query", "")
+            namespace = kwargs.pop("namespace", "cve")
+            top_k = kwargs.pop("top_k", 5)
+
+            return self.engine.kb.query(
+                query,
+                namespace=namespace,
+                top_k=top_k,
+            )
+
+        raise ValueError(f"Unknown RAG action: {action}")

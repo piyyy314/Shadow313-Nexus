@@ -10,7 +10,7 @@ info:
   version: "4.0.0"
   contact:
     name: Shadow313 Core Team
-    email: ops@shadow313.dev
+    email: pitty313@proton.me
     url: https://shadow313.dev
   license:
     name: MIT
@@ -133,11 +133,15 @@ paths:
 
   /api/attck/coverage:
     get:
-      summary: ATT&CK coverage matrix
+      summary: ATT&CK coverage availability
       operationId: attckCoverage
+      security:
+        - ApiKeyAuth: []
       responses:
         "200":
-          description: Coverage data
+          description: Unavailable until derived from the active detector registry; static estimates are disabled
+        "401":
+          description: Unauthorized
 
   /api/bind/create:
     post:
@@ -156,23 +160,27 @@ paths:
                 payload: {type: object, additionalProperties: true}
                 metadata: {type: [object, "null"], additionalProperties: true}
       responses:
-        "200":
-          description: Receipt created
+        "503":
+          description: Signed 313-BIND provider is not configured; unsigned creation is disabled
+        "401":
+          description: Unauthorized
 
   /api/bind/{bind_id}:
     get:
       summary: Get bind receipt
       operationId: getBind
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: bind_id
           in: path
           required: true
           schema: {type: string}
       responses:
-        "200":
-          description: Receipt data
-        "404":
-          description: Not found
+        "503":
+          description: Signed 313-BIND receipt retrieval is unavailable until the durable store is configured
+        "401":
+          description: Unauthorized
 
   /api/bind:
     get:
@@ -181,8 +189,10 @@ paths:
       security:
         - ApiKeyAuth: []
       responses:
-        "200":
-          description: Receipt list
+        "503":
+          description: Signed 313-BIND receipt listing is unavailable until the durable store is configured
+        "401":
+          description: Unauthorized
 
   /api/mobile/status:
     get:
@@ -294,13 +304,60 @@ paths:
 
   /api/events:
     get:
-      summary: List API events
+      summary: List persisted platform events
       operationId: listEvents
       security:
         - ApiKeyAuth: []
+      parameters:
+        - name: event_type
+          in: query
+          schema: {type: string, maxLength: 128}
+        - name: severity
+          in: query
+          schema: {type: string, enum: [INFO, MEDIUM, HIGH, CRITICAL]}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000, default: 100}
       responses:
-        "200": {description: Event data status; unavailable when no event backend is connected}
+        "200": {description: Persisted SQLite event records}
         "401": {description: Unauthorized}
+        "422": {description: Invalid event_type or severity query}
+        "503": {description: Event API disabled until an API key is configured}
+    post:
+      summary: Publish a platform event
+      operationId: publishPlatformEvent
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                event_type: {type: string, maxLength: 128, default: generic}
+                source: {type: string, maxLength: 128, default: api}
+                severity: {type: string, enum: [INFO, MEDIUM, HIGH, CRITICAL], default: INFO}
+                payload: {type: object, default: {}}
+                bind_id: {type: string, maxLength: 128}
+      responses:
+        "200": {description: Event persisted to the SQLite event store}
+        "401": {description: Unauthorized}
+        "413": {description: Event payload exceeds 64 KiB}
+        "422": {description: Invalid event metadata or unsupported fields}
+        "503": {description: Event API disabled until an API key is configured}
+
+  /api/events/stats:
+    get:
+      summary: Get persistent event-bus statistics
+      operationId: getEventBusStats
+      security:
+        - ApiKeyAuth: []
+      responses:
+        "200": {description: Persisted event counts by severity and type}
+        "401": {description: Unauthorized}
+        "503": {description: Event API disabled until an API key is configured}
 
   /api/shiatoali/health:
     get:
@@ -445,6 +502,99 @@ paths:
         "401": {description: Unauthorized}
         "404": {description: Case not found}
         "422": {description: Invalid update}
+
+  /api/shiatoali/cases/{case_id}/ml-anomalies:
+    post:
+      summary: Train and apply an IsolationForest model to a case
+      description: >
+        Requires an analyst-selected baseline of 30 to 5000 stored events.
+        The model is fitted for this request only. Anomaly tail ranks are
+        empirical baseline comparisons, not probabilities or risk scores.
+      operationId: shiatoaliAnalyzeCaseAnomalies
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [baseline_event_ids]
+              properties:
+                baseline_event_ids:
+                  type: array
+                  minItems: 30
+                  maxItems: 5000
+                  uniqueItems: true
+                  items: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        "200": {description: Baseline training metadata and anomaly analysis}
+        "401": {description: Unauthorized}
+        "404": {description: Case not found}
+        "422": {description: Invalid baseline or event selection}
+        "503": {description: Optional ML dependency is unavailable}
+
+  /api/shiatoali/cases/{case_id}/root-cause/review:
+    post:
+      summary: Record an analyst decision on an RCA candidate
+      description: >
+        Persists an authenticated analyst decision in the case activity log.
+        The candidate event must be linked to the selected case. The API key
+        identity is assigned server-side; no client-supplied actor is accepted.
+      operationId: shiatoaliReviewCaseRootCause
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [candidate_event_id, decision, rationale]
+              properties:
+                candidate_event_id: {type: string, minLength: 1, maxLength: 100}
+                decision:
+                  type: string
+                  enum: [accept_candidate, reject_candidate, request_more_evidence]
+                rationale: {type: string, minLength: 1, maxLength: 5000}
+      responses:
+        "200": {description: Analyst review recorded in case activity}
+        "401": {description: Unauthorized}
+        "404": {description: Case not found}
+        "422": {description: Candidate is not linked to the case or request is invalid}
+
+  /api/shiatoali/cases/{case_id}/root-cause:
+    get:
+      summary: Generate an explainable root-cause assessment for a case
+      description: >
+        Analyzes only events and alerts explicitly linked to the case. Returns
+        heuristic candidate rankings and time-ordered entity associations;
+        these are not proof of causation or calibrated probabilities.
+      operationId: shiatoaliAnalyzeCaseRootCause
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200": {description: Explainable root-cause assessment for analyst review}
+        "401": {description: Unauthorized}
+        "404": {description: Case not found}
+        "422": {description: Case telemetry exceeds analysis limits}
 
   /api/shiatoali/alerts:
     get:

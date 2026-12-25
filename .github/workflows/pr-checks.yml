@@ -9,10 +9,6 @@ on:
     branches:
       - '**'
     types: [opened, synchronize, reopened]
-  push:
-    branches:
-      - 'fix/**'
-      - 'claude/**'
 
 concurrency:
   group: pr-checks-${{ github.event.pull_request.number || github.ref }}
@@ -20,9 +16,7 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  security-events: write
-  checks: write
+  pull-requests: read
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -37,9 +31,13 @@ jobs:
     name: Lint (Python / YAML / Markdown)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: true
           fetch-depth: 0
+
+      - name: Verify immutable action references
+        run: python scripts/check_action_pins.py
 
       - name: Resolve comparison base SHA
         env:
@@ -53,13 +51,13 @@ jobs:
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           fi
           echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: "pip"
 
       - name: Install linters
-        run: pip install ruff==0.4.4 black==24.3.0 yamllint==1.35.1
+        run: pip install ruff==0.17.6 black==26.10.1 yamllint==1.35.1
 
       - name: Run Ruff on changed Python files
         run: |
@@ -153,16 +151,18 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
 
       - name: Install dependencies
         run: |
-          pip install -e ".[dev]"
+          pip install -e ".[dev,ml]"
           pip install pyyaml rich pytest-asyncio pyspx fastapi httpx uvicorn
 
       - name: Run tests
@@ -176,8 +176,9 @@ jobs:
     name: SAST (Bandit)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: true
           fetch-depth: 0
 
       - name: Resolve comparison base SHA
@@ -192,7 +193,7 @@ jobs:
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           fi
           echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -261,7 +262,7 @@ jobs:
           PY
 
       - name: Upload Bandit report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: bandit-report-${{ matrix.python-version || 'default' }}
@@ -273,9 +274,11 @@ jobs:
     name: Semgrep OSS SAST
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -299,7 +302,7 @@ jobs:
           python scripts/security/semgrep_gate.py semgrep-report.json
 
       - name: Upload Semgrep report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: semgrep-report
@@ -312,12 +315,13 @@ jobs:
     name: Secret Detection (Gitleaks)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: true
           fetch-depth: 0
 
       - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_SUMMARY: true
@@ -327,9 +331,11 @@ jobs:
     name: Dependency Scan (pip-audit + Safety)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -347,7 +353,7 @@ jobs:
           pip-audit --desc --format json -o pip-audit-report.json
 
       - name: Upload pip-audit report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pip-audit-report
@@ -367,7 +373,9 @@ jobs:
     name: Dockerfile Lint (Hadolint)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Run Hadolint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0

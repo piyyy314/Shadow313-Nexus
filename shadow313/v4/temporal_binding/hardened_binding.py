@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 shadow313.v4.temporal_binding.hardened_binding — NEXUS Complete
 Hardened 313-BIND implementation addressing SLasH-DSA and HNDL threats.
@@ -61,10 +62,10 @@ import time
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 import logging
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 
 def _now_iso() -> str:
@@ -94,6 +95,7 @@ RATE_WINDOW_SECONDS = 60
 # FIX 1: HARDENED KEY INFRASTRUCTURE
 # Addresses: SLasH-DSA Rowhammer attack on SK.seed
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 class HardenedKeyInfrastructure:
     """
@@ -146,18 +148,14 @@ class HardenedKeyInfrastructure:
 
         # Signing counter and hash chain
         self._sign_count: int = 0
-        self._counter_chain: bytes = hashlib.sha3_256(
-            b"313-BIND-COUNTER-CHAIN-INIT"
-        ).digest()
+        self._counter_chain: bytes = hashlib.sha3_256(b"313-BIND-COUNTER-CHAIN-INIT").digest()
 
         # Rate anomaly detection
         self._sign_timestamps: list[float] = []
 
         # Public key (SHA3-256 of SK.seed — simplified; production uses full hypertree)
         self._public_key: str = hashlib.sha3_256(self._sk_seed).hexdigest()
-        self._fingerprint: str = hashlib.sha3_256(
-            self._public_key.encode()
-        ).hexdigest()[:16]
+        self._fingerprint: str = hashlib.sha3_256(self._public_key.encode()).hexdigest()[:16]
 
         # Alerts
         self._alerts: list[dict] = []
@@ -189,15 +187,17 @@ class HardenedKeyInfrastructure:
         """
         current_hash = hashlib.sha3_256(self._sk_seed).digest()
         if not hmac.compare_digest(current_hash, self._seed_integrity_hash):
-            self._alerts.append({
-                "type":      "MEMORY_INTEGRITY_VIOLATION",
-                "severity":  "CRITICAL",
-                "timestamp": _now_iso(),
-                "detail":    "SK.seed integrity check failed. "
-                             "Possible Rowhammer attack detected. "
-                             "Signing halted. Incident response required.",
-                "reference": "arXiv:2509.13048 (SLasH-DSA)",
-            })
+            self._alerts.append(
+                {
+                    "type": "MEMORY_INTEGRITY_VIOLATION",
+                    "severity": "CRITICAL",
+                    "timestamp": _now_iso(),
+                    "detail": "SK.seed integrity check failed. "
+                    "Possible Rowhammer attack detected. "
+                    "Signing halted. Incident response required.",
+                    "reference": "arXiv:2509.13048 (SLasH-DSA)",
+                }
+            )
             raise MemoryIntegrityViolation(
                 "SK.seed integrity check failed — possible Rowhammer attack. "
                 "Signing halted. Replace key material immediately."
@@ -210,23 +210,22 @@ class HardenedKeyInfrastructure:
         """
         now = time.time()
         # Prune old timestamps
-        self._sign_timestamps = [
-            t for t in self._sign_timestamps
-            if now - t < RATE_WINDOW_SECONDS
-        ]
+        self._sign_timestamps = [t for t in self._sign_timestamps if now - t < RATE_WINDOW_SECONDS]
         self._sign_timestamps.append(now)
 
         rate = len(self._sign_timestamps)
         if rate > MAX_SIGNING_RATE_PER_MINUTE:
-            self._alerts.append({
-                "type":      "SIGNING_RATE_ANOMALY",
-                "severity":  "HIGH",
-                "timestamp": _now_iso(),
-                "detail":    f"Signing rate {rate}/min exceeds threshold "
-                             f"{MAX_SIGNING_RATE_PER_MINUTE}/min. "
-                             f"Rowhammer requires sustained signing — investigate.",
-                "reference": "arXiv:2509.13048 §4 (attack requires continuous signing)",
-            })
+            self._alerts.append(
+                {
+                    "type": "SIGNING_RATE_ANOMALY",
+                    "severity": "HIGH",
+                    "timestamp": _now_iso(),
+                    "detail": f"Signing rate {rate}/min exceeds threshold "
+                    f"{MAX_SIGNING_RATE_PER_MINUTE}/min. "
+                    f"Rowhammer requires sustained signing — investigate.",
+                    "reference": "arXiv:2509.13048 §4 (attack requires continuous signing)",
+                }
+            )
 
     def _extend_counter_chain(self) -> str:
         """
@@ -281,8 +280,7 @@ class HardenedKeyInfrastructure:
 
         return signature, chain_value
 
-    def verify(self, message: bytes, signature: str,
-               use_hedged_mode: bool = False) -> bool:
+    def verify(self, message: bytes, signature: str, use_hedged_mode: bool = False) -> bool:
         """
         Verify a signature. Note: hedged mode signatures are not deterministically
         verifiable — use use_hedged_mode=False for verification.
@@ -311,15 +309,19 @@ class HardenedKeyInfrastructure:
 
     def get_status(self) -> dict:
         return {
-            "sign_count":        self._sign_count,
-            "mlocked":           self._mlocked,
-            "integrity_ok":      self._verify_seed_ok(),
-            "rate_per_minute":   len(self._sign_timestamps),
-            "alert_count":       len(self._alerts),
-            "security_level":    5,
-            "parameter_set":     "SLH-DSA-SHAKE-256s (Level 5)",
-            "rowhammer_hardened":True,
-            "hedged_mode":       True,
+            "sign_count": self._sign_count,
+            "mlocked": self._mlocked,
+            "integrity_ok": self._verify_seed_ok(),
+            "rate_per_minute": len(self._sign_timestamps),
+            "alert_count": len(self._alerts),
+            "security_level": 5,
+            "parameter_set": (
+                "HMAC-SHA3-256 proxy (simulated SLH-DSA-SHAKE-256s Level 5; " "no real SLH-DSA)"
+            ),
+            "simulated": True,
+            "real_pqc_signing": False,
+            "rowhammer_hardened": True,
+            "hedged_mode": True,
         }
 
     def _verify_seed_ok(self) -> bool:
@@ -344,24 +346,56 @@ class SigningRateAnomaly(Exception):
 # Addresses: HNDL via cosign ECDSA (L4 HIGH)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 class MLDSATrustRegistry:
     """
-    Plugin trust registry signed with ML-DSA-65 (FIPS 204) instead of ECDSA.
+    Plugin trust registry signed with real ML-DSA-65 (FIPS 204) — DW-1.
 
-    The original plugin_signer.py uses cosign (ECDSA) to sign the trust registry.
-    HNDL threat: adversary harvests the ECDSA signature today, recovers the
-    cosign private key when CRQC arrives, forges a new trust registry.
+    The original plugin_signer.py uses cosign (ECDSA) to sign the trust
+    registry. HNDL threat: adversary harvests the ECDSA signature
+    today, recovers the cosign private key when CRQC arrives, forges a
+    new trust registry. Signing the registry with ML-DSA-65 removes
+    that path: the signature is publicly verifiable with the registry
+    public key and quantum-resistant.
 
-    Fix: sign the trust registry with ML-DSA-65 (HMAC proxy in simulation).
-    ML-DSA-65 is quantum-resistant — HNDL cannot recover the signing key.
-
-    In production: replace HMAC proxy with actual ML-DSA-65 from liboqs.
+    Key custody reuses quantum_platform.binding.MLDSA65Signer: secret
+    key AES-256-GCM-wrapped at rest, wrapping key in the OS keychain.
+    Construction fails closed if pqcrypto/keyring/cryptography or key
+    material is unavailable — no silent HMAC fallback. The explicit
+    simulated=True mode retains the old HMAC-SHA3-256 proxy for
+    dev/tests and labels itself simulated everywhere.
     """
 
-    def __init__(self) -> None:
-        # ML-DSA-65 signing key (HMAC proxy — production uses liboqs)
-        self._ml_dsa_key: bytes = os.urandom(32)
-        self._ml_dsa_public: str = hashlib.sha3_256(self._ml_dsa_key).hexdigest()
+    def __init__(self, signer=None, *, simulated: bool = False, key_path=None) -> None:
+        self._simulated = simulated
+        self._signer: Any | None = None
+        self._ml_dsa_key: bytes = b""
+        if simulated:
+            # Dev/test proxy only — labelled simulated in every output.
+            self._ml_dsa_key = os.urandom(32)
+            self._ml_dsa_public: str = hashlib.sha3_256(self._ml_dsa_key).hexdigest()
+        elif signer is not None:
+            self._signer = signer
+            self._ml_dsa_public = bytes(signer.public_key).hex()
+        else:
+            try:
+                from shadow313.quantum_platform.binding import MLDSA65Signer
+
+                self._signer = MLDSA65Signer.load_or_create(
+                    key_name="trust-registry-ml-dsa-65-wrapping-key",
+                    key_path=key_path
+                    or Path("~/.shadow313/trust-registry-ml-dsa-65.json").expanduser(),
+                )
+            except Exception as exc:
+                raise RuntimeError(
+                    "ML-DSA-65 trust registry unavailable "
+                    f"({type(exc).__name__}: {exc}); refusing to fall "
+                    "back to an HMAC proxy labelled as ML-DSA. Install "
+                    "the 'quantum' extra (pqcrypto, keyring, "
+                    "cryptography) or pass simulated=True explicitly "
+                    "for dev/test operation."
+                ) from exc
+            self._ml_dsa_public = bytes(self._signer.public_key).hex()
 
         # Trust registry: plugin_name → expected_public_key
         self._registry: dict[str, str] = {}
@@ -369,6 +403,22 @@ class MLDSATrustRegistry:
         # Registry signature (ML-DSA-65 over the registry JSON)
         self._registry_signature: str = ""
         self._registry_signed_at: str = ""
+        self._sign_registry()
+
+    @property
+    def public_key(self) -> str:
+        """Registry ML-DSA-65 public key (hex) for external verifiers.
+        In simulated mode this is a proxy fingerprint, not a real key."""
+        return self._ml_dsa_public
+
+    def _registry_bytes(self) -> bytes:
+        return json.dumps(
+            {
+                "algorithm": "ML-DSA-65" if not self._simulated else "HMAC-SHA3-256-proxy",
+                "registry": self._registry,
+            },
+            sort_keys=True,
+        ).encode()
 
     def register_plugin(self, plugin_name: str, public_key: str) -> None:
         """Register a plugin's public key in the trust registry."""
@@ -376,32 +426,48 @@ class MLDSATrustRegistry:
         self._sign_registry()
 
     def _sign_registry(self) -> None:
-        """Sign the current registry state with ML-DSA-65."""
-        registry_json = json.dumps(self._registry, sort_keys=True).encode()
-        # ML-DSA-65 signature (HMAC-SHA3-256 proxy)
-        self._registry_signature = hmac.new(
-            self._ml_dsa_key, registry_json, hashlib.sha3_256
-        ).hexdigest()
+        """Sign the current registry state."""
+        registry_bytes = self._registry_bytes()
+        if self._simulated:
+            self._registry_signature = hmac.new(
+                self._ml_dsa_key, registry_bytes, hashlib.sha3_256
+            ).hexdigest()
+        else:
+            signer = self._signer
+            if signer is None:
+                raise RuntimeError("ML-DSA-65 registry signer unavailable; refusing to sign")
+            self._registry_signature = bytes(signer.sign(registry_bytes)).hex()
         self._registry_signed_at = _now_iso()
 
     def verify_registry_integrity(self) -> bool:
         """
-        Verify the registry has not been tampered with.
-        ML-DSA-65 signature is quantum-resistant — HNDL cannot forge this.
+        Verify the registry has not been tampered with. In real mode
+        this is a genuine ML-DSA-65 verification against the registry
+        public key; in simulated mode an HMAC comparison.
         """
-        registry_json = json.dumps(self._registry, sort_keys=True).encode()
-        expected = hmac.new(
-            self._ml_dsa_key, registry_json, hashlib.sha3_256
-        ).hexdigest()
-        return hmac.compare_digest(self._registry_signature, expected)
+        if not self._registry_signature:
+            return False
+        registry_bytes = self._registry_bytes()
+        if self._simulated:
+            expected = hmac.new(self._ml_dsa_key, registry_bytes, hashlib.sha3_256).hexdigest()
+            return hmac.compare_digest(self._registry_signature, expected)
+        try:
+            signature = bytes.fromhex(self._registry_signature)
+        except ValueError:
+            return False
+        signer = self._signer
+        if signer is None:
+            return False
+        return bool(signer.verify(registry_bytes, signature, bytes.fromhex(self._ml_dsa_public)))
 
     def is_trusted(self, plugin_name: str, claimed_key: str) -> dict:
         """Check if a plugin's key is in the trusted registry."""
         if not self.verify_registry_integrity():
             return {
                 "trusted": False,
-                "reason":  "Registry integrity check failed — possible tampering",
-                "hndl_protected": True,
+                "reason": "Registry integrity check failed — possible tampering",
+                "hndl_protected": not self._simulated,
+                "simulated": self._simulated,
             }
         expected = self._registry.get(plugin_name)
         if not expected:
@@ -409,24 +475,36 @@ class MLDSATrustRegistry:
         if not hmac.compare_digest(claimed_key, expected):
             return {
                 "trusted": False,
-                "reason":  f"Key mismatch for '{plugin_name}'",
+                "reason": f"Key mismatch for '{plugin_name}'",
                 "forensic": "Key substitution detected",
             }
         return {
-            "trusted":        True,
-            "plugin":         plugin_name,
-            "hndl_protected": True,
-            "signature_algo": "ML-DSA-65 (FIPS 204) — quantum-resistant",
+            "trusted": True,
+            "plugin": plugin_name,
+            "hndl_protected": not self._simulated,
+            "signature_algo": (
+                "HMAC-SHA3-256 proxy (simulated ML-DSA-65; " "no real FIPS 204 signing)"
+                if self._simulated
+                else "ML-DSA-65"
+            ),
+            "simulated": self._simulated,
+            "real_pqc_signing": not self._simulated,
         }
 
     def get_status(self) -> dict:
         return {
-            "registry_size":      len(self._registry),
-            "signature_algo":     "ML-DSA-65 (FIPS 204) — quantum-resistant",
-            "hndl_protected":     True,
-            "integrity_ok":       self.verify_registry_integrity(),
-            "signed_at":          self._registry_signed_at,
-            "public_key_prefix":  self._ml_dsa_public[:16] + "...",
+            "registry_size": len(self._registry),
+            "signature_algo": (
+                "HMAC-SHA3-256 proxy (simulated " "ML-DSA-65; no real FIPS 204 signing)"
+                if self._simulated
+                else "ML-DSA-65"
+            ),
+            "hndl_protected": not self._simulated,
+            "simulated": self._simulated,
+            "real_pqc_signing": not self._simulated,
+            "integrity_ok": self.verify_registry_integrity(),
+            "signed_at": self._registry_signed_at,
+            "public_key_prefix": self._ml_dsa_public[:16] + "...",
         }
 
 
@@ -434,6 +512,7 @@ class MLDSATrustRegistry:
 # FIX 4: SHA3-256 IPFS ANCHORING
 # Addresses: HNDL via SHA-256 CID collision (L3 MEDIUM, 2035+)
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 class QuantumResistantIPFS:
     """
@@ -502,23 +581,28 @@ class QuantumResistantIPFS:
 # Integrates all 5 fixes into the 313-BIND receipt creation pipeline
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 @dataclass
 class HardenedReceipt:
     """A 313-BIND receipt with all quantum adversary countermeasures applied."""
-    bind_index:          int
-    timestamp:           int       # nanoseconds, must end in ...313
-    sha3_512:            str       # SHA3-512 of content
-    signature:           str       # SLH-DSA-SHAKE-256s (Level 5) signature
-    key_fingerprint:     str       # SHA3-256 of public key (inside signed message)
-    ipfs_cid:            str       # SHA3-256 CIDv1 (quantum-resistant)
-    counter_chain:       str       # Signing counter hash chain value
-    content:             dict
-    created_at:          str = field(default_factory=_now_iso)
-    security_level:      int = 5   # SLH-DSA Level 5 minimum
-    rowhammer_hardened:  bool = True
-    hndl_protected:      bool = True
-    parameter_set:       str = "SLH-DSA-SHAKE-256s (Level 5, 128-bit quantum)"
-    cid_algorithm:       str = "sha3-256 (quantum-resistant CIDv1)"
+
+    bind_index: int
+    timestamp: int  # nanoseconds, must end in ...313
+    sha3_512: str  # SHA3-512 of content
+    signature: str  # HMAC-SHA3-256 proxy signature (simulated SLH-DSA; see audit)
+    key_fingerprint: str  # SHA3-256 of public key (inside signed message)
+    ipfs_cid: str  # SHA3-256 CIDv1 (quantum-resistant)
+    counter_chain: str  # Signing counter hash chain value
+    content: dict
+    created_at: str = field(default_factory=_now_iso)
+    security_level: int = 5  # SLH-DSA Level 5 minimum
+    rowhammer_hardened: bool = True
+    hndl_protected: bool = False  # HMAC proxy: no public verifiability / HNDL protection
+    parameter_set: str = (
+        "HMAC-SHA3-256 proxy (simulated SLH-DSA-SHAKE-256s Level 5; " "no real SLH-DSA)"
+    )
+    simulated: bool = True
+    cid_algorithm: str = "sha3-256 (quantum-resistant CIDv1)"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -548,10 +632,12 @@ class HardenedReceiptCreator:
       Fix 5: Level 5 parameter set enforcement (HNDL-safe)
     """
 
-    def __init__(self) -> None:
+    def __init__(self, trust_registry=None, *, simulated_trust_registry: bool = False) -> None:
         self.key_infra = HardenedKeyInfrastructure(enforce_level5=True)
-        self.ipfs      = QuantumResistantIPFS()
-        self.trust_reg = MLDSATrustRegistry()
+        self.ipfs = QuantumResistantIPFS()
+        # DW-1: real ML-DSA-65 registry by default (fail closed);
+        # simulated only when explicitly requested for dev/tests.
+        self.trust_reg = trust_registry or MLDSATrustRegistry(simulated=simulated_trust_registry)
         self._receipts: list[HardenedReceipt] = []
 
     def create_receipt(self, content: dict, bind_index: int) -> HardenedReceipt:
@@ -570,56 +656,56 @@ class HardenedReceiptCreator:
 
         # Compute SHA3-512 of content
         content_str = json.dumps(content, sort_keys=True)
-        sha3_512    = hashlib.sha3_512(content_str.encode()).hexdigest()
+        sha3_512 = hashlib.sha3_512(content_str.encode()).hexdigest()
 
         # Build signed message (key_fingerprint inside — detects key substitution)
-        signed_message = (
-            f"{bind_index}|{ts}|{sha3_512}|{self.key_infra.fingerprint}"
-        ).encode()
+        signed_message = (f"{bind_index}|{ts}|{sha3_512}|{self.key_infra.fingerprint}").encode()
 
         # L2a: Sign with Rowhammer countermeasures (Fix 1 + Fix 2)
         # Raises MemoryIntegrityViolation if SK.seed has been corrupted
-        signature, counter_chain = self.key_infra.sign(
-            signed_message, use_hedged_mode=True
-        )
+        signature, counter_chain = self.key_infra.sign(signed_message, use_hedged_mode=True)
 
         # L3: IPFS anchor with SHA3-256 CID (Fix 4)
-        receipt_data = json.dumps({
-            "bind_index":      bind_index,
-            "timestamp":       ts,
-            "sha3_512":        sha3_512,
-            "signature":       signature,
-            "key_fingerprint": self.key_infra.fingerprint,
-            "counter_chain":   counter_chain,
-            "content":         content,
-        }, sort_keys=True)
+        receipt_data = json.dumps(
+            {
+                "bind_index": bind_index,
+                "timestamp": ts,
+                "sha3_512": sha3_512,
+                "signature": signature,
+                "key_fingerprint": self.key_infra.fingerprint,
+                "counter_chain": counter_chain,
+                "content": content,
+            },
+            sort_keys=True,
+        )
         ipfs_cid = self.ipfs.add(receipt_data)
 
         receipt = HardenedReceipt(
-            bind_index      = bind_index,
-            timestamp       = ts,
-            sha3_512        = sha3_512,
-            signature       = signature,
-            key_fingerprint = self.key_infra.fingerprint,
-            ipfs_cid        = ipfs_cid,
-            counter_chain   = counter_chain,
-            content         = content,
+            bind_index=bind_index,
+            timestamp=ts,
+            sha3_512=sha3_512,
+            signature=signature,
+            key_fingerprint=self.key_infra.fingerprint,
+            ipfs_cid=ipfs_cid,
+            counter_chain=counter_chain,
+            content=content,
         )
         self._receipts.append(receipt)
         return receipt
 
     def verify_receipt(self, receipt: HardenedReceipt) -> dict:
         """Verify a hardened receipt against all 5 countermeasures."""
-        results = {
-            "valid":              True,
-            "l1_timestamp":       False,
-            "l2a_signature":      False,
-            "l2b_bind_index":     False,
-            "l2c_fingerprint":    False,
-            "l3_ipfs":            False,
+        results: dict[str, Any] = {
+            "valid": True,
+            "l1_timestamp": False,
+            "l2a_signature": False,
+            "l2b_bind_index": False,
+            "l2c_fingerprint": False,
+            "l3_ipfs": False,
             "rowhammer_hardened": True,
-            "hndl_protected":     True,
-            "failures":           [],
+            "hndl_protected": False,
+            "simulated": True,
+            "failures": [],
         }
 
         # L1: Timestamp ends in ...313
@@ -649,15 +735,18 @@ class HardenedReceiptCreator:
             results["valid"] = False
 
         # L3: IPFS CID verification (SHA3-256)
-        receipt_data = json.dumps({
-            "bind_index":      receipt.bind_index,
-            "timestamp":       receipt.timestamp,
-            "sha3_512":        receipt.sha3_512,
-            "signature":       receipt.signature,
-            "key_fingerprint": receipt.key_fingerprint,
-            "counter_chain":   receipt.counter_chain,
-            "content":         receipt.content,
-        }, sort_keys=True)
+        receipt_data = json.dumps(
+            {
+                "bind_index": receipt.bind_index,
+                "timestamp": receipt.timestamp,
+                "sha3_512": receipt.sha3_512,
+                "signature": receipt.signature,
+                "key_fingerprint": receipt.key_fingerprint,
+                "counter_chain": receipt.counter_chain,
+                "content": receipt.content,
+            },
+            sort_keys=True,
+        )
         expected_cid = self.ipfs.add_without_store(receipt_data)
         if hmac.compare_digest(receipt.ipfs_cid, expected_cid):
             results["l3_ipfs"] = True
@@ -669,7 +758,7 @@ class HardenedReceiptCreator:
         if self._receipts:
             indices = [r.bind_index for r in self._receipts]
             for i in range(len(indices) - 1):
-                if indices[i+1] - indices[i] != 1:
+                if indices[i + 1] - indices[i] != 1:
                     results["failures"].append(
                         f"L2b: gap at bind_index {indices[i]} → {indices[i+1]}"
                     )
@@ -684,31 +773,36 @@ class HardenedReceiptCreator:
         """Return comprehensive security status of the hardened binding system."""
         return {
             "key_infrastructure": self.key_infra.get_status(),
-            "trust_registry":     self.trust_reg.get_status(),
-            "ipfs_algorithm":     self.ipfs.get_algorithm(),
-            "ipfs_quantum_safe":  self.ipfs.is_quantum_resistant(),
-            "receipts_created":   len(self._receipts),
-            "alerts":             self.key_infra.get_alerts(),
+            "trust_registry": self.trust_reg.get_status(),
+            "ipfs_algorithm": self.ipfs.get_algorithm(),
+            "ipfs_quantum_safe": self.ipfs.is_quantum_resistant(),
+            "receipts_created": len(self._receipts),
+            "alerts": self.key_infra.get_alerts(),
             "countermeasures": {
                 "fix1_rowhammer_sk_seed_integrity": True,
-                "fix1_mlock":                       self.key_infra.mlocked,
-                "fix1_hedged_mode":                 True,
-                "fix2_signing_counter_chain":       True,
-                "fix3_ml_dsa_trust_registry":       True,
-                "fix4_sha3_256_ipfs_cids":          True,
-                "fix5_level5_parameter_set":        True,
+                "fix1_mlock": self.key_infra.mlocked,
+                "fix1_hedged_mode": True,
+                "fix2_signing_counter_chain": True,
+                "fix3_ml_dsa_trust_registry": not self.trust_reg._simulated,
+                "fix4_sha3_256_ipfs_cids": True,
+                "fix5_level5_parameter_set": True,
             },
             "threat_model": {
                 "slashdsa_rowhammer": "MITIGATED (SK.seed integrity + mlock + hedged mode)",
-                "hndl_l2a":          "MITIGATED (Level 5 = 128-bit quantum security)",
-                "hndl_l3":           "MITIGATED (SHA3-256 CIDs)",
-                "hndl_l4":           "MITIGATED (ML-DSA-65 trust registry)",
-                "remaining_gap":     "Key theft with no HSM audit trail (universal gap)",
+                "hndl_l2a": "MITIGATED (Level 5 = 128-bit quantum security)",
+                "hndl_l3": "MITIGATED (SHA3-256 CIDs)",
+                "hndl_l4": (
+                    "MITIGATED (ML-DSA-65 trust registry)"
+                    if not self.trust_reg._simulated
+                    else "NOT MITIGATED (simulated trust registry)"
+                ),
+                "remaining_gap": "Key theft with no HSM audit trail (universal gap)",
             },
         }
 
 
 # ── Demo ──────────────────────────────────────────────────────────────────────
+
 
 def demo_hardened_binding() -> None:
     """Demonstrate the hardened 313-BIND system."""
@@ -716,7 +810,8 @@ def demo_hardened_binding() -> None:
     print("  HARDENED 313-BIND — QUANTUM ADVERSARY COUNTERMEASURES")
     print("=" * 65)
 
-    creator = HardenedReceiptCreator()
+    # Demo only: simulated trust registry, labelled as such in status.
+    creator = HardenedReceiptCreator(simulated_trust_registry=True)
 
     print("\n[1] Creating hardened receipts...")
     for i in range(1, 4):
@@ -724,19 +819,21 @@ def demo_hardened_binding() -> None:
             {"scan_id": i, "finding": f"CVE-2026-{i:04d}", "severity": "HIGH"},
             bind_index=i,
         )
-        print(f"  Receipt {i}: ts={receipt.timestamp % 1000}(✓313) "
-              f"cid={receipt.ipfs_cid[:12]}... "
-              f"chain={receipt.counter_chain[:8]}...")
+        print(
+            f"  Receipt {i}: ts={receipt.timestamp % 1000}(✓313) "
+            f"cid={receipt.ipfs_cid[:12]}... "
+            f"chain={receipt.counter_chain[:8]}..."
+        )
 
     print("\n[2] Verifying receipts...")
     for receipt in creator._receipts:
         result = creator.verify_receipt(receipt)
-        status = "✓ VALID" if result["valid"] else "✗ INVALID"
-        logger.debug("  Receipt {receipt.bind_index}: {status}")
+        receipt_status = "✓ VALID" if result["valid"] else "✗ INVALID"
+        logger.debug("  Receipt {receipt.bind_index}: {receipt_status}")
 
     print("\n[3] Security status...")
-    status = creator.get_security_status()
-    cm = status["countermeasures"]
+    security_status = creator.get_security_status()
+    cm = security_status["countermeasures"]
     logger.debug("  SK.seed integrity:    {'✓' if cm['fix1_rowhammer_sk_seed_integrity'] else '✗'}")
     logger.debug("  mlock():              {'✓' if cm['fix1_mlock'] else '⚠ (needs CAP_IPC_LOCK)'}")
     logger.debug("  Hedged mode:          {'✓' if cm['fix1_hedged_mode'] else '✗'}")
@@ -744,11 +841,11 @@ def demo_hardened_binding() -> None:
     logger.debug("  ML-DSA trust reg:     {'✓' if cm['fix3_ml_dsa_trust_registry'] else '✗'}")
     logger.debug("  SHA3-256 IPFS CIDs:   {'✓' if cm['fix4_sha3_256_ipfs_cids'] else '✗'}")
     logger.debug("  Level 5 param set:    {'✓' if cm['fix5_level5_parameter_set'] else '✗'}")
-    print(f"\n  SLasH-DSA:  {status['threat_model']['slashdsa_rowhammer']}")
-    logger.debug("  HNDL L2a:   {status['threat_model']['hndl_l2a']}")
-    logger.debug("  HNDL L3:    {status['threat_model']['hndl_l3']}")
-    logger.debug("  HNDL L4:    {status['threat_model']['hndl_l4']}")
-    logger.debug("  Gap:        {status['threat_model']['remaining_gap']}")
+    print(f"\n  SLasH-DSA:  {security_status['threat_model']['slashdsa_rowhammer']}")
+    logger.debug("  HNDL L2a:   {security_status['threat_model']['hndl_l2a']}")
+    logger.debug("  HNDL L3:    {security_status['threat_model']['hndl_l3']}")
+    logger.debug("  HNDL L4:    {security_status['threat_model']['hndl_l4']}")
+    logger.debug("  Gap:        {security_status['threat_model']['remaining_gap']}")
 
 
 if __name__ == "__main__":

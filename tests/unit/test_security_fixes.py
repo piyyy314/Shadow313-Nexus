@@ -326,7 +326,7 @@ class TestRegressionSafety:
         from shadow313.v4.ledger.ledger_engine import LedgerSyncEngine
         engine = LedgerSyncEngine(
             node_id="test", peer_nodes=["p1"],
-            ledger_dir=str(tmp_path / "ledger")
+            ledger_dir=str(tmp_path / "ledger"), signing_mode="hmac",
         )
         entry = engine.append("key1", {"v": 1})
         assert entry.sequence == 1

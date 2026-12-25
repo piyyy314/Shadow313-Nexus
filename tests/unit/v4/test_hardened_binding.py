@@ -169,30 +169,30 @@ class TestHardenedKeyInfrastructure:
 class TestMLDSATrustRegistry:
 
     def test_register_and_trust_plugin(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         reg.register_plugin("shadow313-temporal", "pubkey-abc123")
         result = reg.is_trusted("shadow313-temporal", "pubkey-abc123")
         assert result["trusted"] is True
 
     def test_untrusted_plugin_rejected(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         result = reg.is_trusted("unknown-plugin", "any-key")
         assert result["trusted"] is False
 
     def test_wrong_key_rejected(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         reg.register_plugin("shadow313-temporal", "correct-key")
         result = reg.is_trusted("shadow313-temporal", "wrong-key")
         assert result["trusted"] is False
 
     def test_registry_integrity_verified(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         reg.register_plugin("plugin-a", "key-a")
         assert reg.verify_registry_integrity() is True
 
     def test_tampered_registry_detected(self):
         """Simulate registry tampering — integrity check should fail."""
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         reg.register_plugin("plugin-a", "key-a")
         # Tamper with registry directly (bypassing sign)
         reg._registry["malicious-plugin"] = "evil-key"
@@ -200,7 +200,7 @@ class TestMLDSATrustRegistry:
         assert reg.verify_registry_integrity() is False
 
     def test_tampered_registry_returns_untrusted(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         reg.register_plugin("plugin-a", "key-a")
         reg._registry["malicious-plugin"] = "evil-key"
         result = reg.is_trusted("plugin-a", "key-a")
@@ -208,19 +208,22 @@ class TestMLDSATrustRegistry:
         assert "integrity" in result["reason"].lower()
 
     def test_hndl_protected_flag_in_result(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         reg.register_plugin("plugin-a", "key-a")
         result = reg.is_trusted("plugin-a", "key-a")
-        assert result.get("hndl_protected") is True
+        assert result.get("hndl_protected") is False  # HMAC proxy: no HNDL protection
+        assert result.get("simulated") is True
 
     def test_signature_algo_is_ml_dsa(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         status = reg.get_status()
-        assert "ML-DSA" in status["signature_algo"]
-        assert "FIPS 204" in status["signature_algo"]
+        assert "HMAC-SHA3-256 proxy" in status["signature_algo"]
+        assert "simulated" in status["signature_algo"]
+        assert status["simulated"] is True
+        assert status["real_pqc_signing"] is False
 
     def test_get_status_has_required_fields(self):
-        reg = MLDSATrustRegistry()
+        reg = MLDSATrustRegistry(simulated=True)
         status = reg.get_status()
         for field in ("registry_size", "signature_algo", "hndl_protected",
                       "integrity_ok", "signed_at"):
@@ -306,7 +309,7 @@ class TestHardenedReceiptCreator:
 
     @pytest.fixture
     def creator(self):
-        return HardenedReceiptCreator()
+        return HardenedReceiptCreator(simulated_trust_registry=True)
 
     def test_create_receipt_returns_hardened_receipt(self, creator):
         receipt = creator.create_receipt({"test": "data"}, bind_index=1)
@@ -331,7 +334,7 @@ class TestHardenedReceiptCreator:
 
     def test_hndl_protected_flag(self, creator):
         receipt = creator.create_receipt({"test": "data"}, bind_index=1)
-        assert receipt.hndl_protected is True
+        assert receipt.hndl_protected is False  # HMAC proxy, simulated
 
     def test_counter_chain_present(self, creator):
         receipt = creator.create_receipt({"test": "data"}, bind_index=1)
@@ -401,60 +404,62 @@ class TestHardenedReceiptCreator:
 class TestSecurityStatus:
 
     def test_all_5_countermeasures_active(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         cm = status["countermeasures"]
         assert cm["fix1_rowhammer_sk_seed_integrity"] is True
         assert cm["fix1_hedged_mode"]                 is True
         assert cm["fix2_signing_counter_chain"]       is True
-        assert cm["fix3_ml_dsa_trust_registry"]       is True
+        # Simulated registry in unit tests: fix3 must NOT claim active.
+        # Real ML-DSA-65 registry is covered in test_dw1_ml_dsa.py.
+        assert cm["fix3_ml_dsa_trust_registry"]       is False
         assert cm["fix4_sha3_256_ipfs_cids"]          is True
         assert cm["fix5_level5_parameter_set"]        is True
 
     def test_threat_model_slashdsa_mitigated(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         assert "MITIGATED" in status["threat_model"]["slashdsa_rowhammer"]
 
     def test_threat_model_hndl_l2a_mitigated(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         assert "MITIGATED" in status["threat_model"]["hndl_l2a"]
 
     def test_threat_model_hndl_l3_mitigated(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         assert "MITIGATED" in status["threat_model"]["hndl_l3"]
 
-    def test_threat_model_hndl_l4_mitigated(self):
-        creator = HardenedReceiptCreator()
+    def test_threat_model_hndl_l4_not_mitigated_when_simulated(self):
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
-        assert "MITIGATED" in status["threat_model"]["hndl_l4"]
+        assert status["threat_model"]["hndl_l4"].startswith("NOT MITIGATED")
 
     def test_remaining_gap_documented(self):
         """The key theft gap should be honestly documented."""
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         gap = status["threat_model"]["remaining_gap"]
         assert "key theft" in gap.lower() or "hsm" in gap.lower()
 
     def test_ipfs_quantum_safe(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         assert status["ipfs_quantum_safe"] is True
 
     def test_ipfs_algorithm_is_sha3_256(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         assert status["ipfs_algorithm"] == "sha3-256"
 
     def test_trust_registry_hndl_protected(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
-        assert status["trust_registry"]["hndl_protected"] is True
+        assert status["trust_registry"]["hndl_protected"] is False  # HMAC proxy, simulated
 
     def test_trust_registry_uses_ml_dsa(self):
-        creator = HardenedReceiptCreator()
+        creator = HardenedReceiptCreator(simulated_trust_registry=True)
         status = creator.get_security_status()
         assert "ML-DSA" in status["trust_registry"]["signature_algo"]
 

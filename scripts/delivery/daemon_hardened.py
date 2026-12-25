@@ -85,40 +85,48 @@ class PreBuildSecretScanner:
         sys.path.insert(0, str(REPO_ROOT))
         try:
             from shadow313.v4.intelligence.secrets_manager import detect_secret_patterns
-            self._detect = detect_secret_patterns
-        except ImportError:
-            self._detect = None
+        except ImportError as exc:
+            raise RuntimeError(
+                "Pre-build secret scanner is unavailable; refusing to continue."
+            ) from exc
+        self._detect = detect_secret_patterns
 
     def scan(self, files: list[Path]) -> list[dict]:
         """Scan files for secrets. Returns list of findings."""
         findings = []
         for fpath in files:
-            if not fpath.exists():
-                continue
+            if not fpath.is_file():
+                raise FileNotFoundError(
+                    f"Secret scan input is missing or not a regular file: {fpath}"
+                )
             try:
-                content = fpath.read_text(errors="ignore")
-                # Check each line
-                for i, line in enumerate(content.splitlines(), 1):
-                    # Skip obvious false positives (comments, test data)
-                    stripped = line.strip()
-                    if stripped.startswith(("#", "//", "*", "<!--")):
-                        continue
-                    if self._detect:
-                        matches = self._detect(stripped, context=fpath.name)
-                        for match in matches:
-                            # Only flag high-confidence patterns
-                            if any(kw in match for kw in [
-                                "GitHub", "AWS", "OpenAI", "Private key",
-                                "Shadow313 production"
-                            ]):
-                                findings.append({
-                                    "file":    fpath.name,
-                                    "line":    i,
-                                    "pattern": match,
-                                    "snippet": stripped[:80],
-                                })
-            except Exception:
-                pass
+                content = fpath.read_text(encoding="utf-8", errors="strict")
+            except (OSError, UnicodeError) as exc:
+                raise RuntimeError(
+                    f"Unable to read secret scan input {fpath}: {type(exc).__name__}"
+                ) from exc
+
+            # Check each line. Detector failures are security-scan failures,
+            # not evidence that the file is clean.
+            for i, line in enumerate(content.splitlines(), 1):
+                stripped = line.strip()
+                try:
+                    matches = self._detect(stripped, context=fpath.name)
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"Secret detector failed for {fpath}:{i}: {type(exc).__name__}"
+                    ) from exc
+                for match in matches:
+                    if any(kw in match for kw in [
+                        "GitHub", "AWS", "OpenAI", "Private key",
+                        "Shadow313 production"
+                    ]):
+                        findings.append({
+                            "file":    fpath.name,
+                            "line":    i,
+                            "pattern": match,
+                            "snippet": stripped[:80],
+                        })
         return findings
 
 
@@ -370,7 +378,14 @@ class HardenedDaemon:
     def _pre_build_scan(self, files: list[dict]) -> bool:
         """P0-4: Scan for secrets before delivery."""
         doc_paths = [DOCS_DIR / f["name"] for f in files]
-        findings  = self._scanner.scan(doc_paths)
+        try:
+            findings = self._scanner.scan(doc_paths)
+        except Exception as exc:
+            self._log(
+                "ERROR",
+                f"Secret scan FAILED; delivery blocked ({type(exc).__name__}).",
+            )
+            return False
         if findings:
             self._log("WARN ", f"Secret scan: {len(findings)} potential secrets found")
             for f in findings[:3]:
@@ -397,7 +412,10 @@ class HardenedDaemon:
 
         # P0-4: Secret scan
         if not self._pre_build_scan(files):
-            self._log("ERROR", "Delivery BLOCKED — secrets detected in artifacts")
+            self._log(
+                "ERROR",
+                "Delivery BLOCKED — secret scan did not complete cleanly or findings were detected",
+            )
             return
 
         # Update file hash registry

@@ -5,11 +5,6 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Shadow313 NEXUS — Cyber Operations Dashboard v3</title>
-<!-- Vercel Speed Insights -->
-<script>
-  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/speed-insights/script.js"></script>
 <style>
 :root{
   --bg:#020805;--surface:#060f06;--surface2:#0a160a;--border:#0f2010;
@@ -249,7 +244,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="prog-row"><div class="prog-label">CRQC-004-008 · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
 <div class="prog-row"><div class="prog-label">CRQC-007 PBKDF2 · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
 <div class="prog-row"><div class="prog-label">CRQC-012 HMAC · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
-<div class="prog-row"><div class="prog-label">DW-1 liboqs</div><div class="prog-wrap"><div class="prog-fill" style="width:15%;background:var(--amber)"></div></div><div class="prog-val amber">Q4'26</div></div>
+<div class="prog-row"><div class="prog-label">DW-1 ML-DSA-65</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">DONE</div></div>
 <div class="prog-row"><div class="prog-label">DW-2 HSM</div><div class="prog-wrap"><div class="prog-fill" style="width:5%;background:var(--amber)"></div></div><div class="prog-val amber">Q1'27</div></div>
 </div>
 </div>
@@ -331,7 +326,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="panel">
 <div class="panel-title">Post-Quantum Cryptographic Stack — NIST FIPS 203/204/205</div>
 <div class="pqc-item"><span class="pqc-badge">FIPS 205</span><span class="pqc-algo">SLH-DSA-SHAKE-128f</span><span class="pqc-desc">Illustrative receipt UI; no signing service or cryptographic attestation is connected</span><span class="pqc-status">✅ DEMO</span></div>
-<div class="pqc-item"><span class="pqc-badge">FIPS 204</span><span class="pqc-algo">ML-DSA-65 (proxy)</span><span class="pqc-desc">Plugin trust registry + ledger signing — HMAC-SHA3-256 proxy → liboqs DW-1</span><span class="pqc-status" style="color:var(--amber)">🔄 DW-1</span></div>
+<div class="pqc-item"><span class="pqc-badge">FIPS 204</span><span class="pqc-algo">ML-DSA-65</span><span class="pqc-desc">Plugin trust registry + ledger signing — real FIPS 204 ML-DSA-65 via pqcrypto (DW-1 done); HMAC-SHA3-256 retained as labelled co-signature</span><span class="pqc-status">✅ DW-1 DONE</span></div>
 <div class="pqc-item"><span class="pqc-badge">FIPS 203</span><span class="pqc-algo">ML-KEM-768</span><span class="pqc-desc">Key encapsulation — @noble/post-quantum JS, 1184B pubkey, 1088B ciphertext</span><span class="pqc-status">✅ DEMO</span></div>
 <div class="pqc-item"><span class="pqc-badge">FIPS 140-3</span><span class="pqc-algo">AES-256-GCM</span><span class="pqc-desc">Session encryption — cryptography library, quantum-safe symmetric</span><span class="pqc-status">✅ DEMO</span></div>
 <div class="pqc-item"><span class="pqc-badge">RFC 9106</span><span class="pqc-algo">Argon2id</span><span class="pqc-desc">Session key derivation — 64MB memory, t=3, p=4 — replaces PBKDF2-SHA256</span><span class="pqc-status">✅ DEMO</span></div>

@@ -214,3 +214,31 @@ def test_pipeline_writes_sarif_before_blocking_and_reads_stdin(cicd, tmp_path, m
     result = json.loads(report.read_text())["runs"][0]["results"][0]
     assert result["ruleId"] == "SECRET-AWS-KEY"
     assert key not in result["message"]["text"]
+
+def test_dependency_scan_fails_closed_when_scanner_module_is_unavailable(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
+    cicd.kernel.get_module = Mock(return_value=None)
+
+    with pytest.raises(RuntimeError, match="scanner module is unavailable"):
+        cicd._run_vuln_scan(str(tmp_path))
+
+
+def test_dependency_scan_fails_closed_when_scanner_raises(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
+    scanner = Mock()
+    scanner.run.side_effect = TimeoutError("scanner timed out")
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    with pytest.raises(RuntimeError, match="Dependency vulnerability scan failed"):
+        cicd._run_vuln_scan(str(tmp_path))
+
+
+def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
+    scanner = Mock()
+    scanner.run.return_value = {"status": "success"}
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    with pytest.raises(RuntimeError, match="invalid result"):
+        cicd._run_vuln_scan(str(tmp_path))
+

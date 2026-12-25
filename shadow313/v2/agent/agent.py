@@ -555,3 +555,76 @@ class AgentExecutor:
             except (OSError, json.JSONDecodeError) as exc:
                 logger.warning("Could not load agent plan %s: %s", f, exc)
         return sorted(plans, key=lambda x: x.get("created_at", ""), reverse=True)
+
+
+class AgentModule:
+    """Kernel adapter for the V2 agent execution engine."""
+
+    def __init__(self, kernel) -> None:
+        self.kernel = kernel
+        self.executor = AgentExecutor(kernel)
+
+    def register(self, kernel) -> None:
+        kernel.register("agent", self.run)
+
+    def run(self, **kwargs):
+        action = kwargs.pop("action", None)
+        target = kwargs.pop("target", "")
+        cli_plan = kwargs.pop("plan", "quick_vuln")
+        template = kwargs.pop("template", None) or cli_plan
+        approval = kwargs.pop("approval", "")
+        suggest_plan = kwargs.pop("suggest_plan", False)
+        list_runs = kwargs.pop("list_runs", False)
+
+        if approval:
+            self.executor.policy = ApprovalPolicy(approval)
+
+        if action is None:
+            if list_runs:
+                action = "list_runs"
+            elif suggest_plan:
+                action = "suggest_plan"
+            elif target:
+                action = "run"
+            else:
+                action = "list"
+
+        if action == "list":
+            return self.executor.list_plans()
+
+        if action == "list_runs":
+            runs = []
+            for path in sorted(self.executor.log_dir.glob("run_*.json")):
+                runs.append(json.loads(path.read_text(encoding="utf-8")))
+            return runs
+
+        if action == "suggest_plan":
+            if not target:
+                raise ValueError("Agent target is required")
+            return self.executor.ai_suggest_plan(target, template)
+
+        if action == "plan":
+            if not target:
+                raise ValueError("Agent target is required")
+            if template not in CHAIN_TEMPLATES:
+                raise ValueError(f"Unknown agent plan: {template}")
+            plan = self.executor.create_plan(
+                target=target,
+                template=template,
+                extra_params=kwargs or None,
+            )
+            return plan.to_dict()
+
+        if action == "run":
+            if not target:
+                raise ValueError("Agent target is required")
+            if template not in CHAIN_TEMPLATES:
+                raise ValueError(f"Unknown agent plan: {template}")
+            plan = self.executor.create_plan(
+                target=target,
+                template=template,
+                extra_params=kwargs or None,
+            )
+            return self.executor.run(plan)
+
+        raise ValueError(f"Unknown Agent action: {action}")

@@ -443,12 +443,14 @@ class TestStrategyComparison:
 class TestIPFSFailureModes:
 
     def test_failure_mode_1_daemon_not_running(self):
-        """IPFS daemon not running → local hash fallback in temporal_binding."""
+        """No local IPFS daemon means no CID is reported."""
+        import re
         from shadow313.v4.temporal_binding.temporal_binding import _anchor_ipfs
-        # With no IPFS daemon, should return local: prefix
+
         result = _anchor_ipfs("test content")
-        # Either IPFS CID (if daemon running) or local: fallback
-        assert result.startswith("local:") or result.startswith("Qm") or len(result) > 5
+        assert result == "" or re.fullmatch(
+            r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})", result
+        )
 
     def test_failure_mode_2_hybrid_degrades_gracefully(self):
         """IPFS unavailable → HybridAnchor still provides 2-layer tamper evidence."""
@@ -462,21 +464,12 @@ class TestIPFSFailureModes:
         assert r.metadata["multihash"].startswith("mh:")
         assert r.metadata["ledger"].startswith("ledger:")
 
-    def test_failure_mode_3_local_hash_not_independently_verifiable(self):
-        """
-        Demonstrates the weakness of the current local: fallback.
-        A local: hash can only be verified by the node that created it.
-        """
+    def test_failure_mode_3_unavailable_ipfs_is_not_misrepresented_as_anchored(self):
+        """No placeholder CID is returned when anchoring is unavailable."""
         from shadow313.v4.temporal_binding.temporal_binding import _anchor_ipfs
+
         result = _anchor_ipfs("test content")
-        if result.startswith("local:"):
-            # local: hash is NOT independently verifiable
-            # (no way to retrieve content from "local:" prefix)
-            assert "local:" in result
-            # The MultiHashAnchor solves this — it's always verifiable
-            mh = MultiHashAnchor()
-            mh_result = mh.anchor("test content")
-            assert mh_result.verified is True  # independently verifiable
+        assert result == "" or result.startswith("Qm") or result.startswith("b")
 
     def test_failure_mode_4_circuit_breaker_prevents_timeout_cascade(self):
         """Circuit breaker stops IPFS attempts after 3 failures."""

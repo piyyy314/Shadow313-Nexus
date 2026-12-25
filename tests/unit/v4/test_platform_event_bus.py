@@ -15,6 +15,17 @@ from shadow313_platform.event_bus import (
 )
 
 
+@pytest.fixture(autouse=True)
+def isolate_event_store(tmp_path, monkeypatch):
+    """Give each test an independent durable store to prevent cross-test state."""
+    monkeypatch.setenv("SHADOW313_EVENT_STORE_PATH", str(tmp_path / "events.sqlite3"))
+    import shadow313_platform.event_bus as event_bus_module
+
+    event_bus_module._default_bus = None
+    yield
+    event_bus_module._default_bus = None
+
+
 # ── PlatformEvent tests ───────────────────────────────────────────────────────
 
 class TestPlatformEvent:

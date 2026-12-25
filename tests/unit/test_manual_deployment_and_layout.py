@@ -1,17 +1,22 @@
-"""Prevent accidental deployments and regression of the mobile roadmap layout."""
+"""Prevent accidental deployment and regression of the public-site layout."""
 
 import json
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_automatic_git_deployments_are_enabled():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert "git" not in config or config["git"].get("deploymentEnabled") is not False
+def test_vercel_deployment_is_not_available_from_github_actions():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
+    assert "workflow_dispatch" not in workflow.get("on", workflow.get(True))
+    assert set(workflow["jobs"]) == {"quality"}
+    assert "vercel deploy" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+    assert "VERCEL_TOKEN" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
 
 
-def test_api_nested_paths_reach_the_handler():
+def test_api_nested_paths_reach_the_legacy_handler_contract():
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
     assert {"source": "/api/:path*", "destination": "/api/index.js"} in config["rewrites"]
 

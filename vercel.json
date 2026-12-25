@@ -1,6 +1,9 @@
 {
   "version": 2,
   "name": "shadow313-nexus",
+  "git": {
+    "deploymentEnabled": false
+  },
   "rewrites": [
     {
       "source": "/api/:path*",

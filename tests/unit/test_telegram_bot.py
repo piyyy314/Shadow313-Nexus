@@ -161,39 +161,69 @@ def test_alert_cursor_keeps_newer_successes_after_older_delivery_retry(monkeypat
     assert bot.PROCESSED_ALERT_TIMESTAMPS == {"newer-success": 200.0}
 
 
-def test_command_help_lists_requested_features(monkeypatch):
-    sent = []
-    monkeypatch.setattr(bot, "CHAT_ID", "123")
-    monkeypatch.setattr(bot, "send_message", lambda text, **kwargs: sent.append(text) or {"ok": True})
+def test_help_lists_requested_shadow313_commands(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
 
-    bot._handle_update({"message": {"chat": {"id": 123}, "text": "/help"}})
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/help"}})
 
-    assert sent
+    assert len(replies) == 1
     for command in ("/start", "/status", "/scan", "/detect", "/bind", "/models", "/help"):
-        assert command in sent[0]
+        assert command in replies[0]
+    assert "SATExpert" not in replies[0]
 
 
-def test_start_initializes_chat_session(monkeypatch):
-    sent = []
-    monkeypatch.setattr(bot, "CHAT_ID", "123")
+def test_start_initializes_authorized_chat_session(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
     monkeypatch.setattr(bot, "CHAT_SESSIONS", {})
-    monkeypatch.setattr(bot, "send_message", lambda text, **kwargs: sent.append(text) or {"ok": True})
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
 
-    bot._handle_update({"message": {"chat": {"id": 123}, "text": "/start"}})
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/start"}})
 
-    assert bot.CHAT_SESSIONS["123"]
-    assert "session initialized" in sent[0].lower()
+    assert bot.CHAT_SESSIONS["42"]
+    assert "Shadow313 NEXUS session initialized" in replies[0]
 
 
-def test_command_chat_ids_are_authorized_before_dispatch(monkeypatch):
-    sent = []
-    monkeypatch.setattr(bot, "CHAT_ID", "123")
-    monkeypatch.setattr(bot, "send_message", lambda text, **kwargs: sent.append(text) or {"ok": True})
+def test_unauthorized_chat_cannot_start_session(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    monkeypatch.setattr(bot, "CHAT_SESSIONS", {})
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
 
-    bot._handle_update({"message": {"chat": {"id": 456}, "text": "/start"}})
+    bot._handle_update({"message": {"chat": {"id": 99}, "text": "/start"}})
 
-    assert sent == []
-    assert "456" not in bot.CHAT_SESSIONS
+    assert not bot.CHAT_SESSIONS
+    assert not replies
+
+
+def test_telegram_api_helpers_include_authentication(monkeypatch):
+    import os
+
+    monkeypatch.setenv("SHADOW313_API_KEY", "test-key")
+    monkeypatch.setattr(bot, "API_URL", "http://shadow313-api:8313")
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return b'{"status":"ok"}'
+
+    def fake_urlopen(request, timeout):
+        captured["request"] = request
+        captured["timeout"] = timeout
+        return Response()
+
+    monkeypatch.setattr(bot.urllib.request, "urlopen", fake_urlopen)
+    assert bot._api_post("/api/detect", {"event": {}}) == {"status": "ok"}
+    assert captured["request"].get_header("X-api-key") == os.environ["SHADOW313_API_KEY"]
+    assert captured["timeout"] == 15
 
 
 def test_delivery_state_persists_cursor_and_processed_alerts(tmp_path, monkeypatch):
@@ -211,3 +241,56 @@ def test_delivery_state_persists_cursor_and_processed_alerts(tmp_path, monkeypat
     assert cursor == 120.0
     assert processed_ids == {"alert-001", "alert-002"}
     assert timestamps == {"alert-001": 123.0, "alert-002": 123.0}
+
+
+def test_telegram_package_exports_are_lazy_for_module_entrypoint():
+    import sys
+
+    namespace = dict(sys.modules)
+    for name in ("shadow313.integrations.telegram", "shadow313.integrations.telegram.bot"):
+        sys.modules.pop(name, None)
+    try:
+        import shadow313.integrations.telegram
+
+        assert "shadow313.integrations.telegram.bot" not in sys.modules
+    finally:
+        sys.modules.clear()
+        sys.modules.update(namespace)
+
+
+def test_help_lists_all_supported_commands(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
+
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/help"}})
+
+    assert len(replies) == 1
+    for command in ("/status", "/models", "/ask", "/alerts", "/cases", "/events"):
+        assert command in replies[0]
+
+
+def test_bot_commands_fetch_alerts_and_escape_response(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    monkeypatch.setenv("SHADOW313_API_KEY", "test-key")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
+    monkeypatch.setattr(bot, "_api_get", lambda path, params: {
+        "items": [{"severity": "high", "title": "<script>", "host": "srv", "technique": "T1110"}]
+    })
+
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/alerts 3"}})
+
+    assert "Recent alerts" in replies[0]
+    assert "&lt;script&gt;" in replies[0]
+    assert "<script>" not in replies[0]
+
+
+def test_bot_commands_validate_record_limit(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
+
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/events 11"}})
+
+    assert "Usage" in replies[0]

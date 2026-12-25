@@ -102,8 +102,8 @@ class EventPublisher:
         bus.publish(PlatformEvent(event_type="detection.alert", ...))
     """
 
-    def __init__(self):
-        self._store = EventStore()
+    def __init__(self, store: EventStore | None = None):
+        self._store = store if store is not None else EventStore()
         self._subscribers: Dict[str, List[Callable]] = {}
         self._lock = threading.RLock()
         self._app: Optional[Any] = None  # FastAPI app
@@ -203,17 +203,45 @@ class EventPublisher:
     # ── FastAPI REST API ──────────────────────────────────────────────────────
 
     def build_app(self) -> Any:
-        """Build and return a FastAPI app exposing the event bus."""
+        """Build the event-bus FastAPI app.
+
+        Fail closed: event read/stats/publish require
+        SHADOW313_EVENT_BUS_API_KEY (constant-time compared); without it
+        they return 503. Only /api/health is public. Prefer
+        event_bus_security.SecureEventPublisher for persistent storage.
+        """
         if not FASTAPI_AVAILABLE:
             raise RuntimeError("FastAPI not installed. pip install fastapi uvicorn")
 
+        import hmac
+        import os
+
+        from fastapi import Depends, Header, HTTPException
+
+        async def require_api_key(
+            x_api_key: Optional[str] = Header(default=None),
+        ) -> bool:
+            expected = os.environ.get("SHADOW313_EVENT_BUS_API_KEY", "").strip()
+            provided = (x_api_key or "").strip()
+            if not expected:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Event bus API is disabled: API key is not configured",
+                )
+            if not provided or not hmac.compare_digest(provided, expected):
+                raise HTTPException(status_code=401, detail="Invalid event bus API key")
+            return True
+
         app = FastAPI(
             title="Shadow313 NEXUS Event Bus",
-            description="Platform event bus for Shadow313 detection findings",
+            description="Authenticated platform event bus for Shadow313 detection findings",
             version="4.0.0",
+            docs_url=None,
+            redoc_url=None,
+            openapi_url=None,
         )
 
-        @app.get("/api/events")
+        @app.get("/api/events", dependencies=[Depends(require_api_key)])
         async def get_events(
             event_type: Optional[str] = None,
             severity: Optional[str] = None,
@@ -222,11 +250,11 @@ class EventPublisher:
             events = self.get_events(event_type, severity, limit)
             return {"events": [e.to_dict() for e in events], "count": len(events)}
 
-        @app.get("/api/events/stats")
+        @app.get("/api/events/stats", dependencies=[Depends(require_api_key)])
         async def get_stats():
             return self.get_stats()
 
-        @app.post("/api/events/publish")
+        @app.post("/api/events/publish", dependencies=[Depends(require_api_key)])
         async def publish_event(body: dict):
             event = PlatformEvent(
                 event_type=body.get("event_type", "generic"),
@@ -249,8 +277,8 @@ class EventPublisher:
         self._app = app
         return app
 
-    def serve(self, host: str = "0.0.0.0", port: int = 8000) -> None:
-        """Start the FastAPI server (blocking)."""
+    def serve(self, host: str = "127.0.0.1", port: int = 8000) -> None:
+        """Start the FastAPI server (blocking, loopback by default)."""
         app = self.build_app()
         uvicorn.run(app, host=host, port=port)
 

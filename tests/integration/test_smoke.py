@@ -200,13 +200,33 @@ class TestQuantumModule:
 
 
 class TestTemporalBinding:
-    def test_temporal_bind_and_verify(self, tmp_path):
-        from shadow313.v4.temporal_binding.temporal_binding import TemporalBindingEngine
-        engine  = TemporalBindingEngine(receipts_dir=tmp_path, ipfs_enabled=False)
+    def test_temporal_bind_and_verify(self, tmp_path, monkeypatch):
+        import hmac
+        import shadow313.v4.temporal_binding.temporal_binding as binding
+
+        monkeypatch.setattr(
+            binding,
+            "_sign_slh_dsa",
+            lambda payload: (
+                hmac.new(b"test-key", payload, "sha256").hexdigest(),
+                "HMAC-SHA256 (shared-secret)",
+                "",
+            ),
+        )
+        monkeypatch.setenv("SHADOW313_BIND_KEY", "test-key")
+        engine = binding.TemporalBindingEngine(
+            receipts_dir=tmp_path, ipfs_enabled=False
+        )
         receipt = engine.bind({"test": "integration"}, session_id="test", module="smoke")
         assert receipt.timestamp % 1000 == 313
         result = engine.verify(receipt.receipt_id)
-        assert result["valid"] is True
+        assert result["checks"]["sha3_512_matches"] is True
+        if receipt.slh_sig:
+            assert result["checks"]["signature_verified"] is True
+            assert result["valid"] is True
+        else:
+            assert result["checks"]["signature_present"] is False
+            assert result["valid"] is False
 
     def test_temporal_list_receipts(self, tmp_path):
         from shadow313.v4.temporal_binding.temporal_binding import TemporalBindingEngine

@@ -1,0 +1,83 @@
+services:
+  postgresql:
+    image: postgres:16-alpine
+    container_name: shadow313-postgresql
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - shadow313
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 0.50
+
+  shadow313-api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: nexus
+    image: shadow313-nexus-hetzner:4.0.0
+    container_name: shadow313-api
+    entrypoint: []
+    command:
+      - python
+      - -m
+      - shadow313.api.server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8313"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=100m,mode=1777
+    ports:
+      - "127.0.0.1:8313:8313"
+    volumes:
+      - shadow313_data:/home/shadow313/.shadow313:rw
+    environment:
+      SHADOW313_API_KEY: ${SHADOW313_API_KEY:?SHADOW313_API_KEY must be set}
+      SHADOW313_ENV: production
+      SHADOW313_AI_BACKEND: disabled
+      SHADOW313_CORS_ORIGINS: ${SHADOW313_CORS_ORIGINS:-https://shadow313.dev,https://shadow313.com}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    networks:
+      - shadow313
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8313/health', timeout=5)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    cpus: 1.00
+
+volumes:
+  postgres_data:
+    driver: local
+  shadow313_data:
+    driver: local
+
+networks:
+  shadow313:
+    driver: bridge

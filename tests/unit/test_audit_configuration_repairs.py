@@ -13,9 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_compose_effective_commands_and_egress():
     c = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
     s = c["services"]
-    for name in ("shadow313-api", "telegram-bot"):
-        assert s[name]["entrypoint"] == []
-        assert s[name]["command"][0] == "python"
+    assert s["shadow313-api"]["entrypoint"] == []
+    assert s["shadow313-api"]["command"][:3] == [
+        "uvicorn", "shadow313.api:create_app", "--factory"
+    ]
+    assert s["telegram-bot"]["entrypoint"] == []
+    assert s["telegram-bot"]["command"][:3] == [
+        "python", "-m", "shadow313.integrations.telegram.bot"
+    ]
     assert "telegram" in s["telegram-bot"]["profiles"]
     assert not any(
         "TELEGRAM_" in value and ":?" in value for value in s["telegram-bot"]["environment"]

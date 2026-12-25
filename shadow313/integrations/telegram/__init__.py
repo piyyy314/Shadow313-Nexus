@@ -1,8 +1,4 @@
-"""Shadow313 NEXUS — Telegram integration.
-
-Imports are lazy so ``python -m shadow313.integrations.telegram.bot`` does not
-load the bot module before runpy executes it.
-"""
+"""Shadow313 NEXUS Telegram integration with lazy public exports."""
 
 from __future__ import annotations
 
