@@ -34,18 +34,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/dashboard",
-      "destination": "/docs/shadow313-nexus-dashboard.html"
-    },
-    {
-      "source": "/dashboard-v3",
-      "destination": "/docs/S313-Nexus-Dashboard-v3.html"
-    },
-    {
-      "source": "/command-center",
-      "destination": "/docs/s313-command-center-v6.html"
-    },
-    {
       "source": "/apt-simulation",
       "destination": "/docs/s313-apt-simulation.html"
     },
@@ -176,14 +164,6 @@
     {
       "source": "/platform/docs",
       "destination": "/platform/docs.html"
-    },
-    {
-      "source": "/technical-deep-dive",
-      "destination": "/docs/technical-deep-dive.html"
-    },
-    {
-      "source": "/deep-dive",
-      "destination": "/docs/technical-deep-dive.html"
     },
     {
       "source": "/blue-team",
@@ -336,18 +316,6 @@
     {
       "source": "/pivot-analysis",
       "destination": "/docs/lateral-movement-analysis.html"
-    },
-    {
-      "source": "/ghost-watch-c2",
-      "destination": "/docs/ghost-watch-c2.html"
-    },
-    {
-      "source": "/c2-terminal",
-      "destination": "/docs/ghost-watch-c2.html"
-    },
-    {
-      "source": "/gw-terminal",
-      "destination": "/docs/ghost-watch-c2.html"
     },
     {
       "source": "/cve-intelligence",
