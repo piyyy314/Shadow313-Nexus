@@ -7,10 +7,6 @@
       "destination": "/docs/attck-coverage-graph.html"
     },
     {
-      "source": "/apt-simulation",
-      "destination": "/docs/s313-apt-simulation.html"
-    },
-    {
       "source": "/aegis-nexus",
       "destination": "/docs/aegis_nexus.html"
     },
@@ -235,14 +231,6 @@
       "destination": "/docs/cve-intelligence.html"
     },
     {
-      "source": "/apt-sim",
-      "destination": "/docs/apt-simulation-69167.html"
-    },
-    {
-      "source": "/kill-chain-sim",
-      "destination": "/docs/apt-simulation-69167.html"
-    },
-    {
       "source": "/race-condition",
       "destination": "/docs/race-condition-ids-comparison.html"
     },
@@ -365,10 +353,6 @@
     {
       "source": "/compliance",
       "destination": "/docs/compliance.html"
-    },
-    {
-      "source": "/attck-drilldown.json",
-      "destination": "/docs/attck-drilldown.json"
     },
     {
       "source": "/adversarial-pivot-dashboard",
