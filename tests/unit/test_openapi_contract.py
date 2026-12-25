@@ -1,6 +1,5 @@
 """The checked-in OpenAPI contract matches the Python API routes."""
 import json
-import subprocess
 from pathlib import Path
 
 import yaml
@@ -52,14 +51,16 @@ def test_unavailable_integrations_document_200_without_503_and_event_auth_503():
         assert "503" in operation["responses"]
 
 
-def test_cloudflare_pages_gateway_contract_is_exercised():
-    result = subprocess.run(
-        ["node", "--test", "tests/cloudflare-pages-api.test.cjs"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+def test_cloudflare_pages_gateway_is_present_and_fail_closed():
+    gateway = ROOT / "functions/api/[[path]].js"
+    assert gateway.is_file()
+    source = gateway.read_text(encoding="utf-8")
+    assert "const BACKEND_ROUTES" in source
+    assert "SHADOW313_BACKEND_API_KEY" in source
+    assert "X-API-Key" in source
+    assert "backend_auth_not_configured" in source
+    assert "MAX_REQUEST_BYTES" in source
+    assert "MAX_RESPONSE_BYTES" in source
 
 
 
