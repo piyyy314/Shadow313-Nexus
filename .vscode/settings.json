@@ -1,0 +1,14 @@
+{
+  // Apply to new Copilot harness sessions in this workspace.
+  // The session permissions picker still controls an already-open session.
+  "chat.agent.sandbox.enabled": "on",
+  "chat.agent.sandbox.allowUnsandboxedCommands": false,
+  "chat.agent.sandbox.mcpServers": true,
+  "chat.agent.sandbox.lspServers": true,
+
+  // Keep network access available for authenticated GitHub/Copilot workflows.
+  // Windows proxy support requires local-network access; review the effective
+  // policy with /sandbox policy rather than assuming these settings are final.
+  "chat.agent.sandbox.network.allowNetwork": true,
+  "chat.agent.sandbox.network.allowLocalNetwork": true
+}
