@@ -653,6 +653,21 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('/ai-stack', [item['source'] for item in routes['rewrites']])
         self.assertIn('/evidence', [item['source'] for item in routes['rewrites']])
 
+    def test_retired_internal_and_legacy_checklist_pages_are_not_public(self):
+        allowed = json.loads((ROOT / 'site/public-files.json').read_text())
+        self.assertNotIn('docs/competitive-analysis.html', allowed)
+        self.assertNotIn('docs/launch-checklist.html', allowed)
+        self.assertTrue((ROOT / 'docs/competitive-analysis.html').is_file())
+        self.assertTrue((ROOT / 'docs/launch-checklist.html').is_file())
+        routes = json.loads((ROOT / 'site/routes.json').read_text())
+        rewrites = {item['source']: item['destination'] for item in routes['rewrites']}
+        self.assertEqual(rewrites['/compare'], '/docs/index.html')
+        self.assertEqual(rewrites['/competitive-analysis'], '/docs/index.html')
+        self.assertEqual(rewrites['/launch-checklist'], '/docs/quickstart.html')
+        redirects = (ROOT / '_redirects').read_text()
+        self.assertIn('/docs/launch-checklist.html /docs/quickstart.html 301', redirects)
+        self.assertIn('/docs/competitive-analysis.html /docs/index.html 301', redirects)
+
     def test_sitemap_and_meta_generated_from_allowlist(self):
         # Sitemap must cover every shipped page except 404, and the build
         # must inject meta/OG/canonical + noopener so they cannot drift.
