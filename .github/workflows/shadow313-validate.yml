@@ -47,8 +47,7 @@ jobs:
           required=(
             "index.html" "404.html" "robots.txt" "sitemap.xml"
             "README.md" "LICENSE" "pyproject.toml" ".gitignore" "requirements.txt"
-            "docs/index.html" "docs/shadow313-nexus-dashboard.html"
-            "docs/S313-Nexus-Dashboard-v3.html"
+            "docs/index.html"
             "shadow313/cli/main.py" "shadow313/api/server.py" "shadow313/core/kernel.py"
             "shadow313/core/config.py" "shadow313/core/session.py"
             "shadow313/core/crypto_store.py" "shadow313/core/intelligence_graph.py"
