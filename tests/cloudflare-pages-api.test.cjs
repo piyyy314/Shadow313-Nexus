@@ -292,3 +292,25 @@ test("wrong methods on new routes and standalone event-bus publish are rejected"
   });
   assert.equal(publish.status, 404);
 });
+
+test("all Pages Function responses carry the complete security header policy", async () => {
+  const responses = [
+    await invoke("/api/health", {}, {}),
+    await invoke("/api/not-a-route"),
+    await invoke("/api/shiatoali/events", {}, {}),
+  ];
+  const expected = {
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "content-security-policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "cache-control": "no-store",
+  };
+  for (const response of responses) {
+    for (const [name, value] of Object.entries(expected)) {
+      assert.equal(response.headers.get(name), value, `missing or incorrect ${name} on ${response.status}`);
+    }
+  }
+});

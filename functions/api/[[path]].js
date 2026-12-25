@@ -41,9 +41,15 @@ const ALLOWED_ORIGINS = new Set([
 function response(status, body, headers = {}, requestMethod = "GET") {
   const outputHeaders = new Headers({
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
     ...headers,
+    // Pages _headers does not reliably decorate Function responses; enforce
+    // the same transport and browser-security policy on every API response.
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   });
   if (!outputHeaders.has("Content-Type")) {
     outputHeaders.set("Content-Type", "application/json; charset=utf-8");
