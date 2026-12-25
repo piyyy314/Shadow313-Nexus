@@ -236,6 +236,73 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertNotIn("references/repository-map.md", content)
         self.assertFalse((ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md").exists())
 
+    def _coverage_stats(self):
+        sys.path.insert(0, str(ROOT))
+        from shadow313.v4.attack.attack_coverage import coverage_summary, get_stats
+        return get_stats(), coverage_summary()
+
+    def test_coverage_summary_agrees_with_tactic_totals(self):
+        stats, summary = self._coverage_stats()
+        self.assertEqual(summary["techniques_total"], stats["total"])
+        self.assertEqual(summary["techniques_covered"], stats["covered"])
+        self.assertEqual(summary["techniques_covered"],
+                         sum(item["covered"] for item in summary["tactics"].values()))
+        self.assertEqual(summary["techniques_total"],
+                         sum(item["total"] for item in summary["tactics"].values()))
+        self.assertEqual(summary["overall_pct"],
+                         round(summary["techniques_covered"] / summary["techniques_total"] * 100, 1))
+        self.assertEqual(summary["detected"],
+                         sum(item["detected"] for item in summary["tactics"].values()))
+
+    def test_api_coverage_endpoint_uses_computed_summary(self):
+        for relative in ("shadow313/api/server.py", "shadow313/api/__init__.py"):
+            source = (ROOT / relative).read_text()
+            with self.subTest(source=relative):
+                self.assertIn("coverage_summary", source)
+                for stale in ("51.4", "136", "265"):
+                    self.assertNotIn(stale, source)
+
+    def test_public_coverage_graph_matches_computed_stats(self):
+        stats, _ = self._coverage_stats()
+        graph = (ROOT / "docs/attck-coverage-graph.html").read_text()
+        self.assertIn(f"{stats['detection_pct']:.1f}%", graph)
+        self.assertIn(f"{stats['coverage_pct']:.1f}%", graph)
+        self.assertIn(f"({stats['detected']}/{stats['total']})", graph)
+        self.assertIn(f"({stats['covered']}/{stats['total']})", graph)
+        entries = re.findall(r'\\{name:"([^"]+)",detected:(\\d+),total:(\\d+)', graph)
+        self.assertEqual(
+            {name: (int(detected), int(total)) for name, detected, total in entries},
+            {name: (item["detected"], item["total"])
+             for name, item in stats["by_tactic"].items()},
+        )
+
+    def test_sitemap_and_meta_are_generated_from_public_allowlist(self):
+        allowlist = json.loads((ROOT / "site/public-files.json").read_text())
+        html_pages = [path for path in allowlist if path.endswith(".html")]
+        sitemap = (ROOT / "sitemap.xml").read_text()
+        self.assertEqual(sitemap.count("<url>"), len(html_pages) - 1)
+        self.assertNotIn("404", sitemap)
+        build = (ROOT / "scripts/build-public-site.cjs").read_text()
+        for marker in ("sitemapXml", "injectMeta", "addNoopener",
+                       "og:title", 'rel="canonical"', "noopener noreferrer"):
+            self.assertIn(marker, build)
+
+    def test_demo_notice_is_injected_into_shipped_html(self):
+        build = (ROOT / "scripts/build-public-site.cjs").read_text()
+        self.assertIn("relative.endsWith('.html')", build)
+        self.assertIn("injectMeta", build)
+        self.assertIn("addNoopener", build)
+
+    def test_coverage_map_modules_exist(self):
+        sys.path.insert(0, str(ROOT))
+        from shadow313.v4.attack.attack_coverage import COVERAGE_MAP
+        module_files = {path.name for path in ROOT.rglob("*.py")
+                        if ".git" not in path.parts and "public-site" not in path.parts}
+        for record in COVERAGE_MAP:
+            for token in re.findall(r"[\\w./-]+\\.py", record.module):
+                with self.subTest(technique=record.technique_id, module=token):
+                    self.assertIn(token.split("/")[-1], module_files)
+
     def test_no_retired_internal_routes_remain(self):
         route_text = (ROOT / "_redirects").read_text()
         for target in ("/ssp", "/architecture", "/ai-stack", "/threat-board",
