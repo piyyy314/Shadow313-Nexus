@@ -261,3 +261,14 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The industry benchmark comparison and security-coverage roadmap are script-style terminal/report artifacts stored with Markdown extensions. Preserve the original bytes as historical source/evidence. If readable documentation is needed, create a separate clearly labeled evidence summary and retain the original under an archive path rather than deleting it.
 - The reviewed materials contain self-assessed estimates and historical scanner findings, not independent assurance. Their explicit caveats are valuable; do not strip them or reuse old percentages as current metrics.
 - These compliance and internal roadmap documents are not public-site assets. Keep privately and preserve the dates, caveats, and original provenance.
+
+
+### Platform security and integration documentation review — 2026-12-25
+
+- Reviewed the event-bus security guide, plugin security model, platform integration status snapshot, repository structure map, ShiatoAli ML anomaly guide, and workflow webhook security guide.
+- The event-bus guide documents persistent SQLite behavior, API-key requirements, size/redaction controls, and the boundary between the persistent platform bus and legacy in-process queue. Retain as important security documentation; validate all stated controls against the current implementation before reuse.
+- The plugin security guide documents signature and sandbox boundaries, including that local HMAC is not public-key provenance. It must be reconciled with the audit finding that signed-plugin enforcement may not be consistently enforced by all plugin paths; do not treat the prose policy as proof that every runtime path enforces it.
+- The platform integration status and repository structure documents are dated snapshots. They are useful ownership/history records but contain internal component paths and stale hosting references; retain privately and update only through evidence-backed, dated revisions.
+- The ShiatoAli ML anomaly guide accurately distinguishes baseline-relative anomaly ranking from probability or proof of compromise and documents bounded analyst-selected baselines. Retain as product/security documentation.
+- The workflow webhook guide documents HTTPS-only allowlisting, DNS/IP validation, redirect rejection, and HMAC request signing. Retain and verify implementation/tests against these claims.
+- These six documents are not public-site assets in the reviewed branch. No public allowlist change was required.
