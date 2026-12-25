@@ -18,7 +18,7 @@ These are orientation hints, not permanent truth. Re-check repository metadata a
 | CLI | parser, command registry, handler map, command help, output contract, tests |
 | Web | pages, dashboards, shared components/assets, navigation, responsive/accessibility states |
 | CI/security | workflow triggers, permissions, job dependencies, scanners, artifacts, required checks |
-| Deployment | Vercel project/build config, runtime/output, environment variable names |
+| Deployment | Cloudflare Pages project/build config, branch previews, output directory, DNS and headers |
 | DNS/edge | Cloudflare zone authority, DNS records, proxy/TLS settings, edge routing |
 
 Do not assume every directory exists or that this table is an exact current architecture. Derive the live map from the current tree and source.
