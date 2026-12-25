@@ -128,3 +128,40 @@ This review covered the active and adjacent repositories identified for the Shad
 - Validation snapshot for PR #342 commit `162071a75e4b0cbb261c17edcc00162ee77a29c7`: ten Actions workflows completed with failure and one remained queued. Representative job-step arrays were empty and downloadable logs were unavailable, so no specific code-test failure root cause is established.
 - JWT PR #14 current head `389b9f239ed60631d04cf1216e2a6d1460b86e5b` has a successful `Run Tests` workflow: quality and test jobs both passed, including lint, type-check, build, Vitest, and Playwright.
 - No PR was merged, no production deployment was promoted, and no DNS or hosting credentials were changed during this continuation.
+
+
+
+## Live verification addendum — 2026-12-25 18:50 EST
+
+### PR #342 current-head validation
+
+- Latest PR #342 head verified: `37d505d8d2898967676c230efaec53ab8a29a28c`; PR remains open and unmerged.
+- Eleven Actions workflow runs are associated with that exact head. All eleven runs currently report `completed / failure`: Full Pre-Deploy Validation, Cloudflare Pages deployment, PR Checks, Nightly Security Scan, Public HTML and Route Audit, Public Site Validation, Shadow313 CI/CD, Supply-Chain/CVE Pipeline, Wolfi Runtime Evaluation, Release Readiness Gate, and API Endpoint Validation.
+- Job summaries are available for the inspected runs. The aggregate validation workflow reports failures in repository completeness audit, file integrity/route validation, and the required Wolfi container security gate; its downstream validation jobs were skipped. PR Checks reports failures in Gitleaks, Bandit, Semgrep, Python 3.11 tests, dependency audit, lint, and Hadolint; Python 3.12 was cancelled. Public HTML/route audit and public-site validation each report a failed job. Other workflow-level jobs also report failures.
+- The GitHub Actions job-step API returned empty arrays for representative failed jobs. Job-log downloads returned 404 `BlobNotFound`. Therefore, exact failing steps and root causes are unavailable. Record these as FAILED / ROOT CAUSE UNKNOWN; do not infer scanner findings, test regressions, or deployment faults without logs.
+- Cloudflare preview and production deployment jobs were skipped after the Cloudflare validation job failed. No deployment promotion occurred.
+- Current PR #342 branch public-site configuration read-back: `site/public-files.json` has 169 entries (144 HTML); `sitemap.xml` has 143 URLs; `site/routes.json` contains 148 static rewrite entries; `_redirects` documents 148 static 200 rewrites and four static 301 redirects. The `/architecture` and `/analysis` routes both resolve to `/docs/index.html`.
+
+### PR #335 deletion reconciliation — initial content review
+
+- The complete PR patch contains 262 changed paths; 150 are whole-file deletions. The other 112 paths are additions or modifications and must not be counted as whole-file removals.
+- The following deleted files have now received direct content review from the current master branch:
+  - Internal account audit prompt: `docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md`.
+  - Identity architecture blueprint: `docs/identity/identity-platform-blueprint.md`.
+  - VSAT/SIGINT reports, hardening checklist, YARA report, telemetry/event log, tactical intelligence reports, and war-games report under `docs/vsat/`.
+  - CMMC Wave 1 simulated audit rehearsal and training/incident-response records under `docs/cmmc_wave1/`.
+  - Workstation VPN and security-workstation setup guides, including the Dell driver-update script.
+  - Vault/OIDC rotation guidance, Debian/Wolfi vulnerability disposition, and Cloudflare Pages hosting guide.
+- Initial classification:
+  - **Retain privately:** account audit prompt, identity blueprint, Vault/OIDC runbook, CMMC rehearsal and incident-response records, detailed VSAT/SIGINT lab reports, and workstation setup guides. These contain internal implementation context, personal/project identifiers, sensitive-looking operational details, or security procedures; they are not in the current PR #342 public allowlist.
+  - **Retain as historical/simulation evidence with explicit labels:** CMMC rehearsal and training material, VSAT war-game and RF-jamming material, YARA scan output, and telemetry records. The CMMC rehearsal explicitly states that it is simulated and not an assessment; the RF report explicitly describes a simulation; some telemetry records contain internally inconsistent or unverified operational assertions. They must not be represented as real-world assessment results or live operational telemetry.
+  - **Review before any public reuse:** generic hardening/installation guidance and the identity product blueprint. Remove personal-location metadata and internal integration details before any public adaptation; preserve original records privately.
+  - **No evidence of a need to delete these records from the private repository** was found in this sample. Their non-public classification is not equivalent to a deletion recommendation.
+- The checked internal/account, identity, VSAT, CMMC, and Vault paths are absent from the current PR #342 public allowlist. This verifies allowlist exclusion only; it does not constitute a complete audit of every published page or every file in the 150-file deletion set.
+- Coverage remains partial. The remaining deleted paths still require individual content review and classification before PR #335 can be considered safe.
+
+### CI evidence limitation
+
+- Representative job-step requests for failed PR #342 jobs returned empty step lists; representative job-log requests returned `BlobNotFound` (HTTP 404). This is an evidence retrieval failure, not proof that the jobs did not execute. Preserve the exact run/job identifiers in the audit trail and obtain fresh, inspectable runs before deciding whether failures are code, test, scanner, permission, runner, network, or configuration issues.
+
+No PR was merged, no issue was closed, no production deployment was promoted, no DNS was changed, and no credentials were rotated or revoked in this update.
