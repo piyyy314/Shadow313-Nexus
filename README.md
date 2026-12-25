@@ -1,105 +1,38 @@
-# ⌬ SHADOW313 NEXUS // SECURITY ENGINEERING PLATFORM
+# Shadow313 NEXUS
 
-**DEFENSIVE INTELLIGENCE · POST-QUANTUM RESEARCH · LOCAL-FIRST OPERATIONS**
+**Security engineering · Defensive intelligence · Post-quantum research · Developer tools**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/piyyy314/Shadow313-Nexus/shadow313-ci.yml?branch=master&label=CI)](https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml)
-[![Cloudflare Pages target](https://img.shields.io/badge/hosting-target%3A%20Cloudflare%20Pages-F38020?logo=cloudflare)](docs/hosting/CLOUDFLARE_PAGES.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-*A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
+Shadow313 NEXUS is a modular security-engineering toolkit for learning, authorized security assessment, defensive analysis, automation, and cryptographic experimentation. It brings together a Python command-line application, reusable security modules, APIs, developer interfaces, and interactive learning tools.
 
-**Operational boundary:** Cloudflare Pages is the intended static-site host. Its canonical production deployment from `master` succeeded on 2026-12-22. Cloudflare reports all four custom domains active with HTTP validation. A separate direct public HTTP/TLS probe was not independently completed in this audit. The Python API and local services are not a hosted production backend.
+The project covers several areas of security engineering. Individual capabilities may require optional dependencies or external services; use the installed command help and the relevant module documentation to confirm what is available in your environment. A listed capability is not a claim that every integration is enabled or production-ready.
 
+## What the toolkit covers
 
----
+| Area | Concepts and tools |
+|---|---|
+| Reconnaissance | Asset discovery, DNS and domain research, service identification, and authorized information gathering |
+| Vulnerability analysis | Dependency and configuration checks, vulnerability intelligence, risk triage, and remediation support |
+| Defensive security | Hardening checks, security baselines, host and network analysis, and defensive validation |
+| Threat intelligence | Indicator handling, enrichment interfaces, threat context, and investigation support |
+| Blue-team operations | Event analysis, alert triage, case workflows, and security reporting |
+| Red-team and purple-team learning | Controlled simulations, adversary-technique mapping, and validation of defensive detections |
+| Automation and orchestration | Reusable workflows, plugin interfaces, bounded actions, and operator-reviewed execution |
+| Post-quantum cryptography | Cryptographic experiments, signature verification, migration concepts, and 313-BIND records |
+| AI-assisted analysis | Optional local or configured model integrations for supported analysis workflows |
+| Developer interfaces | Python packages, command-line tools, API components, and interactive project tools |
 
-> **Deployment status:** Cloudflare Pages production deployment from `master`
-> succeeded on 2026-12-22 (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`,
-> source commit `35895a806dae519342467cf08dfa54fc1988bec2`). Cloudflare API
-> read-back reports `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and
-> `www.shadow313.dev` as **active**, with HTTP domain validation active. A
-> separate direct public HTTP/TLS route probe and security-header check remain
-> to be recorded. The Python API and local services are **not deployed as a
-> hosted production backend**. The GitHub Actions Vercel deployment workflow
-> has been disabled; residual Vercel configuration and gateway code are
-> compatibility artifacts, not an approved production hosting path.
+## Core concepts
 
-## Contents
-
-- [Project overview](#project-overview)
-- [Hosting architecture](#hosting-architecture)
-- [Quick start](#quick-start)
-- [CLI usage](#cli-usage)
-- [Optional local services](#optional-local-services)
-- [Repository structure](#repository-structure)
-- [Configuration](#configuration)
-- [Testing](#testing)
-- [Security and responsible use](#security-and-responsible-use)
-- [Deployment status](#deployment-status)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Project overview
-
-The codebase includes capability areas for reconnaissance, vulnerability
-analysis, defensive hardening, network analysis, post-quantum cryptography,
-threat intelligence, automation, reporting, and selected integrations.
-
-Availability varies by module and optional dependency. The CLI help and
-command registry are the source of truth for commands and registered handlers.
-A feature description or website page is not proof that an external integration
-is configured or a hosted service is running.
-
-## Hosting architecture
-
-| Layer | Platform | Responsibility | State |
-|---|---|---|---|
-| Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
-| Public static website | Cloudflare Pages | Allowlisted static-site build and production delivery | Canonical production deployment succeeded; four custom domains active per Cloudflare API; direct public probe pending |
-| Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
-| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
-| Legacy GitHub Pages | GitHub Pages | Old repository setting and homepage metadata | Still enabled but redundant; no dedicated Pages workflow found; retire after confirming no external consumers |
-| Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
-
-GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Cloudflare production and all four custom-domain validations are now active, so GitHub Pages is no longer needed as the production fallback. Disable the Pages setting and update the repository homepage to `https://shadow313.com` after confirming no external consumers still depend on the legacy URL. The `.com` and `.dev` domains remain separate properties; no cross-domain redirect is assumed.
-
-Delivery artifacts are retained as GitHub Actions artifacts. The
-`.github/workflows/deliver.yml` workflow only builds versioned delivery files
-and preserves them as GitHub Actions artifacts; it is not the Cloudflare Pages publisher. The Cloudflare Pages project is configured against this repository,
-and the canonical production deployment has succeeded. Cloudflare reports all four custom domains active; direct public HTTP/TLS checks and security-header verification remain pending. All repository
-changes are validated through pull-request checks before integration.
-
-**Render, Netlify, and Railway are not part of the intended hosting
-architecture.** Do not add a second frontend host or temporary backend provider
-without an explicit architecture decision.
-
-### Static website build
-
-Cloudflare Pages runs the allowlisted static-site build:
-
-```bash
-node scripts/build-public-site.cjs --cloudflare-pages
-```
-
-The build publishes the files allowlisted by `site/public-files.json` into
-`public-site/`. The repository is not served as a raw web root. Do not expose
-Python source, private configuration, credentials, or internal assets by
-loosening the publishing allowlist without review.
-
-### Backend boundary
-
-The repository includes Python API code and local Docker Compose services.
-The Cloudflare Pages website is not the Python backend. Backend-dependent routes
-must report an explicit unavailable state until a real backend has been
-deployed, configured, authenticated, and health-checked.
-
-The Vercel deployment workflow has been disabled. Residual `vercel.json`,
-legacy gateway code, and provider-specific references remain for compatibility
-and regression coverage only; they are not an approved production hosting path.
-The backend is **not yet deployed** and its target provider has not been selected.
-Never expose a backend key in browser code or public build variables.
+- **Modular tooling:** capabilities are organized so that users can explore and install the parts relevant to their work.
+- **Defensive-first operation:** scanning, analysis, hardening, investigation, and validation should be performed only on systems and data you are authorized to assess.
+- **Evidence-aware results:** distinguish verified findings from estimates, simulations, unavailable integrations, and incomplete scans.
+- **Post-quantum experimentation:** explore standardized post-quantum cryptographic algorithms and verification workflows without implying that an experiment is a certified cryptographic product.
+- **Operator-controlled automation:** review generated commands and high-impact actions before execution; do not assume an integration is active merely because an interface exists.
+- **Local-first options:** selected workflows can run locally. Optional AI, network, database, and quantum dependencies must be installed and configured separately.
 
 ## Quick start
 
@@ -107,8 +40,8 @@ Never expose a backend key in browser code or public build variables.
 
 - Python 3.11 or newer
 - Git
-- A Python virtual environment (recommended)
-- Optional: Docker Engine and Docker Compose plugin for local services
+- A virtual environment (recommended)
+- Optional: Docker and Docker Compose for supported local services
 
 ### Install from source
 
@@ -117,13 +50,22 @@ git clone https://github.com/piyyy314/Shadow313-Nexus.git
 cd Shadow313-Nexus
 
 python -m venv .venv
+
 # Linux / macOS
 source .venv/bin/activate
-# Windows PowerShell:
+
+# Windows PowerShell
 # .venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
+python -m pip install -e .
+```
+
+For development and tests:
+
+```bash
 python -m pip install -e ".[dev]"
+pytest -q
 ```
 
 For the broader optional dependency set:
@@ -132,31 +74,22 @@ For the broader optional dependency set:
 python -m pip install -e ".[full]"
 ```
 
-The package metadata defines two console entry points: `shadow313` and
-`s313-cli`. PyPI publication is not implied by the repository name. Until an
-official release is published, install from a reviewed source checkout.
+Optional capabilities are also grouped into extras such as `ai`, `ml`, `dashboard`, `postgres`, `reports`, `recon`, `network`, `browser`, `cloud`, `pqc`, and `quantum`. Install only the extras needed for the workflows you intend to use.
 
-For exact reproduction of the source baseline audited on 2026-11-22
-(without relying on an unpublished PyPI package):
+## Command-line tools
 
-```bash
-python -m pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@f95c99b24613d781527f19550360987bedd362b1
-```
+The package provides the `shadow313`, `s313-cli`, and `shadow313-quantum` entry points.
 
-This pin identifies the audited source baseline; it is intentionally not a
-floating `master` reference. Review a newer commit before updating it.
-
-## CLI usage
-
-Start with the built-in help and command registry:
+Start with command discovery:
 
 ```bash
 shadow313 --help
 shadow313 commands
 shadow313 commands --all
+shadow313-quantum --help
 ```
 
-Explore available module options with the CLI help:
+Explore an individual command before using it:
 
 ```bash
 shadow313 recon --help
@@ -166,207 +99,51 @@ shadow313 quantum --help
 shadow313 nexus --help
 ```
 
-Optional modules may require additional extras, system packages, permissions,
-or external credentials. Use only targets and environments for which you have
-explicit authorization. Prefer passive or lab modes when evaluating unfamiliar
-capabilities.
+The available commands and options depend on the installed version and optional dependencies. The CLI's own help output is the authoritative reference for the environment in which it is running.
 
-## Optional local services
+## Selected tools and concepts
 
-### Docker Compose
+### ShiatoAli SOC
 
-The Compose configuration supports local development and integration testing.
-Review `.env.example` and the Compose files before starting services:
+ShiatoAli provides a SOC-oriented workflow for working with security events, detection alerts, and analyst cases. Its documented API supports event submission and review, alert triage, and case tracking. See the [ShiatoAli guide](docs/shiatoali-soc.md).
 
-```bash
-cp .env.example .env
-# Replace example values with local, non-production values.
-docker compose config
-docker compose up -d
-docker compose ps
-```
+### 313-BIND and temporal binding
 
-Do not commit a populated `.env` file. Keep API keys, tokens, signing material,
-and database credentials in an appropriate secret store.
+313-BIND is a record-integrity concept that combines canonical data representation, a cryptographic digest, timestamp metadata, and a digital signature. The timestamp convention is a product format, not a source of entropy or proof of trusted time. Verification depends on the correct algorithm and trusted public-key policy. See the [313 temporal-binding specification](docs/quantum/313-temporal-binding.md).
 
-### Local AI
+### Plugin security
 
-Ollama can be used as an optional local model provider. Configure the backend,
-model, and endpoint with the supported `SHADOW313_AI_*` environment variables.
-Cloud AI providers may transmit prompts or analysis data outside the local
-machine; review provider terms and data handling before enabling them.
+Plugins and extensions should be reviewed before use. Signature checks, sandboxing, permission boundaries, and resource limits are important safeguards; their presence does not replace an independent security review. See [plugin trust and sandbox guidance](docs/security/plugin-trust-and-sandbox.md).
 
-## Repository structure
+### APIs and integrations
 
-| Path | Purpose |
-|---|---|
-| `shadow313/` | Primary Python package, CLI, API, core services, and modules |
-| `shadow313_sdk/` | Python SDK |
-| `shadow313_platform/` | Platform-level Python components |
-| `nexus_toolkit/` | NEXUS toolkit components |
-| `tests/` | Unit, integration, and regression tests |
-| `api/` | Static-site API adapters and API contract assets |
-| `site/` | Public-site allowlist and metadata |
-| `index.html`, `assets/`, `about/`, `blog/`, `marketplace/`, `platform/`, `pricing/`, `tools/` | Public website source pages and assets |
-| `docs/` | Technical documentation, runbooks, reports, and dashboards |
-| `infra/hetzner/` | Legacy host-preparation material; not the approved deployment target |
-| `docker/`, `Dockerfile`, `docker-compose*.yml`, `nginx.conf` | Container and local service configuration |
-| `.github/workflows/` | CI, validation, security, release, and deployment workflows |
-| `scripts/` | Build, validation, maintenance, and repository automation |
-| `migrations/` | Database migration assets |
-| `skills/` | Project engineering skills and workflow definitions |
-| `cyber_lab/` | Lab materials and learning resources |
+The project includes API components and optional integrations for supported workflows. Authentication, authorization, input validation, rate limits, and secure transport must be configured for the environment in which an API is used. Do not place credentials in source code, browser assets, examples, or issue reports.
 
-Supporting areas also include `ci/`, `ghost-watch-terminal/`, `local_bundle/`,
-`ollama/`, `policies/`, `sentinelos/`, and `sigma/`. These are separate lab,
-legacy, offline, or policy assets; they are not interchangeable with the main
-Python package or public website. See [Repository Structure and Ownership](docs/REPOSITORY_STRUCTURE.md)
-for the expanded map and organization rules. The current cross-repository
-ownership and integration decisions are in
-[Platform Integration Status](docs/PLATFORM_INTEGRATION_STATUS.md) and the
-[Repository Relationship Audit](docs/REPOSITORY_RELATIONSHIP_AUDIT_2026-11-22.md).
+## Documentation
 
-## Configuration
-
-Start with `.env.example` and the relevant service documentation. Common
-configuration groups include:
-
-- `SHADOW313_AI_*` — optional AI backend, model, and endpoint.
-- `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY` — provider credentials when that
-  provider is deliberately enabled.
-- Database settings — required only for optional database-backed services.
-- Integration credentials — configure only integrations you intend to use.
-
-Never place production credentials in example files, documentation, screenshots,
-test fixtures, or commits.
-
-## Testing
-
-Install development dependencies, then run:
-
-```bash
-python -m pytest tests/ -q --tb=short
-```
-
-Useful local checks include:
-
-```bash
-python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
-python -m ruff check .
-python -m black --check .
-```
-
-Some checks require optional dependencies or system tools. GitHub Actions is
-the authoritative record for a specific commit; inspect workflow runs and job
-conclusions rather than relying only on the status badge.
+- [Installation guide](docs/INSTALL.md)
+- [API reference](docs/api.html)
+- [ShiatoAli SOC guide](docs/shiatoali-soc.md)
+- [313-BIND technical concept](docs/quantum/313-temporal-binding.md)
+- [Acceptable-use policy](docs/security/acceptable-use-policy.md)
+- [Plugin trust and sandbox security](docs/security/plugin-trust-and-sandbox.md)
+- [Security policy](docs/security-policy.html)
+- [Interactive tool catalogue](tools/index.html)
 
 ## Security and responsible use
 
-Shadow313 NEXUS is intended for defensive security work, authorized assessments,
-research, and isolated labs.
+Use Shadow313 NEXUS only for systems, networks, applications, and data that you own or are explicitly authorized to assess. Define scope and limits before testing. Prefer isolated labs and synthetic data for experiments.
 
-- Obtain written authorization before scanning or testing third-party systems.
-- Use lab-only modes for exploit demonstrations and controlled malware execution.
-- Treat detections as analyst signals, not proof of compromise.
-- Review generated commands and remediation before execution.
-- Protect API credentials, signing keys, session data, and collected evidence.
-- Do not expose a development API directly to the public internet.
-- Review [SECURITY.md](SECURITY.md) before reporting a vulnerability.
+A scanner, detector, cryptographic library, dashboard, or API does not guarantee security, complete coverage, certification, or production readiness. Treat failed, skipped, rate-limited, or unavailable checks as incomplete—not as clean results. Review findings and verify remediation independently.
 
-The presence of cryptographic, AI, or audit-related code does not by itself
-establish certification, legal admissibility, tamper-proof retention, or
-compliance with a security framework. Validate those properties independently.
-
-## Deployment status
-
-The public static site and hosted backend are separate systems.
-
-Before a hosted backend is considered operational, the project must complete:
-
-1. Server selection based on API, database, worker, and storage requirements.
-2. SSH-key access, firewall policy, OS updates, and host hardening.
-3. Runtime and database deployment with persistent storage and backups.
-4. Backend configuration, secret management, TLS, and restricted network access.
-5. Health checks, logs, monitoring, restore testing, and incident procedures.
-6. Cloudflare Pages route validation and backend integration tests using production-safe credentials.
-
-Legacy host-specific scripts are documented in
-[`infra/hetzner/README.md`](infra/hetzner/README.md). They are not an approved
-provider decision; do not run them as a production deployment plan.
-
-For release and integration decisions, see
-[`docs/PLATFORM_INTEGRATION_STATUS.md`](docs/PLATFORM_INTEGRATION_STATUS.md)
-and the [GitHub Actions history](https://github.com/piyyy314/Shadow313-Nexus/actions).
-
-### Quantum Thought Engine CLI
-
-After installing `pip install -e ".[quantum]"`, the local-first QTE commands are available:
-
-```bash
-shadow313 qte status
-shadow313 qte plan "prepare an entangled Bell pair"
-shadow313 agent "generate 8 quantum random bits" --shots 512
-shadow313 run "prepare an entangled Bell pair" --shots 1024
-shadow313 chat
-shadow313 bind payload.json --output binding.json
-shadow313 verify binding.json --trusted-public-key trusted-public-key.txt
-shadow313 history --limit 50
-shadow313 config
-```
-
-The positional `shadow313 agent "goal"` form invokes the quantum agent; the existing cybersecurity agent remains available through `shadow313 agent --plan quick_vuln`. Unsupported algorithms such as Shor are rejected rather than simulated with fabricated results. See the [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md).
-
-## Quantum platform subsystem
-
-NEXUS now contains an isolated, opt-in quantum-computing subsystem under `shadow313/quantum_platform/`. It does not replace the security engineering toolkit.
-
-Install its local simulator and post-quantum signature dependencies with:
-
-```bash
-pip install -e ".[quantum]"
-shadow313-quantum status
-shadow313-quantum plan "prepare an entangled Bell pair"
-shadow313-quantum run "prepare an entangled Bell pair"
-```
-
-The initial implementation supports Bell-state preparation and simulator-based QRNG circuits on Qiskit Aer, plus SHA3-256 / ML-DSA-65 provenance and optional local IPFS anchoring. Aer output is simulated, not physical quantum hardware output or certified randomness. Shor, Grover, VQE, QAOA, remote providers and the broader algorithm catalogue remain explicitly staged until their implementations and validation gates are complete. Telemetry is disabled by default.
-
-See [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md) and [313 Temporal Binding specification](docs/quantum/313-temporal-binding.md).
+Report suspected vulnerabilities privately through the repository's security reporting process. Do not publish credentials, private keys, personal data, confidential customer information, or internal operational material in issues, pull requests, examples, or documentation.
 
 ## Contributing
 
-1. Open an issue for substantial changes or architectural decisions.
-2. Create a focused feature or fix branch.
-3. Add or update tests for behavior changes.
-4. Run relevant local checks.
-5. Open a pull request with scope, validation evidence, and deployment impact.
+Contributions should include focused changes, relevant tests, clear documentation for user-facing behavior, and evidence for security-sensitive claims. Do not include private infrastructure details, confidential assessments, credentials, internal planning notes, or local machine data in a contribution.
 
-Do not bypass required checks or review by pushing directly to the production
-branch.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 
 Shadow313 NEXUS is distributed under the [MIT License](LICENSE).
-
-## OmniSkill CLI
-
-Shadow313 NEXUS includes repository-local skill discovery and structural validation. These commands use the Python standard library and do not start the NEXUS kernel or external AI services:
-
-```bash
-shadow313 skill list
-shadow313 skill show shadow313-nexus-engineer
-shadow313 skill validate
-shadow313 skill validate shadow313-nexus-engineer
-```
-
-Use `--root /path/to/Shadow313-Nexus` to inspect another checkout. Validation checks skill metadata and local Markdown references; it does not claim to execute or certify the skill's behavior.
-
-
-## Legacy automation
-
-Historical workstation scripts that pushed directly to `master` or embedded personal access tokens in Git remote URLs are being retired. Use GitHub CLI authentication and the branch-based workflow documented in [docs/LEGACY_AUTOMATION.md](docs/LEGACY_AUTOMATION.md).
-
-
-## Architecture and governance
-
-See the [architecture audit](docs/ARCHITECTURE_AUDIT_2026-11-22.md), [architecture decision records](docs/adr/), and [legacy automation policy](docs/LEGACY_AUTOMATION.md) for system boundaries, security gaps, and supported contributor workflows.

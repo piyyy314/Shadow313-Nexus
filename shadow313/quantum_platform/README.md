@@ -1,53 +1,34 @@
-# Shadow313 Quantum Platform subsystem
+# Quantum research module
 
-This package is an isolated, local-first quantum-computing subsystem inside NEXUS. It does not replace the existing security engineering toolkit.
+The Shadow313 quantum module provides an experimental environment for learning about quantum circuits, local simulation, and post-quantum cryptographic concepts.
 
-## Implemented in this first tranche
+## Explore the module
 
-- Deterministic QTE intent planning for Bell-state preparation and simulator-based random-bit circuits.
-- Typed Qiskit circuit construction; no dynamic Python execution.
-- Explicit Qiskit Aer local simulator backend and bounded shot counts.
-- Golden invariant checks for Bell-state correlations and QRNG result shape.
-- SHA3-256 payload commitments with real ML-DSA-65 (FIPS 204) public-key signatures, with a 32-byte OS-keychain wrapping key and an encrypted mode-0600 local private-key file.
-- Optional local IPFS anchoring that returns only a confirmed CID; unavailable IPFS is an explicit error.
-- No telemetry, no automatic cloud routing, and no cloud credentials required for local operation.
-
-## Important capability boundaries
-
-- The ...313 timestamp is a provenance convention, not a source of cryptographic entropy or proof of physical execution.
-- Aer is a simulator. Simulated bitstrings are not certified quantum randomness.
-- Shor, Grover, VQE, QAOA, BB84, QPE, HHL, QML and the remaining catalog entries are registered as planned, not implemented.
-- IBM Quantum, AWS Braket, Google Quantum and custom hardware adapters are not enabled in this tranche. They must be explicitly configured, tested, and budget-limited before use.
-- ML-DSA-65 is the standardized FIPS 204 algorithm derived from the Dilithium family; this code does not claim FIPS 140 module validation.
-- IPFS is optional and local by default. Public pinning or external gateways require a separate, explicit privacy decision.
-
-Install local quantum dependencies with:
+Install the optional quantum dependencies:
 
 ```bash
-pip install -e ".[quantum]"  # includes Qiskit, Aer, pqcrypto and keyring
+python -m pip install -e ".[quantum]"
 ```
 
-The CLI entry points are `shadow313-quantum` and the root `shadow313` commands. Supported commands include `status`, `plan`, `run`, `agent`, `chat`, `bind`, `verify`, `history` and `config`. For example, use `shadow313 qte plan "generate 256 quantum random bits"` to inspect an approved plan before execution.
+Discover the commands available in the installed version:
 
+```bash
+shadow313-quantum --help
+shadow313 quantum --help
+```
 
-## Optional asynchronous execution
+## Concepts
 
-Install `pip install -e ".[quantum-queue,quantum,dashboard]"`, configure distinct `SHADOW313_REDIS_BROKER_URL` and `SHADOW313_REDIS_RESULT_BACKEND_URL` values, construct a `JobStore`, and provide an enqueue callback to `create_app`. A worker can be created with `create_worker_app()`. The SQLite job store enforces queued/running/completed/failed/cancelled transitions. Use separate Redis failure domains in production; separate logical databases on one instance are not high availability. Set `SHADOW313_RATE_LIMIT_REDIS_URL` for the shared API limiter and `SHADOW313_ENV=production` so the API fails closed when distributed limiting is not configured. Worker timeouts default to a 240-second soft and 300-second hard limit; override with `SHADOW313_QUANTUM_SOFT_TIME_LIMIT` and `SHADOW313_QUANTUM_HARD_TIME_LIMIT`. IPFS anchoring is disabled unless the caller explicitly passes `anchor_to_ipfs=True`. API keys support overlap, expiry and live revocation through `api_keys` or an `api_key_provider` that reloads the active key set. QRNG checks include monobit bias and pairwise correlation sanity tests; these are not entropy certification.
+- **Quantum circuits:** express a computation as a sequence of gates and measurements.
+- **Local simulation:** use a simulator to explore circuit behavior without connecting to quantum hardware.
+- **Post-quantum signatures:** experiment with standardized digital-signature algorithms and public-key verification.
+- **Record integrity:** use 313-BIND concepts to associate a payload with a digest, timestamp metadata, and signature.
+- **Optional content addressing:** explore IPFS-style identifiers where explicitly configured.
 
+## Important limitations
 
-## OIDC-backed Vault secrets
+A local simulator is not a quantum computer and does not establish that a computation ran on quantum hardware. Simulated random bitstrings are not certified quantum randomness. Hardware-provider connections and advanced algorithms may be experimental, unavailable, or require separate configuration. A signature does not independently prove the identity of its key owner; applications must use a trusted-key policy.
 
-For deployed workloads, `VaultOIDCSecretProvider` authenticates a workload JWT
-against a narrowly scoped Vault JWT role and reads KV v1/v2 secrets using the
-resulting short-lived Vault token. Reuse a provider instance so its in-memory
-token lease cache can avoid repeated logins. Configure the JWT supplier from
-the workload identity platform; never place a static Vault token in the JWT
-file. The convenience `get_secret()` path can use
-`SHADOW313_VAULT_ADDR`, `SHADOW313_VAULT_ROLE`, and
-`SHADOW313_VAULT_JWT_FILE`; partial Vault configuration fails closed instead
-of silently falling back to the OS keychain. Environment variables remain
-supported for local development and explicit container injection.
+The `...313` timestamp convention is a product-format convention. It does not create entropy, prove trusted time, guarantee uniqueness, or demonstrate physical execution.
 
-This is separate from GitHub Actions federation: CI jobs use GitHub OIDC to
-authenticate to Vault, while deployed services must use their own workload
-identity. See [the Vault OIDC and rotation runbook](../../docs/operations/VAULT_OIDC_ROTATION.md).
+Use the module for controlled research and learning. Review the current CLI help and tests before relying on a feature in another application.

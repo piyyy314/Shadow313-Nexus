@@ -1,101 +1,61 @@
-# ShiatoAli SOC service (first vertical slice)
+# ShiatoAli SOC
 
-ShiatoAli is being added as an additive SOC operations layer inside Shadow313
-NEXUS. This first service provides durable local event ingestion, a small
-defensive detection pack, and queryable alerts.
+ShiatoAli is a SOC-oriented component of Shadow313 NEXUS for reviewing security events, triaging alerts, and tracking investigation cases.
 
-## API
+## Capabilities
 
-All endpoints require the existing Shadow313 API authentication dependency.
+- Receive structured security events from supported sources.
+- Apply starter detection rules and create triage alerts.
+- Review event and alert records.
+- Create investigation cases and associate alerts.
+- Track case status, priority, assignment, and analyst notes.
+- Use the browser console to explore the API from an authorized environment.
 
-- `GET /api/shiatoali/health` — service and record counts
-- `POST /api/shiatoali/events` — validate, persist, and evaluate one event
-- `GET /api/shiatoali/events?limit=100&offset=0` — newest events
-- `GET /api/shiatoali/alerts?limit=100&offset=0` — newest alerts by default
-- `GET /api/shiatoali/alerts?since=2026-11-13T00:00:00Z&order=asc&limit=500&offset=0` — chronological alert pages from a UTC time cursor (used by the Telegram integration)
+## API overview
 
-Example event:
+All endpoints require the Shadow313 API authentication mechanism.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/shiatoali/health` | Service health and summary information |
+| POST | `/api/shiatoali/events` | Submit an event for validation and evaluation |
+| GET | `/api/shiatoali/events` | Review recent events |
+| GET | `/api/shiatoali/alerts` | Review generated alerts |
+| POST | `/api/shiatoali/cases` | Create an investigation case |
+| GET | `/api/shiatoali/cases` | List cases |
+| GET | `/api/shiatoali/cases/{case_id}` | Review a case and its activity |
+| PATCH | `/api/shiatoali/cases/{case_id}` | Update supported case fields |
+
+## Example event
 
 ```json
 {
   "source": "windows",
-  "host": "workstation-01",
+  "host": "lab-workstation",
   "event_type": "process_creation",
-  "message": "powershell.exe -EncodedCommand <redacted>",
+  "message": "suspicious process activity (example)",
   "severity": "medium",
   "username": "analyst",
   "event_id": "source-generated-unique-id"
 }
 ```
 
-A source-generated `event_id` is recommended. Replays with the same ID are
-idempotent. Five authentication failures for the same host in a rolling
-10-minute window produce a brute-force alert. Other starter rules detect
-encoded/suspicious PowerShell, possible web-shell indicators, and network
-discovery utilities. These are triage signals, not proof of compromise.
+Use a stable source-generated event identifier when available so repeated submissions can be recognized. Detection results are triage signals, not proof of compromise. Starter rules do not replace endpoint telemetry, a full SIEM, or analyst review.
 
-## Storage and deployment
+## Analyst workflow
 
-The service uses SQLite by default. Set `SHIAATOALI_DB_PATH` to choose a
-persistent path. The default is `~/.shadow313/shiatoali.sqlite3`. Mount that
-directory as a persistent volume when running in a container.
+Cases support the statuses `open`, `investigating`, `contained`, `resolved`, and `closed`, with priorities `low`, `medium`, `high`, and `critical`. Case activity helps explain status, assignment, and note changes.
 
-For a shared PostgreSQL deployment, install `.[postgres]`, set
-`SHIAATOALI_DATABASE_URL` to a `postgresql+psycopg://` URL, and apply the
-schema first with `alembic -c alembic-shiatoali.ini upgrade head`. At startup,
-the service selects PostgreSQL when this variable is set and fails clearly if
-the schema is missing. Otherwise it continues using SQLite. The two settings
-are mutually exclusive in practice: an explicitly supplied SQLite path takes
-precedence for direct store construction.
+## Browser console
 
-The PostgreSQL adapter provides transactional database access. CI now applies
-the migration to a real PostgreSQL 16 service and tests event/alert/case flows
-plus concurrent idempotent ingestion. Production readiness still requires
-distributed rate limits, retention policies, managed backups, monitoring,
-restore drills, and deployment health checks.
+The static console is available at `/docs/shiatoali-console.html`. It connects to a separately running, authenticated API; the static website itself is not the SOC service. Enter the API address and credentials only in a trusted environment. The console is a convenience interface, not an identity provider or a replacement for access control.
 
-## Current limitations
+## Limitations
 
-- No endpoint agent or automatic host isolation is included.
-- No external reputation enrichment is performed.
-- Detection rules are starter rules, not a full Sigma implementation.
-- This service does not claim to provide a complete SIEM or production SOC.
-- Keep the API behind authentication and TLS; do not expose the database file.
+- The component does not include a universal endpoint agent or automatic host isolation.
+- Starter detections are not a complete Sigma rule engine.
+- A shared API credential does not provide per-person analyst identity.
+- Case activity is not a tamper-proof audit ledger.
+- Production deployments require independent review of identity, authorization, data protection, retention, backups, monitoring, and recovery.
 
-## Analyst case management
-
-ShiatoAli also provides a basic analyst workflow. Cases can be created
-independently or linked to an existing alert. Case detail responses include
-linked alerts and an activity timeline.
-
-- `POST /api/shiatoali/cases` — create a case; optionally supply `alert_id`
-- `GET /api/shiatoali/cases` — list cases with alert counts
-- `GET /api/shiatoali/cases/{case_id}` — retrieve the case, linked alerts, and activity
-- `PATCH /api/shiatoali/cases/{case_id}` — update status/assignee and append a note
-
-Supported case statuses are `open`, `investigating`, `contained`, `resolved`,
-and `closed`. Priorities are `low`, `medium`, `high`, and `critical`.
-Status changes, assignment changes, notes, and case creation are recorded in
-the case activity table. The API assigns the actor server-side (api-key when
-a shared API key is configured, or local-anonymous for localhost-only
-development); client-supplied created_by and actor values are rejected.
-A shared API key does not identify an individual human analyst, so this is not
-per-user attribution or role-based authorization. This is an application-level
-activity history, not a tamper-proof audit ledger; multi-analyst production use
-still requires per-user identity, role-based authorization, and immutable
-external audit storage.
-
-## Analyst console
-
-A static browser console is available at `/docs/shiatoali-console.html` when
-served from the project website. It reads live health, events, alerts, and cases
-from the API and supports basic case creation and open/close transitions. The static website
-does not host the Python SOC API. Enter the base URL of a separately running Shadow313 FastAPI service and its API key; the key is held in page memory only
-and is not written to browser storage. Serve the console over HTTPS and keep
-the API behind TLS and authentication. If the website and API use different
-origins, configure the API's CORS allowlist for the exact console origin before
-connecting. Never embed a production API key in the HTML or source repository.
-The local SQLite database is opened through a no-follow file descriptor, must be a regular single-link file, and is forced to mode 0600 on POSIX. Its parent directory must be owner-only (0700); symlinked paths and shared writable parents are rejected. Windows effective ACL validation remains an operating-system deployment prerequisite.
-
-
-Event ingestion validates source IPs, bounds identifiers and fields, rejects non-JSON/non-finite raw values, and caps the raw JSON payload at 64 KiB. Common credential fields, bearer tokens, authorization/cookie values, and PEM private-key blocks are redacted before persistence. This is defense-in-depth, not a substitute for source-side redaction or encrypted evidence storage.
+Use synthetic data for demonstrations and follow the project's acceptable-use policy.
