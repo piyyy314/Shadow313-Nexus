@@ -46,4 +46,4 @@
 
 ## Public website
 
-The project website is listed at https://shadow313.dev. A domain URL alone does not establish current deployment health; check the current Vercel deployment and live service status separately.
+The project website is listed at https://shadow313.dev. A domain URL alone does not establish that every optional API or external integration is available.
