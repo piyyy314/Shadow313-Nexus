@@ -283,3 +283,12 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - All nine source files remain in the PR #342 branch. The six public-facing comparison/demo pages remain allowlisted; the three internal/sensitive pages are retained privately and excluded from publication.
 - Read-back verified zero Ottawa/Canada/Gloucester strings in all nine branch copies. The public-site configuration now contains 166 allowlist entries (141 HTML), 140 sitemap URLs, 148 static rewrites, and four static 301 redirects. All six internal-analysis aliases listed above point to `/docs/index.html`; the three excluded pages are absent from both allowlist and sitemap.
 - The 23-file deletion set still needs complete reconciliation on PR #335's own branch. These corrections are currently on PR #342's branch and do not make PR #335 safe to merge.
+
+
+### Coverage matrix and roadmap publication decision — 2026-12-25
+
+- Reviewed the public ATT&CK coverage matrix, project roadmap, and technical deep-dive page.
+- The coverage matrix includes explicit caveats: figures are code-defined mapping records, not measured deployed detections, tested technique coverage, or live SOC telemetry. The public copy no longer exposes the internal Python source path; the 40/50 and 49/50 figures retain their distinct denominators and limitations.
+- The project roadmap contains historical repository counts, legacy Vercel route counts, internal module priorities, system-prompt token measurements, and detailed implementation/planning notes. It is useful historical project material but not suitable as a public product page. The source remains in the repository; it has been removed from the public allowlist and sitemap, and `/roadmap` now resolves to the public documentation index.
+- The technical deep-dive page remains public with its explicit reference-only disclaimer that current API receipts are unsigned, process-local, and have no trusted timestamp, SLH-DSA signature, or IPFS anchor. It does not expose a detailed internal service topology in the reviewed copy.
+- Read-back verified the roadmap source remains in the branch but is not allowlisted or in the sitemap; `/roadmap` resolves to `/docs/index.html`. Current PR #342 branch public-site counts after these changes: 165 allowlist entries (140 HTML), 139 sitemap URLs, 148 rewrites, and four static 301 redirects.
