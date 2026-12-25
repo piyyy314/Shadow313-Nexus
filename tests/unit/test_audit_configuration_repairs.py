@@ -65,8 +65,9 @@ def test_public_output_is_exact_explicit_allowlist():
     expected = set(json.loads((ROOT / "site/public-files.json").read_text())) | {".nojekyll"}
     actual = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     assert actual == expected
-    api_files = {p.relative_to(out / "api").as_posix() for p in (out / "api").rglob("*") if p.is_file()}
-    assert api_files == {"index.js"}, "only the public Vercel serverless entry point may be shipped"
+    assert not (out / "api").exists()
+    assert not (out / "vercel.json").exists()
+    assert not (out / "api/index.js").exists()
     for excluded in (
         "README.md",
         "requirements.txt",
@@ -78,11 +79,10 @@ def test_public_output_is_exact_explicit_allowlist():
         "docs/session-exports",
     ):
         assert not (out / excluded).exists()
-    config = json.loads((ROOT / "vercel.json").read_text())
-    assert config["outputDirectory"] == "public-site"
-    for route in config["rewrites"]:
-        if not route["destination"].startswith("/api/"):
-            assert route["destination"].lstrip("/") in expected
+    routes = json.loads((ROOT / "site/routes.json").read_text())
+    assert routes["provider"] == "cloudflare-pages"
+    for route in routes["rewrites"]:
+        assert route["destination"].lstrip("/") in expected
 
 
 def test_contact_cannot_claim_delivery():
