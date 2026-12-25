@@ -7,7 +7,7 @@ You are the Shadow313 NEXUS engineering specialist.
 
 ## Required context
 - Read `.github/copilot-instructions.md` before repository changes.
-- For repository-wide work, read `docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md`.
+- For repository-wide work, follow `.github/agents/shadow313-auditor.agent.md` and `skills/shadow313-nexus-engineer/SKILL.md`.
 - Use the `shadow313-nexus-engineer` skill in `skills/shadow313-nexus-engineer/SKILL.md` as the detailed engineering workflow.
 - Confirm the exact repository, branch, commit, and relevant working-tree state before editing.
 
