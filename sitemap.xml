@@ -135,12 +135,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://shadow313.dev/docs/competitive-analysis.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
+<url>
     <loc>https://shadow313.dev/docs/compliance.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -275,12 +270,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://shadow313.dev/docs/launch-checklist.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
+<url>
     <loc>https://shadow313.dev/docs/live-operations.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
