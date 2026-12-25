@@ -97,6 +97,13 @@ class AIEngine:
         host = (parsed.hostname or "").lower().rstrip(".")
         if scheme not in self._ALLOWED_SCHEMES:
             raise ValueError("AI endpoint must use http or https")
+        # Hosted backends carry a bearer API key: never send it over plain
+        # HTTP. Plain HTTP stays available only to the local Ollama backend.
+        if self.backend in {"openai", "gateway"} and scheme != "https":
+            raise ValueError(
+                "gateway/openai AI endpoint must use https "
+                "(http is allowed only for the local ollama backend)"
+            )
         if not host or parsed.username is not None or parsed.password is not None:
             raise ValueError("AI endpoint must include a host and must not include user info")
         if parsed.query or parsed.fragment:

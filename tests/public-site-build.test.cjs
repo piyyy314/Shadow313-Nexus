@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { build } = require('../scripts/build-public-site.cjs');
+const { build, injectMeta } = require('../scripts/build-public-site.cjs');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
@@ -77,4 +77,28 @@ test('Cloudflare Pages build omits the /docs/ rewrite loop', () => {
   assert.ok(lines.includes('/docs /docs/index.html 200'));
   assert.equal(lines.includes('/docs/ /docs/index.html 200'), false);
   assert.equal(fs.existsSync(path.join(output, 'index.html')), true);
+});
+
+
+test('builder normalizes relative canonical and og:url to shadow313.dev', () => {
+  const html = '<html><head><title>Recon</title>' +
+    '<link rel="canonical" href="/tools/recon" />' +
+    '<meta property="og:url" content="/tools/recon">' +
+    '</head><body></body></html>';
+  const published = injectMeta(html, 'docs/recon.html');
+  assert.ok(published.includes(
+    '<link rel="canonical" href="https://shadow313.dev/docs/recon.html">'));
+  assert.ok(published.includes(
+    '<meta property="og:url" content="https://shadow313.dev/docs/recon.html">'));
+  assert.equal(published.includes('href="/tools/recon"'), false);
+});
+
+test('security.txt is allowlisted and uses only published contacts', () => {
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  assert.ok(allowlist.includes('.well-known/security.txt'));
+  const text = fs.readFileSync(path.join(root, '.well-known/security.txt'), 'utf8');
+  // No security@ mailbox exists (no MX); never invent one.
+  assert.equal(text.includes('security@shadow313'), false);
+  assert.ok(text.includes('Contact: mailto:pitty313@proton.me'));
+  assert.ok(/^Expires: \d{4}-\d{2}-\d{2}T/m.test(text));
 });

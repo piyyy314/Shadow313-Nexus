@@ -30,7 +30,9 @@ function pageTitle(html, relative) {
 }
 
 // Inject meta description / OpenGraph / canonical when a shipped page lacks
-// them, derived from its own <title>. Existing tags are never overwritten.
+// them, derived from its own <title>. Existing description/OG text is kept,
+// but canonical and og:url are normalized to the page's absolute
+// shadow313.dev URL so relative or alias canonicals cannot drift.
 function injectMeta(html, relative) {
   if (!/<\/head>/i.test(html)) return html;
   const title = escapeAttr(pageTitle(html, relative));
@@ -38,6 +40,11 @@ function injectMeta(html, relative) {
     `${pageTitle(html, relative)} — Shadow313 Nexus defensive security platform. ` +
     'Platform information and security operations tools for the Shadow313 NEXUS environment.');
   const url = cleanUrl(relative);
+  html = html
+    .replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>/i,
+      `<link rel="canonical" href="${url}">`)
+    .replace(/<meta\b[^>]*\bproperty=["']og:url["'][^>]*>/i,
+      `<meta property="og:url" content="${url}">`);
   const tags = [];
   if (!/<meta[^>]+name=["']description["']/i.test(html)) {
     tags.push(`<meta name="description" content="${description}">`);

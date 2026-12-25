@@ -167,3 +167,18 @@ def test_gateway_does_not_fall_back_to_a_retired_provider():
             "endpoint": "http://ollama:11434",
         })
 
+
+
+def test_gateway_and_openai_endpoints_must_use_https():
+    for backend in ("gateway", "openai"):
+        with pytest.raises(ValueError, match="must use https"):
+            AIEngine({
+                "backend": backend,
+                "endpoint": "http://ai.example.com/v1",
+            })
+
+
+def test_local_ollama_endpoint_may_still_use_http():
+    for endpoint in ("http://localhost:11434", "http://ollama:11434"):
+        engine = AIEngine({"backend": "ollama", "endpoint": endpoint})
+        assert engine.endpoint == endpoint

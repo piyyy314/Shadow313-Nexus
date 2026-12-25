@@ -50,7 +50,7 @@ Required backend environment:
 | `SHADOW313_API_KEY` | Unique random service key, at least 32 characters |
 | `SHADOW313_AI_BACKEND` | Explicitly select `ollama`, `gateway`, `openai`, or `disabled` |
 | `SHADOW313_AI_MODEL` | Model identifier supported by the selected provider |
-| `SHADOW313_AI_ENDPOINT` | Optional provider endpoint reachable from the backend |
+| `SHADOW313_AI_ENDPOINT` | Optional provider endpoint reachable from the backend; `gateway`/`openai` endpoints must use HTTPS (plain HTTP is accepted only for the local `ollama` backend) |
 | `SHIAATOALI_DATABASE_URL` | PostgreSQL SQLAlchemy URL (`postgresql+psycopg://...`); required for shared persistent SOC storage |
 | `SHIAATOALI_DB_PATH` | Optional local SQLite path; use for local/single-instance development, not shared multi-instance production |
 
