@@ -113,7 +113,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
     <a class="site-github" href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
 </nav>
-<aside role="note" aria-label="Simulation data notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>SIMULATION / REFERENCE DATA ONLY.</strong> This page is a static interface demonstration. Events, assets, hostnames, vulnerability examples, ATT&amp;CK mappings, compliance states, receipts, and counters are synthetic or code-defined examples. No live sensors, customer systems, threat feeds, endpoint actions, signed receipts, or verified compliance assessment are connected by this page.</aside>
+<aside role="note" aria-label="Historical SSP evidence notice" style="margin:16px 24px;padding:14px 18px;background:#102019;border:1px solid #166534;border-radius:8px;color:#bbf7d0;font-size:13px;line-height:1.6"><strong>HISTORICAL SELF-ASSESSMENT AND TEST SNAPSHOT.</strong> The historical test and control-mapping values are preserved below with their original denominators. They are not a current authorization, approved SSP, CMMC assessment, FedRAMP assessment, or 3PAO result. The current “Not assessed” fields remain the formal status. See the <a href="/evidence" style="color:#86efac">evidence register</a> for test-run provenance and reconciliation notes.</aside>
 
 <div class="header">
 <div>
@@ -148,13 +148,42 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="kpi"><div class="num purple">FIPS 205 · not implemented</div><div class="lbl">Signature Standard</div><div class="sub">Not implemented by this demo</div></div>
 <div class="kpi"><div class="num green">✅</div><div class="lbl">Privacy compliance not assessed</div><div class="sub">No privacy audit evidence</div></div>
 </div>
+<div class="card">
+<h3>Historical assessment snapshot — 2026-08-31</h3>
+<p>These values are restored from the original SSP dashboard. They preserve the historical self-assessment and test record; they do not replace the current “Not assessed” formal-status fields above.</p>
+<div class="kpi-row">
+<div class="kpi"><div class="num green">2,071</div><div class="lbl">Dashboard test count</div><div class="sub">Historical UI value; baseline CI separately recorded 4,764 passed</div></div>
+<div class="kpi"><div class="num green">12/14</div><div class="lbl">CRQC items marked closed</div><div class="sub">Historical status; 2 items remained</div></div>
+<div class="kpi"><div class="num amber">~23%</div><div class="lbl">NIST 800-53 mapping</div><div class="sub">31 of ~300 controls stated; denominator does not reconcile</div></div>
+<div class="kpi"><div class="num amber">~40%</div><div class="lbl">CMMC L2 mapping</div><div class="sub">~44 of 110 practices</div></div>
+<div class="kpi"><div class="num cyan">~20%</div><div class="lbl">FedRAMP Moderate mapping</div><div class="sub">~65 of 323 controls</div></div>
+<div class="kpi"><div class="num green">~86%</div><div class="lbl">Within 9 documented families</div><div class="sub">Historical dashboard figure; formula not retained</div></div>
+<div class="kpi"><div class="num purple">Moderate</div><div class="lbl">FIPS 199 category</div><div class="sub">Historical categorization claim; no approved categorization package</div></div>
+<div class="kpi"><div class="num green">100%</div><div class="lbl">CRQC ring graphic</div><div class="sub">Conflicts with the 12/14 KPI; do not treat as reconciled</div></div>
+</div>
+<table>
+<thead><tr><th>Control family</th><th>Historical mapping</th><th>Displayed coverage</th></tr></thead>
+<tbody>
+<tr><td>IR — Incident Response</td><td>3/3</td><td>100%</td></tr>
+<tr><td>AU — Audit and Accountability</td><td>5/9</td><td>56%</td></tr>
+<tr><td>RA — Risk Assessment</td><td>2/3</td><td>67%</td></tr>
+<tr><td>SI — System and Information Integrity</td><td>3/7</td><td>43%</td></tr>
+<tr><td>CM — Configuration Management</td><td>4/9</td><td>44%</td></tr>
+<tr><td>AC — Access Control</td><td>5/22</td><td>23%</td></tr>
+<tr><td>IA — Identification and Authentication</td><td>3/11</td><td>27%</td></tr>
+<tr><td>SC — System and Communications Protection</td><td>4/16</td><td>25%</td></tr>
+</tbody>
+</table>
+<p><strong>Reconciliation notes:</strong> The original dashboard also stated “SDS=0” and “2,071 tests.” SDS=0 covered only its configured scanner rules; it was not a zero-vulnerability finding. The 2,071 dashboard count is not the same measure as the 4,764-pass CI run recorded for the baseline revision. The NIST 31/~300 numerator and denominator do not mathematically produce 23%. The original “FIPS 205 active” statement is superseded: current status is ML-DSA-65 signing path present, SLH-DSA and ML-KEM simulated, HSM integration pending, and no FIPS module validation claim.</p>
+<p><a href="/evidence" style="color:var(--cyan)">Open the evidence register for the dated CI runs, scanner findings, and score definitions →</a></p>
+</div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
 <div class="card">
 <h3>System Description</h3>
 <table>
 <tr><td style="color:var(--muted);width:140px">System Name</td><td>Shadow313 / VANGUARD-313</td></tr>
 <tr><td style="color:var(--muted)">Owner</td><td>Shadow313 NEXUS project owner</td></tr>
-<tr><td style="color:var(--muted)">Environment</td><td>Example hosted static site + local Docker; deployment not verified</td></tr>
+<tr><td style="color:var(--muted)">Environment</td><td>Cloudflare Pages static site verified + local Docker services; Python backend not hosted</td></tr>
 <tr><td style="color:var(--muted)">Boundary</td><td>Example domains and local CLI; system boundary not assessed</td></tr>
 <tr><td style="color:var(--muted)">Status</td><td><span class="status-pass">Demo only · not assessed</span></td></tr>
 <tr><td style="color:var(--muted)">Classification</td><td>Not assessed — no formal categorization</td></tr>
@@ -180,13 +209,14 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
   │  ILLUSTRATIVE REFERENCE BOUNDARY — NOT DEPLOYED                                                  │
   │                                                                         │
   │  ┌──────────────┐    ┌──────────────┐    ┌──────────────────────────┐  │
-  │  │ Vercel Edge  │    │ Azure AD B2C │    │ Azure Key Vault (FIPS    │  │
-  │  │ (CDN + API)  │◄──►│ (OIDC Auth)  │◄──►│ 140-2 HSM)              │  │
+  │  │ Cloudflare Pages │ │ Azure identity │ │ Azure Key Vault (where   │  │
+  │  │ (static site)│◄──►│ (OIDC where  │◄──►│ configured; not a claim  │  │
   │  └──────────────┘    └──────────────┘    └──────────────────────────┘  │
   │          │                                                              │
   │          ▼                                                              │
   │  ┌──────────────────────────────────────────────────────────────────┐  │
-  │  │  LOCAL SHADOW313 CLI (Operator Machine)                          │  │
+  │  │  Cloudflare Pages Function: API gateway; Python backend offline  │  │
+│  │  LOCAL SHADOW313 CLI (Operator Machine)                          │  │
   │  │  NEXUS Engine │ Ghost-Watch │ 313-BIND │ VSAT │ Aegis PQC       │  │
   │  │  Optional integrations may use external services     │  │
   │  └──────────────────────────────────────────────────────────────────┘  │
@@ -348,7 +378,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 </div>
 <div class="ic-row"><div class="ic-sys">Azure AD B2C</div><div class="ic-flow">Auth tokens (inbound) — OIDC federation</div><div class="ic-ctrl">TLS 1.3, OIDC, MFA, rotating refresh tokens</div><div><span class="sev-medium">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">Azure Key Vault</div><div class="ic-flow">Secrets (inbound) — Managed Identity</div><div class="ic-ctrl">FIPS 140-2 HSM, Managed Identity, RBAC</div><div><span class="sev-medium">Not assessed</span></div></div>
-<div class="ic-row"><div class="ic-sys">Vercel CDN</div><div class="ic-flow">Static assets (outbound) — CDN delivery</div><div class="ic-ctrl">TLS 1.3, CSP headers, no security data</div><div><span class="sev-medium">Not assessed</span></div></div>
+<div class="ic-row"><div class="ic-sys">Cloudflare Pages</div><div class="ic-flow">Static assets — CDN delivery</div><div class="ic-ctrl">Static content only; no security data. Pages project and custom domains verified.</div><div><span class="status-pass">Verified</span></div></div>
 <div class="ic-row"><div class="ic-sys">OpenAI API</div><div class="ic-flow">Chat queries (outbound) — AI inference only</div><div class="ic-ctrl">TLS 1.3, no security data transmitted</div><div><span class="sev-medium">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">IPFS integration concept</div><div class="ic-flow">Optional IPFS integration concept — not connected</div><div class="ic-ctrl">No signature or IPFS anchor is generated or verified by this demo</div><div><span class="sev-low">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">Hugging Face</div><div class="ic-flow">Detection target only — not used by platform</div><div class="ic-ctrl">N/A — detection target, no data flow</div><div><span class="sev-medium">Not assessed</span></div></div>
