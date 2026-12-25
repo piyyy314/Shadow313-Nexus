@@ -1,5 +1,5 @@
 """External scripts used by published HTML must be allowed by the deployed CSP."""
-import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,13 +22,10 @@ class ScriptSources(HTMLParser):
 
 
 def test_every_published_external_script_host_is_allowed_by_csp():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    csp = next(
-        header["value"]
-        for group in config["headers"]
-        for header in group["headers"]
-        if header["key"].lower() == "content-security-policy"
-    )
+    headers = (ROOT / "_headers").read_text(encoding="utf-8")
+    match = re.search(r"^\\s*Content-Security-Policy:\\s*(.+)$", headers, re.MULTILINE | re.IGNORECASE)
+    assert match is not None
+    csp = match.group(1)
     script_policy = next(
         directive.strip()
         for directive in csp.split(";")
