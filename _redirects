@@ -25,7 +25,7 @@
 /dashboard /docs/shadow313-nexus-dashboard.html 200
 /dashboard-v3 /docs/S313-Nexus-Dashboard-v3.html 200
 /ssp /docs/S313-SSP-Dashboard.html 200
-/architecture /docs/shadow313-nexus-architecture.html 200
+/architecture /docs/index.html 200
 /threat-board /docs/s313-threat-board.html 200
 /command-center /docs/s313-command-center-v6.html 200
 /apt-simulation /docs/s313-apt-simulation.html 200
@@ -161,7 +161,7 @@
 /roadmap /docs/project-roadmap.html 200
 /attck /docs/attck.html 200
 /pqc /docs/pqc.html 200
-/analysis /docs/shadow313-analysis.html 200
+/analysis /docs/index.html 200
 /evidence /docs/evidence-register.html 200
 /docs /docs/index.html 200
 /launch-checklist /docs/quickstart.html 200
