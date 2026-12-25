@@ -13,10 +13,19 @@ const BACKEND_ROUTES = [
   ["GET", /^\/api\/bind\/[^/]+$/],
   ["GET", /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
   ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
+  // Main FastAPI event routes (shadow313/api/__init__.py): publish is
+  // POST /api/events; /api/events/publish belongs only to the standalone
+  // event-bus service and is intentionally not allowlisted here.
+  ["GET", /^\/api\/events\/stats$/],
+  ["POST", /^\/api\/events$/],
   ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
   ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
   ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  // ShiatoAli case analysis (shadow313/v4/shiatoali/router.py).
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/root-cause$/],
+  ["POST", /^\/api\/shiatoali\/cases\/[^/]+\/root-cause\/review$/],
+  ["POST", /^\/api\/shiatoali\/cases\/[^/]+\/ml-anomalies$/],
 ];
 
 const MAX_REQUEST_BYTES = 1_048_576;
