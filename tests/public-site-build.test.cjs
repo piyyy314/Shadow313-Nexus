@@ -43,3 +43,23 @@ test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
   assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
   assert.ok(fs.existsSync(path.join(output, 'index.html')));
 });
+
+
+test('file portal safely escapes embedded HTML inside its JSON script payload', () => {
+  const portal = fs.readFileSync(path.join(root, 'docs/shadow313-file-portal.html'), 'utf8');
+  const openTag = '<script id="download-files" type="application/json">';
+  const open = portal.indexOf(openTag);
+  assert.notEqual(open, -1, 'missing embedded file JSON script');
+  const payloadStart = open + openTag.length;
+  const codeIndex = portal.indexOf('function downloadAll()', payloadStart);
+  assert.notEqual(codeIndex, -1, 'missing file portal download handler');
+  const close = portal.lastIndexOf('</script>', codeIndex);
+  assert.ok(close > payloadStart, 'missing outer JSON script closing tag');
+  const payload = portal.slice(payloadStart, close);
+  assert.doesNotMatch(payload, /<\\/script/i, 'embedded HTML must not terminate the JSON script');
+  const files = JSON.parse(payload);
+  assert.equal(Object.keys(files).length, 11);
+  assert.ok(files['pricing.html']);
+  assert.ok(files['case-studies.html']);
+  assert.ok(files['nvsm-chain-score-dashboard.html']);
+});
