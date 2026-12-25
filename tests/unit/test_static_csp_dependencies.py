@@ -1,5 +1,5 @@
-"""External scripts used by published HTML must be allowed by the deployed CSP."""
-import json
+"""External scripts used by published HTML must be allowed by Cloudflare CSP."""
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -21,14 +21,19 @@ class ScriptSources(HTMLParser):
             self.sources.append(urlsplit(src).hostname)
 
 
-def test_every_published_external_script_host_is_allowed_by_csp():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    csp = next(
-        header["value"]
-        for group in config["headers"]
-        for header in group["headers"]
-        if header["key"].lower() == "content-security-policy"
+def content_security_policy():
+    headers = (ROOT / "_headers").read_text(encoding="utf-8")
+    match = re.search(
+        r"^\s*Content-Security-Policy:\s*(.+)$",
+        headers,
+        re.MULTILINE | re.IGNORECASE,
     )
+    assert match is not None, "Cloudflare _headers must define Content-Security-Policy"
+    return match.group(1)
+
+
+def test_every_published_external_script_host_is_allowed_by_csp():
+    csp = content_security_policy()
     script_policy = next(
         directive.strip()
         for directive in csp.split(";")
@@ -39,7 +44,7 @@ def test_every_published_external_script_host_is_allowed_by_csp():
         for token in script_policy.split()[1:]
         if token.startswith(("https://", "http://"))
     }
-    files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+    files = __import__("json").loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
     missing = []
     for relative in files:
         if not relative.endswith((".html", ".htm")):
@@ -50,16 +55,10 @@ def test_every_published_external_script_host_is_allowed_by_csp():
         for host in ScriptSources(page.read_text(encoding="utf-8", errors="replace")).sources:
             if host and host not in allowed:
                 missing.append(f"{relative}: {host}")
-    assert not missing, "CSP blocks published external scripts:\\n" + "\\n".join(missing)
+    assert not missing, "CSP blocks published external scripts:\n" + "\n".join(missing)
 
 
 def test_vsat_and_web3_cdn_dependencies_are_explicitly_allowed():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    csp = next(
-        header["value"]
-        for group in config["headers"]
-        for header in group["headers"]
-        if header["key"].lower() == "content-security-policy"
-    )
+    csp = content_security_policy()
     assert "https://cdn.tailwindcss.com" in csp
     assert "https://cdn.jsdelivr.net" in csp
