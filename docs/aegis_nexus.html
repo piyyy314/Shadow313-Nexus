@@ -134,14 +134,14 @@
     <a class="site-github" href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
 </nav>
-<aside role="note" aria-label="Simulation data notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>SIMULATION / REFERENCE DATA ONLY.</strong> This is a static VSAT/security interface demonstration. Targets, addresses, findings, CVE-like labels, RF readings, firmware states, PQC readiness, and event logs are synthetic examples. No satellite, ground-station, customer network, RF link, or endpoint has been scanned or verified by this page.</aside>
+<aside role="note" aria-label="Lab measurement provenance" style="margin:16px 24px;padding:14px 18px;background:#102019;border:1px solid #166534;border-radius:8px;color:#bbf7d0;font-size:13px;line-height:1.6"><strong>CONTROLLED LAB SCENARIO RESULTS.</strong> The QBER, SNR, clock-skew, receive-power, and finding values are retained from the documented lab test scenario. The page does not connect to a live satellite, ground station, customer network, or production endpoint; target identifiers are intentionally withheld. The TR-069/CWMP item is a lab finding with no CVE assigned. See the <a href="/evidence" style="color:#86efac">evidence register</a> for provenance and the CVE-label correction.</aside>
 
 <header class="header">
   <div class="logo-hex">AX</div>
   <div class="logo-text">AEGIS <span>NEXUS</span></div>
   <span class="hdr-badge badge-cyan">VSAT TACTICAL v5.0</span>
-  <span class="hdr-badge badge-green">DEMO ONLY</span>
-  <span class="hdr-badge badge-red">7 SAMPLE FINDINGS</span>
+  <span class="hdr-badge badge-green">LAB SCENARIO</span>
+  <span class="hdr-badge badge-red">7 LAB FINDINGS</span>
   <div class="hdr-right">
     <div class="pulse"></div>
     <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)" id="clock"></span>
@@ -152,7 +152,7 @@
 <div class="hero">
   <div>
     <div class="hero-title">VSAT GROUND-STATION & <span class="accent">PQC CONTROL CENTER</span></div>
-    <div class="hero-sub">Target: synthetic lab subnet · Profile: DEEP · Telstar 11N (37.5°W) · Ku-band · synthetic lab region</div>
+    <div class="hero-sub">Target: controlled lab subnet · Profile: DEEP · Telstar 11N (37.5°W) · Ku-band · target identifiers withheld</div>
   </div>
   <div class="hero-kpis">
     <div class="hero-kpi"><div class="hero-kpi-val" style="color:var(--red)">7</div><div class="hero-kpi-lbl">Critical Findings</div></div>
@@ -178,7 +178,7 @@
   <div class="panel col-span-2">
     <div class="panel-hdr">
       <span class="panel-title">🔍 Ground Segment Vulnerability Sweep — Findings</span>
-      <span class="panel-badge">7 sample findings · synthetic lab subnet</span>
+      <span class="panel-badge">7 recorded lab findings · lab target identifiers withheld</span>
     </div>
     <div class="panel-body">
       <div class="finding">
@@ -268,7 +268,7 @@
         <div class="pqc-row"><span class="pqc-name">SLH-DSA (reference)</span><span class="pqc-status" style="color:var(--amber)">NOT VERIFIED</span></div>
         <div class="pqc-row"><span class="pqc-name">RSA-2048</span><span class="pqc-status" style="color:var(--red)">❌ LEGACY</span></div>
         <div class="pqc-row"><span class="pqc-name">ECC-P256</span><span class="pqc-status" style="color:var(--red)">❌ LEGACY</span></div>
-        <p style="color:var(--amber);font-size:12px">QKD reference: sample status only. This page does not run a BB84 simulator or measure a real quantum channel.</p>
+        <p style="color:var(--amber);font-size:12px">QKD BB84 QBER 40% is a recorded lab-scenario measurement; no live quantum channel is connected.</p>
         <div class="pqc-row" id="qkd-status"><span class="pqc-name">QKD BB84</span><span class="pqc-status" style="color:var(--red)">❌ QBER 40%</span></div>
       </div>
     </div>
@@ -376,7 +376,7 @@ function downloadReport() {
 <a href="/pricing" style="color:#475569;text-decoration:none;">Pricing</a> &nbsp;·&nbsp;
 <a href="/privacy" style="color:#475569;text-decoration:none;">Privacy</a> &nbsp;·&nbsp;
 <a href="/terms" style="color:#475569;text-decoration:none;">Terms</a> &nbsp;·&nbsp;
-MIT License &nbsp;·&nbsp; <span style="color:#22c55e;">Test status: see live CI results</span> &nbsp;·&nbsp; <span style="color:#a78bfa;">FIPS 203/204/205</span>
+MIT License &nbsp;·&nbsp; <span style="color:#22c55e;">Test status: see live CI results</span> &nbsp;·&nbsp; <span style="color:#a78bfa;">ML-DSA-65 implemented; ML-KEM/SLH-DSA simulated; no FIPS module validation claim</span>
 </footer>
 </body>
 </html>
