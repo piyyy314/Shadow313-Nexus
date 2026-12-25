@@ -218,3 +218,14 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The Ghost-Watch Threat Map and overview already had simulation/static-demo notices; those notices were retained.
 - Read-back verification confirmed all six paths remain allowlisted, contain no Ottawa/Canada/Gloucester strings, and the Post-Exploitation page no longer claims live-platform availability. The Tor page's inserted notice was separately read back after the automated verification pattern did not include its exact wording.
 - These edits preserve the original page content and UI while correcting public-facing location metadata and unsupported live-operation implications. They do not establish that the pages have passed the currently failing CI checks.
+
+
+### Workstation and legacy VPS infrastructure review — 2026-12-25
+
+- Reviewed `docs/workstation_setup/vps_advanced_hardening.md`, `blind_spot_mitigations.md`, and `dell_driver_update.ps1`, plus `infra/hetzner/README.md`, `bootstrap.sh`, and `create_vps.sh`.
+- The VPS hardening guide contains a clearly identified fake SSH private-key honeypot/tripwire fixture already documented in the prior review. It is not a real key; no key rotation is triggered by that fixture. Keep the fixture private and do not reproduce its contents publicly.
+- The blind-spot mitigation roadmap is security research/defensive guidance with implementation assumptions and third-party threat-intelligence integrations. Retain privately pending a technical validation pass; do not describe planned controls as deployed.
+- The Dell driver-update script is a machine-specific administrative utility for a Dell Latitude 5490. It can install/update drivers and optionally reboot. Preserve as a private utility if still relevant; it is not general product documentation and should not be executed automatically by CI or a cleanup process.
+- The Hetzner README explicitly says no Hetzner server is purchased, provisioned, or approved for production, and labels the scripts archived reference material that must not be executed without a separate decision. This is valuable migration/history evidence and should be retained privately, not deleted.
+- The Hetzner bootstrap and VPS-creation scripts can create infrastructure and install a broad host/network stack. They require explicit review before execution. The VPS-creation script reads a token from the environment and does not contain a hard-coded token in the inspected portion. Keep these scripts private and clearly archived/disabled; do not treat them as current deployment instructions.
+- These reviewed workstation and infrastructure paths are not part of the public-site allowlist. The private-key-shaped string is a known dummy honeypot fixture; no real private key was found in this sample.
