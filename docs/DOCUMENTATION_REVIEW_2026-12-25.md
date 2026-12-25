@@ -250,3 +250,14 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The cross-platform wheel-check plan clearly distinguishes a workflow template from an activated workflow and avoids claiming native executable support. Retain as useful release-engineering documentation.
 - The CI validation contract, scanner suppression policy, and test matrix define useful fail-closed and evidence requirements. They are important governance records; retain them and reconcile their stated workflows against current YAML and exact-commit CI evidence.
 - All six reviewed documents are absent from the current PR #342 public allowlist. No public-site change was required.
+
+
+### Compliance readiness, benchmark, and remediation-roadmap review — 2026-12-25
+
+- Reviewed the NIST/FedRAMP/CMMC gap analysis, industry benchmark comparison, production-readiness gap analysis, SOC 2 Type II readiness plan, security-coverage remediation roadmap, and FedRAMP High roadmap.
+- The gap analysis and FedRAMP roadmap explicitly state that the project has no FedRAMP authorization, agency sponsor, independent 3PAO/C3PAO assessment, CMMC certification, or SOC 2 report. They also distinguish implemented ML-DSA-65 signing from simulated/planned SLH-DSA, absent ML-KEM, and open HSM custody. Preserve these corrective statements and their history.
+- The SOC 2 readiness plan explicitly states that no CPA auditor is engaged and no observation period is running; it contains internal planning, personal/contact details, and outdated estimates. Retain privately; do not present SOC 2 as in progress or promised.
+- The production-readiness analysis is a dated 2026 assessment with historical maturity/gap statements. Keep as a dated baseline, not current status.
+- The industry benchmark comparison and security-coverage roadmap are script-style terminal/report artifacts stored with Markdown extensions. Preserve the original bytes as historical source/evidence. If readable documentation is needed, create a separate clearly labeled evidence summary and retain the original under an archive path rather than deleting it.
+- The reviewed materials contain self-assessed estimates and historical scanner findings, not independent assurance. Their explicit caveats are valuable; do not strip them or reuse old percentages as current metrics.
+- These compliance and internal roadmap documents are not public-site assets. Keep privately and preserve the dates, caveats, and original provenance.
