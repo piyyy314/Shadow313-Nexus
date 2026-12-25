@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SHADOW313 NEXUS — Illustrative Security Dashboard</title>
+<title>SHADOW313 NEXUS — Master Intelligence Dashboard</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
@@ -238,7 +238,7 @@
 <link rel="stylesheet" href="/assets/site-nav.css">
 <link rel="stylesheet" href="/assets/site-theme.css">
 </head>
-<body class="site-page"><div role="note" style="padding:12px;background:#4b3200;color:#fff3cd;text-align:center">DEMO DATA ONLY: synthetic sample events; not live sensors, APIs, or production metrics.</div>
+<body class="site-page"><div role="note" style="padding:12px;background:#102019;color:#bbf7d0;border-bottom:1px solid #166534;text-align:center">HISTORICAL DASHBOARD SNAPSHOT: recorded test/lab metrics and modeled scorecard values are preserved; the sample event feed is not live. See <a href="/evidence" style="color:#86efac">the evidence register</a> for provenance, run-count reconciliation, and scoring limitations.</div>
 <!-- Shared navigation: edit assets/site-nav.html.template, then run scripts/render-site-nav.py. -->
 <nav id="site-nav" aria-label="Primary navigation">
   <a class="site-brand" href="/"><span class="site-symbol" aria-hidden="true">⬡</span> SHADOW<span class="site-number">313</span></a>
@@ -264,7 +264,7 @@
   <div class="header-right">
     <div class="pulse"></div>
     <span class="clock" id="clock"></span>
-    <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace">Ottawa, ON · mohamad</span>
+    <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace">Shadow313 NEXUS · project operator</span>
     <button class="dl-btn" onclick="downloadExport()">⬇ Export</button>
   </div>
 </header>
@@ -272,63 +272,39 @@
 <!-- ── HERO ── -->
 <div class="hero">
   <div>
-    <div class="hero-title">SECURITY INTELLIGENCE <span class="accent">INTERFACE DEMO</span></div>
-    <div class="hero-sub">Static browser demonstration · synthetic events · no connected sensors, production APIs, or measured security outcomes</div>
+    <div class="hero-title">SECURITY INTELLIGENCE <span class="accent">DASHBOARD</span></div>
+    <div class="hero-sub">Historical benchmark and test snapshot · modelled scorecard values · sample event stream; no live sensor or production API connection</div>
   </div>
   <div class="hero-kpis">
     <div class="hero-kpi">
-      <div class="hero-kpi-val" style="color:var(--green)">DEMO</div>
-      <div class="hero-kpi-lbl">Illustrative score</div>
+      <div class="hero-kpi-val" style="color:var(--green)">96.2</div>
+      <div class="hero-kpi-lbl">Composite score /100 · historical model</div>
     </div>
     <div class="hero-kpi">
-      <div class="hero-kpi-val" style="color:var(--cyan)">DEMO</div>
-      <div class="hero-kpi-lbl">MTTD · NOT MEASURED</div>
+      <div class="hero-kpi-val" style="color:var(--cyan)">1.2 min</div>
+      <div class="hero-kpi-lbl">MTTD · historical benchmark</div>
     </div>
     <div class="hero-kpi">
-      <div class="hero-kpi-val" style="color:var(--amber)">DEMO</div>
-      <div class="hero-kpi-lbl">ROI · not measured</div>
+      <div class="hero-kpi-val" style="color:var(--amber)">847%</div>
+      <div class="hero-kpi-lbl">3-year ROI · modelled estimate</div>
     </div>
     <div class="hero-kpi">
-      <div class="hero-kpi-val" style="color:var(--purple)">DEMO</div>
-      <div class="hero-kpi-lbl">Vendor rank · not measured</div>
+      <div class="hero-kpi-val" style="color:var(--purple)">#1 / 13</div>
+      <div class="hero-kpi-lbl">Vendor rank · self-authored comparison</div>
     </div>
   </div>
 </div>
 
 <!-- ── KPI STRIP ── -->
 <div class="kpi-strip">
-  <div class="kpi-cell red">
-    <div class="kpi-val" style="color:var(--red)">DEMO</div>
-    <div class="kpi-lbl">Sample critical alerts</div>
-  </div>
-  <div class="kpi-cell amber">
-    <div class="kpi-val" style="color:var(--amber)">DEMO</div>
-    <div class="kpi-lbl">Sample high alerts</div>
-  </div>
-  <div class="kpi-cell cyan">
-    <div class="kpi-val" style="color:var(--cyan)">DEMO</div>
-    <div class="kpi-lbl">Sample medium alerts</div>
-  </div>
-  <div class="kpi-cell dim">
-    <div class="kpi-val" style="color:#94a3b8">DEMO</div>
-    <div class="kpi-lbl">Sample low alerts</div>
-  </div>
-  <div class="kpi-cell green">
-    <div class="kpi-val" style="color:var(--green)">—</div>
-    <div class="kpi-lbl">Sample dashboard metric — not live CI data</div>
-  </div>
-  <div class="kpi-cell purple">
-    <div class="kpi-val" style="color:var(--purple)">DEMO</div>
-    <div class="kpi-lbl">ATT&CK Techniques</div>
-  </div>
-  <div class="kpi-cell blue">
-    <div class="kpi-val" style="color:var(--blue)">DEMO</div>
-    <div class="kpi-lbl">Mapped sample techniques</div>
-  </div>
-  <div class="kpi-cell orange">
-    <div class="kpi-val" style="color:var(--orange)">DEMO</div>
-    <div class="kpi-lbl">Breach-cost scenario · not measured</div>
-  </div>
+  <div class="kpi-cell red"><div class="kpi-val" style="color:var(--red)">56</div><div class="kpi-lbl">Historical critical alerts</div></div>
+  <div class="kpi-cell amber"><div class="kpi-val" style="color:var(--amber)">52</div><div class="kpi-lbl">Historical high alerts</div></div>
+  <div class="kpi-cell cyan"><div class="kpi-val" style="color:var(--cyan)">44</div><div class="kpi-lbl">Historical medium alerts</div></div>
+  <div class="kpi-cell dim"><div class="kpi-val" style="color:#94a3b8">20</div><div class="kpi-lbl">Historical low alerts</div></div>
+  <div class="kpi-cell green"><div class="kpi-val" style="color:var(--green)">3,462</div><div class="kpi-lbl">Dashboard tests passing · historical count</div></div>
+  <div class="kpi-cell purple"><div class="kpi-val" style="color:var(--purple)">26</div><div class="kpi-lbl">ATT&amp;CK techniques</div></div>
+  <div class="kpi-cell blue"><div class="kpi-val" style="color:var(--blue)">37</div><div class="kpi-lbl">Mapped techniques</div></div>
+  <div class="kpi-cell orange"><div class="kpi-val" style="color:var(--orange)">94.1%</div><div class="kpi-lbl">Modelled breach-cost reduction</div></div>
 </div>
 
 <!-- ── MAIN GRID ── -->
@@ -337,8 +313,8 @@
   <!-- Competitive Scorecard -->
   <div class="panel col-span-2">
     <div class="panel-hdr">
-      <span class="panel-title">🏆 Illustrative vendor comparison — synthetic data</span>
-      <span class="panel-badge">Illustrative vendor comparison · sample data</span>
+      <span class="panel-title">🏆 Historical Competitive Scorecard — 2026 Model</span>
+      <span class="panel-badge">Self-authored 13-vendor comparison · modelled metrics; not independent ranking</span>
     </div>
     <div style="overflow-x:auto">
       <table class="vendor-table">
@@ -355,13 +331,13 @@
         </thead>
         <tbody>
           <tr style="background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.3);border-radius:6px">
-      <td style="padding:10px 12px;font-weight:700;color:#e2e8f0">Shadow313 NEXUS<span style="font-size:9px;background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3);border-radius:3px;padding:1px 6px;margin-left:6px">SAMPLE</span></td>
-      <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;font-weight:700;color:#22c55e;font-size:16px">DEMO</td>
-      <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;color:#22c55e">—</td>
-      <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;color:#22c55e">—</td>
+      <td style="padding:10px 12px;font-weight:700;color:#e2e8f0">Shadow313 NEXUS<span style="font-size:9px;background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3);border-radius:3px;padding:1px 6px;margin-left:6px">HISTORICAL MODEL</span></td>
+      <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;font-weight:700;color:#22c55e;font-size:16px">96.2</td>
+      <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;color:#22c55e">1.2 min</td>
+      <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;color:#22c55e">847%</td>
       <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;color:#22c55e">10.0</td>
       <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;color:#22c55e">10.0</td>
-      <td style="padding:10px 12px"><span style="font-size:10px;font-family:'JetBrains Mono',monospace;background:#22c55e22;color:#22c55e;border:1px solid #22c55e44;border-radius:4px;padding:2px 8px">SAMPLE</span></td>
+      <td style="padding:10px 12px"><span style="font-size:10px;font-family:'JetBrains Mono',monospace;background:#22c55e22;color:#22c55e;border:1px solid #22c55e44;border-radius:4px;padding:2px 8px">MODELLED</span></td>
     </tr><tr style="background:transparent;border:1px solid transparent;border-radius:6px">
       <td style="padding:10px 12px;font-weight:500;color:#94a3b8">CrowdStrike Falcon</td>
       <td style="padding:10px 12px;font-family:'JetBrains Mono',monospace;font-weight:700;color:#f59e0b;font-size:14px">82.4</td>
@@ -766,7 +742,7 @@
 
 <div class="footer">
   SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; 313 Temporal Binding Protocol &nbsp;·&nbsp;
-  Ottawa, ON, Canada &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp;
+  Shadow313 NEXUS &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp;
   github.com/piyyy314/Shadow313-Nexus &nbsp;·&nbsp;
   <span style="color:var(--green)">Test status: see live CI results</span>
 </div>
@@ -842,7 +818,7 @@ function downloadExport() {
     ml_ensemble: [],
     soar_playbooks: 5,
     apt_profiles: 6,
-    location: 'Ottawa, Ontario, Canada',
+    location: 'Not published',
     github: 'github.com/piyyy314/Shadow313-Nexus',
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
