@@ -96,11 +96,12 @@ function sanitizePublicHtml(html) {
   return html
     .replace(/<span\b[^>]*class=["'][^"']*\btag\b[^"']*["'][^>]*>\s*Ottawa,\s*ON,\s*Canada\s*<\/span>\s*/gi, '')
     .replace(/<span\b[^>]*class=["'][^"']*\bbadge bg\b[^"']*["'][^>]*>\s*OTTAWA\s*[·|]\s*CANADA\s*<\/span>\s*/gi, '')
-    .replace(/(?:&nbsp;)?\s*[·|]\s*(?:&nbsp;)?\s*Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*Ontario,\s*Canada/gi, '')
     .replace(/Ottawa,\s*Ontario,\s*Canada\s*[·|]\s*/gi, '')
     .replace(/Ottawa,\s*Ontario,\s*Canada/gi, '')
     .replace(/Ottawa,\s*ON,\s*Canada/gi, '')
-    .replace(/(?:&nbsp;)?\s*[·|]\s*(?:&nbsp;)?\s*Ottawa,\s*ON\b/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON\b/gi, '')
     .replace(/Ottawa,\s*ON\b/gi, '')
     .replace(/placeholder=(["'])mohamad matar\1/gi, 'placeholder="Your name"')
     .replace(/Copyright \(c\) 2026 mohamad matar[^<]*/gi, 'Copyright (c) 2026 Shadow313 NEXUS');
