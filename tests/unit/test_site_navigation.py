@@ -269,7 +269,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn(f"{stats['coverage_pct']:.1f}%", graph)
         self.assertIn(f"({stats['detected']}/{stats['total']})", graph)
         self.assertIn(f"({stats['covered']}/{stats['total']})", graph)
-        entries = re.findall(r'\\{name:"([^"]+)",detected:(\\d+),total:(\\d+)', graph)
+        entries = re.findall(r'\{name:"([^"]+)",detected:(\d+),total:(\d+)', graph)
         self.assertEqual(
             {name: (int(detected), int(total)) for name, detected, total in entries},
             {name: (item["detected"], item["total"])
