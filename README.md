@@ -1,25 +1,34 @@
-# Shadow313 NEXUS
+<div align="center">
 
-**Local-first security intelligence CLI — recon, vulnerability analysis,
-defensive hardening, network intelligence, and post-quantum research in one
-toolkit.**
+# ⌬ SHADOW313 NEXUS //
 
-Shadow313 NEXUS is a Python command-line platform for authorized security
-work. It grew in four generations — v1 core modules, v2 intelligence and
-automation, v3 enterprise and lab integrations, and the current v4 NEXUS
-platform — and all four generations are available from one CLI:
-`shadow313 <command>`.
+**Local-First AI-Powered Security Intelligence CLI — NEXUS Edition**
+
+```
+  ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗██████╗
+  ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║╚════██╗
+  ███████╗███████║███████║██║  ██║██║   ██║██║  ▄███╔╝
+  ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║ ▄██╔╝
+  ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝██║ ██████╗
+  ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═╝╚═════╝
+  v4.0.0-NEXUS  |  Post-Quantum Security Intelligence
+```
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg?style=for-the-badge&logo=python)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![Local-First](https://img.shields.io/badge/Local--First-Offline_Capable-2ea44f.svg?style=for-the-badge)](.)
+[![Authorized Use Only](https://img.shields.io/badge/Authorized_Use-Only-grey.svg?style=for-the-badge)](#responsible-use)
+
+**Recon · Vulnerability Intelligence · Defensive Hardening · Network Intelligence · Post-Quantum Research**
+
+*Four generations of security tooling — v1 core, v2 intelligence, v3 enterprise/lab, v4 NEXUS — from one CLI: `shadow313 <command>`.*
+
+</div>
 
 > **Authorized use only.** Use this toolkit only on systems you own or have
 > explicit written permission to test, in labs, or in CTF/scope-bound
 > programs. Active modes send traffic. You are responsible for staying
 > inside your authorization and the law.
->
-> **Status:** Private, actively developed research platform (package
-> version 4.0.0). This README describes what the toolkit provides today
-> and labels planned work as planned. It does not claim certification,
-> compliance approval, or independent evaluation — see
-> [Honest status](#honest-status).
 
 ## Features
 
