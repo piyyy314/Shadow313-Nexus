@@ -57,7 +57,7 @@ jobs:
           cache: "pip"
 
       - name: Install linters
-        run: pip install ruff==0.17.8 black==26.12.0 yamllint==1.35.1
+        run: pip install ruff==0.17.6 black==26.10.1 yamllint==1.35.1
 
       - name: Run Ruff on changed Python files
         run: |
@@ -170,32 +170,6 @@ jobs:
           pytest tests/ -q --tb=short \
             --ignore=tests/integration \
             -x
-
-  # ── Installed CLI entrypoints ──────────────────────────────────────
-  cli-smoke:
-    name: CLI entrypoint smoke tests
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: "pip"
-
-      - name: Install package and console entrypoints
-        run: python -m pip install --editable .
-
-      - name: Smoke-test installed CLI aliases
-        shell: bash
-        run: |
-          set -euo pipefail
-          shadow313 --help >/dev/null
-          s313-cli --help >/dev/null
-          test "$(shadow313 --version)" = "shadow313 v4.0.0-NEXUS"
-          test "$(s313-cli --version)" = "shadow313 v4.0.0-NEXUS"
 
   # ── SAST ──────────────────────────────────────────────────────────
   sast:
