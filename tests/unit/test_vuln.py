@@ -199,3 +199,18 @@ class TestComputeRiskScore:
 
         assert requested_paths == [str(db_path)]
         assert isinstance(exc.value.__cause__, sqlite3.OperationalError)
+
+
+@pytest.mark.parametrize("bad_limit", [-1, 0, True, False, 1.5, "20", None, 1001])
+def test_cve_search_rejects_unbounded_or_invalid_limit(tmp_path, bad_limit):
+    db = CVEDatabase(db_path=tmp_path / "test.db")
+    with pytest.raises(ValueError, match="limit must be an integer"):
+        db.search_by_keyword("OpenSSH", limit=bad_limit)
+    with pytest.raises(ValueError, match="limit must be an integer"):
+        db.search_by_cpe("cpe:example", limit=bad_limit)
+
+
+def test_cve_search_accepts_limit_boundaries(tmp_path):
+    db = CVEDatabase(db_path=tmp_path / "test.db")
+    assert db.search_by_keyword("OpenSSH", limit=1) == []
+    assert db.search_by_cpe("cpe:example", limit=1000) == []
