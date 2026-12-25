@@ -308,3 +308,57 @@ def test_cargo_parser_uses_package_name_for_renamed_dependencies():
         "actual-name": "1.2.3",
         "unix-only": "2.0",
     }
+
+
+def test_go_work_replace_in_parent_fails_closed(tmp_path):
+    module = tmp_path / "app"
+    module.mkdir()
+    (module / "go.mod").write_text("module example.invalid/app\ngo 1.23\n")
+    (tmp_path / "go.work").write_text(
+        "go 1.23\nuse ./app\nreplace example.invalid/lib => ../local/lib\n"
+    )
+    with pytest.raises(ValueError, match=r"go\.work replace directives are not audited"):
+        DependencyAuditor(Mock()).audit_file(str(module / "go.mod"))
+
+
+def test_go_work_replace_block_fails_closed_and_plain_workspace_passes(tmp_path, db):
+    module = tmp_path / "app"
+    module.mkdir()
+    (module / "go.mod").write_text(
+        "module example.invalid/app\ngo 1.23\nrequire example.invalid/Widget v1.0.0\n"
+    )
+    (tmp_path / "go.work").write_text("go 1.23\nuse ./app\n")
+    assert DependencyAuditor(db).audit_file(str(module / "go.mod")) == []
+    (tmp_path / "go.work").write_text(
+        "go 1.23\nuse ./app\nreplace (\n example.invalid/lib => ../local/lib\n)\n"
+    )
+    with pytest.raises(ValueError, match=r"go\.work replace directives are not audited"):
+        DependencyAuditor(Mock()).audit_file(str(module / "go.mod"))
+
+
+def test_cargo_workspace_root_patch_fails_closed_for_member(tmp_path):
+    member = tmp_path / "crates" / "member"
+    member.mkdir(parents=True)
+    (member / "Cargo.toml").write_text('[dependencies]\nWidget = "1.2.3"\n')
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["crates/member"]\n'
+        '[patch.crates-io]\nWidget = { path = "vendor/widget" }\n'
+    )
+    with pytest.raises(ValueError, match=r"workspace-root Cargo\.toml \[patch\]"):
+        DependencyAuditor(Mock()).audit_file(str(member / "Cargo.toml"))
+
+
+def test_cargo_config_patch_and_paths_overrides_fail_closed(tmp_path):
+    member = tmp_path / "member"
+    member.mkdir()
+    (member / "Cargo.toml").write_text('[dependencies]\nWidget = "1.2.3"\n')
+    cargo_dir = tmp_path / ".cargo"
+    cargo_dir.mkdir()
+    (cargo_dir / "config.toml").write_text('paths = ["vendor/widget"]\n')
+    with pytest.raises(ValueError, match=r"\.cargo config patch/paths overrides"):
+        DependencyAuditor(Mock()).audit_file(str(member / "Cargo.toml"))
+    (cargo_dir / "config.toml").write_text(
+        '[patch.crates-io]\nWidget = { path = "vendor/widget" }\n'
+    )
+    with pytest.raises(ValueError, match=r"\.cargo config patch/paths overrides"):
+        DependencyAuditor(Mock()).audit_file(str(member / "Cargo.toml"))
