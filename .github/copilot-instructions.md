@@ -16,4 +16,4 @@ This repository is the primary Shadow313 NEXUS source repository. GitHub is the 
 - For DNS and deployment, inventory all Cloudflare accounts, Workers, Pages projects, routes, domain zones, registrar delegation, DNSSEC and email DNS before changing routing.
 - Keep the private Windows Ollama and Docker environment separate from public edge infrastructure; never expose local admin ports without a reviewed security design.
 
-For account-wide remediation tasks consult `docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md`. For specialist audit work use `.github/agents/shadow313-auditor.agent.md`. These documents direct review and preparation; they do not authorize production mutations or blanket merges.
+For account-wide remediation tasks use `.github/agents/shadow313-auditor.agent.md` together with `skills/shadow313-nexus-engineer/SKILL.md`. These instructions direct review and preparation; they do not authorize production mutations or blanket merges.
