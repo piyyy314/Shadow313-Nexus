@@ -1,6 +1,8 @@
 SHADOW313 NEXUS — SOC 2 Type II Readiness Plan (aspirational)
 Prepared: 2026-07-11 | Ottawa, ON, Canada
 
+> **Hosting update 2026-12-25:** The former Vercel/Hetzner deployment plan is retired. Cloudflare Pages now serves the static website and Cloudflare manages both domains. The Python backend is not hosted or connected. Historical provider references below describe the July 2026 planning state only.
+
 > **Status sync 2026-12-18:** Shadow313 NEXUS has **no SOC 2 report (Type I or Type II), no CPA auditor engaged, and no observation period running**. SOC 2 is not a certification and its auditor is a licensed CPA firm, not a 3PAO. Dates/costs below are the original July 2026 planning estimates, not commitments, and the observation clock has not started. Do not tell customers a report is "in progress" or available on any date until an auditor is engaged and the period is actually running. Crypto note: DW-1 real ML-DSA-65 ledger signing; SLH-DSA simulated; no ML-KEM; DW-2 HSM open. NIST IR 8547 (final 2026-10-27) deprecates covered classical algorithms after 2030 and disallows them after 2035.
 
 WHAT SOC 2 TYPE II ACTUALLY IS
