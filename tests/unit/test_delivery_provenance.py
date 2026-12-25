@@ -149,16 +149,15 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
     assert "commit-manifest:" not in workflow
 
 
-def test_repository_root_is_not_a_second_github_pages_publisher():
-    assert not (ROOT / ".github/workflows/github-pages.yml").exists()
+def test_public_readme_contains_no_hosting_provider_or_internal_deployment_details():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Cloudflare Pages is the intended static-site host" in readme
-    assert "Cloudflare API" in readme
-    assert "direct public HTTP/TLS route probe and security-header check remain" in readme
-    assert "The GitHub Actions Vercel deployment workflow" in readme
-    assert "has been disabled" in readme
-    assert "`.github/workflows/deliver.yml` workflow only builds versioned delivery files" in readme
-    assert "it is not the Cloudflare Pages publisher" in readme
+    for provider in ("Vercel", "Cloudflare", "Hetzner"):
+        assert provider not in readme
+    assert not (ROOT / "vercel.json").exists()
+    assert not (ROOT / "api/index.js").exists()
+    workflow = (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+    assert "wrangler pages deploy" not in workflow
+    assert "actions/deploy-pages" not in workflow
 
 
 def test_provenance_coverage_does_not_count_unclassified_as_classified():
@@ -179,10 +178,6 @@ def test_provenance_coverage_does_not_count_unclassified_as_classified():
     assert report["production_eligible"] == 1
 
 
-def test_legacy_hetzner_plan_is_not_misrepresented_as_selected_host():
-    legacy = (ROOT / "infra" / "hetzner" / "README.md").read_text(encoding="utf-8")
-    assert "archived reference material" in legacy
-    assert "backend provider and deployment topology remain" in legacy
-    assert "Do not execute them" in legacy
-    assert "Cloudflare Pages" in legacy
-    assert "Vercel" not in legacy
+def test_unselected_hetzner_provisioning_artifacts_are_not_retained():
+    assert not (ROOT / "infra/hetzner/README.md").exists()
+    assert not (ROOT / "infra/hetzner/provision.sh").exists()
