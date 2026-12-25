@@ -1,0 +1,25 @@
+{
+  "total": 55,
+  "warnings": [
+    "WSL2 distro: Ubuntu-24.04 NOT found",
+    "WSL2 distro: kali-linux NOT found",
+    "Ollama NOT running — auto-starting...",
+    "Uncommitted changes in repo (9 files)",
+    "Repo is 77 commits behind origin/master — run: git pull origin master"
+  ],
+  "passed": 48,
+  "failures": [
+    "Profile MISSING required setting: 'WindowStyle Hidden'",
+    "Ollama var MISSING: OLLAMA_HOST (expected: 127.0.0.1:11434)"
+  ],
+  "score": 87.0,
+  "timestamp": "2026-11-30 17:10:29",
+  "repaired": 2,
+  "status": "DEGRADED",
+  "autoRepaired": [
+    "Restored 1 Ollama environment variables",
+    "Started Ollama silently"
+  ],
+  "failed": 2,
+  "warned": 5
+}

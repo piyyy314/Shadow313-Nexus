@@ -354,7 +354,7 @@ services:
     tmpfs:
     - /var/cache/nginx:size=100m,mode=1777
     - /var/run:size=10m,mode=1777
-    - /tmp:size=50m
+    - /tmp:size=50m,mode=1777
     ports:
     - 127.0.0.1:80:80
     - 127.0.0.1:443:443
