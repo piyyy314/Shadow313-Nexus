@@ -5,6 +5,10 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
 const allowed = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+const forbidden = new Set(['vercel.json', 'api/index.js']);
+if (allowed.some(relative => forbidden.has(relative))) {
+  throw new Error('Retired Vercel artifacts must not be included in the public allowlist.');
+}
 const SITE_ORIGIN = 'https://shadow313.dev';
 
 function escapeAttr(text) {
@@ -86,10 +90,27 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
-function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') } = {}) {
-  const files = cloudflarePages
-    ? allowed.filter(relative => relative !== 'api/index.js' && relative !== 'vercel.json')
-    : allowed;
+// Remove operator-identifying location labels from the public static artifact.
+// Legal jurisdiction wording (for example, "courts of Ottawa, Ontario") is retained.
+function sanitizePublicHtml(html, relative) {
+  const sanitized = html
+    .replace(/<span\b[^>]*class=["'][^"']*\btag\b[^"']*["'][^>]*>\s*Ottawa,\s*ON,\s*Canada\s*<\/span>\s*/gi, '')
+    .replace(/<span\b[^>]*class=["'][^"']*\bbadge bg\b[^"']*["'][^>]*>\s*OTTAWA\s*[·|]\s*CANADA\s*<\/span>\s*/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*Ontario,\s*Canada/gi, '')
+    .replace(/Ottawa,\s*Ontario,\s*Canada\s*[·|]\s*/gi, '')
+    .replace(/Ottawa,\s*Ontario,\s*Canada/gi, '')
+    .replace(/Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON\b/gi, '')
+    .replace(/Ottawa,\s*ON\b/gi, '')
+    .replace(/placeholder=(["'])mohamad matar\1/gi, 'placeholder="Your name"')
+    .replace(/Copyright \(c\) 2026 mohamad matar[^<]*/gi, 'Copyright (c) 2026 Shadow313 NEXUS');
+  // Keep the legal jurisdiction in terms.html; remove operator location labels elsewhere.
+  return relative === 'docs/terms.html' ? sanitized : sanitized.replace(/Ottawa,\s*Ontario\b/gi, '');
+}
+
+function build() {
+  const files = allowed;
 
   fs.rmSync(output, {recursive:true, force:true});
   for (const relative of files) {
@@ -103,16 +124,16 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
     if (!fs.statSync(file).isFile() || fs.lstatSync(file).isSymbolicLink()) throw new Error(`Not a regular file: ${relative}`);
     const dest = path.join(output, relative);
     fs.mkdirSync(path.dirname(dest), {recursive:true});
-    if (relative.endsWith('.html') &&
-        relative !== 'docs/shiatoali-console.html') {
+    if (relative.endsWith('.html')) {
       const notice = '<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px/1.6 system-ui">Reference / demo content. Static metrics and service labels are not live health, scan results, certifications, or signed receipts. Run and verify the local tools separately.</aside>';
-      let html = fs.readFileSync(file, 'utf8')
-        .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
+      let html = sanitizePublicHtml(fs.readFileSync(file, 'utf8'), relative);
+      if (relative !== 'docs/shiatoali-console.html') {
+        html = html.replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
+      }
       html = addNoopener(injectMeta(html, relative));
       fs.writeFileSync(dest, html);
-    } else if (cloudflarePages && relative === '_redirects') {
-      // Pages already resolves directory index files. This legacy Vercel
-      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+    } else if (relative === '_redirects') {
+      // Cloudflare Pages resolves directory index files itself; avoid redirect loops.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
         const [source, destination, status] = line.trim().split(' ').filter(Boolean);
@@ -126,8 +147,8 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
   // Generated sitemap overrides the copied one in the build output.
   fs.writeFileSync(path.join(output, 'sitemap.xml'), sitemapXml(files));
   fs.writeFileSync(path.join(output, '.nojekyll'), '');
-  console.log(`Published ${files.length} allowlisted static files (${cloudflarePages ? 'Cloudflare Pages-safe' : 'Vercel-compatible'} output).`);
+  console.log(`Published ${files.length} allowlisted static files (Cloudflare Pages output).`);
 }
 
 if (require.main === module) build();
-module.exports = {build, sitemapXml, injectMeta, addNoopener, cleanUrl};
+module.exports = {build, sitemapXml, injectMeta, addNoopener, cleanUrl, sanitizePublicHtml};
