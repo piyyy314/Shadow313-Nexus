@@ -1,24 +1,22 @@
-"""Prevent accidental deployment and regression of the public-site layout."""
+"""Prevent obsolete hosting configuration and preserve public-site layout."""
 
-import json
 from pathlib import Path
-
+import json
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_vercel_deployment_is_not_available_from_github_actions():
+def test_cloudflare_pages_is_the_only_public_site_host():
     workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
-    assert "workflow_dispatch" not in workflow.get("on", workflow.get(True))
+    triggers = workflow.get("on", workflow.get(True))
+    assert set(triggers) == {"push", "pull_request"}
     assert set(workflow["jobs"]) == {"quality"}
-    assert "vercel deploy" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
-    assert "VERCEL_TOKEN" not in (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
-
-
-def test_api_nested_paths_reach_the_legacy_handler_contract():
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert {"source": "/api/:path*", "destination": "/api/index.js"} in config["rewrites"]
+    routes = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+    assert routes["provider"] == "cloudflare-pages"
+    assert (ROOT / "functions/api/[[path]].js").is_file()
+    assert not (ROOT / "vercel.json").exists()
+    assert not (ROOT / "api/index.js").exists()
 
 
 def test_mobile_roadmap_has_one_column_per_visible_child():
