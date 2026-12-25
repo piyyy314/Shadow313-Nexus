@@ -1,74 +1,50 @@
 # Shadow313 NEXUS
 
-**Defensive security engineering, post-quantum research, and local-first analysis — in one toolkit.**
+**Local-first security intelligence CLI — recon, vulnerability analysis,
+defensive hardening, network intelligence, and post-quantum research in one
+toolkit.**
 
-Shadow313 NEXUS is a Python security-engineering platform for authorized
-defensive work: reconnaissance, vulnerability analysis, defensive hardening,
-network analysis, threat intelligence, automation, and reporting, with
-post-quantum cryptography research built in. It is designed to run locally
-first, so analysis can stay on your own machine instead of depending on a
-hosted service.
+Shadow313 NEXUS is a Python command-line platform for authorized security
+work. It grew in four generations — v1 core modules, v2 intelligence and
+automation, v3 enterprise and lab integrations, and the current v4 NEXUS
+platform — and all four generations are available from one CLI:
+`shadow313 <command>`.
 
-> **Status:** Private, actively developed research platform. This README
-> describes what the toolkit provides today and labels planned work as
-> planned. It does not claim certification, compliance approval, or
-> independent evaluation — see [Honest status](#honest-status).
+> **Authorized use only.** Use this toolkit only on systems you own or have
+> explicit written permission to test, in labs, or in CTF/scope-bound
+> programs. Active modes send traffic. You are responsible for staying
+> inside your authorization and the law.
+>
+> **Status:** Private, actively developed research platform (package
+> version 4.0.0). This README describes what the toolkit provides today
+> and labels planned work as planned. It does not claim certification,
+> compliance approval, or independent evaluation — see
+> [Honest status](#honest-status).
 
-## What you can do with it
+## Features
 
-- **Assess authorized targets** — run reconnaissance and vulnerability
-  analysis workflows against systems you own or are explicitly authorized
-  to test.
-- **Harden defenses** — apply defensive checks and review hardening guidance
-  for hosts and networks you operate.
-- **Map detection coverage** — review coverage against a curated set of
-  MITRE ATT&CK techniques and see where detection, blocking, or monitoring
-  is claimed, and where the gaps are.
-- **Sign and verify provenance** — create and verify ML-DSA-65 signatures
-  and SHA3-256 digests so artifacts and handoffs can be checked for
-  tampering.
-- **Experiment with quantum tooling** — plan and run simulator-based
-  quantum circuits (for example Bell-state preparation and QRNG circuits)
-  and bind results to signed provenance records.
-- **Automate and report** — script repeatable checks through the CLI and
-  Python package, and produce reports an analyst can review.
-- **Use local AI, optionally** — connect a local model provider for
-  analysis assistance without sending data to a cloud service by default.
+- **One CLI, four generations of tools** — from core recon/vuln/defense
+  through agentic chaining, SIEM forwarding, and post-quantum provenance.
+- **Local-first by design** — analysis runs on your machine; a local AI
+  model provider is optional, and telemetry is disabled by default in the
+  quantum tooling.
+- **Analyst-grade enrichment** — CVE/CVSS triage enriched with EPSS scores
+  and the CISA Known Exploited Vulnerabilities (KEV) catalog, plus MITRE
+  ATT&CK mapping of findings.
+- **Defensive depth** — CIS benchmark auditing, cloud/Kubernetes/Terraform
+  hardening checks, container and Active Directory auditing.
+- **Post-quantum research built in** — ML-DSA-65 signing for provenance,
+  PQC migration scanning, and simulator-based quantum circuits with signed
+  result bindings.
+- **Reports and integrations** — HTML/PDF reports, SARIF/JSON/JUnit CI
+  output, STIX 2.1 import/export, and SIEM forwarding.
 
-## Tools provided
-
-Availability varies by module and optional dependency. The CLI help and
-command registry are the source of truth for what is installed in your
-checkout:
-
-```bash
-shadow313 --help
-shadow313 commands
-shadow313 commands --all
-```
-
-| Tool | What it provides |
-|---|---|
-| `shadow313 recon` | Reconnaissance workflows for authorized targets |
-| `shadow313 vuln` | Vulnerability analysis workflows |
-| `shadow313 defense` | Defensive hardening checks and guidance |
-| `shadow313 quantum` / `shadow313-quantum` | Post-quantum and quantum-platform tooling (opt-in extra) |
-| `shadow313 qte` | Quantum Thought Engine: plan and run simulator-based circuits, check status and history |
-| `shadow313 agent` | Agent-assisted planning for security and quantum tasks |
-| `shadow313 bind` / `shadow313 verify` | Create and verify signed provenance bindings for payloads and results |
-| `shadow313 nexus` | Platform-level commands tying the toolkit together |
-| `shadow313 skill` | Discover and structurally validate repository-local skills |
-| Python package & SDK | Importable library surface for automation and integration |
-
-Optional capabilities include a local AI model provider and optional local
-IPFS anchoring of provenance records. Cloud AI providers, if deliberately
-enabled, may transmit prompts or analysis data outside the local machine —
-review provider terms and data handling before enabling them.
-
-## Quick start
+## Installation
 
 Requirements: Python 3.11 or newer and Git. A virtual environment is
 recommended.
+
+There is **no PyPI release** — install from a reviewed source checkout:
 
 ```bash
 git clone https://github.com/piyyy314/Shadow313-Nexus.git
@@ -81,27 +57,159 @@ source .venv/bin/activate
 # .venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e .
 shadow313 --help
 ```
 
-For the broader optional dependency set, install `".[full]"`; for the
-quantum subsystem, install `".[quantum]"`. The package defines two console
-entry points, `shadow313` and `s313-cli`. There is no implied PyPI release:
-until an official release is published, install from a reviewed source
-checkout.
-
-A first look at the quantum tooling (simulator-based, not physical quantum
-hardware):
+The core install is deliberately small. Optional extras enable the heavier
+tool groups — install only what you need:
 
 ```bash
+python -m pip install -e ".[recon]"     # DNS / WHOIS recon helpers
+python -m pip install -e ".[network]"   # packet capture / PCAP analysis
+python -m pip install -e ".[browser]"   # browser-based recon
+python -m pip install -e ".[cloud]"     # cloud hardening checks
+python -m pip install -e ".[rag]"       # RAG knowledge base
+python -m pip install -e ".[ml]"        # ML anomaly detection
+python -m pip install -e ".[quantum]"   # quantum simulator + PQC signing
+python -m pip install -e ".[reports]"   # PDF report generation
+python -m pip install -e ".[full]"      # broad optional set
+python -m pip install -e ".[dev]"       # test / development tooling
+```
+
+Entry points: `shadow313` and `s313-cli` (main CLI), and
+`shadow313-quantum` (quantum platform CLI, with the `quantum` extra).
+
+## Usage
+
+Start with the built-in help and command registry — they are the source of
+truth for what is installed and which handlers are available in your
+checkout:
+
+```bash
+shadow313 --help
+shadow313 commands
+shadow313 commands --all
+shadow313 status
+```
+
+Typical authorized workflows:
+
+```bash
+# Passive-first reconnaissance of a target you are authorized to test
+shadow313 recon --target example.com --mode passive
+
+# Vulnerability analysis enriched with EPSS + CISA KEV
+shadow313 vuln --target example-service --epss --kev
+
+# Defensive audit against a CIS profile (review before applying anything)
+shadow313 defense --audit --profile cis-level1
+
+# Post-quantum audit of a TLS endpoint or a codebase
+shadow313 quantum --scan-host example.com:443
+shadow313 quantum --scan-code ./my-project --lang python
+
+# CI gate with SARIF output for code-scanning dashboards
+shadow313 cicd --scan --output sarif --threshold high
+
+# Quantum Thought Engine (simulator-based; needs the quantum extra)
 shadow313 qte status
 shadow313 qte plan "prepare an entangled Bell pair"
 shadow313 run "prepare an entangled Bell pair" --shots 1024
 ```
 
-Unsupported algorithms are rejected rather than simulated with fabricated
-results, and telemetry is disabled by default.
+Every command has its own help: `shadow313 <command> --help`. Optional
+modules may require the matching extra above, system packages, elevated
+permissions (for example packet capture), or credentials for external
+feeds you deliberately enable.
+
+## Tools by generation
+
+### v1 — Core modules (the original toolkit)
+
+| Command | What it does |
+|---|---|
+| `shadow313 recon` | Reconnaissance — DNS, ports, OSINT, AI-assisted profiling (`--mode passive/active/full`) |
+| `shadow313 vuln` | Vulnerability analysis — CVE lookup, CVSS, AI triage, dependency auditing |
+| `shadow313 exploit` | Exploitation assistance — **advisory / lab mode only**, scope confirmation required |
+| `shadow313 network` | Network intelligence — capture, PCAP analysis, anomaly detection, topology |
+| `shadow313 defense` | Defensive hardening — CIS Level 1/2 audit, firewall review, remediation output (bash/Ansible) |
+| `shadow313 quantum` | Post-quantum crypto audit — TLS endpoints, certificates, source code, migration reporting |
+| `shadow313 plugin` | Plugin lifecycle — list, install, enable/disable, create, sign, verify |
+| `shadow313 cicd` | CI/CD integration — SARIF/JSON/JUnit output, secret scanning, GitHub Actions / GitLab CI / pre-commit templates |
+| `shadow313 docs` | Documentation, module reference, man pages |
+| `shadow313 ask` / `learn` | AI-assisted security Q&A and interactive module tutorials |
+| `shadow313 session` / `update` | UUID-scoped session management; local CVE/ExploitDB/KEV/EPSS database updates |
+
+Also from v1: SARIF 2.1.0 output, secret scanning, CIS benchmark checks, a
+plugin system with lifecycle hooks, and Ollama/OpenAI-compatible AI
+backends (local-first; cloud providers only if you enable them).
+
+### v2 — Intelligence, automation, and reporting
+
+| Command | What it does |
+|---|---|
+| `shadow313 agent` | Agentic auto-chain execution with built-in plans (full pentest, quick vuln, defense audit, crypto audit) and approval gates |
+| `shadow313 vuln --epss --kev` | EPSS exploit-probability scoring and CISA KEV enrichment with automatic critical promotion |
+| `shadow313 attack-map` | Map session findings to MITRE ATT&CK; Navigator-compatible export |
+| `shadow313 network --ml-anomaly` | ML anomaly detection over network features, with statistical fallback |
+| `shadow313 network --ja3` | JA3/JA3S TLS fingerprinting against known-malicious signatures |
+| `shadow313 network --dns-covert` | DNS covert-channel and DNS-over-HTTPS detection heuristics |
+| `shadow313 campaign` | Parallel multi-target scanning campaigns with configurable concurrency |
+| `shadow313 graph` | Intelligence graph queries, risk ranking, GraphML/GEXF export |
+| `shadow313 serve` | Local web dashboard for findings and AI chat |
+| `shadow313 report` | HTML/PDF security reports with executive summaries and embedded provenance receipts |
+| `shadow313 threat-intel` | Threat-intelligence feed management and IOC enrichment |
+| `shadow313 sandbox` | CVE reproduction in an isolated lab sandbox |
+| `shadow313 cloud` | AWS, Kubernetes, and Terraform hardening audits |
+| `shadow313 crypto-agility` | PQC migration scanning, planning snippets, and hybrid-TLS testing |
+| `shadow313 rag` | Retrieval-augmented knowledge base over CVE/MITRE/OWASP/session material |
+| `shadow313 plugin --sign` | Plugin code signing and trust-registry verification |
+
+### v3 — Enterprise surface and lab analysis
+
+| Command | What it does |
+|---|---|
+| `shadow313 browser-recon` | Browser-based SPA fingerprinting, CSP and security-header audit, API endpoint discovery |
+| `shadow313 container-scan` | Container/Dockerfile linting, image CVE scanning, base-image risk scoring |
+| `shadow313 ad-audit` | Active Directory auditing — Kerberoastable accounts, AS-REP roasting, delegation and password-policy review |
+| `shadow313 siem` | Forward findings to Splunk, Elasticsearch, or Wazuh |
+| `shadow313 collab` | Collaborative analyst sessions — shared findings, notes, and event timeline |
+| `shadow313 malware` | Malware analysis sandbox — pattern matching, static binary analysis, lab-mode behavioral execution |
+
+### v4 — NEXUS platform (current)
+
+| Command | What it does |
+|---|---|
+| `shadow313 nexus` | NEXUS platform orchestration and security-posture reporting |
+| `shadow313 temporal` | 313 Temporal Binding — signed cryptographic receipts for computations and handoffs, with optional anchoring |
+| `shadow313 bind` / `verify` | Create and verify signed 313 provenance bindings for payloads and results |
+| `shadow313 stix` | STIX 2.1 bundle import/export, IOC extraction, threat-intel ingestion |
+| `shadow313 qte` / `run` / `chat` | Quantum Thought Engine — plan and run simulator-based circuits, interactive local quantum chat |
+| `shadow313 mobile-api` | REST API server for a mobile companion app |
+| `shadow313 finetune` | LoRA fine-tuning configuration and dataset generation from session findings |
+| `shadow313 ledger` | Inspect and manage the append-only audit ledger |
+| `shadow313 workflow` / `orchestrate` | Register and execute analyst workflows; run the AI agent orchestrator |
+| `shadow313 skill` | Discover, inspect, and structurally validate repository-local skills |
+
+Also in the current v4 CLI: `vanguard` (vulnerability-chain planning),
+`aegis` and `cadl` (active-defense escalation control), `ghost-watch` and
+`acts` (deception tooling), `quantum-nexus` (advanced quantum-security
+research), `satellite` (VSAT ground-segment security), `threat-actor`
+(profiling), `pe-analyze` (PE forensic reports), `dns-intercept` (OT/ICS
+DNS exposure), `tools` (advanced tool suite), `simulate`, `benchmark`,
+and `health` / `doctor` diagnostics. Run `shadow313 commands` for the
+full, live list — availability depends on installed extras.
+
+## Output and integrations
+
+- **Reports:** HTML/PDF security reports; SARIF, JSON, and JUnit for CI.
+- **Threat intel:** STIX 2.1 import/export; ATT&CK mapping with Navigator
+  export; EPSS and CISA KEV enrichment.
+- **SIEM:** Splunk, Elasticsearch, and Wazuh forwarding.
+- **AI:** local model provider by default; OpenAI-compatible cloud
+  backends only when deliberately configured — review data handling
+  before enabling them.
 
 ## Honest status
 
@@ -111,11 +219,11 @@ stands, stated plainly:
 | Area | Status today |
 |---|---|
 | ML-DSA-65 signatures | **Implemented and real** — used for provenance signing and verification. No external cryptographic certification (for example CMVP) is claimed. |
-| ML-KEM hybrid key exchange | **In review, not merged** — an ML-KEM-768 + X25519 hybrid for session encryption is proposed in pull request #329. It is not part of the released code until that work is reviewed and merged. |
-| MITRE ATT&CK coverage | **Computed from a hand-authored map** — of 50 curated technique records, 40 are labelled detected-or-blocked and 49 detected-or-monitored. These figures are arithmetic over our own labels, not a MITRE evaluation and not the full ATT&CK Enterprise matrix. |
-| Quantum results | **Simulator output** — circuits run on a local simulator (Qiskit Aer). Results are not physical quantum hardware output or certified randomness. |
-| Certifications & compliance | **None claimed** — no FedRAMP authorization, SOC 2, CMMC, or similar approval. Any roadmap material on those topics describes future readiness work, not current status. |
-| Availability | **Private repository** — access is limited to authorized collaborators. A feature description is not proof that an external integration is configured or a hosted service is running. |
+| ML-KEM hybrid key exchange | **In review, not merged** — an ML-KEM-768 + X25519 hybrid for session encryption is proposed in pull request #329. It is not part of the released code until reviewed and merged. |
+| MITRE ATT&CK coverage | **Computed from a hand-authored map** — of 50 curated technique records, 40 are labelled detected-or-blocked and 49 detected-or-monitored. Arithmetic over our own labels, not a MITRE evaluation and not the full ATT&CK Enterprise matrix. |
+| Quantum results | **Simulator output** — circuits run on a local simulator (Qiskit Aer). Not physical quantum hardware output or certified randomness. Unsupported algorithms are rejected rather than faked. |
+| Certifications & compliance | **None claimed** — no FedRAMP authorization, SOC 2, CMMC, or similar approval. Roadmap material on those topics is future readiness work, not current status. |
+| Availability | **Private repository, no PyPI release** — install from a reviewed source checkout. A feature description is not proof an external integration is configured or a hosted service is running. |
 
 Where a number appears in project material, it should be traceable to
 source data or a saved test report. If you find a claim that is not,
@@ -128,8 +236,8 @@ when merged and evidenced.
 
 **Now — prove what exists**
 
-- Saved, reproducible test evidence (reports committed or attached to
-  releases) so headline figures can be checked by anyone with access.
+- Saved, reproducible test evidence so headline figures can be checked by
+  anyone with access.
 - Review and land, or revise, the ML-KEM-768 + X25519 hybrid session
   encryption work (pull request #329).
 - Keep documentation claims aligned with merged code; retire stale figures.
@@ -151,19 +259,16 @@ when merged and evidenced.
 
 ## Responsible use
 
-Shadow313 NEXUS is intended for defensive security work, authorized
-assessments, research, and isolated labs.
-
 - Obtain written authorization before scanning or testing third-party
-  systems.
-- Prefer passive or lab modes when evaluating unfamiliar capabilities, and
-  use lab-only modes for exploit demonstrations or controlled malware
-  execution.
-- Treat detections as analyst signals, not proof of compromise.
-- Review generated commands and remediation before execution.
-- Protect API credentials, signing keys, session data, and collected
-  evidence. Never commit secrets or populated environment files.
-- Do not expose a development API directly to the public internet.
+  systems; stay inside the agreed scope.
+- Prefer passive or lab modes when evaluating unfamiliar capabilities.
+  Exploit and malware tooling is for isolated labs and CTFs.
+- Treat detections as analyst signals, not proof of compromise, and
+  review generated commands and remediation before execution.
+- Protect credentials, signing keys, session data, and collected
+  evidence. Never commit secrets.
+- Do not expose a development API or dashboard directly to the public
+  internet.
 
 The presence of cryptographic, AI, or audit-related code does not by
 itself establish certification, legal admissibility, tamper-proof
@@ -179,7 +284,7 @@ properties independently.
 5. Open a pull request describing scope, validation evidence, and impact.
 
 Changes are reviewed before merging; nothing lands on the main branch
-without review.
+without review. See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## Security
 
