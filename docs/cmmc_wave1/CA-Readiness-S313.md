@@ -81,7 +81,6 @@ Before the formal assessment, conduct an internal readiness review against:
 | Test suite | pytest (exact-commit CI) | Every commit | Test results |
 | 313-BIND chain integrity | ledger_engine.py verify | Continuous | Ledger chain |
 | Threat detection | NEXUS Engine | Continuous | Session audit |
-| CRQC migration status | crqc_attack_surface_analysis.md | Quarterly review | Document |
 
 ### 4.2 Manual Monitoring Activities
 | Activity | Frequency | Responsible | Evidence |
@@ -141,9 +140,7 @@ When the 3PAO arrives, provide this evidence package:
 | Acceptable Use Agreement | docs/cmmc_wave1/PS-AUA-S313.md | PS-6, PL-4 |
 | IR Plan | docs/cmmc_wave1/IR-Plan-S313.md | IR-1, IR-8 |
 | CA Readiness | docs/cmmc_wave1/CA-Readiness-S313.md | CA-1, CA-7 |
-| CRQC Analysis | docs/crqc_attack_surface_analysis.md | SC-12, SC-13 |
 | D3FEND Mapping | docs/d3fend_mapping.md | SI-3, SI-4 |
-| Framework Comparison | docs/framework_comparison_313bind_slsa_ssdf.md | AU-9, AU-10 |
 
 ### Technical Evidence
 | Evidence | How to Generate | Satisfies |
@@ -153,7 +150,6 @@ When the 3PAO arrives, provide this evidence package:
 | 313-BIND receipt chain | `shadow313 temporal --list-receipts` | AU-9, AU-10 |
 | CMMC audit package | `python -c "from shadow313.v4.temporal_binding.cmmc_audit_package import build_vsat_audit_package; build_vsat_audit_package()"` | AU-2, AU-3 |
 | Dependency scan | `pip-audit --format=json` | SI-2, RA-5 |
-| CRQC migration status | Review docs/crqc_attack_surface_analysis.md | SC-12, SC-13 |
 
 ### Technical points to discuss with a future assessor (self-assessed)
 1. **Automated tests + CI** — exact-commit results only; no fixed total claimed
