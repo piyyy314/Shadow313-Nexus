@@ -100,7 +100,7 @@ This review covered the active and adjacent repositories identified for the Shad
 
 ## Additional evidence and current blockers
 
-- Current Cloudflare Pages preview for the documentation branch succeeded and GitGuardian reported 98 commits scanned with no secrets found. The GitGuardian result is limited to that scan scope and does not replace a full history review across all repositories.
+- Current Cloudflare Pages preview for the documentation branch succeeded and GitGuardian reported 98 commits scanned with no secrets found. The GitGuardian result is limited to 125 commits at the preceding PR head and does not replace a full history review across all repositories.
 - GitHub Actions on the latest documentation-branch head still report multiple failures. The workflow job-step API returned empty step lists and the job-log endpoint returned missing log blobs for the inspected failures, so root causes could not be established from those runs. Do not count those jobs as passing or as evidence of a test regression until logs/steps are available and a fresh run completes.
 - The fake SSH private-key lure in the workstation hardening guide is intentionally a honeypot artifact. It is not a credential and was not removed; the actual key rotation question is therefore not triggered by that match.
 - Current branch edits preserve historical HTML and Markdown data while correcting provider status and public-site boundaries. The CI validation remains incomplete; no merge or production promotion has occurred.
@@ -108,6 +108,9 @@ This review covered the active and adjacent repositories identified for the Shad
 
 ## Latest PR validation state
 
-- Shadow313 documentation/evidence PR #342 remains open and unmerged. The latest reviewed head was `c53980d583a13ee2a81731d862efee06e7ee2b27`; fresh GitHub Actions jobs were queued, while GitGuardian and Cloudflare Pages preview checks were in progress. The earlier head's jobs failed without recorded steps; no new test result should be inferred until the current run completes.
+- Shadow313 documentation/evidence PR #342 remains open and unmerged. The latest reviewed PR head is `3562730ee426843ac26bc3e379a5e5f28fca39c0`. The latest completed Actions run inspected was for the preceding head `6f320b90674bc79f717e4c83ec1b989b6b8142f1`: GitGuardian scanned 125 commits without finding secrets, but numerous jobs failed within seconds with no recorded steps and no downloadable logs; Cloudflare Pages was still in progress. No validation run has yet been observed for head `3562730`. These statuses do not establish that tests failed or passed.
 - The current public allowlist validation is internally consistent: 171 files, 146 HTML pages, 145 sitemap URLs, 148 route aliases, and four static 301 redirects.
 - No merge, production promotion, DNS change, Vercel project deletion, or credential revocation was performed.
+
+- OmniSec PR #65 remains open; its latest build, CI, and nightly-scan workflows failed before any steps were recorded. No logs were available, so the failures are infrastructure/runner-unresolved rather than confirmed code-test failures.
+- JWT PR #14 remains open and mergeable; its latest three `Run Tests` executions succeeded. The old Vercel preview deployment run failed on the old default-branch commit and is not part of the new workflow set.
