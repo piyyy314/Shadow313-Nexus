@@ -26,7 +26,6 @@
 | Acceptable use policy | Review and signature of S313-PS-AUA-2026-001 | 30 min | ✅ 2026-08-31 |
 | Data handling and classification | Review of SSP Section 2 (FIPS 199 categorization) | 30 min | ✅ 2026-08-31 |
 | Physical security | Clean desk, screen lock, visitor control review | 15 min | ✅ 2026-08-31 |
-| PQC awareness | Review of CRQC attack surface analysis (docs/crqc_attack_surface_analysis.md) | 2 hr | ✅ 2026-08-31 |
 
 ### AT-3: Role-Based Training (Privileged User — System Owner)
 
@@ -37,7 +36,6 @@
 | CMMC Level 2 control responsibilities | Review of S313-SSP-2026-001 + S313-GAP-2026-001 | 2 hr | ✅ 2026-08-31 |
 | Incident response (Ghost-Watch CADL) | Review of aegis.py + ghost_watch.py | 1 hr | ✅ 2026-08-31 |
 | Supply chain security | Review of supply_chain_simulation.py + plugin_signer.py | 1 hr | ✅ 2026-08-31 |
-| CRQC threat landscape | Review of docs/pq_threat_landscape_slhdsa_evolution.md | 2 hr | ✅ 2026-08-31 |
 | Deployment window procedures | Review of deployment_window.py (DW-1 through DW-4) | 1 hr | ✅ 2026-08-31 |
 
 **Total training hours completed:** ~16 hours (AT-2: ~6 hrs, AT-3: ~10 hrs)
@@ -63,5 +61,3 @@ This record satisfies:
 - **Evidence type**: Self-documented training log with operator signature
 - **Retention**: This record will be retained for minimum 3 years (until 2029-08-31)
 - **Next training due**: 2027-08-31
-
-*Note for 3PAO: Training content references are verifiable against the actual codebase and documentation files listed above. The CRQC training references a 6,542-word technical document (pq_threat_landscape_slhdsa_evolution.md) and the SSP references a verified 12-control implementation.*
