@@ -74,10 +74,6 @@
       "destination": "/tools/sovereign-shield.html"
     },
     {
-      "source": "/tools/vsat",
-      "destination": "/tools/vsat-tactical-suite.html"
-    },
-    {
       "source": "/marketplace",
       "destination": "/marketplace/index.html"
     },
@@ -580,10 +576,6 @@
     {
       "source": "/tools/threat-predictor",
       "destination": "/tools/threat-predictor.html"
-    },
-    {
-      "source": "/tools/vsat-tactical-suite",
-      "destination": "/tools/vsat-tactical-suite.html"
     },
     {
       "source": "/sentinelos",
