@@ -205,3 +205,16 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The reviewed PR #342 branch versions of these six pages contain no Ottawa, Canada, Gloucester, or personal-name strings in the inspected text. This is a read-back of the branch versions, not a claim that every dashboard in the repository has been checked.
 - The Command Center and Threat Board include generic sample credential/attack strings inside their synthetic event feeds. These are illustrative demo records, not verified credentials; preserve the sample context and do not present them as real incidents or active account credentials.
 - No dashboard was deleted or removed from the public allowlist in this sample. Historical dashboards remain valuable project artifacts; keep their simulation labels prominent and never substitute synthetic counters for measured operational telemetry.
+
+
+### Public Ghost-Watch / research-page boundary corrections — 2026-12-25
+
+- Reviewed the public-allowlisted Ghost-Watch C2 Terminal, Ghost-Watch Threat Map, Ghost-Watch overview, NSA Tor de-anonymization simulation, Post-Exploitation 60-minute placeholder, and XKEYSCORE non-Hermitian analysis pages.
+- All six original pages remain in the public allowlist. Personal-location strings were removed from the reviewed branch copies.
+- Added a prominent static-demonstration notice to the Ghost-Watch C2 Terminal, explicitly stating that it does not connect to agents, execute commands, establish C2 sessions, collect telemetry, or perform live containment.
+- Added a research/simulation notice to the Tor de-anonymization page, stating that it does not access intelligence systems, intercept traffic, identify real users, or perform live de-anonymization.
+- Added a research/simulation notice to the XKEYSCORE analysis page, stating that it does not access XKEYSCORE or other intelligence collection systems or ingest real surveillance data.
+- Replaced the Post-Exploitation page's unsupported statement that a live platform was available with an explicit placeholder notice: no live platform integration, telemetry, exploit execution, or post-exploitation actions are available from that page.
+- The Ghost-Watch Threat Map and overview already had simulation/static-demo notices; those notices were retained.
+- Read-back verification confirmed all six paths remain allowlisted, contain no Ottawa/Canada/Gloucester strings, and the Post-Exploitation page no longer claims live-platform availability. The Tor page's inserted notice was separately read back after the automated verification pattern did not include its exact wording.
+- These edits preserve the original page content and UI while correcting public-facing location metadata and unsupported live-operation implications. They do not establish that the pages have passed the currently failing CI checks.
