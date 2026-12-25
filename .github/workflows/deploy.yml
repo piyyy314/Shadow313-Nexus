@@ -60,7 +60,7 @@ jobs:
           test -f public-site/index.html
           test ! -e public-site/api/index.js
           test ! -e public-site/vercel.json
-          test -f functions/api/[[path]].js
+          test -f 'functions/api/[[path]].js'
 
       - name: Scan public HTML for credential patterns
         run: |

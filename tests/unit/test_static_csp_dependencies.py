@@ -1,4 +1,5 @@
 """External scripts used by published HTML must be allowed by Cloudflare CSP."""
+import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -44,7 +45,7 @@ def test_every_published_external_script_host_is_allowed_by_csp():
         for token in script_policy.split()[1:]
         if token.startswith(("https://", "http://"))
     }
-    files = __import__("json").loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+    files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
     missing = []
     for relative in files:
         if not relative.endswith((".html", ".htm")):
