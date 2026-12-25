@@ -3,7 +3,7 @@ name: shadow313-nexus-engineer
 description: >-
   Audit, diagnose, repair, and validate the Shadow313 NEXUS software ecosystem,
   including its Python services, APIs and AI gateways, CLI commands and handlers,
-  web pages and dashboards, tests, GitHub Actions, security controls, and Vercel
+  web pages and dashboards, tests, GitHub Actions, security controls, and Cloudflare Pages
   or Cloudflare integrations. Use when asked to inspect, fix, continue, harden,
   test, or prepare Shadow313 NEXUS for release. Do not use for unrelated
   software projects or generic explanations that need no repository work.
@@ -71,7 +71,7 @@ Do not activate for unrelated repositories, general cyber-security education, or
 | Shell/test execution | Optional but strongly preferred | Mark execution checks NOT RUN |
 | Python/static validation | Optional | Use native validators or mark NOT RUN |
 | GitHub records and CI | Required for live CI claims | Report repository-only evidence |
-| Vercel/Cloudflare provider access | Optional | Do not infer provider state from repository files |
+| Cloudflare provider access | Optional | Do not infer provider state from repository files; Vercel is retired legacy and must not be used for deployment |
 | Production deployment/DNS mutation | Not allowed by default | Require explicit task-specific authorization |
 
 ## Completion Conditions
