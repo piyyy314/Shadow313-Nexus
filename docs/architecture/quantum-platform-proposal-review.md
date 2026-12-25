@@ -1,7 +1,7 @@
 # Quantum-platform proposal: implementation review
 
 Status: proposal review, not an implemented product specification  
-Source: Duck.ai transcript supplied on 2026-12-01  
+Source: internal architecture review  
 Last reviewed: 2026-12-01
 
 ## Repository boundary
