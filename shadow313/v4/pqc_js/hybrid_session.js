@@ -36,6 +36,7 @@ const VERSION = 1;
 const ALG = 'ML-KEM-768+X25519/HKDF-SHA256/AES-256-GCM';
 const INFO = 'shadow313-agent-bus-v1';
 const PK_LEN = 1216; // ML-KEM-768 1184 + X25519 32
+const SK_LEN = 2432; // ML-KEM-768 2400 + X25519 32
 const CT_LEN = 1120; // ML-KEM-768 1088 + X25519 32
 const NONCE_LEN = 12;
 const TAG_LEN = 16;
@@ -62,7 +63,9 @@ function aad(kemCipherText) {
 /** Ephemeral recipient keypair for one session. Keep secretKey in memory only. */
 function generateEphemeralKeyPair() {
   const { publicKey, secretKey } = hybrid.keygen();
-  if (publicKey.length !== PK_LEN) throw new Error('unexpected hybrid public key length');
+  if (publicKey.length !== PK_LEN || secretKey.length !== SK_LEN) {
+    throw new Error('unexpected hybrid key length');
+  }
   return { publicKey: Buffer.from(publicKey), secretKey: Buffer.from(secretKey) };
 }
 
@@ -101,8 +104,7 @@ function openAgentHandoff(recipientSecretKey, envelope) {
   if (!envelope || envelope.version !== VERSION || envelope.alg !== ALG) {
     throw new Error('unsupported envelope version or algorithm');
   }
-  const sk = bytes(recipientSecretKey, 'recipient secret key');
-  if (sk.length === 0) throw new Error('invalid recipient secret key');
+  const sk = bytes(recipientSecretKey, 'recipient secret key', SK_LEN);
   const kemCipherText = bytes(envelope.kemCipherText, 'KEM ciphertext', CT_LEN);
   const nonce = bytes(envelope.nonce, 'nonce', NONCE_LEN);
   const tag = bytes(envelope.tag, 'tag', TAG_LEN);

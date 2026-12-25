@@ -9,6 +9,7 @@ const {
 test('agent handoff round-trips byte-identical', () => {
   const recipient = generateEphemeralKeyPair();
   assert.equal(recipient.publicKey.length, 1216);
+  assert.equal(recipient.secretKey.length, 2432);
   const payload = JSON.stringify({ type: 'agent-handoff', msg: 'ML-KEM hybrid session test' });
   const envelope = sealAgentHandoff(recipient.publicKey, payload);
   assert.equal(envelope.alg, ALG);
@@ -40,6 +41,15 @@ test('fail-closed on malformed inputs, no fallback', () => {
   assert.throws(() => openAgentHandoff(recipient.secretKey, { ...envelope, alg: 'AES-256-GCM' }));
   assert.throws(() => openAgentHandoff(recipient.secretKey, { ...envelope, version: 2 }));
   assert.throws(() => openAgentHandoff(recipient.secretKey, { ...envelope, nonce: '' }));
+});
+
+test('truncated and oversized secret keys are rejected at the boundary', () => {
+  const recipient = generateEphemeralKeyPair();
+  const envelope = sealAgentHandoff(recipient.publicKey, 'x');
+  const truncated = recipient.secretKey.subarray(0, recipient.secretKey.length - 1);
+  const oversized = Buffer.concat([recipient.secretKey, Buffer.alloc(1)]);
+  assert.throws(() => openAgentHandoff(truncated, envelope), /invalid recipient secret key/);
+  assert.throws(() => openAgentHandoff(oversized, envelope), /invalid recipient secret key/);
 });
 
 test('each seal is ephemeral: same payload, different envelope', () => {
