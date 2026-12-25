@@ -245,13 +245,8 @@ jobs:
         shell: bash
         run: |
           if [[ -z "$SNYK_TOKEN" ]]; then
-            if [[ "$IS_FORK_PR" == "true" ]]; then
-              echo "available=false" >> "$GITHUB_OUTPUT"
-              echo "::warning::Snyk NOT RUN: fork pull requests do not receive repository secrets."
-            else
-              echo "::error::SNYK_TOKEN is not configured; the trusted-branch security gate cannot pass."
-              exit 1
-            fi
+            echo "::error::SNYK_TOKEN is not configured; the trusted-branch security gate cannot pass."
+            exit 1
           else
             echo "available=true" >> "$GITHUB_OUTPUT"
           fi
