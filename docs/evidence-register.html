@@ -68,6 +68,42 @@ footer{padding:20px 0 8px;color:#80958a;font-size:12px}
 </section>
 
 <section>
+<h2>Repository audit snapshot — November 24, 2026</h2>
+<p>This is a static repository-completeness and coverage audit, not a runtime security scan. The counts describe the audited revision and should not be assumed to be current after subsequent commits.</p>
+<div class="grid">
+<div class="metric"><strong>1,093</strong><span>Tracked files across 1,274 tree entries</span></div>
+<div class="metric"><strong>449</strong><span>Source modules identified</span></div>
+<div class="metric"><strong>51 / 63 / 65</strong><span>API routes / CLI surfaces / detector files</span></div>
+<div class="metric"><strong>79 / 119 / 17</strong><span>FAIL / WARN / INFO audit signals (215 total)</span></div>
+</div>
+<table>
+<thead><tr><th>Audit measure</th><th>Recorded value</th><th>Interpretation</th></tr></thead>
+<tbody>
+<tr><td>Repository composition</td><td>652 Python, 190 HTML, 78 Markdown, 36 JSON, 34 PowerShell, 19 JavaScript, 17 workflow/config YAML files; 10 active workflows.</td><td>Inventory of the audited revision, not a statement that every file was individually security-reviewed.</td></tr>
+<tr><td>Direct-test gaps</td><td>42 modules, 20 API routes, 9 CLI surfaces, and 15 detector files lacked direct test coverage in that audit.</td><td>Coverage gaps, not proof that the code is defective. Subsequent tests may have closed some gaps.</td></tr>
+<tr><td>Secret-like assignments</td><td>40 pattern matches; full-history Gitleaks passed.</td><td>Pattern matches require triage; the Gitleaks result did not identify a verified leaked secret in that run.</td></tr>
+<tr><td>Maintenance markers</td><td>70 TODO/FIXME/stub markers.</td><td>Maintenance inventory, not necessarily defects or unfinished production code.</td></tr>
+<tr><td>Governance</td><td>Master branch protection was reported false and no rulesets were returned in that audit.</td><td>Governance finding from the November 24 snapshot; verify current GitHub settings before relying on it.</td></tr>
+<tr><td>ATT&amp;CK API figure</td><td>A legacy endpoint returned a hard-coded 51.4% (136/265).</td><td>Not a dynamically calculated coverage measure. The evidence register's code-defined 40/50 and 49/50 mapping figures are separate measures.</td></tr>
+<tr><td>Event and bind storage</td><td>Event bus was in-memory with a 10,000-event cap; bind records were in-memory with a 1,000-record cap; persistent event backend was not connected in that snapshot.</td><td>Architecture limitation, not a security scan finding. Do not present the API as persistent SOC ingestion until a durable backend is connected.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Additional security and build evidence</h2>
+<table>
+<thead><tr><th>Evidence item</th><th>Recorded value</th><th>Qualification</th></tr></thead>
+<tbody>
+<tr><td>Bandit static analysis snapshot</td><td>147 findings: 56 Medium, 91 Low, 0 High in the cited scan record.</td><td>Non-blocking Medium/Low results; not a zero-finding SAST report.</td></tr>
+<tr><td>Wolfi image size comparison</td><td>Production image 464.0 MiB vs 588.4 MiB baseline (about 21% smaller); minimal image 83.9 MiB vs 152.6 MiB (about 45% smaller).</td><td>Build artifact comparison for the recorded image tags, not a runtime performance claim.</td></tr>
+<tr><td>SBOM / scanner provenance</td><td>One scan record identified Nmap 7.993; SBOM comparison listed 46 of 116 components in the relevant comparison.</td><td>Record-specific provenance and component overlap, not a complete supply-chain attestation for every release.</td></tr>
+<tr><td>D3FEND coverage module test</td><td>108 statements with 100% line coverage in the cited test run.</td><td>Python code coverage for one module, not 100% D3FEND control or technique coverage.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
 <h2>Current master test status</h2>
 <p>The December 25 master workflow associated with commit <code>130f0665</code> failed before its test steps started. No new pytest result was produced by that run. The December 2 results above are therefore the latest completed full-suite evidence located in this review, not a claim that the December 25 tree has been tested successfully.</p>
 <p><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/runs/51834112863">December 25 master workflow record</a></p>
