@@ -47,8 +47,8 @@
 /roi-calculator /docs/roi-calculator.html 200
 /vendor-scorecard /docs/vendor-scorecard.html 200
 /platform /platform/index.html 200
-/module-design /docs/module-design-doc.html 200
-/mdd /docs/module-design-doc.html 200
+/module-design /docs/index.html 200
+/mdd /docs/index.html 200
 /competitive-analysis /docs/index.html 200
 /compare /docs/index.html 200
 /technical-deep-dive /docs/technical-deep-dive.html 200
@@ -111,9 +111,9 @@
 /mttd-analysis /docs/race-condition-ids-comparison.html 200
 /blackcat-lateral /docs/blackcat-lateral-mitigation.html 200
 /race-mitigation /docs/blackcat-lateral-mitigation.html 200
-/gap-analysis /docs/security-gap-analysis.html 200
-/coverage-gaps /docs/security-gap-analysis.html 200
-/security-gaps /docs/security-gap-analysis.html 200
+/gap-analysis /docs/index.html 200
+/coverage-gaps /docs/index.html 200
+/security-gaps /docs/index.html 200
 /dark-web-myth /docs/dark-web-demystifier.html 200
 /demystifier /docs/dark-web-demystifier.html 200
 /tor-vpn-proxy /docs/tor-vpn-proxy-comparison.html 200
@@ -156,7 +156,7 @@
 /swift-cascade /docs/swift-cascade-topology.html 200
 /swift-choke-point /docs/swift-choke-point-hardening.html 200
 /adversarial-pivot /docs/adversarial-pivot-analysis.html 200
-/arch-e-stress /docs/arch-e-stress-test.html 200
+/arch-e-stress /docs/index.html 200
 /detection-tripwires /docs/detection-tripwire-analysis.html 200
 /roadmap /docs/project-roadmap.html 200
 /attck /docs/attck.html 200
