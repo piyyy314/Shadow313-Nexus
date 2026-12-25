@@ -7,8 +7,6 @@ on:
   schedule:
     - cron: "0 2 * * *"
   pull_request:
-    branches:
-      - master
     paths:
       - ".github/workflows/security-scan.yml"
       - "Dockerfile"
