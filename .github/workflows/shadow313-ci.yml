@@ -7,8 +7,6 @@ on:
   push:
     branches: ["master"]
     tags: ["v*.*.*"]          # triggers PyPI publish
-  pull_request:
-    branches: ["**"]
   release:
     types: [published]
   schedule:
