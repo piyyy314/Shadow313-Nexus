@@ -335,7 +335,7 @@ services:
         openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
           -keyout /certs/shadow313.key \
           -out /certs/shadow313.crt \
-          -subj "/C=CA/ST=Ontario/L=Ottawa/O=Shadow313 NEXUS/CN=localhost" \
+          -subj "/C=CA/ST=Ontario/O=Shadow313 NEXUS/CN=localhost" \
           -addext "subjectAltName=DNS:localhost,DNS:shadow313.local,IP:127.0.0.1"
       fi
       chown 101:101 /certs/shadow313.crt /certs/shadow313.key
