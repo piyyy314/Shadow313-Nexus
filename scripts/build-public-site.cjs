@@ -41,6 +41,11 @@ function injectMeta(html, relative) {
     `${pageTitle(html, relative)} — Shadow313 Nexus defensive security platform. ` +
     'Reference/demo content; metrics are computed from the coverage map, not live results.');
   const url = cleanUrl(relative);
+  html = html
+    .replace(/<link\\b[^>]*\\brel=["']canonical["'][^>]*>/i,
+      `<link rel="canonical" href="${url}">`)
+    .replace(/<meta\\b[^>]*\\bproperty=["']og:url["'][^>]*>/i,
+      `<meta property="og:url" content="${url}">`);
   const tags = [];
   if (!/<meta[^>]+name=["']description["']/i.test(html)) {
     tags.push(`<meta name="description" content="${description}">`);
