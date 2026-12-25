@@ -302,3 +302,18 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The SHA-3 bypass article makes strong novelty, performance, and CVE-submission claims. Preserve the original as historical research, but do not repeat those claims as independently validated facts without reproducible source, benchmark environment, and external submission evidence.
 - The attack-surface and D3FEND reports contain dated code-level findings and architecture assessments. Reconcile each finding against current code/tests before treating it as an active vulnerability or implemented control.
 - No real secret or private-key block was found in this sample. These files are not public-site assets; keep privately and do not delete merely because they contain sensitive defensive research.
+
+
+### Goal records, cyber-lab placeholders, audit history, and hosting ADR review — 2026-12-25
+
+- Reviewed the five `.goals/fix-repo-tests/` artifacts (goal, three inspector feedback iterations, and status JSON), `CHECKLIST.md`, four cyber-lab README placeholders, the architecture audit, repository-relationship audit, draft SSP worksheet, Open WebUI setup guide, hosting ADR, ADR index, audit-repair handoff, and backend-hosting plan.
+- The `.goals` artifacts contain detailed private builder/inspector findings, historical test results, PowerShell security defects, and project workflow metadata. Retain privately as audit provenance; do not publish.
+- `CHECKLIST.md` is a dated 2026-09-25 historical checklist with obsolete Vercel, Hetzner, GitHub Pages, model, and implementation claims. Preserve as historical evidence, not as a current work plan.
+- The four cyber-lab README files contain only headings and no substantive content. They are empty placeholders; their deletion is low-risk if the parent lab structure is intentionally retired, but no other lab files should be removed by association.
+- The architecture and repository-relationship audits are important dated records and should be retained privately. They explicitly distinguish code present from deployed services and confirmed integrations.
+- The draft SSP worksheet was reviewed earlier and must be retained privately with its explicit “not assessed/not authorized” status.
+- The Open WebUI setup guide is workstation-specific and names local models/ports. Keep private as an optional local setup note; do not treat it as public deployment guidance.
+- ADR 0001 is accepted historical evidence for the former Vercel/Cloudflare split and Hetzner proposal. The current Cloudflare Pages architecture supersedes parts of it; preserve the ADR and create a superseding ADR rather than silently deleting or rewriting the accepted decision.
+- The ADR index and audit-repair handoff are valuable governance/repair records. The handoff documents important fail-closed behavior and explicitly warns against broad deletion/cleanup; retain privately.
+- The backend-hosting plan is a current, important boundary document: it identifies Cloudflare Pages/Pages Functions, states that FastAPI is not deployed, defers backend-provider selection, and warns against provisioning Hetzner or creating paid resources without explicit approval. Retain and keep it as the current backend-hosting reference.
+- The four cyber-lab placeholders are the only files in this batch with no substantive content. All other reviewed records should be retained; the majority are private/internal and not public-site assets.
