@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit local HTML links, Vercel rewrite targets, and the public-site allowlist."""
+"""Audit local HTML links against Cloudflare Pages routes and the public allowlist."""
 from __future__ import annotations
 
 import argparse
@@ -51,7 +51,7 @@ def main() -> int:
     parser.add_argument("--public-only", action="store_true")
     args = parser.parse_args()
 
-    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
     rewrites = {
         rule["source"]: rule["destination"].lstrip("/")
         for rule in config.get("rewrites", [])
@@ -91,12 +91,10 @@ def main() -> int:
                 continue
             parsed = urlsplit(raw)
             path = parsed.path
-            if path.startswith("/_vercel/"):
-                continue  # Vercel injects these managed analytics endpoints at deploy time.
-            if not path:
+                        if not path:
                 target = source
             elif path.startswith("/api/"):
-                target = "api/index.js"
+                target = "functions/api/[[path]].js"
             elif path.startswith("/"):
                 target = rewrites.get(path, path.lstrip("/"))
                 if target == path.lstrip("/") and path.endswith("/"):
@@ -110,7 +108,7 @@ def main() -> int:
             if not target_file.is_file():
                 errors.append(f"BROKEN {attr}: {source} -> {raw} (missing {target})")
                 continue
-            if source in public_files and target not in public_files and not target.startswith("api/"):
+            if source in public_files and target not in public_files and not target.startswith("functions/"):
                 errors.append(f"NOT PUBLISHED: {source} -> {raw} (add {target} to site/public-files.json or change the link)")
                 continue
             checked += 1
