@@ -3,7 +3,7 @@
 **Status:** Active subsystem build; local foundations implemented, provider and advanced-algorithm work remains gated  
 **Repository boundary:** `shadow313/quantum_platform/` is separate from the existing NEXUS security-toolkit modules.
 
-## Product requirements captured from the supplied Duck AI transcript
+## Product requirements
 
 ### Product principles
 - Local-first operation with telemetry disabled by default.
