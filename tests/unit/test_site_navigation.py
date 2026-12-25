@@ -38,12 +38,22 @@ class SiteNavigationTests(unittest.TestCase):
             r"(?:GREEN|passing|passed|included|all passing)\b",
             re.IGNORECASE,
         )
+        historical_pages = {
+            ROOT / "docs/S313-Nexus-Dashboard-v3.html",
+            ROOT / "docs/S313-SSP-Dashboard.html",
+            ROOT / "docs/shadow313-nexus-dashboard.html",
+        }
         for path in ROOT.rglob("*.html"):
-            if ".git" in path.parts or "public-site" in path.parts or path == ROOT / 'docs/evidence-register.html':
+            if ".git" in path.parts or "public-site" in path.parts or "docs-archive" in path.parts or path == ROOT / 'docs/evidence-register.html':
                 continue
             text = path.read_text()
             with self.subTest(page=path.relative_to(ROOT)):
-                self.assertIsNone(fixed_score.search(text))
+                match = fixed_score.search(text)
+                if match and path in historical_pages:
+                    self.assertIn('href="/evidence"', text)
+                    self.assertRegex(text, r"HISTORICAL|historical|snapshot")
+                else:
+                    self.assertIsNone(match)
                 self.assertNotRegex(text, r"tests_passing\s*:\s*[\d,]+")
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
@@ -195,25 +205,58 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotIn('Every quantum job receives a cryptographic proof', home)
 
         dashboard = (ROOT / 'docs/S313-Nexus-Dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', dashboard)
+        self.assertIn('HISTORICAL TEST AND CONTROL-MAPPING SNAPSHOT', dashboard)
+        self.assertIn('href="/evidence"', dashboard)
         self.assertIn('No signing service connected', dashboard)
+        self.assertIn('2,071', dashboard)
+        self.assertIn('12/14', dashboard)
+        self.assertIn('~40%', dashboard)
+        self.assertIn('ML-DSA-65', dashboard)
         self.assertNotIn('Nanosecond entropy', dashboard)
         self.assertNotIn('>PIPEDA</div>', dashboard)
+        self.assertNotIn('Ottawa', dashboard)
+        self.assertNotIn('FIPS 203/204/205', dashboard)
 
         ssp = (ROOT / 'docs/S313-SSP-Dashboard.html').read_text()
         self.assertIn('not an approved SSP or compliance assessment', ssp)
-        self.assertNotIn('12/14', ssp)
-        self.assertNotIn('~20%', ssp)
-        self.assertNotIn('~65 of 323 controls', ssp)
+        self.assertIn('HISTORICAL SELF-ASSESSMENT AND TEST SNAPSHOT', ssp)
+        self.assertIn('12/14', ssp)
+        self.assertIn('~23%', ssp)
+        self.assertIn('~20%', ssp)
+        self.assertIn('~65 of 323 controls', ssp)
+        self.assertIn('~40%', ssp)
+        self.assertIn('86%', ssp)
+        self.assertIn('SDS=0', ssp)
+        self.assertIn('configured scanner rules', ssp)
+        self.assertIn('Not assessed', ssp)
+        self.assertIn('test totals and scanner status are not assessed', ssp)
+        self.assertNotIn('Vercel', ssp)
         for unsupported_claim in (
             '2071/2071 tests',
-            'SDS=0',
             'requirements.txt + Snyk SBOM',
             'Daily automated backup, 30-day retention',
             'MFA enforced',
         ):
             self.assertNotIn(unsupported_claim, ssp)
-        self.assertIn('test totals and scanner status are not assessed', ssp)
+
+        aegis = (ROOT / 'docs/aegis_nexus.html').read_text()
+        self.assertIn('CONTROLLED LAB SCENARIO RESULTS', aegis)
+        self.assertIn('no live satellite', aegis)
+        self.assertIn('7 LAB FINDINGS', aegis)
+        self.assertIn('-65.2', aegis)
+        self.assertIn('ML-DSA-65', aegis)
+        self.assertIn('SIMULATED', aegis)
+        self.assertNotIn('CVE-2026-3392', aegis)
+
+        master = (ROOT / 'docs/shadow313-nexus-dashboard.html').read_text()
+        self.assertIn('HISTORICAL DASHBOARD SNAPSHOT', master)
+        self.assertIn('96.2', master)
+        self.assertIn('1.2 min', master)
+        self.assertIn('847%', master)
+        self.assertIn('3,462', master)
+        self.assertIn('94.1%', master)
+        self.assertNotIn('Ottawa', master)
+        self.assertNotIn('mohamad', master)
 
         architecture = (ROOT / 'docs/shadow313-nexus-architecture.html').read_text()
         self.assertNotIn('Live and pushed', architecture)
@@ -480,15 +523,20 @@ class SiteNavigationTests(unittest.TestCase):
         files = [p for r in roots for p in r.rglob('*')
                  if p.is_file() and p.suffix in ('.html', '.md', '')]
         files += [ROOT / 'index.html', ROOT / 'README.md']
+        historical_pages = {
+            ROOT / 'docs/S313-Nexus-Dashboard-v3.html',
+            ROOT / 'docs/S313-SSP-Dashboard.html',
+        }
         for path in files:
-            if 'public-site' in path.parts:
+            if 'public-site' in path.parts or 'docs-archive' in path.parts:
                 continue
             text = path.read_text(errors='ignore')
             if path == ROOT / 'docs/evidence-register.html':
                 self.assertIn('Historical dashboard values preserved with context', text)
                 self.assertIn('not current', text.lower())
                 continue
-            for claim in banned:
+            page_banned = [claim for claim in banned if not (claim == '2,071' and path in historical_pages)]
+            for claim in page_banned:
                 with self.subTest(page=str(path.relative_to(ROOT)), claim=claim):
                     self.assertNotIn(claim, text)
 
