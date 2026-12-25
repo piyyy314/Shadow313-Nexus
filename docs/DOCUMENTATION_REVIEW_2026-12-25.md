@@ -328,3 +328,12 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The 2026-11-13 repository review is a dated engineering record of ShiatoAli, API, Docker, and site fixes. Preserve its provenance; do not treat its older route/file/test counts as current.
 - The Debian 13 Trivy report is an important historical vulnerability disposition record with exact scanned revision, image, package/CVE inventory, and vendor-patch caveats. Retain it; do not suppress or erase findings because a later runtime image changed.
 - The reviewed documents are not public-site assets. They contain internal security analysis or historical operational context and should remain private.
+
+
+### Wolfi runtime, threat models, and internal architecture pages — 2026-12-25
+
+- Reviewed the Wolfi runtime comparison, quantum-platform threat model, general NEXUS threat model, AI stack map, deep analysis page, and NEXUS architecture dashboard.
+- The Wolfi report is important historical security evidence: it records exact workflow/image revisions, same-run scanner comparisons, and the zero-finding Wolfi result against Debian reference findings. Retain privately; preserve the exact scan provenance and do not generalize the result to later images without a fresh scan.
+- The quantum-platform and general threat models are useful engineering risk records. They distinguish trust boundaries, simulated/local execution, key custody, worker/queue assumptions, external providers, and residual risks. Retain privately and update only with implementation evidence.
+- The AI stack map exposes internal component topology, local integration relationships, and architecture details. The deep analysis page includes code-level vulnerability findings and related-repository mapping. The NEXUS architecture dashboard contains internal service topology and operational details. These three pages are retained in the repository but excluded from public publishing; their public aliases resolve to the documentation index as recorded in the earlier boundary addendum.
+- The reviewed AI stack map, deep analysis, and architecture dashboard are not approved public product pages. Their exclusion from the allowlist is appropriate; deleting their private source and historical context is not.
