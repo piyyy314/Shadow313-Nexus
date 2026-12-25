@@ -28,8 +28,8 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Test public-site builder and legacy API contract
-        run: node --test tests/public-site-build.test.cjs
+      - name: Test Cloudflare Pages builder and gateway contract
+        run: node --test tests/public-site-build.test.cjs tests/cloudflare-pages-api.test.cjs
 
       - name: Build Cloudflare Pages allowlist
         run: node scripts/build-public-site.cjs --cloudflare-pages
@@ -59,6 +59,8 @@ jobs:
           test -d public-site
           test -f public-site/index.html
           test ! -e public-site/api/index.js
+          test ! -e public-site/vercel.json
+          test -f functions/api/[[path]].js
 
       - name: Scan public HTML for credential patterns
         run: |
