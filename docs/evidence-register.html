@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Shadow313 NEXUS evidence register: historical CI results, security scan outcomes, coverage mappings, lab datasets, and the status of older dashboard claims.">
+<title>Evidence Register — Shadow313 NEXUS</title>
+<link rel="stylesheet" href="/assets/site-nav.css">
+<link rel="stylesheet" href="/assets/site-theme.css">
+<style>
+:root{color-scheme:dark}
+main{max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,64px) 22px}
+.hero{max-width:850px;margin:0 auto 30px;text-align:center}
+.eyebrow{font:700 11px/1.4 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#65d6a2}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:12px 0}
+.lede{color:#a7b7b0;line-height:1.65}
+section{margin:26px 0;padding:22px;border:1px solid #263a32;border-radius:14px;background:#09130f}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:15px;margin:18px 0 8px;color:#c8e8d9}
+p,li{color:#bdcbc4;line-height:1.6}
+ul{padding-left:22px;margin:8px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #263a32}
+th{color:#d6e9df;font-weight:700;background:#102019}
+td{color:#bdcbc4}
+code{font-family:ui-monospace,monospace;color:#b9e8d2}
+small,.muted{color:#91a59a}
+.tag{display:inline-block;border:1px solid #385749;border-radius:999px;padding:2px 8px;font-size:11px;color:#a8e4c5;white-space:nowrap}
+.warning{border-left:3px solid #d8a34c;padding:10px 14px;background:#1c190f;color:#e5d3aa;border-radius:4px}
+.ok{color:#8fe0b5}
+a{color:#9bd9ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.metric{border:1px solid #263a32;border-radius:10px;padding:14px;background:#0d1b14}
+.metric strong{display:block;font:700 24px ui-monospace,monospace;color:#9be6bd}
+.metric span{display:block;color:#9eb0a5;font-size:12px;margin-top:5px}
+footer{padding:20px 0 8px;color:#80958a;font-size:12px}
+@media(max-width:720px){section{padding:16px;overflow-x:auto}table{min-width:640px}}
+</style>
+</head>
+<body>
+<header id="site-nav"></header>
+<main>
+<div class="hero">
+<div class="eyebrow">Shadow313 NEXUS · evidence and provenance</div>
+<h1>Evidence Register</h1>
+<p class="lede">A consolidated record of measured CI results, security scan outcomes, code-defined coverage, lab datasets, and historical dashboard figures. Values are separated by evidence type so a test result, estimate, simulation, or research-model output is never mistaken for live production telemetry or an external certification.</p>
+</div>
+
+<section>
+<h2>Latest completed CI evidence located</h2>
+<p>These are separate test jobs from the December 2, 2026 validation of commit <code>a14ce154</code> (PR #209). Their counts are not interchangeable because they ran different test selections and environments.</p>
+<div class="grid">
+<div class="metric"><strong>5,316</strong><span>Python 3.11 CI matrix · passed; 51 skipped; 1 warning; 60.34% coverage</span></div>
+<div class="metric"><strong>5,316</strong><span>Python 3.12 CI matrix · passed; 51 skipped; 1 warning; 60.34% coverage</span></div>
+<div class="metric"><strong>5,314</strong><span>Wolfi full-NEXUS test image · passed; 53 skipped; 1 warning; 60.37% coverage</span></div>
+<div class="metric"><strong>5,373</strong><span>Separate full pre-deploy Python suite · passed; 53 skipped; 1 warning; 61% coverage</span></div>
+</div>
+<table>
+<thead><tr><th>Test job</th><th>Recorded result</th><th>Evidence record</th></tr></thead>
+<tbody>
+<tr><td>Shadow313 CI/CD matrix</td><td>Python 3.11 and 3.12 each recorded 5,316 passed, 51 skipped, 1 warning; 60.34% total coverage.</td><td><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46893661498">Run 3989</a></td></tr>
+<tr><td>Wolfi runtime evaluation</td><td>5,314 passed, 53 skipped, 1 warning; 60.37% coverage. Quantum-platform baseline: 63 passed, 10 skipped, 1 warning; 60.34% coverage. PostgreSQL integration: 2 passed.</td><td><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46893661723">Run 57</a></td></tr>
+<tr><td>Full pre-deploy validation</td><td>Separate Python suite: 5,373 passed, 53 skipped, 1 warning; 61% coverage.</td><td><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46893661366">Run 3640</a></td></tr>
+<tr><td>Security and container validation</td><td>Wolfi images recorded zero Trivy findings at all severities in the run report; the policy gate had zero actionable CRITICAL/HIGH findings and zero HIGH/CRITICAL secret findings. Full-history Gitleaks, Bandit, dependency audit, Dockerfile/Compose checks passed.</td><td><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/runs/46893661518">Run 1605</a></td></tr>
+</tbody>
+</table>
+<div class="warning">The Debian comparison images retained 53 and 55 HIGH package/CVE occurrences respectively; the recorded vendor packages had no fixed version available. These were documented, not suppressed or represented as fixed. The advisory repository-completeness audit also retained FAIL-level findings, so successful CI jobs do not mean the repository had no outstanding issues.</div>
+</section>
+
+<section>
+<h2>Current master test status</h2>
+<p>The December 25 master workflow associated with commit <code>130f0665</code> failed before its test steps started. No new pytest result was produced by that run. The December 2 results above are therefore the latest completed full-suite evidence located in this review, not a claim that the December 25 tree has been tested successfully.</p>
+<p><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/runs/51834112863">December 25 master workflow record</a></p>
+</section>
+
+<section>
+<h2>Historical CI progression</h2>
+<table>
+<thead><tr><th>Snapshot</th><th>Recorded test result</th><th>Qualification</th></tr></thead>
+<tbody>
+<tr><td>October 28, 2026</td><td>Python 3.12: 4,141 passed, 53 skipped, 1 warning. Python 3.11: 4,098 passed, 53 skipped, 1 warning.</td><td>Separate interpreter matrix results.</td></tr>
+<tr><td>October 31, 2026 · commit <code>e884734e</code></td><td>4,764 passed, 53 skipped, 3 xfailed, 1 warning on both Python 3.11 and 3.12.</td><td>This exact-commit CI result is the authoritative test count for that snapshot.</td></tr>
+<tr><td>November 23, 2026</td><td>Full pre-deploy Python suite: 5,144 passed, 43 skipped, 1 warning.</td><td>Separate pre-deploy suite; not interchangeable with the CI matrix.</td></tr>
+<tr><td>December 2, 2026 · PR #209</td><td>5,316 per Python CI matrix; 5,314 in the Wolfi test image; 5,373 in the separate full pre-deploy suite.</td><td>Different jobs/test selections explain the different totals.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Historical dashboard values preserved with context</h2>
+<p>The following values appeared in earlier HTML dashboards and project records. They are retained here as historical evidence, not silently deleted or presented as current production status.</p>
+<table>
+<thead><tr><th>Original value</th><th>Where it appeared</th><th>How to interpret it now</th></tr></thead>
+<tbody>
+<tr><td><code>2,071 / 2,071 tests</code></td><td>Original SSP dashboard snapshot</td><td>The same historical dashboard commit <code>e884734e</code> has a CI run recording 4,764 passed. The 2,071 display value is preserved as an archival UI figure, but it is not the verified test count for that commit.</td></tr>
+<tr><td><code>4,140 tests GREEN</code></td><td>Earlier performance and NVSM dashboard footers</td><td>Historical dashboard count. Retain as an earlier snapshot; use the dated CI results above when citing an exact run.</td></tr>
+<tr><td><code>12/14 CRQC items closed</code></td><td>Original SSP and NEXUS dashboard</td><td>Historical status claim, not current. Later implementation review confirms real ML-DSA-65 in the ledger/trust-registry/temporal-binding path; SLH-DSA and ML-KEM remain simulated, and HSM-backed key storage remains open (DW-2).</td></tr>
+<tr><td><code>~23% NIST 800-53</code>, <code>~40% CMMC L2</code>, <code>~20% FedRAMP</code></td><td>August 31, 2026 self-assessment and SSP dashboard</td><td>Self-estimates, not a 3PAO assessment or authorization. The NIST record cites 31 mapped controls and approximately 300 baseline controls, which does not arithmetically produce 23%; reconcile the denominator before reusing that percentage.</td></tr>
+<tr><td><code>86% within families</code> and <code>FIPS 199 Moderate</code></td><td>Original SSP dashboard</td><td>Historical internal mapping/planning values. They are not an approved system categorization or an externally assessed control result.</td></tr>
+<tr><td><code>103 modules</code> and <code>4 DW windows</code></td><td>Original NEXUS dashboard</td><td>Historical UI inventory figures. A later architecture inventory counted 54 built-in modules; reconcile counting rules before using either as a current module total. The DW-window count needs a defined denominator.</td></tr>
+<tr><td><code>SDS = 0</code> and <code>3,262 → 0</code></td><td>Legacy posture-scanner and benchmark material</td><td>The scanner is a limited regex-based source scan, not a full vulnerability assessment. Its documented score weights Critical ×100, High ×10, Medium ×1, Low ×0.1; associated notes estimate only 15–20% source-surface coverage. A zero score is not proof of zero vulnerabilities.</td></tr>
+<tr><td><code>45 WebShell signatures</code></td><td>Current detector source and older changelog</td><td>45 signature entries are present in the source. Unit tests cover representative language and payload fixtures. The older F1=1.000 / 0% false-positive claim for a 39-sample corpus is preserved as a reported benchmark, but that full corpus is not committed for independent reproduction.</td></tr>
+<tr><td><code>100% detection on a 42-threat corpus at threshold 0.60</code></td><td>Evasion-technique analysis</td><td>Documented controlled-corpus result. The corpus artifact is not present in the repository, so it should not be described as a live-environment detection rate.</td></tr>
+<tr><td><code>172 events</code>; 56 Critical, 52 High, 44 Medium, 20 Low; 66 acknowledged; 26 techniques</td><td>Original threat-board dashboard dataset</td><td>Historical embedded event-set distribution. It is a static lab/test dataset, not current live SOC telemetry.</td></tr>
+<tr><td><code>7 critical findings</code>; <code>QBER 40%</code>; <code>SNR 5.9 dB</code>; <code>skew +55.1 Hz</code></td><td>AEGIS/VSAT lab dashboard</td><td>Synthetic lab-network and BB84/QKD scenario values, not measurements from operational satellite equipment.</td></tr>
+<tr><td><code>NVSM 9.7</code> vs <code>CVSS average 9.17</code>; <code>FEP 0.98</code>; <code>194-day dwell</code></td><td>NVSM chain-score research dashboard</td><td>Research-model output derived from authored scenario assumptions. The page itself states that the model has not been validated against observed incidents.</td></tr>
+<tr><td><code>Average performance score 17.4</code>; 1 high-cost, 3 medium-cost, 11 low-cost pages</td><td>Historical local performance report</td><td>Retain as a local analysis snapshot. The environment and reproducible benchmark harness are not bundled, so do not generalize the figures as production latency guarantees.</td></tr>
+<tr><td><code>847%</code> composite score and vendor comparison values 312%, 334%, 278%, 389%, 172%</td><td>Original competitive scorecard</td><td>Preserved as historical UI output. The score scale and normalization method are not defined sufficiently to treat these as validated market benchmarks.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Coverage and scoring definitions</h2>
+<ul>
+<li><strong>ATT&amp;CK coverage map:</strong> 40/50 techniques are mapped as detected or blocked; 49/50 are mapped as detected or monitored. These are code-defined coverage-map records tested for UI/API consistency, not counts of live incidents.</li>
+<li><strong>WebShell detector:</strong> 45 signatures are present in the source. The repository's unit tests exercise representative cases; the historical 39-sample F1 result is not independently reproducible without the original corpus.</li>
+<li><strong>Evasion detector:</strong> the documented 42-threat result is a controlled-corpus claim at threshold 0.60, not a production detection guarantee.</li>
+<li><strong>ShiatoAli anomaly rank:</strong> baseline training uses 30–5,000 unique analyst-reviewed events. The anomaly-tail percentile is a rank relative to baseline scores, not a probability of compromise.</li>
+<li><strong>ShiatoAli root-cause ranking:</strong> the documented candidate score threshold is 25; it is a prioritization score, not a probability or proof of attribution.</li>
+<li><strong>Security Debt Score:</strong> Critical ×100 + High ×10 + Medium ×1 + Low ×0.1, with green below 50, yellow 50–199.9, and red at 200 or above. It only reflects the scanner's configured rule set.</li>
+</ul>
+</section>
+
+<section>
+<h2>Current post-quantum implementation status</h2>
+<div class="grid">
+<div class="metric"><strong class="ok">ML-DSA-65</strong><span>Real signing path present in ledger, trust registry, and temporal-binding flow.</span></div>
+<div class="metric"><strong>SLH-DSA</strong><span>Simulated; not a deployed signing path.</span></div>
+<div class="metric"><strong>ML-KEM</strong><span>Simulated; no production key encapsulation path confirmed.</span></div>
+<div class="metric"><strong>DW-2 open</strong><span>HSM-backed key storage is not deployed.</span></div>
+</div>
+<p class="muted">Older dashboard statements that all FIPS 203/204/205 standards were fully deployed or that SLH-DSA receipts were active are superseded and are not current claims.</p>
+</section>
+
+<footer>
+Evidence snapshot prepared from repository history and GitHub Actions records reviewed on December 25, 2026. Historical values remain visible with their evidence class; missing raw corpora or benchmark environments are called out rather than silently inferred.
+</footer>
+</main>
+<script src="/assets/site-nav.js"></script>
+</body>
+</html>
