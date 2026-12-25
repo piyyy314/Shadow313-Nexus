@@ -87,5 +87,5 @@ test('security.txt is allowlisted and uses the approved contact', () => {
   const text = fs.readFileSync(path.join(root, '.well-known/security.txt'), 'utf8');
   assert.ok(text.includes('Contact: mailto:pitty313@proton.me'));
   assert.ok(text.includes('Contact: https://github.com/piyyy314/Shadow313-Nexus/security/advisories'));
-  assert.ok(/^Expires: \\d{4}-\\d{2}-\\d{2}T/m.test(text));
+  assert.ok(/^Expires: \d{4}-\d{2}-\d{2}T/m.test(text));
 });
