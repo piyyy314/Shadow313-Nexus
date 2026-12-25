@@ -55,7 +55,7 @@
 ## 🔵 PRIORITY 5 — Site/UX Polish
 - [ ] Update index.html with Ghost Watch, Identity, SOAR Builder, Quantum Lab cards
 - [ ] Update local_bundle with all new pages
-- [ ] Update vercel.json with new dashboard routes
+- [x] Legacy Vercel route work — superseded by Cloudflare Pages; retain this line as historical only.
 - [ ] Update GitHub Pages workflow for new directories
 - [ ] Ollama model retrain with full ATT&CK context
 - [ ] README.md update (45 routes, new modules, install guide)
