@@ -227,7 +227,6 @@ jobs:
           path: |
             bandit-report.json
             pip-audit-report.json
-            snyk.json
 
 # ── Independent Snyk gate (runs even when tests fail) ─────────────────────────
   snyk:
@@ -243,7 +242,6 @@ jobs:
         id: snyk-token
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         shell: bash
         run: |
           if [[ -z "$SNYK_TOKEN" ]]; then
@@ -271,12 +269,7 @@ jobs:
         env:
           SNYK_AVAILABLE: ${{ steps.snyk-token.outputs.available }}
           SNYK_OUTCOME: ${{ steps.snyk-scan.outcome }}
-          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          if [[ "$SNYK_AVAILABLE" != "true" && "$IS_FORK_PR" == "true" ]]; then
-            echo "::warning::Snyk status: NOT RUN (fork PR has no SNYK_TOKEN). This is not a successful scan."
-            exit 0
-          fi
           if [[ "$SNYK_AVAILABLE" != "true" || "$SNYK_OUTCOME" != "success" ]]; then
             echo "::error::Snyk did not complete successfully or reported high-or-critical vulnerabilities."
             exit 1
@@ -295,7 +288,7 @@ jobs:
   build:
     name: Build Distribution
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, snyk]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -386,7 +379,7 @@ jobs:
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
-    needs: [test]
+    needs: [test, snyk]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
