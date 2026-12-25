@@ -56,7 +56,7 @@ test('file portal safely escapes embedded HTML inside its JSON script payload', 
   const close = portal.lastIndexOf('</script>', codeIndex);
   assert.ok(close > payloadStart, 'missing outer JSON script closing tag');
   const payload = portal.slice(payloadStart, close);
-  assert.doesNotMatch(payload, /<\\/script/i, 'embedded HTML must not terminate the JSON script');
+  assert.doesNotMatch(payload, /<\/script/i, 'embedded HTML must not terminate the JSON script');
   const files = JSON.parse(payload);
   assert.equal(Object.keys(files).length, 11);
   assert.ok(files['pricing.html']);
