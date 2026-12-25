@@ -108,6 +108,22 @@ footer{padding:20px 0 8px;color:#80958a;font-size:12px}
 <tr><td><code>847%</code> composite score and vendor comparison values 312%, 334%, 278%, 389%, 172%</td><td>Original competitive scorecard</td><td>Preserved as historical UI output. The score scale and normalization method are not defined sufficiently to treat these as validated market benchmarks.</td></tr>
 </tbody>
 </table>
+<h3>Additional historical dashboard and analysis values</h3>
+<table>
+<thead><tr><th>Dataset or model</th><th>Recorded values</th><th>Evidence boundary</th></tr></thead>
+<tbody>
+<tr><td>Threat-board event set</td><td>172 total events: 56 Critical, 52 High, 44 Medium, 20 Low; 66 acknowledged; 26 ATT&amp;CK techniques.</td><td>Embedded static event set in the original board HTML. Preserve as a historical lab/test dataset, not live SOC telemetry.</td></tr>
+<tr><td>AEGIS / VSAT lab scenario</td><td>7 critical findings; QBER 40%; SNR 5.9 dB; frequency skew +55.1 Hz; PQC score 42.8%.</td><td>Scenario is explicitly a synthetic lab subnet and BB84/QKD simulation. It is not a measurement from operational satellite equipment.</td></tr>
+<tr><td>Performance report</td><td>1 high-cost, 3 medium-cost, 11 low-cost pages; average score 17.4; average page size 17.1 KB. Threat board: 83.6 KB, 3 animation loops, 30 KB drilldown payload, complexity score 78.7.</td><td>Historical local page-analysis report. The page records a visibility-API fix and estimated CPU/paint/TTI improvements; the benchmark environment and harness are not bundled, so estimated improvements are not universal performance guarantees.</td></tr>
+<tr><td>NVSM chain-score research</td><td>NVSM 9.7; CVSS average 9.17 from 9.1, 9.8, and 8.6; FEP 0.98; modeled dwell 194 days.</td><td>Mathematical scenario/model output, not an observed incident or independently validated risk score. The source page itself says it has not been validated against observed incidents.</td></tr>
+<tr><td>Ensemble / competitive scorecard</td><td>Composite Score 847% on a displayed /100 scale; another KPI 94.1%; 37 techniques; vendor comparison values 312%, 334%, 278%, 389%, and 172%. Model weights: IF 30%, RF 35%, GB 25%, QW 10%, plus an LSTM boost.</td><td>Historical UI output. The score normalization, denominator, and LSTM boost calculation are not defined sufficiently to treat the percentages as validated comparative benchmarks.</td></tr>
+<tr><td>Legacy scan-roadmap notes</td><td>75 path-traversal candidates; 162 MD5/weak-crypto matches; 6 input-validation candidates; 8 token-like strings; 9 synchronous HTTP calls in async contexts; 63 dependency CVEs across 13 packages.</td><td>Values appear in a roadmap/script artifact, not a retained machine-readable scan report. The notes include false-positive triage and must not be presented as current unresolved findings.</td></tr>
+<tr><td>Legacy benchmark-script notes</td><td>SDS 3,262 → 0; 18 findings described as 10 timing, 2 secret-handling, and 6 silent-exception issues.</td><td>Stored in a script-style benchmark document rather than a reproducible output artifact. Preserve as historical notes until the original scanner run/report is located.</td></tr>
+<tr><td>Attack-surface / evasion research</td><td>14 documented findings; 17 initial corpus misses; 13 evasion techniques discussed; 100% detection claimed on a 42-threat corpus at threshold 0.60.</td><td>Research notes describe a controlled corpus and layered detector. The original corpus and raw result export are not committed, so the percentage is not a production detection guarantee.</td></tr>
+<tr><td>WebShell benchmark claim</td><td>45 source signatures; F1 1.000 and 0% false positives reported for a 39-sample corpus.</td><td>45 signature entries are confirmed in current source. Unit tests cover representative fixtures; the 39-sample corpus is not committed, so the F1/false-positive result cannot currently be reproduced from the repository alone.</td></tr>
+<tr><td>SSP domain mapping snapshot</td><td>IR 3/3; AU 5/9; RA 2/3; SI 3/7; CM 4/9; AC 5/22; IA 3/11; SC 4/16. Other domains were shown as Wave 1 or 0%.</td><td>Historical internal mapping snapshot, not a completed CMMC assessment. Preserve the per-domain counts as recorded; do not infer a certification or authorization.</td></tr>
+</tbody>
+</table>
 </section>
 
 <section>
