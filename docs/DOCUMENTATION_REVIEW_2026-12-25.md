@@ -186,3 +186,13 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - These documents are not disposable duplicates. They preserve audit-preparation history, candid limitations, and explicit anti-overclaiming corrections. Deleting them from the private repository would remove useful provenance.
 - The checked CMMC/SSP, attack-chain, evasion, pipeline-security, and Ghost-Watch design paths are all absent from the PR #342 public allowlist. No change to the allowlist was required for these reviewed files.
 - This review remains a sample of the 150 whole-file deletions; unreviewed paths remain unclassified.
+
+
+### Architecture, deployment, and ShiatoAli record review — 2026-12-25
+
+- Reviewed the quantum-platform implementation plan and proposal review. These are useful product/engineering records that separate implemented local simulator foundations from planned algorithms/providers, identify unsafe or misleading transcript snippets, and require typed plans, known-answer tests, cost controls, and explicit simulator-versus-hardware labeling. Retain privately as planning history; do not delete or present planned features as shipped.
+- Reviewed the repository architecture map. It defines component ownership, lifecycle states, public-site allowlisting, and release boundaries. It is useful governance documentation and should be retained privately; public-facing summaries can be derived from it without exposing internal paths or implementation topology.
+- Reviewed the ZTAS architecture specification. It contains detailed hardware/hypervisor/TPM trust claims that must be reconciled with the current implementation evidence before any claim is repeated. Retain as historical design material, clearly marked proposal/aspirational where not implemented.
+- Reviewed the Shadow313 deployment guide. It describes the former split Vercel/Cloudflare/Hetzner plan and is now stale relative to the Cloudflare Pages migration. Preserve it as historical deployment evidence or supersede it with a dated migration note; do not delete the history or leave it presented as current instructions.
+- Reviewed ShiatoAli root-cause intelligence documentation. It accurately constrains the feature as a heuristic analyst aid, documents case-linked event scope, API-key authentication, lack of tenant isolation/RBAC, and absence of a cryptographic chain-of-custody ledger. Retain as important product/security documentation; verify implementation against tests before publishing a sanitized overview.
+- These reviewed architecture, deployment, and ShiatoAli documents are not in the current PR #342 public allowlist. No allowlist change was required in this sample.
