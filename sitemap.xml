@@ -66,11 +66,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/arch-e-stress-test.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/archetype-deception-erosion.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -286,11 +281,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/module-design-doc.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/modules.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -432,11 +422,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/satexpert_tsi_v7.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/security-gap-analysis.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
