@@ -175,3 +175,14 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The attack-chain and evasion-analysis records contain detailed exploit/evasion descriptions and strong assertions about detections, blocking, and telemetry. Retain as private historical research, but label each operational assertion as simulated, historical, or independently verified against a specific artifact. Do not treat narrative timestamps or status labels alone as proof of a real incident or successful enforcement.
 - The CRQC attack-surface analysis is a research/simulation artifact. Preserve its provenance and distinguish theoretical analysis, controlled simulation, implemented controls, and observed production behavior.
 - These paths are not approved public-site assets. No content from this sample was copied into the public allowlist. This adds content review coverage only; it does not complete the remaining PR #335 deletion review.
+
+
+### CMMC / SSP record review — 2026-12-25
+
+- Directly reviewed the deleted AT policy, CA readiness package, PS acceptable-use agreement, PS policy, ConMon rehearsal, and draft SSP worksheet.
+- The CA readiness package and ConMon rehearsal explicitly state that there is no FedRAMP authorization, no agency sponsor, no 3PAO/C3PAO assessment, no CMMC certification, and no SOC 2 report. They also correct earlier simulated/planned cryptographic and monitoring claims. Preserve these corrective statements with the historical records.
+- The AT/PS policies and AUA contain named operator details, personal location references, internal control procedures, and self-certification records. Retain privately; do not publish these personal or internal records.
+- The SSP worksheet is especially important to retain because it expressly says it is illustrative, not an approved SSP or evidence of compliance; it records that production authorization is not established, describes components as development/prototype/experimental where appropriate, and distinguishes repository-level code from deployed controls. Although its document-control table labels it “Public project documentation,” the reviewed copy is not in the current public allowlist and should remain private until a separate public-safe rewrite is approved.
+- These documents are not disposable duplicates. They preserve audit-preparation history, candid limitations, and explicit anti-overclaiming corrections. Deleting them from the private repository would remove useful provenance.
+- The checked CMMC/SSP, attack-chain, evasion, pipeline-security, and Ghost-Watch design paths are all absent from the PR #342 public allowlist. No change to the allowlist was required for these reviewed files.
+- This review remains a sample of the 150 whole-file deletions; unreviewed paths remain unclassified.
