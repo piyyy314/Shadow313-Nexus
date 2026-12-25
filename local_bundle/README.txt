@@ -20,14 +20,11 @@
 
 ### Dashboards and demonstrations
 - `dashboard.html` — illustrative dashboard
-- `threat-board.html` — simulated threat-board interface
 - `command-center.html` — command-centre UI demonstration
 - `apt-simulation.html` — adversary simulation examples
 - `aegis-nexus.html` — VSAT security demonstration
-- `vsat-tactical-suite.html` — VSAT reference/simulation
 - `sovereign-shield.html` — PQC reference interface
 - `chronos.html` — timestamp/chronology demonstration
-- `ssp.html` — illustrative control-mapping interface, not a compliance assessment
 - `coverage.html` — code-defined ATT&CK mapping reference, not validated detection coverage
 - `vendor-scorecard.html` — comparison template; no verified vendor ranking
 - `roi-calculator.html` — editable scenario calculator, not measured savings
