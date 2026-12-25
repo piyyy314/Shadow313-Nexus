@@ -230,7 +230,8 @@ jobs:
 
 # ── Independent Snyk gate (runs even when tests fail) ─────────────────────────
   snyk:
-    name: Snyk Open Source Security
+    name: Snyk Open Source Security (fork PRs are NOT RUN)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
