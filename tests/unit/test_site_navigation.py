@@ -116,6 +116,11 @@ class SiteNavigationTests(unittest.TestCase):
             "docs/ghost-watch-threatmap.html",
             "docs/project-roadmap.html",
             "docs/module-design-doc.html",
+            "docs/shadow313-nexus-dashboard.html",
+            "docs/S313-Nexus-Dashboard-v3.html",
+            "docs/s313-command-center-v6.html",
+            "docs/technical-deep-dive.html",
+            "docs/ghost-watch-c2.html",
         )
         for relative in removed:
             with self.subTest(path=relative):
@@ -218,6 +223,19 @@ class SiteNavigationTests(unittest.TestCase):
                 guidance.read_text(encoding="utf-8"),
             )
 
+    def test_copilot_agent_controls_remain_without_private_layout_docs(self):
+        copilot = ROOT / ".github/copilot-instructions.md"
+        auditor = ROOT / ".github/agents/shadow313-auditor.agent.md"
+        skill = ROOT / "skills/shadow313-nexus-engineer/SKILL.md"
+        self.assertTrue(copilot.is_file())
+        self.assertTrue(auditor.is_file())
+        self.assertTrue(skill.is_file())
+        for path in (copilot, auditor, skill):
+            content = path.read_text()
+            self.assertNotIn("docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md", content)
+            self.assertNotIn("references/repository-map.md", content)
+        self.assertFalse((ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md").exists())
+
     def test_no_retired_internal_routes_remain(self):
         route_text = (ROOT / "_redirects").read_text()
         for target in ("/ssp", "/architecture", "/ai-stack", "/threat-board",
@@ -225,6 +243,11 @@ class SiteNavigationTests(unittest.TestCase):
             with self.subTest(route=target):
                 self.assertNotRegex(route_text, rf"^{re.escape(target)}\s")
         self.assertNotIn("docs/S313-SSP-Dashboard.html", route_text)
+        self.assertNotIn("docs/shadow313-nexus-dashboard.html", route_text)
+        self.assertNotIn("docs/S313-Nexus-Dashboard-v3.html", route_text)
+        self.assertNotIn("docs/s313-command-center-v6.html", route_text)
+        self.assertNotIn("docs/technical-deep-dive.html", route_text)
+        self.assertNotIn("docs/ghost-watch-c2.html", route_text)
 
 
 if __name__ == "__main__":
