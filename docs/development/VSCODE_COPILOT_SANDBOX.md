@@ -57,8 +57,31 @@ On Debian/Ubuntu, install the documented dependencies if missing:
 
 ```bash
 sudo apt-get update
-sudo apt-get install bubblewrap slirp4netns util-linux iptables
+sudo apt-get install -y bubblewrap slirp4netns util-linux iptables
 ```
+
+### Kali Linux on WSL2
+
+Kali is a glibc-based, apt-managed distribution, so the Debian/Ubuntu package names above are the relevant starting point when the Copilot execution host is Kali under WSL2. Confirm that the session is actually running in the Kali WSL2 distribution; installing packages in Windows or in a different WSL distribution does not repair the active host.
+
+Run these checks as the same unprivileged Linux user that runs the Copilot Agent Host:
+
+```bash
+cat /etc/os-release
+ldd --version
+bwrap --version
+slirp4netns --version
+unshare --help | grep -E -- '--map-current-user|--keep-caps'
+nsenter --version
+iptables --version
+ip6tables --version
+iptables-restore --version
+ip6tables-restore --version
+ls -l /dev/net/tun
+unshare --user --map-current-user --net true
+```
+
+The final `unshare` check must succeed without `sudo`; it verifies that the unprivileged user and network namespaces needed by the sandbox can be created. If it fails, do not disable sandboxing or run Copilot as root. Use the VS Code sandbox Repair action if available, or have the WSL host administrator enable the required namespace and `/dev/net/tun` support. Reconnect the Kali WSL2 host, start a new Copilot session, and run `/sandbox policy` again.
 
 Then fully restart the affected VS Code remote session / Agent Host and start a new Copilot session. Re-run `/sandbox policy`.
 
