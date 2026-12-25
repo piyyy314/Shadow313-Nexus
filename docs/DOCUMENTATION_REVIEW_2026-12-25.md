@@ -337,3 +337,15 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The quantum-platform and general threat models are useful engineering risk records. They distinguish trust boundaries, simulated/local execution, key custody, worker/queue assumptions, external providers, and residual risks. Retain privately and update only with implementation evidence.
 - The AI stack map exposes internal component topology, local integration relationships, and architecture details. The deep analysis page includes code-level vulnerability findings and related-repository mapping. The NEXUS architecture dashboard contains internal service topology and operational details. These three pages are retained in the repository but excluded from public publishing; their public aliases resolve to the documentation index as recorded in the earlier boundary addendum.
 - The reviewed AI stack map, deep analysis, and architecture dashboard are not approved public product pages. Their exclusion from the allowlist is appropriate; deleting their private source and historical context is not.
+
+
+### VSAT operational-looking records and workstation VPN guide — 2026-12-25
+
+- Reviewed the VSAT TSI event-log export, war-games report, advisory JSON, SatExpert RF-jamming intelligence report, SatExpert tactical intelligence snapshot, and advanced VPN server guide.
+- The TSI event log is explicitly marked “Internal Engineering Use / Offline Analysis Only” but is written in operational telemetry style and includes satellite/ground-station identifiers and technical measurements. Its provenance is not independently verified. Preserve privately and do not describe it as live telemetry.
+- The war-games report explicitly describes a simulated engagement. Retain as simulation evidence, not as a real operational event or proof that the listed countermeasures are deployed.
+- The advisory JSON contains sample firmware/security and maintenance advisories with dates and status fields. Verify whether these are synthetic fixtures before any publication or customer use; do not represent them as authoritative vendor advisories.
+- The SatExpert RF-jamming report explicitly labels its target as a simulation but contains detailed RF parameters and field procedures. Retain privately as lab research; do not publish as operational guidance or verified incident telemetry.
+- The SatExpert tactical intelligence text labels its source as a live SpaceNews feed snapshot. Treat it as a historical content capture, not a current feed; verify every linked article/date before reuse.
+- The advanced VPN guide is an old personal workstation/VPS build plan with provider, payment-privacy, network, and hardening instructions. It references a deferred Hetzner plan and other providers; preserve privately as historical setup material, but do not execute or treat it as approved current infrastructure guidance.
+- No real credential or private-key block was found in this sample. These records are not approved public-site content.
