@@ -253,6 +253,7 @@
           <div class="rf-metric"><div class="rf-val" style="color:var(--green)">35.0</div><div class="rf-lbl">BUC Temp °C</div><div class="rf-status" style="color:var(--green)">NOMINAL</div></div>
           <div class="rf-metric"><div class="rf-val" style="color:var(--green)">0.00</div><div class="rf-lbl">PLR %</div><div class="rf-status" style="color:var(--green)">NOMINAL</div></div>
           <div class="rf-metric"><div class="rf-val" style="color:var(--red)">+55.1</div><div class="rf-lbl">Clock Skew Hz</div><div class="rf-status" style="color:var(--red)">CRITICAL &gt;±10</div></div>
+          <div class="rf-metric"><div class="rf-val" style="color:var(--amber)">-65.2</div><div class="rf-lbl">Rx Power (dBm)</div><div class="rf-status" style="color:var(--amber)">RECORDED LAB VALUE</div></div>
         </div>
       </div>
     </div>
@@ -260,12 +261,12 @@
     <div class="panel">
       <div class="panel-hdr">
         <span class="panel-title">🔐 PQC Readiness</span>
-        <span class="panel-badge">DEMO · PQC not assessed</span>
+        <span class="panel-badge">Implementation status · no FIPS module validation</span>
       </div>
       <div class="panel-body">
-        <div class="pqc-row"><span class="pqc-name">ML-KEM-768</span><span class="pqc-status" style="color:var(--green)">NOT VERIFIED</span></div>
-        <div class="pqc-row"><span class="pqc-name">ML-DSA-65</span><span class="pqc-status" style="color:var(--amber)">⚠ PARTIAL</span></div>
-        <div class="pqc-row"><span class="pqc-name">SLH-DSA (reference)</span><span class="pqc-status" style="color:var(--amber)">NOT VERIFIED</span></div>
+        <div class="pqc-row"><span class="pqc-name">ML-KEM-768</span><span class="pqc-status" style="color:var(--amber)">SIMULATED</span></div>
+        <div class="pqc-row"><span class="pqc-name">ML-DSA-65</span><span class="pqc-status" style="color:var(--green)">IMPLEMENTED · DW-1</span></div>
+        <div class="pqc-row"><span class="pqc-name">SLH-DSA (reference)</span><span class="pqc-status" style="color:var(--amber)">SIMULATED</span></div>
         <div class="pqc-row"><span class="pqc-name">RSA-2048</span><span class="pqc-status" style="color:var(--red)">❌ LEGACY</span></div>
         <div class="pqc-row"><span class="pqc-name">ECC-P256</span><span class="pqc-status" style="color:var(--red)">❌ LEGACY</span></div>
         <p style="color:var(--amber);font-size:12px">QKD BB84 QBER 40% is a recorded lab-scenario measurement; no live quantum channel is connected.</p>
@@ -307,7 +308,7 @@
         <div class="log-info">[*] PHASE 5: RF Carrier Telemetry...</div>
         <div class="log-crit">[!!!] Carrier SNR: 5.9 dB — CRITICAL (threshold: 8.0 dB)</div>
         <div class="log-crit">[!!!] Clock Skew: +55.1 Hz — CRITICAL (threshold: ±10 Hz)</div>
-        <div class="log-ok">[✓] Sweep complete. 7 sample findings. See findings table.</div>
+        <div class="log-ok">[✓] Sweep complete. 7 recorded lab findings. See findings table.</div>
       </div>
     </div>
   </div>
@@ -320,7 +321,7 @@
 
 <div class="footer">
   AEGIS NEXUS v5.0 &nbsp;·&nbsp; VSAT Ground-Station & PQC Control Center &nbsp;·&nbsp;
-  Shadow313 NEXUS &nbsp;·&nbsp; Synthetic lab scenario &nbsp;·&nbsp;
+  Shadow313 NEXUS &nbsp;·&nbsp; Controlled lab scenario; no live satellite telemetry &nbsp;·&nbsp;
   <span style="color:var(--cyan)">Telstar 11N · Ku-band · 37.5°W</span>
 </div>
 
