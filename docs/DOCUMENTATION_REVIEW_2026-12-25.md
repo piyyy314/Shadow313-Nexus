@@ -363,3 +363,11 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The professional workstation guide is a personal machine setup document with privileged system changes and broad security-tool installation instructions. Retain privately; do not execute automatically or publish as a product install guide.
 - `fix_html_architecture.ps1` is a four-line retired guard that throws and points to the supported navigation renderer. Its deletion is low-risk because the supported replacement is identified and the script has no credentials or other content.
 - The ShiatoAli migration README is current, useful operational documentation for SQLite/PostgreSQL schema migration and safe production prerequisites. Retain privately and preserve.
+
+
+### Offline local bundle and agent reference review — 2026-12-25
+
+- Reviewed all 20 deleted `local_bundle/*.html` pages: marketplace/live analytics, marketplace, platform overview and the CI/CD, defense, docs, exploit, network, plugins, quantum, recon, and vulnerability modules; pricing; ROI calculator; Sovereign Shield; SSP mapping demo; Threat Board simulation; tools; vendor scorecard; and VSAT Tactical Suite.
+- These are offline HTML bundle copies, not current public-site source. They preserve historical page content and dashboard variants; several have stale location footers or old capability/marketing statements. The Threat Board and SSP pages are demos/simulations, not evidence of production SOC or compliance controls.
+- The current site is built from the explicit `site/public-files.json` allowlist, not from `local_bundle/`. These files are not approved public-site assets. Preserve the offline bundle privately as historical UI/product material; do not delete it solely because it is not in the active website build. Any future republishing requires page-by-page content, location, and claim review.
+- Reviewed `skills/shadow313-nexus-engineer/references/repository-map.md`. It is an agent reference file but still says the repository is public and treats Vercel as the current host. That is stale: the repository is private and Cloudflare Pages/Cloudflare DNS are the current website/edge direction; the Python FastAPI backend remains undeployed and no backend host is selected. Preserve and update this reference rather than deleting it.
