@@ -32,7 +32,7 @@
     },
     {
       "source": "/analysis",
-      "destination": "/docs/shadow313-analysis.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/analytics",
@@ -60,7 +60,7 @@
     },
     {
       "source": "/architecture",
-      "destination": "/docs/shadow313-nexus-architecture.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/attack-chain",
