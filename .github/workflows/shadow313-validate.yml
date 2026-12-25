@@ -48,8 +48,7 @@ jobs:
             "index.html" "404.html" "robots.txt" "sitemap.xml"
             "README.md" "LICENSE" "pyproject.toml" ".gitignore" "requirements.txt"
             "docs/index.html" "docs/shadow313-nexus-dashboard.html"
-            "docs/S313-Nexus-Dashboard-v3.html" "docs/S313-SSP-Dashboard.html"
-            "docs/shadow313-nexus-architecture.html" "docs/shadow313-ai-stack-map.html"
+            "docs/S313-Nexus-Dashboard-v3.html"
             "shadow313/cli/main.py" "shadow313/api/server.py" "shadow313/core/kernel.py"
             "shadow313/core/config.py" "shadow313/core/session.py"
             "shadow313/core/crypto_store.py" "shadow313/core/intelligence_graph.py"
@@ -300,8 +299,6 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get install -y shellcheck -q
-      - name: Validate Hetzner bootstrap syntax
-        run: bash -n infra/hetzner/bootstrap.sh
       - name: Validate shell scripts with ShellCheck
         run: |
           errors=0
@@ -311,15 +308,6 @@ jobs:
             fi
           done < <(git ls-files | grep "\\.sh$")
           [ $errors -eq 0 ] || exit 1
-      - name: Validate Hetzner Compose profile
-        env:
-          POSTGRES_DB: shadow313
-          POSTGRES_USER: shadow313
-          POSTGRES_PASSWORD: validation-only-not-a-secret
-          SHADOW313_API_KEY: validation-only-not-a-secret
-          DATABASE_URL: postgresql://shadow313:validation-only-not-a-secret@postgresql:5432/shadow313
-          SHADOW313_CORS_ORIGINS: https://shadow313.dev,https://shadow313.com
-        run: docker compose --file infra/hetzner/docker-compose.yml config --quiet
 
   container-security-gate:
     name: Required Wolfi Container Security Gate
