@@ -218,6 +218,50 @@ jobs:
           PY
       - name: Dependency vulnerability audit
         run: pip-audit --local --format json --output pip-audit-report.json
+
+      - name: Check Snyk token availability
+        id: snyk-token
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        shell: bash
+        run: |
+          if [[ -z "$SNYK_TOKEN" ]]; then
+            if [[ "$IS_FORK_PR" == "true" ]]; then
+              echo "available=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::Snyk NOT RUN: fork pull requests do not receive repository secrets."
+            else
+              echo "::error::SNYK_TOKEN is not configured; the trusted-branch security gate cannot pass."
+              exit 1
+            fi
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Snyk dependency and project scan
+        id: snyk-scan
+        if: steps.snyk-token.outputs.available == 'true'
+        uses: snyk/actions/python@11b673cfb4b0dc0d860a1323caa199d54950dcce
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --all-projects --severity-threshold=high --json-file-output=snyk.json
+      - name: Enforce Snyk execution status
+        if: always()
+        env:
+          SNYK_AVAILABLE: ${{ steps.snyk-token.outputs.available }}
+          SNYK_OUTCOME: ${{ steps.snyk-scan.outcome }}
+          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          if [[ "$SNYK_AVAILABLE" != "true" && "$IS_FORK_PR" == "true" ]]; then
+            echo "::warning::Snyk status: NOT RUN (fork PR has no SNYK_TOKEN). This is not a successful scan."
+            exit 0
+          fi
+          if [[ "$SNYK_AVAILABLE" != "true" || "$SNYK_OUTCOME" != "success" ]]; then
+            echo "::error::Snyk did not complete successfully or reported high-severity vulnerabilities."
+            exit 1
+          fi
+          echo "Snyk completed successfully with no high-or-critical findings."
       - name: Upload security artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -226,6 +270,7 @@ jobs:
           path: |
             bandit-report.json
             pip-audit-report.json
+            snyk.json
 
 # ── Build Package ─────────────────────────────────────────────────────────────
   build:
