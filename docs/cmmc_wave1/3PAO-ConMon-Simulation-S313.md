@@ -213,11 +213,9 @@ Every question below probes one of these two concerns. The acceptable answers al
 
 **TRAP:** This is the auditor's final test. They're asking you to make a credibility argument, not a documentation argument.
 
-**A:** *"Three things distinguish this ConMon program from a paper exercise: First, the posture scanner detected a real environment issue during this audit session — when pytest wasn't installed, it correctly reported RED with 'pytest not importable — test infrastructure broken.' That's not a test I staged; it happened because the environment changed. Second, the CRQC migration is evidence of ConMon in action: the crqc_attack_surface_analysis.md identified 12 vulnerabilities, and 12 of them were remediated with verifiable code changes and tests. That's a complete detect-analyze-remediate cycle documented in the git history. Third, I can show you the posture scanner output from right now versus what it would show if I hadn't fixed the issues it found — the git history shows 7 SHA3-256 upgrades, 3 silent-except fixes, and 2 timing-safe comparison fixes, all driven by posture scanner findings. That's ConMon producing real remediations, not just reports."*
 
 **EVIDENCE:**
 - Live posture scanner RED→GREEN transition during session
-- docs/crqc_attack_surface_analysis.md (12 items identified and closed)
 - Git history showing posture scanner-driven fixes
 - Before/after comparison of specific files
 
@@ -253,7 +251,6 @@ LIVE DEMOS (run during assessment):
   → ML-DSA-65 signing active
 
 DOCUMENTS TO HAVE OPEN:
-□ docs/crqc_attack_surface_analysis.md (self-assessed; DW-2/ML-KEM/KATs open)
 □ docs/attack_chain_mapping.md (real telemetry detections)
 □ shadow313/v4/temporal_binding/temporal_binding.py (pyspx deployment)
 □ scripts/shadow313_posture_scanner.py (show it maps to specific controls)
