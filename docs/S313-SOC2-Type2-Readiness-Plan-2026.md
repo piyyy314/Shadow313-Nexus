@@ -1,5 +1,5 @@
 SHADOW313 NEXUS — SOC 2 Type II Readiness Plan (aspirational)
-Prepared: 2026-07-11 | Ottawa, ON, Canada
+Prepared: 2026-07-11 | Location not published
 
 > **Hosting update 2026-12-25:** The former Vercel/Hetzner deployment plan is retired. Cloudflare Pages now serves the static website and Cloudflare manages both domains. The Python backend is not hosted or connected. Historical provider references below describe the July 2026 planning state only.
 
@@ -319,4 +319,4 @@ AICPA SOC 2 Guide: https://www.aicpa.org/resources/landing/system-and-organizati
 Vanta SOC 2 Checklist: https://www.vanta.com/resources/soc-2-checklist
 Secureframe Blog: https://secureframe.com/blog/soc-2
 Trust Services Criteria (free PDF): Search "AICPA TSC 2017"
-This plan was prepared for Shadow313 NEXUS · Ottawa, ON, Canada · July 2026
+This plan was prepared for Shadow313 NEXUS · Location not published · July 2026
