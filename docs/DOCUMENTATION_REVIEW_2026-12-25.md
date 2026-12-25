@@ -292,3 +292,13 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The project roadmap contains historical repository counts, legacy Vercel route counts, internal module priorities, system-prompt token measurements, and detailed implementation/planning notes. It is useful historical project material but not suitable as a public product page. The source remains in the repository; it has been removed from the public allowlist and sitemap, and `/roadmap` now resolves to the public documentation index.
 - The technical deep-dive page remains public with its explicit reference-only disclaimer that current API receipts are unsigned, process-local, and have no trusted timestamp, SLH-DSA signature, or IPFS anchor. It does not expose a detailed internal service topology in the reviewed copy.
 - Read-back verified the roadmap source remains in the branch but is not allowlisted or in the sitemap; `/roadmap` resolves to `/docs/index.html`. Current PR #342 branch public-site counts after these changes: 165 allowlist entries (140 HTML), 139 sitemap URLs, 148 rewrites, and four static 301 redirects.
+
+
+### Offensive research and cryptographic threat-analysis records — 2026-12-25
+
+- Reviewed the attack-surface blind-spot analysis, SHA-3 bypass research article, CRQC-001 exploit simulation, post-quantum threat landscape/SLH-DSA evolution analysis, 313-BIND/SLSA/SSDF framework comparison, and D3FEND countermeasure coverage analysis.
+- These documents contain detailed vulnerability hypotheses, exploit paths, attack-chain descriptions, internal file/line references, cryptographic trust assumptions, and/or confidential founder/investor classifications. They are valuable security research and remediation evidence but must remain private; do not publish them as-is.
+- The CRQC exploit simulation and quantum threat-landscape/framework-comparison documents explicitly carry confidential classifications. Preserve the classification and source provenance.
+- The SHA-3 bypass article makes strong novelty, performance, and CVE-submission claims. Preserve the original as historical research, but do not repeat those claims as independently validated facts without reproducible source, benchmark environment, and external submission evidence.
+- The attack-surface and D3FEND reports contain dated code-level findings and architecture assessments. Reconcile each finding against current code/tests before treating it as an active vulnerability or implemented control.
+- No real secret or private-key block was found in this sample. These files are not public-site assets; keep privately and do not delete merely because they contain sensitive defensive research.
