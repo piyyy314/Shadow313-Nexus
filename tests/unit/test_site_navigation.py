@@ -295,7 +295,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn('3,180', bind_portal)
         self.assertIn('0.22 ms', bind_portal)
         self.assertIn('F1 on 39-sample corpus', bind_portal)
-        self.assertNotIn('CVE-2026-3392', bind_portal)
+        self.assertIn('old CVE-2026-3392 label was incorrect', bind_portal)
 
         attck = (ROOT / 'docs/attck-coverage-graph.html').read_text()
         self.assertIn('136/265', attck)
