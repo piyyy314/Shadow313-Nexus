@@ -27,3 +27,6 @@ def test_public_site_workflow_runs_cloudflare_allowlist_and_provenance_checks():
     assert "tests/unit/test_delivery_provenance.py" in commands
     assert "public-site/api/index.js" in commands
     assert "public-site/vercel.json" in commands
+    assert "test ! -e public-site/api/index.js" in commands
+    assert "test ! -e public-site/vercel.json" in commands
+    assert "functions/api/[[path]].js" in source

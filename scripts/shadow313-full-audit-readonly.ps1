@@ -302,9 +302,6 @@ $requiredSecrets = @(
     "SHADOW313_JWT_SECRET",
     "WEBUI_SECRET_KEY",
     "SHADOW313_API_KEY",
-    "VERCEL_TOKEN",
-    "VERCEL_ORG_ID",
-    "VERCEL_PROJECT_ID"
 )
 $optionalSecrets = @(
     "TELEGRAM_BOT_TOKEN",

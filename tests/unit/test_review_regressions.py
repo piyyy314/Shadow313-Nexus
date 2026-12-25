@@ -1,4 +1,4 @@
-"""Regression coverage for the outstanding Vercel review findings."""
+"""Regression coverage for security, cryptography, and reliability findings."""
 
 import importlib
 import json

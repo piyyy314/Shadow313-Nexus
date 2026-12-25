@@ -25,10 +25,11 @@ class SiteThemeTests(unittest.TestCase):
         self.assertNotIn('50% off Pro', text)
 
     def test_homepage_is_shared_by_both_domains(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        home = [r for r in routes if r['source'] == '/']
-        self.assertEqual(home, [{'source': '/', 'destination': '/index.html'}])
+        config = json.loads((ROOT / 'site/routes.json').read_text(encoding='utf-8'))
+        self.assertEqual(config['provider'], 'cloudflare-pages')
+        routes = config['rewrites']
         self.assertIn({'source': '/sentinelos', 'destination': '/sentinelos/index.html'}, routes)
+        self.assertIn('index.html', json.loads((ROOT / 'site/public-files.json').read_text(encoding='utf-8')))
 
     def test_theme_uses_homepage_palette_and_semantic_status_colors(self):
         css = (ROOT / 'assets/site-theme.css').read_text()

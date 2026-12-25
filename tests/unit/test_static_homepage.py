@@ -23,19 +23,23 @@ class Links(HTMLParser):
 
 class StaticHomepageTests(unittest.TestCase):
     def test_root_serves_recovered_purple_homepage(self):
-        config = json.loads((ROOT / "vercel.json").read_text())
-        route = next(r for r in config["rewrites"] if r["source"] == "/" and not r.get("has"))
-        self.assertEqual(route["destination"], "/index.html")
+        config = json.loads((ROOT / "site/routes.json").read_text())
+        self.assertEqual(config["provider"], "cloudflare-pages")
+        allowlist = json.loads((ROOT / "site/public-files.json").read_text())
+        self.assertIn("index.html", allowlist)
         page = (ROOT / "index.html").read_text()
         self.assertIn("--accent:         #7b61ff", page)
         self.assertIn("Python Security-Intelligence Toolkit", page)
         self.assertNotIn('http-equiv="refresh"', page)
 
     def test_all_rewrite_destinations_exist(self):
-        config = json.loads((ROOT / "vercel.json").read_text())
+        config = json.loads((ROOT / "site/routes.json").read_text())
+        allowlist = set(json.loads((ROOT / "site/public-files.json").read_text()))
         for route in config["rewrites"]:
+            destination = route["destination"].lstrip("/")
             with self.subTest(source=route["source"]):
-                self.assertTrue((ROOT / route["destination"].lstrip("/")).is_file())
+                self.assertIn(destination, allowlist)
+                self.assertTrue((ROOT / destination).is_file())
 
     def test_homepage_anchors_exist(self):
         page = Links()
@@ -49,18 +53,17 @@ class StaticHomepageTests(unittest.TestCase):
         self.assertIn("Browser demonstration", page)
         self.assertIn('href="/docs/"', page)
 
-    def test_speed_insights_uses_same_origin_script(self):
+    def test_retired_provider_analytics_is_absent(self):
         for path in ROOT.rglob("*.html"):
-            page = path.read_text()
+            page = path.read_text(encoding="utf-8")
             with self.subTest(page=str(path.relative_to(ROOT))):
+                self.assertNotIn("/_vercel/", page)
                 self.assertNotIn("cdn.jsdelivr.net/npm/@vercel/speed-insights", page)
-                if "window.siq" in page:
-                    self.assertIn('/_vercel/speed-insights/script.js', page)
 
     def test_icon_font_cdn_is_allowed(self):
-        config = json.loads((ROOT / "vercel.json").read_text())
-        csp = next(h["value"] for group in config["headers"] for h in group["headers"]
-                   if h["key"] == "Content-Security-Policy")
+        headers = (ROOT / "_headers").read_text(encoding="utf-8")
+        csp = next(line.split(":", 1)[1].strip() for line in headers.splitlines()
+                   if line.strip().lower().startswith("content-security-policy:"))
         fonts = next(part for part in csp.split(";") if part.strip().startswith("font-src"))
         self.assertIn("https://cdnjs.cloudflare.com", fonts)
 

@@ -1,4 +1,4 @@
-"""Regression checks for the shared homepage and preserved SentinelOS entrypoint."""
+"""Cloudflare Pages routing and the shared public-site entrypoints."""
 import json
 import unittest
 from html.parser import HTMLParser
@@ -14,51 +14,43 @@ class Assets(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        for key in ('src', 'href'):
-            value = attrs.get(key, '')
-            if value.startswith('/sentinelos/'):
+        for key in ("src", "href"):
+            value = attrs.get(key, "")
+            if value.startswith("/sentinelos/"):
                 self.paths.append(value)
 
 
 class DomainSplitTests(unittest.TestCase):
-    def destination(self, host, path):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        for rule in config['rewrites']:
-            if rule['source'] != path:
-                continue
-            if all(c['value'] == host for c in rule.get('has', []) if c['type'] == 'host'):
-                return rule['destination']
+    def setUp(self):
+        self.routes = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+        self.allowlist = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
+        self.redirects = (ROOT / "_redirects").read_text(encoding="utf-8").splitlines()
 
-    def test_original_domain_roots(self):
-        for host in ('shadow313.com', 'www.shadow313.com', 'shadow313.dev', 'www.shadow313.dev', 'preview.vercel.app'):
-            self.assertEqual(self.destination(host, '/'), '/index.html')
+    def test_shared_public_homepage_is_the_cloudflare_root(self):
+        self.assertEqual(self.routes["provider"], "cloudflare-pages")
+        self.assertIn("index.html", self.allowlist)
+        self.assertTrue((ROOT / "index.html").is_file())
 
     def test_legacy_shadow313_path_redirects_to_canonical_homepage(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        redirects = {rule['source']: rule for rule in config.get('redirects', [])}
-        for path in ('/shadow313', '/shadow313/'):
-            self.assertEqual(redirects[path]['destination'], '/')
-            self.assertIs(redirects[path]['permanent'], True)
+        self.assertIn("/shadow313 / 301", self.redirects)
+        self.assertIn("/shadow313/ / 301", self.redirects)
 
-    def test_shadow313_package_subpaths_remain_blocked(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        self.assertIn({'source': '/shadow313/:path*', 'destination': '/404.html'}, routes)
+    def test_shadow313_package_subpaths_are_not_published_or_routed(self):
+        self.assertFalse(any(path.startswith("shadow313/") for path in self.allowlist))
+        self.assertFalse(any(route["source"].startswith("/shadow313/") for route in self.routes["rewrites"]))
 
-    def test_sentinelos_still_has_explicit_entrypoint(self):
-        self.assertEqual(self.destination('shadow313.dev', '/sentinelos'), '/sentinelos/index.html')
-
-    def test_shared_dashboard_routes_preserved(self):
-        for host in ('shadow313.dev', 'shadow313.com'):
-            self.assertEqual(self.destination(host, '/dashboard'),
-                             '/docs/shadow313-nexus-dashboard.html')
+    def test_sentinelos_has_an_explicit_cloudflare_entrypoint(self):
+        route = next(route for route in self.routes["rewrites"] if route["source"] == "/sentinelos")
+        self.assertEqual(route["destination"], "/sentinelos/index.html")
+        self.assertIn("sentinelos/index.html", self.allowlist)
 
     def test_sentinelos_assets_exist(self):
         page = Assets()
-        page.feed((ROOT / 'sentinelos/index.html').read_text())
+        page.feed((ROOT / "sentinelos/index.html").read_text(encoding="utf-8"))
         self.assertEqual(len(page.paths), 16)
         for path in page.paths:
-            self.assertTrue((ROOT / path.lstrip('/')).is_file(), path)
+            self.assertTrue((ROOT / path.lstrip("/")).is_file(), path)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
