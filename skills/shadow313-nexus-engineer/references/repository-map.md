@@ -27,4 +27,4 @@ Do not assume every directory exists or that this table is an exact current arch
 
 Historical project discussions described Vercel as the static/app hosting platform and Cloudflare as the DNS provider for `shadow313.com`. The current arrangement may have changed. Verify live nameservers, records, Vercel project domains, and deployment state before recommending or performing changes.
 
-Never treat DNS provider and application host as mutually exclusive: Cloudflare can manage authoritative DNS while Vercel serves the application.
+Keep DNS authority and application hosting distinct in audits, but do not infer an active Vercel deployment from historical records.
