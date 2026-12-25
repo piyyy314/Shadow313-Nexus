@@ -165,3 +165,13 @@ This review covered the active and adjacent repositories identified for the Shad
 - Representative job-step requests for failed PR #342 jobs returned empty step lists; representative job-log requests returned `BlobNotFound` (HTTP 404). This is an evidence retrieval failure, not proof that the jobs did not execute. Preserve the exact run/job identifiers in the audit trail and obtain fresh, inspectable runs before deciding whether failures are code, test, scanner, permission, runner, network, or configuration issues.
 
 No PR was merged, no issue was closed, no production deployment was promoted, no DNS was changed, and no credentials were rotated or revoked in this update.
+
+
+### Additional sensitive-document review — 2026-12-25
+
+- Directly reviewed additional deleted records: `docs/ghost-watch/S313-Advanced-Canary-Trap-System-Design.md`, `docs/attack_chain_mapping.md`, `docs/crqc_attack_surface_analysis.md`, `docs/evasion_technique_analysis.md`, and `docs/pipeline-security-analysis.md`.
+- The Ghost-Watch design is explicitly classified internal and contains private system topology, implementation assumptions, an emergency-gateway description, and a mnemonic-like recovery phrase. The phrase is not reproduced here. Treat it as compromised if it was ever used as a real wallet/recovery seed; verify privately whether it was a dummy fixture, and rotate/recover any associated assets through the wallet/provider's secure process if it was real. Do not publish the source document or phrase.
+- The pipeline-security analysis contains CI secret names, token exposure assumptions, workflow-injection examples, and infrastructure details. It is valuable security documentation but should remain private; examples must be clearly marked hypothetical and validated against current workflow triggers before being treated as live findings.
+- The attack-chain and evasion-analysis records contain detailed exploit/evasion descriptions and strong assertions about detections, blocking, and telemetry. Retain as private historical research, but label each operational assertion as simulated, historical, or independently verified against a specific artifact. Do not treat narrative timestamps or status labels alone as proof of a real incident or successful enforcement.
+- The CRQC attack-surface analysis is a research/simulation artifact. Preserve its provenance and distinguish theoretical analysis, controlled simulation, implemented controls, and observed production behavior.
+- These paths are not approved public-site assets. No content from this sample was copied into the public allowlist. This adds content review coverage only; it does not complete the remaining PR #335 deletion review.
