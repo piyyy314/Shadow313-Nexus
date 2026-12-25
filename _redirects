@@ -1,7 +1,7 @@
 # Cloudflare Pages _redirects — kept in parity with site/routes.json.
 # The route-parity test verifies all static rewrites below.
 #
-# Counts: 112 static 200 rewrites and 2 static 301 redirects.
+# Counts: 103 static 200 rewrites and 2 static 301 redirects.
 # 28 extensionless aliases are served by Pages pretty URLs and need no rule.
 #   0 dynamic rules — well inside Cloudflare's limits of
 #   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
@@ -21,9 +21,6 @@
 /shadow313 / 301
 /shadow313/ / 301
 /attck-coverage-graph /docs/attck-coverage-graph.html 200
-/dashboard /docs/shadow313-nexus-dashboard.html 200
-/dashboard-v3 /docs/S313-Nexus-Dashboard-v3.html 200
-/command-center /docs/s313-command-center-v6.html 200
 /apt-simulation /docs/s313-apt-simulation.html 200
 /aegis-nexus /docs/aegis_nexus.html 200
 /chronos /docs/chronos-sentinel.html 200
@@ -40,8 +37,6 @@
 /roi-calculator /docs/roi-calculator.html 200
 /vendor-scorecard /docs/vendor-scorecard.html 200
 /platform /platform/index.html 200
-/technical-deep-dive /docs/technical-deep-dive.html 200
-/deep-dive /docs/technical-deep-dive.html 200
 /blue-team /docs/blue-team-soc.html 200
 /blue-team-soc /docs/blue-team-soc.html 200
 /soc /docs/blue-team-soc.html 200
@@ -80,9 +75,6 @@
 /lateral-movement /docs/lateral-movement-analysis.html 200
 /kill-chain /docs/lateral-movement-analysis.html 200
 /pivot-analysis /docs/lateral-movement-analysis.html 200
-/ghost-watch-c2 /docs/ghost-watch-c2.html 200
-/c2-terminal /docs/ghost-watch-c2.html 200
-/gw-terminal /docs/ghost-watch-c2.html 200
 /cve-intelligence /docs/cve-intelligence.html 200
 /ai-predictor /docs/cve-intelligence.html 200
 /breach-intel /docs/cve-intelligence.html 200
