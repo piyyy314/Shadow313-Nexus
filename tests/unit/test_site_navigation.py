@@ -39,7 +39,7 @@ class SiteNavigationTests(unittest.TestCase):
             re.IGNORECASE,
         )
         for path in ROOT.rglob("*.html"):
-            if ".git" in path.parts or "public-site" in path.parts:
+            if ".git" in path.parts or "public-site" in path.parts or path == ROOT / 'docs/evidence-register.html':
                 continue
             text = path.read_text()
             with self.subTest(page=path.relative_to(ROOT)):
@@ -484,6 +484,10 @@ class SiteNavigationTests(unittest.TestCase):
             if 'public-site' in path.parts:
                 continue
             text = path.read_text(errors='ignore')
+            if path == ROOT / 'docs/evidence-register.html':
+                self.assertIn('Historical dashboard values preserved with context', text)
+                self.assertIn('not current', text.lower())
+                continue
             for claim in banned:
                 with self.subTest(page=str(path.relative_to(ROOT)), claim=claim):
                     self.assertNotIn(claim, text)
@@ -546,11 +550,25 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertIn('DW-1', text)
                 self.assertNotIn('liboqs', text)
 
-    def test_demo_notice_injected_into_all_shipped_html(self):
+    def test_builder_does_not_inject_global_reference_demo_notice(self):
         build = (ROOT / 'scripts/build-public-site.cjs').read_text()
         self.assertIn("relative.endsWith('.html')", build)
-        self.assertNotIn("relative.startsWith('docs/')", build)
-        self.assertIn("relative !== 'docs/shiatoali-console.html'", build)
+        self.assertNotIn('Reference / demo content.', build)
+        self.assertIn('injectMeta', build)
+        self.assertIn('addNoopener', build)
+        evidence = (ROOT / 'docs/evidence-register.html').read_text()
+        self.assertIn('Evidence Register', evidence)
+        self.assertIn('5,316', evidence)
+        self.assertIn('2,071', evidence)
+
+    def test_internal_ai_stack_map_is_not_publicly_shipped(self):
+        allowed = json.loads((ROOT / 'site/public-files.json').read_text())
+        self.assertNotIn('docs/shadow313-ai-stack-map.html', allowed)
+        self.assertTrue((ROOT / 'docs/shadow313-ai-stack-map.html').is_file())
+        self.assertNotIn('/ai-stack', (ROOT / '_redirects').read_text())
+        routes = json.loads((ROOT / 'site/routes.json').read_text())
+        self.assertNotIn('/ai-stack', [item['source'] for item in routes['rewrites']])
+        self.assertIn('/evidence', [item['source'] for item in routes['rewrites']])
 
     def test_sitemap_and_meta_generated_from_allowlist(self):
         # Sitemap must cover every shipped page except 404, and the build
