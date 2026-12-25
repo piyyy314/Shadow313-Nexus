@@ -6,6 +6,8 @@
 
 ---
 
+> **Current-state note 2026-12-25:** This August 2026 IR plan records a historical system boundary. Hosting is now Cloudflare Pages/Pages Functions with Cloudflare DNS for both domains; the Python backend is not hosted or connected. Azure AD B2C, Azure Key Vault, and any former Vercel/Hetzner references are not current deployment claims. Revalidate the incident contacts, roles, data flows, and provider dependencies before operational use.
+
 ## 1. Purpose and Scope
 
 This Incident Response Plan defines procedures for detecting, containing, eradicating, and recovering from security incidents affecting Shadow313 / VANGUARD-313 systems. It satisfies IR-8 (Incident Response Plan) and complements the existing Ghost-Watch CADL active defense system (IR-4/IR-5/IR-6 already implemented).
