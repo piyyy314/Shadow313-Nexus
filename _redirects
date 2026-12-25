@@ -1,7 +1,7 @@
 # Cloudflare Pages _redirects — kept in parity with site/routes.json.
 # The route-parity test verifies all static rewrites below.
 #
-# Counts: 147 static 200 rewrites and 2 static 301 redirects.
+# Counts: 148 static 200 rewrites and 4 static 301 redirects.
 # 28 extensionless aliases are served by Pages pretty URLs and need no rule.
 #   0 dynamic rules — well inside Cloudflare's limits of
 #   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
@@ -49,8 +49,8 @@
 /platform /platform/index.html 200
 /module-design /docs/module-design-doc.html 200
 /mdd /docs/module-design-doc.html 200
-/competitive-analysis /docs/competitive-analysis.html 200
-/compare /docs/competitive-analysis.html 200
+/competitive-analysis /docs/index.html 200
+/compare /docs/index.html 200
 /technical-deep-dive /docs/technical-deep-dive.html 200
 /deep-dive /docs/technical-deep-dive.html 200
 /blue-team /docs/blue-team-soc.html 200
@@ -164,6 +164,9 @@
 /analysis /docs/shadow313-analysis.html 200
 /evidence /docs/evidence-register.html 200
 /docs /docs/index.html 200
+/launch-checklist /docs/quickstart.html 200
+/docs/launch-checklist.html /docs/quickstart.html 301
+/docs/competitive-analysis.html /docs/index.html 301
 /docs/ /docs/index.html 200
 /dashboards /docs/dashboards.html 200
 /sentinelos /sentinelos/index.html 200
