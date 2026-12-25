@@ -1,4 +1,6 @@
 # Shadow313 NEXUS — Master Build Checklist
+
+> **Historical checklist snapshot (2026-08).** Completed items, test counts, module totals, and CRQC percentages below describe that earlier build state. Vercel/Hetzner hosting tasks are superseded by the Cloudflare Pages migration. Use `docs/evidence-register.html` and current CI runs for reconciled test and security evidence; do not treat this checklist as current release status.
 *Last updated: 2026-09-25 | No push until all items checked*
 
 ## ✅ DONE — Do Not Touch
