@@ -62,6 +62,11 @@ test('file portal safely escapes embedded HTML inside its JSON script payload', 
   assert.ok(files['pricing.html']);
   assert.ok(files['case-studies.html']);
   assert.ok(files['nvsm-chain-score-dashboard.html']);
+  const locationLabels = Object.entries(files)
+    .filter(([name, html]) => name !== 'terms.html' && /Ottawa|OTTAWA/i.test(html))
+    .map(([name]) => name);
+  assert.deepEqual(locationLabels, []);
+  assert.doesNotMatch(files['contact.html'], /mohamad matar/i);
   assert.equal((portal.match(/onclick="downloadFile\('[^']+', this\)"/g) || []).length, 11);
   assert.doesNotMatch(portal, /event\.target/);
   assert.match(portal, /setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 1000\)/);
