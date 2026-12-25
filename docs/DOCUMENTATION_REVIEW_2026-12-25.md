@@ -349,3 +349,17 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The SatExpert tactical intelligence text labels its source as a live SpaceNews feed snapshot. Treat it as a historical content capture, not a current feed; verify every linked article/date before reuse.
 - The advanced VPN guide is an old personal workstation/VPS build plan with provider, payment-privacy, network, and hardening instructions. It references a deferred Hetzner plan and other providers; preserve privately as historical setup material, but do not execute or treat it as approved current infrastructure guidance.
 - No real credential or private-key block was found in this sample. These records are not approved public-site content.
+
+
+### Legacy gateway retirement and final standalone documentation review — 2026-12-25
+
+- Reviewed the retired Vercel Node gateway, its Node tests, `vercel.json`, badge strategy, competitive-analysis page, launch checklist, workstation setup guide, retired HTML-rewrite script, and ShiatoAli migration README.
+- PR #336 is the correct place for Vercel retirement. Its current branch replaces the old Vercel gateway contract with the Cloudflare Pages Function, updates the deployment workflow to run Cloudflare builder/API tests, and removes the Vercel config and old Vercel-only tests.
+- Route review found the old gateway admitted broad ShiatoAli paths and the new Cloudflare gateway intentionally restricts paths/methods. PR #336 adds explicit Cloudflare allowlist entries and regression tests for the main FastAPI event routes and the ShiatoAli case root-cause/review/ML-anomaly routes. It also keeps the standalone event-bus publish route excluded. The retired Vercel gateway's disabled docs/OpenAPI proxy routes are not required in the new public gateway.
+- The Cloudflare Function tests cover separate client/backend credentials, fail-closed behavior, body/response bounds, redirects, CORS, method/path allowlisting, and security headers. This is a suitable replacement direction; PR #336 must still be rebased/reconciled and pass its exact-head checks before merge.
+- `vercel.json` is superseded by Cloudflare `site/routes.json`, `_redirects`, `_headers`, and the Pages Function. `api/index.js` and `tests/vercel-api.test.cjs` are obsolete Vercel-only artifacts once the Cloudflare tests and route contract are accepted. No need to restore those legacy runtime files.
+- The badge strategy is useful internal governance because it distinguishes live badges from computed/static metrics and explicitly removes unsupported FIPS/FedRAMP claims. Retain privately.
+- The competitive-analysis page is a synthetic UI with unverified competitor comparisons and should remain private or be rewritten as a sourced, current public comparison. The launch checklist is an internal, dated operations plan with stale provider/hosting tasks; retain privately as history.
+- The professional workstation guide is a personal machine setup document with privileged system changes and broad security-tool installation instructions. Retain privately; do not execute automatically or publish as a product install guide.
+- `fix_html_architecture.ps1` is a four-line retired guard that throws and points to the supported navigation renderer. Its deletion is low-risk because the supported replacement is identified and the script has no credentials or other content.
+- The ShiatoAli migration README is current, useful operational documentation for SQLite/PostgreSQL schema migration and safe production prerequisites. Retain privately and preserve.
