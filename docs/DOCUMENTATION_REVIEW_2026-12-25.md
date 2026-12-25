@@ -196,3 +196,12 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - Reviewed the Shadow313 deployment guide. It describes the former split Vercel/Cloudflare/Hetzner plan and is now stale relative to the Cloudflare Pages migration. Preserve it as historical deployment evidence or supersede it with a dated migration note; do not delete the history or leave it presented as current instructions.
 - Reviewed ShiatoAli root-cause intelligence documentation. It accurately constrains the feature as a heuristic analyst aid, documents case-linked event scope, API-key authentication, lack of tenant isolation/RBAC, and absence of a cryptographic chain-of-custody ledger. Retain as important product/security documentation; verify implementation against tests before publishing a sanitized overview.
 - These reviewed architecture, deployment, and ShiatoAli documents are not in the current PR #342 public allowlist. No allowlist change was required in this sample.
+
+
+### Original dashboard preservation and public-label review — 2026-12-25
+
+- Reviewed six original dashboard pages: `S313-Nexus-Dashboard-v3.html`, `S313-SSP-Dashboard.html`, `live-operations.html`, `s313-command-center-v6.html`, `s313-threat-board.html`, and `shadow313-nexus-dashboard.html`.
+- All six are present in the PR #342 public allowlist and were retained. The reviewed pages carry prominent simulation/demo notices explaining that events, assets, counters, compliance states, receipts, and telemetry are synthetic/reference data and that no live sensors, customer systems, threat feeds, endpoint actions, or verified compliance assessments are connected.
+- The reviewed PR #342 branch versions of these six pages contain no Ottawa, Canada, Gloucester, or personal-name strings in the inspected text. This is a read-back of the branch versions, not a claim that every dashboard in the repository has been checked.
+- The Command Center and Threat Board include generic sample credential/attack strings inside their synthetic event feeds. These are illustrative demo records, not verified credentials; preserve the sample context and do not present them as real incidents or active account credentials.
+- No dashboard was deleted or removed from the public allowlist in this sample. Historical dashboards remain valuable project artifacts; keep their simulation labels prominent and never substitute synthetic counters for measured operational telemetry.
