@@ -43,10 +43,6 @@
       "destination": "/tools/aegis-nexus.html"
     },
     {
-      "source": "/tools/vsat",
-      "destination": "/tools/vsat-tactical-suite.html"
-    },
-    {
       "source": "/marketplace",
       "destination": "/marketplace/index.html"
     },
