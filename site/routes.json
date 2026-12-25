@@ -56,7 +56,7 @@
     },
     {
       "source": "/arch-e-stress",
-      "destination": "/docs/arch-e-stress-test.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/architecture",
@@ -172,7 +172,7 @@
     },
     {
       "source": "/coverage-gaps",
-      "destination": "/docs/security-gap-analysis.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/cve-intelligence",
@@ -252,7 +252,7 @@
     },
     {
       "source": "/gap-analysis",
-      "destination": "/docs/security-gap-analysis.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/ghost-watch",
@@ -344,7 +344,7 @@
     },
     {
       "source": "/mdd",
-      "destination": "/docs/module-design-doc.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/ml-predictor",
@@ -352,7 +352,7 @@
     },
     {
       "source": "/module-design",
-      "destination": "/docs/module-design-doc.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/mttd-analysis",
@@ -472,7 +472,7 @@
     },
     {
       "source": "/security-gaps",
-      "destination": "/docs/security-gap-analysis.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/security-policy",
