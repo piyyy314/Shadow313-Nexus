@@ -18,17 +18,19 @@ This review covered the active and adjacent repositories identified for the Shad
 
 ### NEXUS-OmniSec-Unified
 
-- 44 Markdown documents under `docs/`.
-- 40 are byte-identical to matching Shadow313-Nexus documents.
-- Four are distinct: the incident-response plan and three OmniSec-specific archives/runbooks.
+- 48 Markdown documents on the Cloudflare migration branch.
+- 27 are byte-identical to matching Shadow313-Nexus documents; 21 are distinct.
+- Three distinct script-style report documents were converted to readable evidence summaries, with the original report-generator content preserved under `docs/archive/`.
+- The SHA-3 chain article was corrected to describe a privileged rewrite of a small local hash-chain test, not a SHA-3 break or a claim that every SIEM is vulnerable. Unsupported CVE-submission, SLH-DSA deployment, and IPFS production claims were removed.
+- Five shared compliance/install documents were synchronized to current Cloudflare hosting and private-repository classification; personal location strings were removed where they were not part of a signed historical record.
 - The incident-response plan was updated on the migration branch to remove stale provider/test claims, replace personal-name references with role names, and distinguish historical exercises from current authorization status.
 - The raw Project Genesis chat archive, Vault integration runbook, and APT breach simulation are retained but marked internal/private. They are not public-site assets.
 
 ### Ghost-Watch-C2-Terminal-advanced-
 
-- Five Markdown documents were inventoried.
-- README and SECURITY policy already described a simulation workbench and simulated cryptographic components.
-- CONTRIBUTING previously overstated the project as a deployed C2, active cyber-defense, and ballistic-missile-defense system. It was corrected to match the simulation-only scope in PR #8.
+- Seven Markdown documents were inventoried.
+- README and SECURITY policy describe a local simulation workbench and simulated cryptographic components.
+- CONTRIBUTING and the PR template were corrected to use simulation-only terminology, the correct repository URL, and no operational C2/BMD claims. The placeholder `security@ghostwatch.local` contact was explicitly marked as unmonitored; GitHub Private Vulnerability Reporting is the reporting path.
 
 ### jsonwebtoken.github.io
 
@@ -56,6 +58,12 @@ This review covered the active and adjacent repositories identified for the Shad
 
 ## Dashboard and evidence corrections
 
+- The historical HTML comparison against commit `e884734e` identified 73 changed HTML paths across the current branch. High-value dashboard panels were checked against that baseline, and original figures were retained with provenance labels rather than replaced by generic notices.
+- The current evidence register separates the 2,071 SSP UI count from the exact-commit 4,764 CI result; it also retains 3,462, 4,140, 3,554, 5,144, 5,316, 5,314, and 5,373 as distinct historical test records with their respective run/snapshot qualifications.
+- Restored/qualified historical panels include 3,180 bind records, the 0.22 ms local 12-entry chain rewrite test, 8 APT29 scenario techniques, 45 WebShell signatures, 39-sample F1 claim, 172-event threat-board distribution, 7 AEGIS lab findings, 5.9 dB SNR, +55.1 Hz clock skew, 42.8% PQC readiness, and −65.2 dBm receive-power scenario value.
+- The 0.22 ms result is explicitly described as a local privileged rewrite of a small toy chain—not a SHA-3 break or universal audit-log bypass. The TR-069/CWMP finding no longer carries the unrelated CVE-2026-3392 label.
+- `docs/aegis_nexus.html` uses a synthetic lab host label; a malformed suffix in one label was corrected.
+- Two pages remain in the private repository but were removed from the public Cloudflare allowlist: the explicitly internal competitive analysis and the legacy Vercel/Hetzner launch checklist. Their routes now redirect to public documentation/quickstart pages; the source HTML remains preserved.
 - Restored the historical dashboard values in the relevant pages and linked them to `docs/evidence-register.html`.
 - Distinguished CI test runs from historical dashboard counters (for example, the 2,071, 3,462, and 4,764 counts are not interchangeable).
 - Distinguished self-assessed NIST/CMMC/FedRAMP mapping values from approved assessments or authorizations.
@@ -96,3 +104,10 @@ This review covered the active and adjacent repositories identified for the Shad
 - GitHub Actions on the latest documentation-branch head still report multiple failures. The workflow job-step API returned empty step lists and the job-log endpoint returned missing log blobs for the inspected failures, so root causes could not be established from those runs. Do not count those jobs as passing or as evidence of a test regression until logs/steps are available and a fresh run completes.
 - The fake SSH private-key lure in the workstation hardening guide is intentionally a honeypot artifact. It is not a credential and was not removed; the actual key rotation question is therefore not triggered by that match.
 - Current branch edits preserve historical HTML and Markdown data while correcting provider status and public-site boundaries. The CI validation remains incomplete; no merge or production promotion has occurred.
+
+
+## Latest PR validation state
+
+- Shadow313 documentation/evidence PR #342 remains open and unmerged. The latest reviewed head was `c53980d583a13ee2a81731d862efee06e7ee2b27`; fresh GitHub Actions jobs were queued, while GitGuardian and Cloudflare Pages preview checks were in progress. The earlier head's jobs failed without recorded steps; no new test result should be inferred until the current run completes.
+- The current public allowlist validation is internally consistent: 171 files, 146 HTML pages, 145 sitemap URLs, 148 route aliases, and four static 301 redirects.
+- No merge, production promotion, DNS change, Vercel project deletion, or credential revocation was performed.
