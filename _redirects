@@ -1,7 +1,7 @@
 # Cloudflare Pages _redirects — kept in parity with site/routes.json.
 # The route-parity test verifies all static rewrites below.
 #
-# Counts: 147 static 200 rewrites and 2 static 301 redirects.
+# Counts: 112 static 200 rewrites and 2 static 301 redirects.
 # 28 extensionless aliases are served by Pages pretty URLs and need no rule.
 #   0 dynamic rules — well inside Cloudflare's limits of
 #   2,000 static + 100 dynamic rules (docs, updated 2026-11-28).
@@ -21,17 +21,11 @@
 /shadow313 / 301
 /shadow313/ / 301
 /attck-coverage-graph /docs/attck-coverage-graph.html 200
-/coverage_matrix /docs/coverage_matrix.html 200
 /dashboard /docs/shadow313-nexus-dashboard.html 200
 /dashboard-v3 /docs/S313-Nexus-Dashboard-v3.html 200
-/ssp /docs/S313-SSP-Dashboard.html 200
-/architecture /docs/shadow313-nexus-architecture.html 200
-/ai-stack /docs/shadow313-ai-stack-map.html 200
-/threat-board /docs/s313-threat-board.html 200
 /command-center /docs/s313-command-center-v6.html 200
 /apt-simulation /docs/s313-apt-simulation.html 200
 /aegis-nexus /docs/aegis_nexus.html 200
-/vsat /docs/vsat-tactical-suite.html 200
 /chronos /docs/chronos-sentinel.html 200
 /tools /tools/index.html 200
 /tools/recon /docs/recon.html 200
@@ -42,16 +36,11 @@
 /analytics/live /marketplace/analytics-live.html 200
 /marketplace/live /marketplace/analytics-live.html 200
 /about /about/index.html 200
-/coverage /docs/coverage_matrix.html 200
 /pricing /pricing/index.html 200
 /blog /blog/index.html 200
 /roi-calculator /docs/roi-calculator.html 200
 /vendor-scorecard /docs/vendor-scorecard.html 200
 /platform /platform/index.html 200
-/module-design /docs/module-design-doc.html 200
-/mdd /docs/module-design-doc.html 200
-/competitive-analysis /docs/competitive-analysis.html 200
-/compare /docs/competitive-analysis.html 200
 /technical-deep-dive /docs/technical-deep-dive.html 200
 /deep-dive /docs/technical-deep-dive.html 200
 /blue-team /docs/blue-team-soc.html 200
@@ -86,10 +75,6 @@
 /honeypot-network /docs/honeypot-network.html 200
 /ghost-watch /docs/honeypot-network.html 200
 /we-forge /docs/honeypot-network.html 200
-/vsat-intel /docs/vsat-intelligence.html 200
-/vsat-intelligence /docs/vsat-intelligence.html 200
-/satellite /docs/vsat-intelligence.html 200
-/rf-analysis /docs/vsat-intelligence.html 200
 /threat-actor-map /docs/threat-actor-map.html 200
 /actor-graph /docs/threat-actor-map.html 200
 /campaign-map /docs/threat-actor-map.html 200
@@ -99,9 +84,6 @@
 /ghost-watch-c2 /docs/ghost-watch-c2.html 200
 /c2-terminal /docs/ghost-watch-c2.html 200
 /gw-terminal /docs/ghost-watch-c2.html 200
-/threat-map /docs/ghost-watch-threatmap.html 200
-/ghost-watch-map /docs/ghost-watch-threatmap.html 200
-/attack-map /docs/ghost-watch-threatmap.html 200
 /cve-intelligence /docs/cve-intelligence.html 200
 /ai-predictor /docs/cve-intelligence.html 200
 /breach-intel /docs/cve-intelligence.html 200
@@ -112,26 +94,13 @@
 /mttd-analysis /docs/race-condition-ids-comparison.html 200
 /blackcat-lateral /docs/blackcat-lateral-mitigation.html 200
 /race-mitigation /docs/blackcat-lateral-mitigation.html 200
-/gap-analysis /docs/security-gap-analysis.html 200
-/coverage-gaps /docs/security-gap-analysis.html 200
-/security-gaps /docs/security-gap-analysis.html 200
 /dark-web-myth /docs/dark-web-demystifier.html 200
 /demystifier /docs/dark-web-demystifier.html 200
 /tor-vpn-proxy /docs/tor-vpn-proxy-comparison.html 200
 /anonymity-comparison /docs/tor-vpn-proxy-comparison.html 200
 /privacy-tools /docs/tor-vpn-proxy-comparison.html 200
-/live-ops /docs/live-operations.html 200
-/live-operations /docs/live-operations.html 200
-/operations /docs/live-operations.html 200
-/nsa-simulation /docs/nsa-tor-deanon-simulation.html 200
-/tor-deanon /docs/nsa-tor-deanon-simulation.html 200
-/tor-i2p-vpn /docs/tor-i2p-vpn-analysis.html 200
-/i2p-comparison /docs/tor-i2p-vpn-analysis.html 200
 /i2p-deepdive /docs/i2p-browser-deepdive.html 200
 /browser-attacks /docs/i2p-browser-deepdive.html 200
-/xkeyscore-analysis /docs/xkeyscore-nh-analysis.html 200
-/nh-analysis /docs/xkeyscore-nh-analysis.html 200
-/non-hermitian /docs/xkeyscore-nh-analysis.html 200
 /braid-analysis /docs/braid-ep-countermeasures.html 200
 /ep-countermeasures /docs/braid-ep-countermeasures.html 200
 /cve-report /docs/cve-submission-report.html 200
@@ -151,18 +120,14 @@
 /partners /docs/partners.html 200
 /case-studies /docs/case-studies.html 200
 /compliance /docs/compliance.html 200
-/performance /docs/performance-report.html 200
 /attck-drilldown.json /docs/attck-drilldown.json 200
 /adversarial-pivot-dashboard /docs/adversarial-pivot-dashboard.html 200
 /swift-cascade /docs/swift-cascade-topology.html 200
 /swift-choke-point /docs/swift-choke-point-hardening.html 200
 /adversarial-pivot /docs/adversarial-pivot-analysis.html 200
-/arch-e-stress /docs/arch-e-stress-test.html 200
 /detection-tripwires /docs/detection-tripwire-analysis.html 200
-/roadmap /docs/project-roadmap.html 200
 /attck /docs/attck.html 200
 /pqc /docs/pqc.html 200
-/analysis /docs/shadow313-analysis.html 200
 /docs /docs/index.html 200
 /docs/ /docs/index.html 200
 /dashboards /docs/dashboards.html 200
