@@ -41,7 +41,7 @@ This Incident Response Plan defines procedures for detecting, containing, eradic
 
 | Source | Tool | Alert Channel |
 |--------|------|--------------|
-| Threat detection | NEXUS Engine (42 ATT&CK chains, 100% detection) | Console + session audit |
+| Threat detection | NEXUS Engine (historical 42-threat controlled-corpus result reported 100% detection at threshold 0.60; corpus not retained; not a live detection rate) | Console + session audit |
 | Active deception | Ghost-Watch CADL (5-tier escalation) | Telegram notification |
 | Supply chain | Plugin signer (ML-DSA-65 verification) | Console alert |
 | Kernel-level | eBPF syscall tracing (zero_evasion_countermeasure) | AEGIS alert |
@@ -91,7 +91,7 @@ shadow313 temporal --export-receipts --output forensic_$(date +%Y%m%d).json
 **Long-term containment:**
 - Deploy Ghost-Watch decoys to monitor attacker behavior
 - Enable enhanced logging across all modules
-- Notify affected external services (Azure, Vercel) if applicable
+- Notify affected external services (Azure or Cloudflare) if applicable
 
 ### Phase 4: Eradication
 ```
@@ -100,13 +100,13 @@ ERADICATION CHECKLIST:
 □ Remove malicious artifacts (malware, backdoors, unauthorized accounts)
 □ Patch or mitigate exploited vulnerability
 □ Rotate ALL cryptographic keys if key compromise suspected:
-  - SLH-DSA signing key (temporal_binding.py)
+  - ML-DSA-65 signing key (DW-1); SLH-DSA remains simulated and is not a production signing path
   - ML-DSA-65 proxy key (hardened_binding.py)
   - Argon2id session key (crypto_store.py)
   - Azure Key Vault secrets
 □ Verify 313-BIND chain integrity after eradication
 □ Run full posture scan: python scripts/shadow313_posture_scanner.py
-□ Run full test suite: python -m pytest (must be 2071/2071 passing)
+□ Run the current test suite and record the exact GitHub Actions run ID, commit SHA, passed/skipped/failed counts, and warnings. Never hardcode a historical pass count.
 ```
 
 ### Phase 5: Recovery
@@ -142,7 +142,7 @@ RECOVERY CHECKLIST:
 | Personal data breach (PIPEDA) | Office of the Privacy Commissioner of Canada | 72 hours |
 | Federal system compromise (if FedRAMP authorized) | US-CERT / CISA | 1 hour (CRITICAL), 24 hours (HIGH) |
 | Criminal activity | RCMP Cybercrime Unit | As appropriate |
-| Azure/Vercel compromise | Microsoft/Vercel security teams | Immediately |
+| Azure/Cloudflare compromise | Microsoft/Cloudflare security teams, as applicable | Immediately |
 
 ### STIX Export for Incident Sharing
 ```bash
