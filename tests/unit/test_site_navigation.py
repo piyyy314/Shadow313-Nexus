@@ -48,7 +48,6 @@ class SiteNavigationTests(unittest.TestCase):
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
         dashboard_pages = (
-            ROOT / "docs/shadow313-nexus-dashboard.html",
             ROOT / "docs/shiatoali-console.html",
         )
         script_pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.I | re.S)
@@ -177,16 +176,21 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertNotIn("--ignore=tests/integration", content)
 
     def test_public_demo_pages_disclose_unverified_capabilities(self):
-        dashboard = (ROOT / "docs/S313-Nexus-Dashboard-v3.html").read_text()
-        self.assertIn("SIMULATION / REFERENCE DATA ONLY", dashboard)
-        self.assertIn("No signing service connected", dashboard)
-        command_center = (ROOT / "docs/s313-command-center-v6.html").read_text()
-        self.assertIn("SIMULATION / REFERENCE DATA ONLY", command_center)
-        self.assertNotIn("SLH-DSA signed", command_center)
-        self.assertNotIn("IPFS: Qm", command_center)
+        aegis = (ROOT / "docs/aegis_nexus.html").read_text()
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", aegis)
+        self.assertIn("No satellite, ground-station", aegis)
+        self.assertIn("synthetic examples", aegis)
+        ghost_watch = (ROOT / "docs/ghost-watch.html").read_text()
+        self.assertIn("STATIC DEMONSTRATION ONLY", ghost_watch)
+        self.assertIn("No live threat map", ghost_watch)
 
     def test_internal_documents_and_private_agent_prompts_are_absent(self):
         removed = (
+            "docs/shadow313-nexus-dashboard.html",
+            "docs/S313-Nexus-Dashboard-v3.html",
+            "docs/s313-command-center-v6.html",
+            "docs/technical-deep-dive.html",
+            "docs/ghost-watch-c2.html",
             "docs/S313-SSP-2026-001.md",
             "docs/S313-GAP-ANALYSIS-2026-001.md",
             "docs/cmmc_wave1/CA-Readiness-S313.md",
