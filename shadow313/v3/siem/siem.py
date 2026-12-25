@@ -69,7 +69,29 @@ class SplunkHECSender:
                 req, timeout=30
             ) as resp:  # nosec B310 - configured SIEM endpoint validated above
                 body = json.loads(resp.read())
-                return {"sent": len(events), "response": body}
+                # HEC can report an application-level rejection (code != 0)
+                # inside an HTTP 2xx response; only code == 0 confirms
+                # acceptance. Anything else must not count as sent.
+                if not isinstance(body, dict) or body.get("code") != 0:
+                    return {
+                        "sent": 0,
+                        "total": len(events),
+                        "failed": len(events),
+                        "status": "failed",
+                        "error": (
+                            "hec_rejected"
+                            if isinstance(body, dict) and "code" in body
+                            else "invalid_hec_response"
+                        ),
+                        "response": body if isinstance(body, dict) else None,
+                    }
+                return {
+                    "sent": len(events),
+                    "total": len(events),
+                    "failed": 0,
+                    "status": "complete",
+                    "response": body,
+                }
         except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
             return {
                 "sent": 0,

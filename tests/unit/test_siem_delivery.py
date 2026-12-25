@@ -2,7 +2,7 @@ import json
 from unittest.mock import MagicMock, patch
 from urllib.error import URLError
 
-from shadow313.v3.siem.siem import ElasticsearchSender, WazuhSender
+from shadow313.v3.siem.siem import ElasticsearchSender, SplunkHECSender, WazuhSender
 
 
 def _http_response(payload):
@@ -97,3 +97,39 @@ def test_elasticsearch_invalid_bulk_response_does_not_claim_success():
     assert result["failed"] == 1
     assert result["status"] == "failed"
     assert result["error"] == "invalid_bulk_response"
+
+
+def test_splunk_hec_counts_sent_only_when_response_code_confirms_acceptance():
+    sender = SplunkHECSender("https://splunk.example", token="test-token")
+    with (
+        patch("shadow313.v3.siem.siem.validate_http_url"),
+        patch("shadow313.v3.siem.siem.urlreq.urlopen", return_value=_http_response({"text": "Success", "code": 0})),
+    ):
+        result = sender.send([{"id": 1}, {"id": 2}])
+    assert result["sent"] == 2 and result["failed"] == 0 and result["status"] == "complete"
+
+
+def test_splunk_hec_application_rejection_in_http_200_is_not_sent():
+    sender = SplunkHECSender("https://splunk.example", token="test-token")
+    with (
+        patch("shadow313.v3.siem.siem.validate_http_url"),
+        patch("shadow313.v3.siem.siem.urlreq.urlopen", return_value=_http_response({"text": "Invalid data format", "code": 6})),
+    ):
+        result = sender.send([{"id": 1}])
+    assert result["sent"] == 0 and result["failed"] == 1
+    assert result["status"] == "failed" and result["error"] == "hec_rejected"
+
+
+def test_splunk_hec_malformed_or_codeless_response_is_not_sent():
+    sender = SplunkHECSender("https://splunk.example", token="test-token")
+    malformed = MagicMock()
+    malformed.__enter__.return_value.read.return_value = b"not json"
+    for response, error in ((malformed, None), (_http_response({"text": "Success"}), "invalid_hec_response")):
+        with (
+            patch("shadow313.v3.siem.siem.validate_http_url"),
+            patch("shadow313.v3.siem.siem.urlreq.urlopen", return_value=response),
+        ):
+            result = sender.send([{"id": 1}])
+        assert result["sent"] == 0 and result["failed"] == 1 and result["status"] == "failed"
+        if error:
+            assert result["error"] == error
