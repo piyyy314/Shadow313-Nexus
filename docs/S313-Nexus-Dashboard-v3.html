@@ -179,7 +179,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
     <a class="site-github" href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
 </nav>
-<aside role="note" aria-label="Simulation data notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>SIMULATION / REFERENCE DATA ONLY.</strong> This page is a static interface demonstration. Events, assets, hostnames, vulnerability examples, ATT&amp;CK mappings, compliance states, receipts, and counters are synthetic or code-defined examples. No live sensors, customer systems, threat feeds, endpoint actions, signed receipts, or verified compliance assessment are connected by this page.</aside>
+<aside role="note" aria-label="Historical evidence notice" style="margin:16px 24px;padding:14px 18px;background:#102019;border:1px solid #166534;border-radius:8px;color:#bbf7d0;font-size:13px;line-height:1.6"><strong>HISTORICAL TEST AND CONTROL-MAPPING SNAPSHOT.</strong> The dashboard values below are retained from recorded test runs, lab exercises, and control-mapping work. The embedded event feed is a historical lab scenario, not a live sensor feed. Test-count differences, scan scope, and scoring definitions are documented in the <a href="/evidence" style="color:#86efac">evidence register</a>. This page does not connect to live customer systems or production endpoint actions.</aside>
 
 <div class="header">
 <div class="logo">
@@ -192,9 +192,9 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="header-right">
 <div style="display:flex;align-items:center;gap:6px">
 <div class="status-dot"></div>
-<span style="color:var(--green);font-size:10px">DEMO ONLY</span>
+<span style="color:var(--green);font-size:10px">HISTORICAL SNAPSHOT</span>
 </div>
-<div class="defcon">SIMULATED STATE</div>
+<div class="defcon">LAB / RECORDED DATA</div>
 <div class="time-display" id="clock">--:--:-- UTC</div>
 <div style="font-size:9px;color:var(--muted)">HB-9982-AX-2026</div>
 </div>
@@ -213,20 +213,20 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="grid">
 <div class="col-12">
 <div class="kpi-grid" style="grid-template-columns:repeat(8,1fr)">
-<div class="kpi"><div class="kpi-num green">CI</div><div class="kpi-lbl">CI workflow link</div><div class="kpi-sub"><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml">View CI results</a></div></div>
-<div class="kpi"><div class="kpi-num green">DEMO</div><div class="kpi-lbl">Posture · not assessed</div><div class="kpi-sub">SYNTHETIC COUNTERS</div></div>
-<div class="kpi"><div class="kpi-num green">DEMO</div><div class="kpi-lbl">CRQC workstream sample</div><div class="kpi-sub">DW-1/DW-2 planned</div></div>
-<div class="kpi"><div class="kpi-num cyan">FIPS 205</div><div class="kpi-lbl">Signature</div><div class="kpi-sub">Not implemented by this demo</div></div>
-<div class="kpi"><div class="kpi-num amber">DEMO</div><div class="kpi-lbl">CMMC L2</div><div class="kpi-sub">~not assessed</div></div>
-<div class="kpi"><div class="kpi-num amber">DEMO</div><div class="kpi-lbl">Privacy controls · not assessed</div><div class="kpi-sub">No privacy audit evidence</div></div>
-<div class="kpi"><div class="kpi-num purple">DEMO</div><div class="kpi-lbl">Modules</div><div class="kpi-sub">Not independently verified</div></div>
-<div class="kpi"><div class="kpi-num green">DEMO</div><div class="kpi-lbl">DW windows · planned</div><div class="kpi-sub">Q4'26–Q2'27</div></div>
+<div class="kpi"><div class="kpi-num green">2,071</div><div class="kpi-lbl">Dashboard test count</div><div class="kpi-sub">Historical panel value; baseline CI separately recorded 4,764 passed</div></div>
+<div class="kpi"><div class="kpi-num green">GREEN</div><div class="kpi-lbl">Recorded posture</div><div class="kpi-sub">Historical scan panel: CRIT=0 · HIGH=0; scope in evidence register</div></div>
+<div class="kpi"><div class="kpi-num green">12/14</div><div class="kpi-lbl">CRQC items marked closed</div><div class="kpi-sub">Historical status; 2 remained and later review found open gaps</div></div>
+<div class="kpi"><div class="kpi-num cyan">ML-DSA-65</div><div class="kpi-lbl">Signing path</div><div class="kpi-sub">DW-1 implemented via pqcrypto; no FIPS module validation claim</div></div>
+<div class="kpi"><div class="kpi-num amber">~40%</div><div class="kpi-lbl">CMMC L2 mapping</div><div class="kpi-sub">~44/110 practices · historical self-mapping</div></div>
+<div class="kpi"><div class="kpi-num amber">0</div><div class="kpi-lbl">PII findings</div><div class="kpi-sub">Historical scan result; not a privacy audit or PIPEDA assessment</div></div>
+<div class="kpi"><div class="kpi-num purple">103</div><div class="kpi-lbl">Dashboard module count</div><div class="kpi-sub">Legacy inventory; later architecture audit counted 54 built-in modules</div></div>
+<div class="kpi"><div class="kpi-num green">4</div><div class="kpi-lbl">DW windows planned</div><div class="kpi-sub">Q4'26–Q2'27 roadmap windows, not all completed</div></div>
 </div>
 </div>
 <div class="col-4">
 <div class="panel">
-<div class="panel-title">Sample Threat Feed</div>
-<div class="threat-item"><span class="threat-sev sev-crit">CRITICAL</span><span class="threat-text">Illustrative TR-069/CWMP scenario TR-069 CWMP unsigned provisioning — lab-router (synthetic)</span><span class="threat-time">01:18</span></div>
+<div class="panel-title">Recorded Lab Findings — Historical Snapshot</div>
+<div class="threat-item"><span class="threat-sev sev-crit">CRITICAL</span><span class="threat-text">TR-069/CWMP unsigned provisioning — controlled lab finding; private target identifier omitted; no CVE assigned</span><span class="threat-time">01:18</span></div>
 <div class="threat-item"><span class="threat-sev sev-crit">CRITICAL</span><span class="threat-text">UART/JTAG unauthenticated — device registers readable</span><span class="threat-time">01:19</span></div>
 <div class="threat-item"><span class="threat-sev sev-crit">CRITICAL</span><span class="threat-text">Unsigned firmware accepted — arbitrary partition overwrite</span><span class="threat-time">01:23</span></div>
 <div class="threat-item"><span class="threat-sev sev-high">HIGH</span><span class="threat-text">Carrier SNR 5.9 dB — below 8.0 dB minimum threshold</span><span class="threat-time">02:07</span></div>
@@ -238,12 +238,12 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="col-4">
 <div class="panel">
 <div class="panel-title">CRQC Migration Status</div>
-<div class="prog-row"><div class="prog-label">CRQC-001 ECDSA · example</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val green">DEMO</div></div>
+<div class="prog-row"><div class="prog-label">CRQC-001 ECDSA · example</div><div class="prog-wrap"><div class="prog-fill" style="width:56%;background:var(--amber)"></div></div><div class="prog-val green">3/3</div></div>
 <div class="prog-row"><div class="prog-label">CRQC-002 SHA-256 · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
 <div class="prog-row"><div class="prog-label">CRQC-003 Ledger · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
 <div class="prog-row"><div class="prog-label">CRQC-004-008 · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
 <div class="prog-row"><div class="prog-label">CRQC-007 PBKDF2 · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
-<div class="prog-row"><div class="prog-label">CRQC-012 HMAC · example</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
+<div class="prog-row"><div class="prog-label">CRQC-012 legacy HMAC fallback · later DW-1 ML-DSA-65 signing path</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">CLOSED</div></div>
 <div class="prog-row"><div class="prog-label">DW-1 ML-DSA-65</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">DONE</div></div>
 <div class="prog-row"><div class="prog-label">DW-2 HSM</div><div class="prog-wrap"><div class="prog-fill" style="width:5%;background:var(--amber)"></div></div><div class="prog-val amber">Q1'27</div></div>
 </div>
@@ -253,7 +253,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="panel-title">Interconnections</div>
 <div class="ic-node"><div class="ic-dot" style="background:var(--green)"></div><div class="ic-name">Azure AD B2C · not connected</div><div class="ic-flow">No connection verified</div><div class="ic-status green">DEMO</div></div>
 <div class="ic-node"><div class="ic-dot" style="background:var(--green)"></div><div class="ic-name">Azure Key Vault · not connected</div><div class="ic-flow">Illustrative architecture only</div><div class="ic-status green">DEMO</div></div>
-<div class="ic-node"><div class="ic-dot" style="background:var(--green)"></div><div class="ic-name">Vercel CDN · not verified</div><div class="ic-flow">Deployment not verified</div><div class="ic-status green">DEMO</div></div>
+<div class="ic-node"><div class="ic-dot" style="background:var(--green)"></div><div class="ic-name">Cloudflare Pages</div><div class="ic-flow">Static site delivery · project and domains verified</div><div class="ic-status green">VERIFIED</div></div>
 <div class="ic-node"><div class="ic-dot" style="background:var(--amber)"></div><div class="ic-name">IPFS Network</div><div class="ic-flow">Receipt anchors SHA3-256</div><div class="ic-status amber">NO-IPFS</div></div>
 <div class="ic-node"><div class="ic-dot" style="background:var(--cyan)"></div><div class="ic-name">OpenAI API</div><div class="ic-flow">Chat only — no sec data</div><div class="ic-status cyan">OPTIONAL</div></div>
 <div class="ic-node"><div class="ic-dot" style="background:var(--green)"></div><div class="ic-name">Gemini Proxy · not verified</div><div class="ic-flow">No integration health check</div><div class="ic-status green">LOCAL</div></div>
@@ -263,11 +263,11 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="panel">
 <div class="panel-title">CMMC Level 2 Domain Coverage</div>
 <div class="prog-row"><div class="prog-label">IR Incident</div><div class="prog-wrap"><div class="prog-fill" style="width:100%;background:var(--green)"></div></div><div class="prog-val green">DEMO</div></div>
-<div class="prog-row"><div class="prog-label">AU Audit</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val cyan">DEMO</div></div>
-<div class="prog-row"><div class="prog-label">RA Risk</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val cyan">DEMO</div></div>
-<div class="prog-row"><div class="prog-label">SI Integrity</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val amber">DEMO</div></div>
-<div class="prog-row"><div class="prog-label">CM Config</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val amber">DEMO</div></div>
-<div class="prog-row"><div class="prog-label">AC Access</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val amber">DEMO</div></div>
+<div class="prog-row"><div class="prog-label">AU Audit</div><div class="prog-wrap"><div class="prog-fill" style="width:67%;background:var(--amber)"></div></div><div class="prog-val cyan">5/9</div></div>
+<div class="prog-row"><div class="prog-label">RA Risk</div><div class="prog-wrap"><div class="prog-fill" style="width:43%;background:var(--amber)"></div></div><div class="prog-val cyan">2/3</div></div>
+<div class="prog-row"><div class="prog-label">SI Integrity</div><div class="prog-wrap"><div class="prog-fill" style="width:44%;background:var(--amber)"></div></div><div class="prog-val amber">3/7</div></div>
+<div class="prog-row"><div class="prog-label">CM Config</div><div class="prog-wrap"><div class="prog-fill" style="width:23%;background:var(--amber)"></div></div><div class="prog-val amber">4/9</div></div>
+<div class="prog-row"><div class="prog-label">AC Access</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val amber">5/22</div></div>
 <div class="prog-row"><div class="prog-label">AT Training</div><div class="prog-wrap"><div class="prog-fill" style="width:67%;background:var(--green)"></div></div><div class="prog-val green">DEMO</div></div>
 <div class="prog-row"><div class="prog-label">PS Personnel</div><div class="prog-wrap"><div class="prog-fill" style="width:0%;background:var(--amber)"></div></div><div class="prog-val green">Wave1✅</div></div>
 </div>
@@ -324,11 +324,11 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="grid">
 <div class="col-12">
 <div class="panel">
-<div class="panel-title">Post-Quantum Cryptographic Stack — NIST FIPS 203/204/205</div>
-<div class="pqc-item"><span class="pqc-badge">FIPS 205</span><span class="pqc-algo">SLH-DSA-SHAKE-128f</span><span class="pqc-desc">Illustrative receipt UI; no signing service or cryptographic attestation is connected</span><span class="pqc-status">✅ DEMO</span></div>
-<div class="pqc-item"><span class="pqc-badge">FIPS 204</span><span class="pqc-algo">ML-DSA-65</span><span class="pqc-desc">Plugin trust registry + ledger signing — real FIPS 204 ML-DSA-65 via pqcrypto (DW-1 done); HMAC-SHA3-256 retained as labelled co-signature</span><span class="pqc-status">✅ DW-1 DONE</span></div>
-<div class="pqc-item"><span class="pqc-badge">FIPS 203</span><span class="pqc-algo">ML-KEM-768</span><span class="pqc-desc">Key encapsulation — @noble/post-quantum JS, 1184B pubkey, 1088B ciphertext</span><span class="pqc-status">✅ DEMO</span></div>
-<div class="pqc-item"><span class="pqc-badge">FIPS 140-3</span><span class="pqc-algo">AES-256-GCM</span><span class="pqc-desc">Session encryption — cryptography library, quantum-safe symmetric</span><span class="pqc-status">✅ DEMO</span></div>
+<div class="panel-title">Post-Quantum Cryptographic Implementation Status</div>
+<div class="pqc-item"><span class="pqc-badge">FIPS 205</span><span class="pqc-algo">SLH-DSA-SHAKE-128f</span><span class="pqc-desc">Simulated only; not a production signing path</span><span class="pqc-status">✅ DEMO</span></div>
+<div class="pqc-item"><span class="pqc-badge">FIPS 204</span><span class="pqc-algo">ML-DSA-65</span><span class="pqc-desc">Plugin trust registry + ledger signing — ML-DSA-65 via pqcrypto (DW-1); HMAC-SHA3-256 is a legacy co-signature; no FIPS module validation claim</span><span class="pqc-status">✅ DW-1 DONE</span></div>
+<div class="pqc-item"><span class="pqc-badge">FIPS 203</span><span class="pqc-algo">ML-KEM-768</span><span class="pqc-desc">Experimental/simulated key-encapsulation path; no production KEM service</span><span class="pqc-status">SIMULATED</span></div>
+<div class="pqc-item"><span class="pqc-badge">FIPS 140-3</span><span class="pqc-algo">AES-256-GCM</span><span class="pqc-desc">AES-256-GCM algorithm use; cryptographic module validation is not established</span><span class="pqc-status">✅ DEMO</span></div>
 <div class="pqc-item"><span class="pqc-badge">RFC 9106</span><span class="pqc-algo">Argon2id</span><span class="pqc-desc">Session key derivation — 64MB memory, t=3, p=4 — replaces PBKDF2-SHA256</span><span class="pqc-status">✅ DEMO</span></div>
 <div class="pqc-item"><span class="pqc-badge">FIPS 202</span><span class="pqc-algo">SHA3-256/512</span><span class="pqc-desc">All security-critical hashing — Merkle chains, IPFS CIDs, payload hashes</span><span class="pqc-status">✅ DEMO</span></div>
 <div class="pqc-item"><span class="pqc-badge" style="color:var(--amber);border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.1)">DEPRECATED</span><span class="pqc-algo" style="color:var(--amber)">ECDSA P-256</span><span class="pqc-desc">cosign legacy path — ML-DSA-65 is now primary, ECDSA is fallback only</span><span class="pqc-status" style="color:var(--amber)">⚠ LEGACY</span></div>
@@ -464,7 +464,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="t-green">Shadow313 NEXUS v4 — Cyber Operations Terminal</div>
 <div class="t-muted">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
 <div class="t-green">[BOOT] Shadow313 NEXUS v4.0.0 initialized</div>
-<div class="t-green">[AUTH] Operator: mohamad — Ottawa, ON, Canada</div>
+<div class="t-green">[AUTH] Operator: Shadow313 NEXUS project operator</div>
 <div class="t-green">[LINK] Establishing mesh connection to Orbital Stack...</div>
 <div class="t-cyan">[PQC]  PQC implementation not assessed by this demo</div>
 <div class="t-cyan">[PQC]  ML-DSA-65 proxy — HardenedKeyInfrastructure loaded</div>
@@ -551,7 +551,7 @@ function runCmd(){
 <a href="/pricing" style="color:#475569;text-decoration:none;">Pricing</a> &nbsp;·&nbsp;
 <a href="/privacy" style="color:#475569;text-decoration:none;">Privacy</a> &nbsp;·&nbsp;
 <a href="/terms" style="color:#475569;text-decoration:none;">Terms</a> &nbsp;·&nbsp;
-MIT License &nbsp;·&nbsp; <span style="color:#22c55e;">Test status: see live CI results</span> &nbsp;·&nbsp; <span style="color:#a78bfa;">FIPS 203/204/205</span>
+MIT License &nbsp;·&nbsp; <span style="color:#22c55e;">Test status: see live CI results</span> &nbsp;·&nbsp; <span style="color:#a78bfa;">ML-DSA-65 implemented · SLH-DSA/ML-KEM simulated</span>
 </footer>
 <div style="max-width:1100px;margin:28px auto;padding:12px 18px;border:1px solid #2b4b3c;border-radius:10px;background:#0b1711;font:14px/1.5 system-ui;color:#c6d7cc"><a href="/evidence" style="color:#9bd9ff">Evidence register — dated test runs, historical metrics, and scoring methodology</a></div>
 </body>
