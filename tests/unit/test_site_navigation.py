@@ -201,12 +201,22 @@ class SiteNavigationTests(unittest.TestCase):
             "docs/vsat/SIGINT_Eavesdropping_Report_2026.md",
             "infra/hetzner/provision.sh",
             ".goals/fix-repo-tests/goal.md",
-            ".github/copilot-instructions.md",
-            ".github/agents/shadow313-auditor.agent.md",
         )
         for relative in removed:
             with self.subTest(path=relative):
                 self.assertFalse((ROOT / relative).exists())
+
+        self.assertTrue((ROOT / ".github/copilot-instructions.md").is_file())
+        self.assertTrue((ROOT / ".github/agents/shadow313-auditor.agent.md").is_file())
+        self.assertTrue((ROOT / "skills/shadow313-nexus-engineer/SKILL.md").is_file())
+        for guidance in (
+            ROOT / ".github/copilot-instructions.md",
+            ROOT / ".github/agents/shadow313-auditor.agent.md",
+        ):
+            self.assertNotIn(
+                "docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md",
+                guidance.read_text(encoding="utf-8"),
+            )
 
     def test_no_retired_internal_routes_remain(self):
         route_text = (ROOT / "_redirects").read_text()
