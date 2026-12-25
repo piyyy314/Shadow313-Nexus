@@ -5,6 +5,16 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
 const allowed = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
+const retiredArtifacts = new Set(['vercel.json', 'api/index.js']);
+const retiredInAllowlist = allowed.filter(relative => retiredArtifacts.has(relative));
+const restrictedInAllowlist = allowed.filter(relative => restricted.includes(relative));
+if (retiredInAllowlist.length) {
+  throw new Error(`Retired deployment artifacts are still allowlisted: ${retiredInAllowlist.join(', ')}`);
+}
+if (restrictedInAllowlist.length) {
+  throw new Error(`Restricted documents are still allowlisted: ${restrictedInAllowlist.join(', ')}`);
+}
 const SITE_ORIGIN = 'https://shadow313.dev';
 
 function escapeAttr(text) {
@@ -86,10 +96,8 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
-function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') } = {}) {
-  const files = cloudflarePages
-    ? allowed.filter(relative => relative !== 'api/index.js' && relative !== 'vercel.json')
-    : allowed;
+function build({ cloudflarePages = true } = {}) {
+  const files = allowed;
 
   fs.rmSync(output, {recursive:true, force:true});
   for (const relative of files) {
@@ -126,7 +134,7 @@ function build({ cloudflarePages = process.argv.includes('--cloudflare-pages') }
   // Generated sitemap overrides the copied one in the build output.
   fs.writeFileSync(path.join(output, 'sitemap.xml'), sitemapXml(files));
   fs.writeFileSync(path.join(output, '.nojekyll'), '');
-  console.log(`Published ${files.length} allowlisted static files (${cloudflarePages ? 'Cloudflare Pages-safe' : 'Vercel-compatible'} output).`);
+  console.log(`Published ${files.length} allowlisted static files (Cloudflare Pages-safe output).`);
 }
 
 if (require.main === module) build();
