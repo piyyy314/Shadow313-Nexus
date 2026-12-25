@@ -229,3 +229,14 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The Hetzner README explicitly says no Hetzner server is purchased, provisioned, or approved for production, and labels the scripts archived reference material that must not be executed without a separate decision. This is valuable migration/history evidence and should be retained privately, not deleted.
 - The Hetzner bootstrap and VPS-creation scripts can create infrastructure and install a broad host/network stack. They require explicit review before execution. The VPS-creation script reads a token from the environment and does not contain a hard-coded token in the inspected portion. Keep these scripts private and clearly archived/disabled; do not treat them as current deployment instructions.
 - These reviewed workstation and infrastructure paths are not part of the public-site allowlist. The private-key-shaped string is a known dummy honeypot fixture; no real private key was found in this sample.
+
+
+### Legacy provisioning scripts and machine-maintenance utilities — 2026-12-25
+
+- Reviewed the remaining Hetzner provisioning/client scripts and legacy Compose file, the retired broad PowerShell migration script, the workstation system-check script, and the old route-guardian helper.
+- The Hetzner provisioning, WireGuard client, and Compose files are historical infrastructure material. The current Hetzner README explicitly says no host is purchased or approved, the backend provider is undecided, and these scripts must not be run without a new architecture/budget/security review. Preserve them privately as archived history; they are not a current deployment path.
+- The Hetzner Compose file uses required environment variables for database/API credentials rather than hard-coded values in the inspected section. It binds the API port to loopback, but still needs a full security/runtime review before any reuse.
+- `scripts/fix-all-issues.ps1` now throws immediately with a retirement warning before its historical broad machine-migration commands. Preserve the warning and script history; do not execute or remove the guard.
+- `scripts/full-system-check.ps1` is a workstation-specific diagnostic/fix utility that can create or change WSL configuration and DNS settings. It is not a read-only CI check. Keep private and do not run automatically.
+- `scripts/route-guardian.py` is tightly coupled to `vercel.json` and Vercel rewrite backups. It is obsolete after the Cloudflare Pages route migration; PR #336's removal is directionally correct, subject to confirming Cloudflare route parity and preserving any required historical route snapshot elsewhere.
+- These files are not public-site assets. The current public site should not publish provisioning scripts, workstation repair scripts, private network configuration, or legacy Vercel route-recovery helpers.
