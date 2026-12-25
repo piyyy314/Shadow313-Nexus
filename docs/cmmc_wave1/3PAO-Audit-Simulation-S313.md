@@ -45,8 +45,6 @@ This simulates a real C3PAO/3PAO interview session. For each question:
 **A:** *"You're correct that self-certification has inherent limitations for a sole-operator system. Three compensating controls address this: First, the training content references are verifiable — the CRQC analysis document is 6,542 words of technical content that I demonstrably authored and understand, which proves engagement with the material. Second, the technical implementation itself is evidence of training — the test suite (exact-commit CI results), the Argon2id KDF, and the ML-DSA-65 ledger signing (DW-1; SLH-DSA is simulated) demonstrate applied knowledge of the security concepts covered in training. Third, I acknowledge this gap in the PS-3 screening note and commit to obtaining a formal third-party training verification before FedRAMP authorization. For CMMC Level 2, NIST SP 800-171A assessment procedures allow self-attestation with documented evidence, which this record provides."*
 
 **EVIDENCE:**
-- docs/crqc_attack_surface_analysis.md (show length and technical depth)
-- docs/pq_threat_landscape_slhdsa_evolution.md (6,542 words)
 - Test suite results for the exact commit (applied knowledge)
 - NIST SP 800-171A Section 3.2 (allows documented self-attestation)
 
