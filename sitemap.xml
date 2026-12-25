@@ -366,11 +366,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/project-roadmap.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/purple-team.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
