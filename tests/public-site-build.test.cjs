@@ -57,7 +57,7 @@ test('public HTML omits operator location and name labels while preserving legal
   const violations = [];
   for (const relative of pages) {
     const html = fs.readFileSync(path.join(output, relative), 'utf8');
-    if (/Ottawa,\s*(?:ON|Ontario),\s*Canada|Ottawa,\s*ON\b|OTTAWA\s*[·|]\s*CANADA|mohamad matar/i.test(html)) {
+    if (/Ottawa,\s*(?:ON|Ontario),\s*Canada|Ottawa,\s*ON\b|OTTAWA\s*[·|]\s*CANADA|mohamad matar/i.test(html) || (relative !== 'docs/terms.html' && /Ottawa,\s*Ontario\b/i.test(html))) {
       violations.push(relative);
     }
   }

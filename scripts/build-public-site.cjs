@@ -92,8 +92,8 @@ function sitemapXml(files) {
 
 // Remove operator-identifying location labels from the public static artifact.
 // Legal jurisdiction wording (for example, "courts of Ottawa, Ontario") is retained.
-function sanitizePublicHtml(html) {
-  return html
+function sanitizePublicHtml(html, relative) {
+  const sanitized = html
     .replace(/<span\b[^>]*class=["'][^"']*\btag\b[^"']*["'][^>]*>\s*Ottawa,\s*ON,\s*Canada\s*<\/span>\s*/gi, '')
     .replace(/<span\b[^>]*class=["'][^"']*\bbadge bg\b[^"']*["'][^>]*>\s*OTTAWA\s*[·|]\s*CANADA\s*<\/span>\s*/gi, '')
     .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON,\s*Canada/gi, '')
@@ -105,6 +105,8 @@ function sanitizePublicHtml(html) {
     .replace(/Ottawa,\s*ON\b/gi, '')
     .replace(/placeholder=(["'])mohamad matar\1/gi, 'placeholder="Your name"')
     .replace(/Copyright \(c\) 2026 mohamad matar[^<]*/gi, 'Copyright (c) 2026 Shadow313 NEXUS');
+  // Keep the legal jurisdiction in terms.html; remove operator location labels elsewhere.
+  return relative === 'docs/terms.html' ? sanitized : sanitized.replace(/Ottawa,\s*Ontario\b/gi, '');
 }
 
 function build() {
@@ -124,7 +126,7 @@ function build() {
     fs.mkdirSync(path.dirname(dest), {recursive:true});
     if (relative.endsWith('.html')) {
       const notice = '<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px/1.6 system-ui">Reference / demo content. Static metrics and service labels are not live health, scan results, certifications, or signed receipts. Run and verify the local tools separately.</aside>';
-      let html = sanitizePublicHtml(fs.readFileSync(file, 'utf8'));
+      let html = sanitizePublicHtml(fs.readFileSync(file, 'utf8'), relative);
       if (relative !== 'docs/shiatoali-console.html') {
         html = html.replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
       }
