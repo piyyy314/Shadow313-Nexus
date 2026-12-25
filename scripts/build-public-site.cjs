@@ -100,6 +100,8 @@ function sanitizePublicHtml(html) {
     .replace(/Ottawa,\s*Ontario,\s*Canada\s*[·|]\s*/gi, '')
     .replace(/Ottawa,\s*Ontario,\s*Canada/gi, '')
     .replace(/Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;)?\s*[·|]\s*(?:&nbsp;)?\s*Ottawa,\s*ON\b/gi, '')
+    .replace(/Ottawa,\s*ON\b/gi, '')
     .replace(/placeholder=(["'])mohamad matar\1/gi, 'placeholder="Your name"')
     .replace(/Copyright \(c\) 2026 mohamad matar[^<]*/gi, 'Copyright (c) 2026 Shadow313 NEXUS');
 }
@@ -127,7 +129,8 @@ function build() {
       }
       html = addNoopener(injectMeta(html, relative));
       fs.writeFileSync(dest, html);
-    } else if (relative === '_redirects') {      // Cloudflare Pages resolves directory index files itself; avoid redirect loops.
+    } else if (relative === '_redirects') {
+      // Cloudflare Pages resolves directory index files itself; avoid redirect loops.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
         const [source, destination, status] = line.trim().split(' ').filter(Boolean);
