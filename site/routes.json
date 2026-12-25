@@ -148,11 +148,11 @@
     },
     {
       "source": "/compare",
-      "destination": "/docs/competitive-analysis.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/competitive-analysis",
-      "destination": "/docs/competitive-analysis.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/compliance",
@@ -321,6 +321,10 @@
     {
       "source": "/lateral-movement",
       "destination": "/docs/lateral-movement-analysis.html"
+    },
+    {
+      "source": "/launch-checklist",
+      "destination": "/docs/quickstart.html"
     },
     {
       "source": "/live-operations",
