@@ -87,13 +87,19 @@ def create_app(api_key: str | None = None) -> FastAPI:
         os.environ.get("SHADOW313_ENV", "production").strip().lower() == "development"
         and insecure_local_dev_enabled()
     )
+    # Never let FastAPI mount its unauthenticated docs/OpenAPI routes.
+    # When docs are enabled below, equivalent routes are registered with
+    # the same API-key dependency as every other protected route, so a
+    # reachable interface (or a same-host reverse proxy/tunnel making a
+    # remote caller look like loopback) cannot read the schema without
+    # the configured key. Loopback alone is not trusted here.
     app = FastAPI(
         title="Shadow313 NEXUS API",
         description="Local-First AI-Powered Security Intelligence — REST Interface",
         version=__version__,
-        docs_url="/api/docs" if _docs_enabled else None,
-        redoc_url="/api/redoc" if _docs_enabled else None,
-        openapi_url="/api/openapi.json" if _docs_enabled else None,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
     )
 
     # CORS — allow Open WebUI and local dashboard
@@ -118,6 +124,26 @@ def create_app(api_key: str | None = None) -> FastAPI:
         # A shared API key authenticates the service credential, not a human.
         # Case activity must never trust analyst identity from request payloads.
         return "api-key" if api_key else "insecure-local-dev"
+
+    if _docs_enabled:
+        from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+        from fastapi.responses import JSONResponse
+
+        @app.get("/api/openapi.json", include_in_schema=False)
+        async def openapi_schema(_: str = Depends(verify_api_key)):
+            return JSONResponse(app.openapi())
+
+        @app.get("/api/docs", include_in_schema=False)
+        async def swagger_docs(_: str = Depends(verify_api_key)):
+            return get_swagger_ui_html(
+                openapi_url="/api/openapi.json", title=f"{app.title} - Swagger UI"
+            )
+
+        @app.get("/api/redoc", include_in_schema=False)
+        async def redoc_docs(_: str = Depends(verify_api_key)):
+            return get_redoc_html(
+                openapi_url="/api/openapi.json", title=f"{app.title} - ReDoc"
+            )
 
     # ShiatoAli SOC vertical slice: durable events + defensive alert generation.
     from shadow313.v4.shiatoali.router import build_router as build_shiatoali_router
