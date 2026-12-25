@@ -317,3 +317,14 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The ADR index and audit-repair handoff are valuable governance/repair records. The handoff documents important fail-closed behavior and explicitly warns against broad deletion/cleanup; retain privately.
 - The backend-hosting plan is a current, important boundary document: it identifies Cloudflare Pages/Pages Functions, states that FastAPI is not deployed, defers backend-provider selection, and warns against provisioning Hetzner or creating paid resources without explicit approval. Retain and keep it as the current backend-hosting reference.
 - The four cyber-lab placeholders are the only files in this batch with no substantive content. All other reviewed records should be retained; the majority are private/internal and not public-site assets.
+
+
+### Deprecation, distribution, D3FEND, and vulnerability-evidence records — 2026-12-25
+
+- Reviewed the D3FEND gap-closure plan, deprecation policy, Python distribution rename guide, P0 ATT&CK mitigation mapping, 2026-11-13 repository review, and Debian 13 Trivy findings report.
+- The D3FEND gap-closure plan and P0 mitigation map contain detailed internal attack-chain and enforcement-gap analysis. Retain privately and reconcile dated findings against current code before treating them as active.
+- The deprecation policy is an important repository governance rule: it explicitly prohibits cosmetic deletion of legacy/lab trees without ownership, consumer migration, tests, and history preservation. Retain.
+- The distribution-rename guide contains useful package migration safety and release instructions. Retain privately and reconcile with current package metadata before use.
+- The 2026-11-13 repository review is a dated engineering record of ShiatoAli, API, Docker, and site fixes. Preserve its provenance; do not treat its older route/file/test counts as current.
+- The Debian 13 Trivy report is an important historical vulnerability disposition record with exact scanned revision, image, package/CVE inventory, and vendor-patch caveats. Retain it; do not suppress or erase findings because a later runtime image changed.
+- The reviewed documents are not public-site assets. They contain internal security analysis or historical operational context and should remain private.
