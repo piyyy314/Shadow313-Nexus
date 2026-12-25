@@ -180,7 +180,6 @@ No claim is made that the cryptographic posture meets or exceeds FedRAMP Moderat
 | 1.1 | 2026-12-18 | maintainers | Honesty sync: IR 8547 final dates, withdrawn exceeds-baseline/test-count claims, no authorization/sponsor/3PAO |
 
 **Next Review:** 2027-02-28 (semi-annual)  
-**Companion Documents:** S313-SSP-2026-001.md, docs/crqc_attack_surface_analysis.md, docs/d3fend_mapping.md
 
 ---
 
