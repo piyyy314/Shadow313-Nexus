@@ -26,11 +26,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/S313-Nexus-Dashboard-v3.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/adversarial-adaptation.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -192,11 +187,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/fep-dwell-time-analysis.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/ghost-watch-c2.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -371,11 +361,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/s313-command-center-v6.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/security-policy.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -387,11 +372,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/shadow313-file-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-nexus-dashboard.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -427,11 +407,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/swift-choke-point-hardening.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/technical-deep-dive.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
