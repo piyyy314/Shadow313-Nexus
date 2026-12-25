@@ -28,8 +28,8 @@ function pageTitle(html, relative) {
   return title || relative.replace(/\.html$/, '').replace(/[/_-]+/g, ' ');
 }
 
-// Inject meta description / OpenGraph / canonical when a shipped page lacks
-// them, derived from its own <title>. Existing tags are never overwritten.
+// Inject OpenGraph title/type/url and canonical metadata when missing.
+// Do not invent descriptions: each page must author its own evidence context.
 function injectMeta(html, relative) {
   if (!/<\/head>/i.test(html)) return html;
   const title = escapeAttr(pageTitle(html, relative));
@@ -98,8 +98,8 @@ function build({ cloudflarePages = true } = {}) {
       const html = addNoopener(injectMeta(fs.readFileSync(file, 'utf8'), relative));
       fs.writeFileSync(dest, html);
     } else if (cloudflarePages && relative === '_redirects') {
-      // Pages already resolves directory index files. This legacy Vercel
-      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+      // Pages already resolves directory index files. The old /docs/ self-rewrite
+      // is not needed here and would loop back to /docs/index.html.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
         const [source, destination, status] = line.trim().split(' ').filter(Boolean);
