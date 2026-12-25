@@ -74,7 +74,7 @@ $rules = @(
     @{ Match={ $_.Extension -in @(".sh",".bash") };                         Dest="scripts"; Label="Shell Script" },
 
     # JSON data files → data/
-    @{ Match={ $_.Extension -eq ".json" -and $_.Name -notmatch "vercel|package|tsconfig|eslint" }; Dest="json"; Label="JSON Data" },
+    @{ Match={ $_.Extension -eq ".json" -and $_.Name -notmatch "package|tsconfig|eslint" }; Dest="json"; Label="JSON Data" },
 
     # Documents → archive/
     @{ Match={ $_.Extension -in @(".docx",".pdf",".pptx",".xlsx") };        Dest="archive"; Label="Document" },
