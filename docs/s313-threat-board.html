@@ -964,12 +964,12 @@ function downloadExport() {
     exported: new Date().toISOString(),
     source: 'S313NEXUS Threat Board Simulation v4',
     schema_version: '4.0',
-    operator: 'mohamad',
+    operator: 'Shadow313 NEXUS operator',
     counts: { CRITICAL: 56, HIGH: 52, MEDIUM: 44, LOW: 20, acked: 66 },
     attck_heatmap: DRILLDOWN,
     events: DEMO_EVENTS,
     evidence_receipts: 50,
-    platform: 'SHADOW313 NEXUS v4.0.0 · Ottawa, ON, Canada',
+    platform: 'SHADOW313 NEXUS v4.0.0 · Location not published',
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
