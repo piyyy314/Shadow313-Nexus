@@ -34,8 +34,8 @@ class Page(HTMLParser):
 class SiteNavigationTests(unittest.TestCase):
     def test_html_pages_do_not_publish_fixed_test_scores(self):
         fixed_score = re.compile(
-            r"\\b\\d[\\d,]*(?:\\s*/\\s*\\d[\\d,]*)?\\s*\\+?\\s*tests?\\s+"
-            r"(?:GREEN|passing|passed|included|all passing)\\b",
+            r"\b\d[\d,]*(?:\s*/\s*\d[\d,]*)?\s*\+?\s*tests?\s+"
+            r"(?:GREEN|passing|passed|included|all passing)\b",
             re.IGNORECASE,
         )
         for path in ROOT.rglob("*.html"):
@@ -44,19 +44,19 @@ class SiteNavigationTests(unittest.TestCase):
             content = path.read_text()
             with self.subTest(page=path.relative_to(ROOT)):
                 self.assertIsNone(fixed_score.search(content))
-                self.assertNotRegex(content, r"tests_passing\\s*:\\s*[\\d,]+")
+                self.assertNotRegex(content, r"tests_passing\s*:\s*[\d,]+")
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
         dashboard_pages = (
             ROOT / "docs/shadow313-nexus-dashboard.html",
             ROOT / "docs/shiatoali-console.html",
         )
-        script_pattern = re.compile(r"<script\\b([^>]*)>(.*?)</script\\s*>", re.I | re.S)
+        script_pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.I | re.S)
         for path in dashboard_pages:
             content = path.read_text()
             scripts = [
                 code for attrs, code in script_pattern.findall(content)
-                if code.strip() and not re.search(r'type=["\\']application/json', attrs, re.I)
+                if code.strip() and not re.search(r'type=["\']application/json', attrs, re.I)
             ]
             self.assertTrue(scripts, path)
             for index, code in enumerate(scripts):
@@ -209,7 +209,7 @@ class SiteNavigationTests(unittest.TestCase):
         for target in ("/ssp", "/architecture", "/ai-stack", "/threat-board",
                        "/coverage_matrix", "/vsat-intelligence", "/vsat-tactical-suite"):
             with self.subTest(route=target):
-                self.assertNotRegex(route_text, rf"^{re.escape(target)}\\s")
+                self.assertNotRegex(route_text, rf"^{re.escape(target)}\s")
         self.assertNotIn("docs/S313-SSP-Dashboard.html", route_text)
 
 
