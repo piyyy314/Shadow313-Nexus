@@ -240,3 +240,13 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - `scripts/full-system-check.ps1` is a workstation-specific diagnostic/fix utility that can create or change WSL configuration and DNS settings. It is not a read-only CI check. Keep private and do not run automatically.
 - `scripts/route-guardian.py` is tightly coupled to `vercel.json` and Vercel rewrite backups. It is obsolete after the Cloudflare Pages route migration; PR #336's removal is directionally correct, subject to confirming Cloudflare route parity and preserving any required historical route snapshot elsewhere.
 - These files are not public-site assets. The current public site should not publish provisioning scripts, workstation repair scripts, private network configuration, or legacy Vercel route-recovery helpers.
+
+
+### CI, security-policy, and historical deployment records — 2026-12-25
+
+- Reviewed the 2026-10-29 deployment/API audit, legacy automation security boundary, cross-platform wheel-check plan, CI validation contract, security-tooling allowlist policy, and test matrix.
+- The deployment/API audit is a dated historical record of the former Vercel/Cloudflare split and must not be treated as current deployment state. Retain it privately; add a current migration pointer when the final Cloudflare/API topology is verified rather than deleting the audit trail.
+- The legacy automation guide documents unsafe direct-to-master/PAT-in-remote patterns and the safer PR workflow. It is important security history and should remain private.
+- The cross-platform wheel-check plan clearly distinguishes a workflow template from an activated workflow and avoids claiming native executable support. Retain as useful release-engineering documentation.
+- The CI validation contract, scanner suppression policy, and test matrix define useful fail-closed and evidence requirements. They are important governance records; retain them and reconcile their stated workflows against current YAML and exact-commit CI evidence.
+- All six reviewed documents are absent from the current PR #342 public allowlist. No public-site change was required.
