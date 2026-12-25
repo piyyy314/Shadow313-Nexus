@@ -206,3 +206,89 @@ test("trailing slashes are normalized before forwarding", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+const NEW_ROUTES = [
+  ["GET", "/api/events/stats"],
+  ["POST", "/api/events"],
+  ["GET", "/api/shiatoali/cases/case-1/root-cause"],
+  ["POST", "/api/shiatoali/cases/case-1/root-cause/review"],
+  ["POST", "/api/shiatoali/cases/case-1/ml-anomalies"],
+];
+
+test("newly allowlisted routes still fail closed without the client key", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not call upstream"); };
+  try {
+    for (const [method, path] of NEW_ROUTES) {
+      const response = await invoke(path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: method === "POST" ? "{}" : undefined,
+      });
+      assert.equal(response.status, 401, `${method} ${path}`);
+    }
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("authenticated requests reach the exact FastAPI paths for new routes", async () => {
+  const originalFetch = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, options) => {
+    seen.push([options.method, String(url)]);
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    for (const [method, path] of NEW_ROUTES) {
+      const response = await invoke(path, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY,
+        },
+        body: method === "POST" ? "{}" : undefined,
+      });
+      assert.equal(response.status, 200, `${method} ${path}`);
+    }
+    assert.deepEqual(seen, NEW_ROUTES.map(([method, path]) => [
+      method, `https://api.shadow313.example${path}`,
+    ]));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("wrong methods on new routes and standalone event-bus publish are rejected", async () => {
+  for (const [method, path] of [
+    ["POST", "/api/events/stats"],
+    ["GET", "/api/shiatoali/cases/case-1/ml-anomalies"],
+    ["DELETE", "/api/shiatoali/cases/case-1/root-cause"],
+    ["GET", "/api/shiatoali/cases/case-1/root-cause/review"],
+  ]) {
+    const response = await invoke(path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY,
+      },
+      body: method === "POST" ? "{}" : undefined,
+    });
+    assert.equal(response.status, 405, `${method} ${path}`);
+  }
+  // Standalone event-bus route, not a main FastAPI route: stays unreachable.
+  const publish = await invoke("/api/events/publish", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY,
+    },
+    body: "{}",
+  });
+  assert.equal(publish.status, 404);
+});

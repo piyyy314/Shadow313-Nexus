@@ -3,7 +3,7 @@ info:
   title: Shadow313 NEXUS API
   description: >-
     Local-First AI-Powered Security Intelligence REST API. This contract describes
-    the separately hosted Python backend, not the static website. The Vercel website
+    the separately hosted Python backend, not the static website. The Cloudflare Pages Function
     gateway forwards approved routes when configured and returns HTTP 503 when the
     backend URL is missing or the Python service cannot be reached; it never fabricates
     successful scan results.
