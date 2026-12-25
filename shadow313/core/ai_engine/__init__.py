@@ -17,7 +17,7 @@ class AIEngine:
     Backends:
       - "ollama"   → http://localhost:11434  (local, default)
       - "openai"   → OpenAI-compatible REST API
-      - "gateway"  → Vercel AI Gateway or a configured OpenAI-compatible gateway
+      - "gateway"  → a configured OpenAI-compatible gateway
       - "disabled" → returns stub messages (offline / CI mode)
     """
 
