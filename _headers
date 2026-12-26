@@ -1,5 +1,5 @@
-# Cloudflare Pages response security headers. Keep this file aligned with the
-# Pages production security policy and review any header changes in pull requests.
+# Cloudflare Pages response security headers.
+# Keep this file as the single source of truth for static response headers.
 # Longest line is the CSP (412 chars) — inside the 2,000-char limit;
 # 1 header rule — inside the 100-rule limit.
 /*

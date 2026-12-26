@@ -1,5 +1,6 @@
-"""External scripts used by published HTML must be allowed by the Cloudflare Pages CSP."""
+"""External scripts used by published HTML must be allowed by Cloudflare CSP."""
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -21,18 +22,19 @@ class ScriptSources(HTMLParser):
             self.sources.append(urlsplit(src).hostname)
 
 
-def _csp():
-    routes = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
-    return next(
-        header["value"]
-        for group in routes["headers"]
-        for header in group["headers"]
-        if header["key"].lower() == "content-security-policy"
+def content_security_policy():
+    headers = (ROOT / "_headers").read_text(encoding="utf-8")
+    match = re.search(
+        r"^\s*Content-Security-Policy:\s*(.+)$",
+        headers,
+        re.MULTILINE | re.IGNORECASE,
     )
+    assert match is not None, "Cloudflare _headers must define Content-Security-Policy"
+    return match.group(1)
 
 
 def test_every_published_external_script_host_is_allowed_by_csp():
-    csp = _csp()
+    csp = content_security_policy()
     script_policy = next(
         directive.strip()
         for directive in csp.split(";")
@@ -58,6 +60,6 @@ def test_every_published_external_script_host_is_allowed_by_csp():
 
 
 def test_vsat_and_web3_cdn_dependencies_are_explicitly_allowed():
-    csp = _csp()
+    csp = content_security_policy()
     assert "https://cdn.tailwindcss.com" in csp
     assert "https://cdn.jsdelivr.net" in csp

@@ -1,4 +1,7 @@
-# Public-safe delivery artifact build. Generated metadata stays in CI artifacts.
+# Shadow313 NEXUS — Automated Delivery Pipeline
+# Publishes the versioned dist/ delivery portal and preserves exact records as CI artifacts.
+# Generated delivery metadata must not be pushed back to master; doing so creates recursive commits.
+
 name: Delivery Pipeline
 
 on:
@@ -6,18 +9,12 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'site/**'
-      - 'functions/**'
-      - '_redirects'
-      - '_headers'
       - 'shadow313/**'
       - 'scripts/delivery/**'
-      - 'scripts/build-public-site.cjs'
-      - '.github/workflows/deliver.yml'
   workflow_dispatch:
 
 concurrency:
-  group: shadow313-public-delivery-artifacts
+  group: shadow313-delivery-artifacts
   cancel-in-progress: false
 
 permissions:
@@ -25,38 +22,28 @@ permissions:
 
 jobs:
   build:
-    name: Build reviewed public-site artifact and delivery records
+    name: Build & Version Artifacts
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
     permissions:
       contents: read
     outputs:
       delivery_id: ${{ steps.pipeline.outputs.delivery_id }}
       version: ${{ steps.pipeline.outputs.version }}
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: "22"
-
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
 
-      - name: Install Shadow313 package
+      - name: Install Shadow313
         run: python -m pip install -e "." -q
 
-      - name: Build static site from reviewed public allowlist
-        run: node scripts/build-public-site.cjs --cloudflare-pages
-
-      - name: Generate public-only delivery manifest and receipt
+      - name: Run delivery pipeline once
         id: pipeline
         run: |
           python3 - << 'PYEOF'
@@ -69,40 +56,50 @@ jobs:
               DIST_DIR,
               MANIFEST,
               RECEIPT_DIR,
+              build_index,
               create_delivery_receipt,
               generate_manifest,
-              scan_public_deliverables,
+              scan_deliverables,
           )
 
           DIST_DIR.mkdir(exist_ok=True)
           RECEIPT_DIR.mkdir(exist_ok=True)
-          files = scan_public_deliverables()
+
+          files = scan_deliverables()
           manifest = generate_manifest(files)
           receipt = create_delivery_receipt(manifest)
+          index = build_index(manifest, 8313)
+
           MANIFEST.write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
+          (DIST_DIR / "index.html").write_text(index, encoding="utf-8")
           (RECEIPT_DIR / f"{receipt['bind_id']}.json").write_text(
-              json.dumps(receipt, indent=2, default=str), encoding="utf-8"
+              json.dumps(receipt, indent=2, default=str),
+              encoding="utf-8",
           )
 
           print(f"Delivery ID: {manifest['delivery_id']}")
-          print(f"Public files: {manifest['total_files']}")
+          print(f"Files: {manifest['total_files']}")
           print(f"Version: {manifest['platform_version']}")
           print(f"Git SHA: {manifest['git_sha']}")
           print(f"Receipt: {receipt['bind_id']}")
+
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"delivery_id={manifest['delivery_id']}\n")
               output.write(f"version={manifest['platform_version']}\n")
           PYEOF
 
-      - name: Upload public static-site artifact
+      - name: Upload complete delivery artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: shadow313-public-site-${{ github.sha }}
-          path: public-site/
+          name: s313-nexus-delivery-${{ github.sha }}
+          path: |
+            dist/
+            docs/*.html
+            docs/*.json
           if-no-files-found: error
           retention-days: 30
 
-      - name: Preserve public delivery manifest and receipt records
+      - name: Preserve exact manifest and receipt records for audit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: delivery-records-${{ github.run_id }}

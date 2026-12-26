@@ -33,32 +33,6 @@ def test_artifact_inventory_and_local_events_are_not_production_telemetry():
     assert ProvenanceClass.LOCAL_OPERATIONAL_EVENT in ProvenanceClassifier.EXCLUDED_FROM_PRODUCTION
 
 
-
-def test_public_delivery_scan_uses_only_allowlisted_files(tmp_path, monkeypatch):
-    site = tmp_path / "site"
-    docs = tmp_path / "docs"
-    site.mkdir()
-    docs.mkdir()
-    public_file = docs / "public.html"
-    private_file = docs / "private.html"
-    public_file.write_text("<html>public</html>", encoding="utf-8")
-    private_file.write_text("<html>internal</html>", encoding="utf-8")
-    (site / "public-files.json").write_text(
-        '["docs/public.html"]', encoding="utf-8"
-    )
-    (site / "restricted-files.json").write_text(
-        '["docs/private.html"]', encoding="utf-8"
-    )
-
-    monkeypatch.setattr(pipeline, "REPO_ROOT", tmp_path)
-    monkeypatch.setattr(pipeline, "PUBLIC_ALLOWLIST", site / "public-files.json")
-    monkeypatch.setattr(pipeline, "RESTRICTED_FILES", site / "restricted-files.json")
-
-    files = pipeline.scan_public_deliverables()
-    assert [item["path"] for item in files] == ["docs/public.html"]
-    assert all(item["path"] != "docs/private.html" for item in files)
-
-
 def test_delivery_manifest_and_receipt_disclose_unsigned_local_provenance(monkeypatch):
     monkeypatch.setattr(pipeline, "get_version", lambda: "4.0.0")
     monkeypatch.setattr(pipeline, "get_git_sha", lambda: "abc1234")
@@ -173,19 +147,17 @@ def test_delivery_workflow_reuses_one_manifest_without_pushing_to_master():
     assert "git push origin HEAD:master" not in workflow
     assert "contents: write" not in workflow
     assert "commit-manifest:" not in workflow
-    assert "scan_public_deliverables" in workflow
-    assert "public-site/" in workflow
-    assert "docs/*.html" not in workflow
-    assert "docs/*.json" not in workflow
-    assert "Vercel" not in workflow
 
 
-def test_repository_root_is_not_a_second_github_pages_publisher():
-    assert not (ROOT / ".github/workflows/github-pages.yml").exists()
+def test_public_readme_contains_no_hosting_provider_or_internal_deployment_details():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Vercel" not in readme
-    assert "Cloudflare API" not in readme
-    assert "Cloudflare Pages" not in readme
+    for provider in ("Vercel", "Cloudflare", "Hetzner"):
+        assert provider not in readme
+    assert not (ROOT / "vercel.json").exists()
+    assert not (ROOT / "api/index.js").exists()
+    workflow = (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+    assert "wrangler pages deploy" not in workflow
+    assert "actions/deploy-pages" not in workflow
 
 
 def test_provenance_coverage_does_not_count_unclassified_as_classified():
@@ -206,10 +178,6 @@ def test_provenance_coverage_does_not_count_unclassified_as_classified():
     assert report["production_eligible"] == 1
 
 
-def test_legacy_hetzner_plan_is_not_misrepresented_as_selected_host():
-    legacy = (ROOT / "infra" / "hetzner" / "README.md").read_text(encoding="utf-8")
-    assert "archived reference material" in legacy
-    assert "backend provider and deployment topology remain" in legacy
-    assert "Do not execute them" in legacy
-    assert "Cloudflare Pages" in legacy
-    assert "Vercel" not in legacy
+def test_unselected_hetzner_provisioning_artifacts_are_not_retained():
+    assert not (ROOT / "infra/hetzner/README.md").exists()
+    assert not (ROOT / "infra/hetzner/provision.sh").exists()

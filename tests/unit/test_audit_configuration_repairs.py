@@ -67,7 +67,6 @@ def test_public_output_is_exact_explicit_allowlist():
     assert actual == expected
     assert not (out / "api").exists()
     assert not (out / "vercel.json").exists()
-    assert not (out / "api/index.js").exists()
     for excluded in (
         "README.md",
         "requirements.txt",
@@ -79,9 +78,9 @@ def test_public_output_is_exact_explicit_allowlist():
         "docs/session-exports",
     ):
         assert not (out / excluded).exists()
-    routes = json.loads((ROOT / "site/routes.json").read_text())
-    assert routes["provider"] == "cloudflare-pages"
-    for route in routes["rewrites"]:
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+    assert config["provider"] == "cloudflare-pages"
+    for route in config["rewrites"]:
         assert route["destination"].lstrip("/") in expected
 
 

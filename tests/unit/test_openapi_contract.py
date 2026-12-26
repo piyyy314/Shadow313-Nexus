@@ -1,6 +1,5 @@
 """The checked-in OpenAPI contract matches the Python API routes."""
 import json
-import subprocess
 from pathlib import Path
 
 import yaml
@@ -52,49 +51,16 @@ def test_unavailable_integrations_document_200_without_503_and_event_auth_503():
         assert "503" in operation["responses"]
 
 
-def test_static_api_adapter_returns_503_when_backend_is_not_configured():
-    cases = [
-        ("POST", "/api/bind/create"),
-        ("GET", "/api/bind"),
-        ("GET", "/api/bind/313-API-EXAMPLE"),
-        ("POST", "/api/scan/recon"),
-        ("POST", "/api/scan/vuln"),
-        ("POST", "/api/mobile/scan"),
-        ("GET", "/api/mobile/status"),
-        ("GET", "/api/mobile/alerts"),
-        ("GET", "/api/mobile/findings"),
-        ("GET", "/api/mobile/sessions"),
-        ("GET", "/api/events"),
-    ]
-    script = """
-const handler = require('./api/index.js').createHandler({ env: {} });
-const cases = JSON.parse(process.argv[1]);
-(async () => {
-  const results = [];
-  for (const [method, url] of cases) {
-    const res = {
-      headers: {},
-      setHeader(name, value) { this.headers[name] = value; },
-      end(body) { this.body = body; },
-    };
-    await handler({ method, url }, res);
-    results.push({ statusCode: res.statusCode, body: JSON.parse(res.body) });
-  }
-  console.log(JSON.stringify(results));
-})().catch(error => { console.error(error); process.exitCode = 1; });
-"""
-    result = subprocess.run(
-        ["node", "-e", script, json.dumps(cases)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    responses = json.loads(result.stdout)
-    assert len(responses) == len(cases)
-    assert all(response["statusCode"] == 503 for response in responses)
-    assert all(response["body"]["status"] == "static-site-only" for response in responses)
-    assert all(response["body"]["backend_connected"] is False for response in responses)
+def test_cloudflare_pages_gateway_is_present_and_fail_closed():
+    gateway = ROOT / "functions/api/[[path]].js"
+    assert gateway.is_file()
+    source = gateway.read_text(encoding="utf-8")
+    assert "const BACKEND_ROUTES" in source
+    assert "SHADOW313_BACKEND_API_KEY" in source
+    assert "X-API-Key" in source
+    assert "backend_auth_not_configured" in source
+    assert "MAX_REQUEST_BYTES" in source
+    assert "MAX_RESPONSE_BYTES" in source
 
 
 

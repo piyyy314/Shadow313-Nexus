@@ -734,7 +734,7 @@ Safe-Run {
         }
 
         # Check key files exist
-        $requiredFiles = @("index.html","404.html","vercel.json","pyproject.toml",
+        $requiredFiles = @("index.html","404.html","site/routes.json","_redirects","_headers","pyproject.toml",
                            "requirements.txt",".gitignore","shadow313\api\server.py",
                            "shadow313\core\crypto_store.py","shadow313\api\middleware.py")
         $s313Report += "`nRequired files check:"

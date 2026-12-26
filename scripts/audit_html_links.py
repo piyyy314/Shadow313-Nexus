@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Audit local HTML links, Cloudflare Pages route targets, and the public allowlist."""
+"""Audit local HTML links against Cloudflare Pages routes and the public allowlist."""
 from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -10,7 +11,6 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-API_FUNCTION = ROOT / "functions" / "api" / "[[path]].js"
 
 
 class Links(HTMLParser):
@@ -51,18 +51,12 @@ def main() -> int:
     parser.add_argument("--public-only", action="store_true")
     args = parser.parse_args()
 
-    routes = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
     rewrites = {
         rule["source"]: rule["destination"].lstrip("/")
-        for rule in routes.get("rewrites", [])
+        for rule in config.get("rewrites", [])
         if "source" in rule and "destination" in rule
     }
-    redirects: dict[str, str] = {}
-    for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
-        parts = line.split()
-        if len(parts) == 3 and parts[2] in ("200", "301", "302"):
-            redirects[parts[0]] = parts[1].lstrip("/") or "index.html"
-
     public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
     tracked = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts]
     if args.public_only:
@@ -97,28 +91,24 @@ def main() -> int:
                 continue
             parsed = urlsplit(raw)
             path = parsed.path
-            if path == "/api" or path.startswith("/api/"):
-                if not API_FUNCTION.is_file():
-                    errors.append(f"MISSING CLOUDFLARE API FUNCTION: {source} -> {raw}")
-                else:
-                    checked += 1
-                continue
-            if not path:
+                        if not path:
                 target = source
+            elif path.startswith("/api/"):
+                target = "functions/api/[[path]].js"
             elif path.startswith("/"):
-                target = rewrites.get(path, redirects.get(path, path.lstrip("/")))
+                target = rewrites.get(path, path.lstrip("/"))
                 if target == path.lstrip("/") and path.endswith("/"):
                     target = path.lstrip("/") + "index.html"
                 if target == path.lstrip("/") and not Path(target).suffix and (ROOT / target / "index.html").is_file():
                     target = target.rstrip("/") + "/index.html"
             else:
                 target = normalize(f"{Path(source).parent.as_posix()}/{path}")
-            target = normalize(target or "index.html")
+            target = normalize(target)
             target_file = ROOT / target
             if not target_file.is_file():
                 errors.append(f"BROKEN {attr}: {source} -> {raw} (missing {target})")
                 continue
-            if source in public_files and target not in public_files:
+            if source in public_files and target not in public_files and not target.startswith("functions/"):
                 errors.append(f"NOT PUBLISHED: {source} -> {raw} (add {target} to site/public-files.json or change the link)")
                 continue
             checked += 1

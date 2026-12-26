@@ -1,24 +1,22 @@
-"""Prevent accidental deployment and regression of the Cloudflare Pages layout."""
+"""Prevent obsolete hosting configuration and preserve public-site layout."""
+
 from pathlib import Path
+import json
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_public_site_workflow_is_validation_only_and_cloudflare_based():
-    path = ROOT / ".github/workflows/deploy.yml"
-    source = path.read_text(encoding="utf-8")
-    workflow = yaml.safe_load(source)
+def test_cloudflare_pages_is_the_only_public_site_host():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     triggers = workflow.get("on", workflow.get(True))
-    assert "workflow_dispatch" not in triggers
+    assert set(triggers) == {"push", "pull_request"}
     assert set(workflow["jobs"]) == {"quality"}
-    assert "node scripts/build-public-site.cjs --cloudflare-pages" in source
-
-
-def test_api_nested_paths_are_served_by_cloudflare_pages_function():
+    routes = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+    assert routes["provider"] == "cloudflare-pages"
     assert (ROOT / "functions/api/[[path]].js").is_file()
-    assert not (ROOT / "api/index.js").exists()
     assert not (ROOT / "vercel.json").exists()
+    assert not (ROOT / "api/index.js").exists()
 
 
 def test_mobile_roadmap_has_one_column_per_visible_child():
