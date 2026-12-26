@@ -100,7 +100,8 @@ footer {{ margin-top: 28px; font-size: 8pt; color: #475569; }}
 <div class="meta">
 <p><strong>Case:</strong> {_text(case.get("title"))}</p>
 <p><strong>Case ID:</strong> {_text(case.get("case_id"))}</p>
-<p><strong>Status / Priority:</strong> {_text(case.get("status"))} / {_text(case.get("priority"))}</p>
+<p><strong>Status / Priority:</strong> {_text(case.get("status"))} /
+{_text(case.get("priority"))}</p>
 <p><strong>Created:</strong> {_text(case.get("created_at"))}</p>
 <p><strong>Report generated:</strong> {_text(manifest.get("generated_at"))}</p>
 <p><strong>Evidence records:</strong> {_text(manifest.get("evidence_count"))}</p>
@@ -117,19 +118,24 @@ investigation aids. They are not proof of causation, attribution, or initial com
 
 <h2>Root-Cause Candidate Review</h2>
 <table>
-<thead><tr><th>Rank</th><th>Event ID</th><th>Host</th><th>Event Type</th><th>Ranking Points</th><th>Assessment</th></tr></thead>
-<tbody>{''.join(candidate_rows) or '<tr><td colspan="6">No reviewable candidates.</td></tr>'}</tbody>
+<thead><tr><th>Rank</th><th>Event ID</th><th>Host</th>
+<th>Event Type</th><th>Ranking Points</th><th>Assessment</th></tr></thead>
+<tbody>
+{''.join(candidate_rows) or '<tr><td colspan="6">No reviewable candidates.</td></tr>'}
+</tbody>
 </table>
 
 <h2>Case-Linked Events</h2>
 <table>
-<thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th><th>Event Type</th><th>Severity</th><th>SHA-256</th></tr></thead>
+<thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th>
+<th>Event Type</th><th>Severity</th><th>SHA-256</th></tr></thead>
 <tbody>{''.join(event_rows) or '<tr><td colspan="6">No linked events.</td></tr>'}</tbody>
 </table>
 
 <h2>Case-Linked Alerts</h2>
 <table>
-<thead><tr><th>Alert ID</th><th>Event ID</th><th>Rule</th><th>Severity</th><th>Title</th><th>SHA-256</th></tr></thead>
+<thead><tr><th>Alert ID</th><th>Event ID</th><th>Rule</th>
+<th>Severity</th><th>Title</th><th>SHA-256</th></tr></thead>
 <tbody>{''.join(alert_rows) or '<tr><td colspan="6">No linked alerts.</td></tr>'}</tbody>
 </table>
 
