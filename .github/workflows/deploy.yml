@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Test public-site builder and legacy API contract
+      - name: Test Cloudflare Pages API and public-site contract
         run: node --test tests/cloudflare-pages-api.test.cjs tests/public-site-build.test.cjs
 
       - name: Build Cloudflare Pages allowlist
@@ -57,7 +57,9 @@ jobs:
         run: |
           test -d public-site
           test -f public-site/index.html
+          test -f 'functions/api/[[path]].js'
           test ! -e public-site/api/index.js
+          test ! -e public-site/vercel.json
 
       - name: Scan public HTML for credential patterns
         run: |
