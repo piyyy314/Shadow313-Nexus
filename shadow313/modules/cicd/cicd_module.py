@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from .sarif_builder import SARIFBuilder
-from .secret_scanner import SecretScanner
+from .strict_secret_scanner import SecretScanner
 from .junit_builder import build_junit_xml
 
 GITHUB_ACTIONS_WORKFLOW = """\
@@ -38,7 +39,9 @@ jobs:
       - name: Install Shadow313
         run: pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@48bedb15e37bb31e6f51253f3e28a2700c9fcf44
       - name: Run Secret Scan
-        run: git diff HEAD~1 | shadow313 cicd --scan-secrets - --output-sarif secrets.sarif || true
+        run: |
+          set -o pipefail
+          git diff HEAD~1 | shadow313 cicd --scan-secrets - --output-sarif secrets.sarif
       - name: Run Full Security Scan
         run: shadow313 cicd --scan-secrets ./ --severity-threshold high --output-sarif shadow313.sarif
       - name: Upload SARIF
@@ -68,6 +71,7 @@ shadow313-security:
 
 PRE_COMMIT_HOOK = """\
 #!/usr/bin/env bash
+set -euo pipefail
 echo "[Shadow313] Running pre-commit security checks..."
 DIFF=$(git diff --cached)
 if [ -n "$DIFF" ]; then
@@ -166,7 +170,13 @@ class CICDModule:
                 diff_text = sys.stdin.read()
                 result["secret_hits"] = scanner.scan_diff(diff_text)
             elif diff:
-                diff_text = Path(diff).read_text(errors="replace") if Path(diff).exists() else diff
+                diff_path = Path(diff)
+                if diff_path.exists():
+                    diff_text = diff_path.read_text(encoding="utf-8")
+                elif diff_path.suffix.lower() in {".diff", ".patch"}:
+                    raise FileNotFoundError(f"Secret scan diff file does not exist: {diff_path}")
+                else:
+                    diff_text = diff
                 result["secret_hits"] = scanner.scan_diff(diff_text)
             else:
                 result["secret_hits"] = scanner.scan_directory(scan_path)
@@ -235,43 +245,120 @@ class CICDModule:
         return {"module": "cicd", "mode": "pipeline_security"}
 
     def _run_vuln_scan(self, path: str) -> list[dict]:
-        """Audit up to three dependency files below path using the vuln module.
+        """Audit every supported dependency manifest; incomplete scans raise."""
+        base = Path(path).expanduser()
+        try:
+            base.stat()
+        except FileNotFoundError as exc:
+            raise FileNotFoundError(f"Dependency scan directory does not exist: {base}") from exc
+        except OSError as exc:
+            raise RuntimeError(
+                f"Dependency scan cannot access {base}: {type(exc).__name__}"
+            ) from exc
+        if not base.is_dir():
+            raise NotADirectoryError(f"Dependency scan path is not a directory: {base}")
+        base = base.resolve(strict=True)
 
-        Scanner unavailability, malformed results, and audit failures raise
-        explicit errors; they must never be represented as a clean zero-finding
-        result.
-        """
-        findings = []
-        base = Path(path)
-        dep_files = (
-            list(base.rglob("requirements.txt"))
-            + list(base.rglob("package.json"))
-            + list(base.rglob("go.mod"))
-        )
+        supported_manifests = {
+            "requirements.txt",
+            "package.json",
+            "go.mod",
+            "Gemfile.lock",
+            "Cargo.toml",
+        }
+        ignored_directories = {
+            ".git",
+            "node_modules",
+            "__pycache__",
+            ".venv",
+            "venv",
+            "env",
+            "dist",
+            "build",
+            ".mypy_cache",
+        }
+        dep_files = []
+
+        def raise_walk_error(error: OSError) -> None:
+            raise error
+
+        for current_root, directories, filenames in os.walk(
+            base, topdown=True, onerror=raise_walk_error, followlinks=False
+        ):
+            retained_directories = []
+            for name in directories:
+                if name in ignored_directories:
+                    continue
+                directory = Path(current_root) / name
+                if directory.is_symlink():
+                    raise RuntimeError(
+                        f"Dependency scan cannot follow symlinked directory: {directory}"
+                    )
+                retained_directories.append(name)
+            directories[:] = retained_directories
+
+            for filename in filenames:
+                if filename not in supported_manifests:
+                    continue
+                dep_file = Path(current_root) / filename
+                if dep_file.is_symlink():
+                    raise RuntimeError(
+                        f"Dependency scan cannot follow symlinked manifest: {dep_file}"
+                    )
+                dep_files.append(dep_file)
+
+        dep_files.sort()
         if not dep_files:
             return []
+
         vuln_module = self.kernel.get_module("vuln")
         if vuln_module is None:
             raise RuntimeError(
                 "Dependency vulnerability scanner module is unavailable; "
                 "refusing to report a clean scan."
             )
-        for dep_file in dep_files[:3]:
+
+        findings = []
+        for dep_file in dep_files:
             try:
-                res = vuln_module.run(audit_deps=str(dep_file), quick=True)
+                result = vuln_module.run(audit_deps=str(dep_file), quick=True)
             except Exception as exc:
                 raise RuntimeError(
-                    f"Dependency vulnerability scan failed for {dep_file}: {type(exc).__name__}"
+                    f"Dependency vulnerability scan failed for {dep_file}: " f"{type(exc).__name__}"
                 ) from exc
-            if not isinstance(res, dict) or not isinstance(res.get("findings"), list):
+            if not isinstance(result, dict):
                 raise RuntimeError(
                     f"Dependency vulnerability scanner returned an invalid result for {dep_file}."
                 )
-            for finding in res["findings"]:
+
+            dep_findings = result.get("dep_audit")
+            if not isinstance(dep_findings, list):
+                raise RuntimeError(
+                    f"Dependency vulnerability scanner omitted dep_audit results for {dep_file}."
+                )
+
+            for finding in dep_findings:
                 if not isinstance(finding, dict):
                     raise RuntimeError(
                         f"Dependency vulnerability scanner returned a malformed finding for {dep_file}."
                     )
+                if finding.get("error"):
+                    raise RuntimeError(
+                        f"Dependency audit failed for {dep_file}: {finding['error']}"
+                    )
+                severity = finding.get("severity")
+                if not isinstance(severity, str):
+                    raise RuntimeError(
+                        f"Dependency audit returned an unknown severity for {dep_file}."
+                    )
+                severity = severity.lower()
+                if severity == "none":
+                    severity = "info"
+                if severity not in self.SEVERITY_ORDER:
+                    raise RuntimeError(
+                        f"Dependency audit returned an unknown severity for {dep_file}."
+                    )
+                finding["severity"] = severity
                 finding["source"] = str(dep_file)
                 findings.append(finding)
         return findings
@@ -288,7 +375,11 @@ class CICDModule:
                 line=int(f.get("line", 0)),
                 cve=f.get("cve", ""),
             )
-        return builder.build()
+        report = builder.build()
+        driver = report["runs"][0]["tool"]["driver"]
+        driver["version"] = "4.0.0"
+        driver["informationUri"] = "https://github.com/piyyy314/Shadow313-Nexus"
+        return report
 
     def _generate_template(self, target: str) -> None:
         """Write the selected CI template, creating parents and replacing any file.
@@ -329,8 +420,5 @@ class CICDModule:
 
     @staticmethod
     def _read_stdin() -> str:
-        """Read stdin, returning an empty string if reading fails."""
-        try:
-            return sys.stdin.read()
-        except Exception:
-            return ""
+        """Read stdin; I/O failures propagate instead of becoming an empty diff."""
+        return sys.stdin.read()
