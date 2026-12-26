@@ -250,7 +250,7 @@ def test_telegram_package_exports_are_lazy_for_module_entrypoint():
     for name in ("shadow313.integrations.telegram", "shadow313.integrations.telegram.bot"):
         sys.modules.pop(name, None)
     try:
-        import shadow313.integrations.telegram
+        __import__('shadow313.integrations.telegram')
 
         assert "shadow313.integrations.telegram.bot" not in sys.modules
     finally:
