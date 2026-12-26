@@ -21,15 +21,32 @@ PATTERNS = [
 ]
 
 
+def _is_dynamic_reference(value):
+    return bool(
+        re.search(
+            r"\\$\\{\\{.*?\\}\\}|\\$\\([^)]*\\)|\\$\\{[A-Z_][A-Z0-9_]*(?::-[^}]*)?\\}",
+            value,
+        )
+    )
+
+
 def violations(path, content, fixtures):
     allowed = fixtures.get(path, [])
     for index, line in enumerate(content.splitlines()):
         for pattern in PATTERNS:
-            if re.search(pattern, line):
-                digest = hashlib.sha256(line.encode()).hexdigest()
-                if digest not in allowed:
-                    yield index + 1
-                break
+            match = re.search(pattern, line)
+            if not match:
+                continue
+            if "API[_-]?KEY" in pattern and len(match.groups()) >= 2:
+                key, value = match.group(1), match.group(2)
+                normalized_key = re.sub(r"[_-]", "", key).lower()
+                normalized_value = re.sub(r"[_-]", "", value).lower()
+                if _is_dynamic_reference(value) or normalized_value == normalized_key:
+                    continue
+            digest = hashlib.sha256(line.encode()).hexdigest()
+            if digest not in allowed:
+                yield index + 1
+            break
 
 
 def read_tracked_text(path):
