@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,7 +14,9 @@ from shadow313.core.session import Session
 
 
 @pytest.fixture(autouse=True)
-def isolate_key_manager(monkeypatch):
+def isolate_key_manager(monkeypatch, request):
+    if request.node.name.startswith("test_keychain_"):
+        return
     monkeypatch.setattr(KeyManager, "_from_keychain", lambda self: None)
 
     def store_to_test_file(self, key):
@@ -101,3 +105,103 @@ def test_list_sessions_includes_encrypted_metadata_without_decrypting(tmp_path):
     assert by_id[encrypted.id]["metadata_status"] == "encrypted_or_unreadable"
     assert by_id[encrypted.id]["target"] == ""
     assert len(listed) == 2
+
+
+def test_keychain_unavailable_uses_protected_file_fallback(tmp_path, monkeypatch):
+    class KeyringError(Exception):
+        pass
+
+    def unavailable(*args):
+        raise KeyringError("backend unavailable")
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=KeyringError),
+        get_password=unavailable,
+        set_password=unavailable,
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    manager = KeyManager(tmp_path / "session.key")
+
+    assert manager._from_keychain() is None
+    manager._store_key(b"k" * 32)
+    assert (tmp_path / "session.key").read_bytes() == b"k" * 32
+
+
+def test_keychain_corrupt_key_is_not_silently_replaced(tmp_path, monkeypatch):
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=type("KeyringError", (Exception,), {})),
+        get_password=lambda *args: "not-hex",
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    manager = KeyManager(tmp_path / "session.key")
+
+    with pytest.raises(RuntimeError, match="keychain session key is malformed"):
+        manager._from_keychain()
+
+
+def test_keychain_unexpected_programming_error_is_not_swallowed(tmp_path, monkeypatch):
+    class KeyringError(Exception):
+        pass
+
+    def broken(*args):
+        raise RuntimeError("unexpected backend programming error")
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=KeyringError),
+        get_password=broken,
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    manager = KeyManager(tmp_path / "session.key")
+
+    with pytest.raises(RuntimeError, match="unexpected backend programming error"):
+        manager._from_keychain()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symlink semantics required")
+def test_keychain_key_file_reader_rejects_symlink(tmp_path):
+    target = tmp_path / "target"
+    target.write_bytes(b"k" * 32)
+    key_file = tmp_path / "session.key"
+    key_file.symlink_to(target)
+    manager = KeyManager(key_file)
+
+    with pytest.raises(RuntimeError, match="must not be a symlink"):
+        manager._from_key_file()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symlink semantics required")
+def test_keychain_key_file_writer_rejects_symlink(tmp_path, monkeypatch):
+    target = tmp_path / "target"
+    target.write_bytes(b"original-target-content")
+    key_file = tmp_path / "session.key"
+    key_file.symlink_to(target)
+    class KeyringError(Exception):
+        pass
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=KeyringError),
+        set_password=lambda *args: (_ for _ in ()).throw(KeyringError("unavailable")),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    manager = KeyManager(key_file)
+
+    with pytest.raises(RuntimeError, match="must not be a symlink"):
+        manager._store_key(b"k" * 32)
+    assert target.read_bytes() == b"original-target-content"
+
+
+def test_keychain_key_file_write_is_atomic_and_private(tmp_path, monkeypatch):
+    class KeyringError(Exception):
+        pass
+
+    fake_keyring = SimpleNamespace(
+        errors=SimpleNamespace(KeyringError=KeyringError),
+        set_password=lambda *args: (_ for _ in ()).throw(KeyringError("unavailable")),
+    )
+    monkeypatch.setitem(sys.modules, "keyring", fake_keyring)
+    manager = KeyManager(tmp_path / "session.key")
+    manager._store_key(b"k" * 32)
+    assert manager._key_file.read_bytes() == b"k" * 32
+    if os.name == "posix":
+        assert stat.S_IMODE(manager._key_file.stat().st_mode) == 0o600
+        assert stat.S_IMODE(manager._key_file.parent.stat().st_mode) == 0o700
