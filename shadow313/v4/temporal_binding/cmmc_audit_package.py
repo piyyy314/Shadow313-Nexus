@@ -467,7 +467,8 @@ class CMMCAuditPackageBuilder:
         if not self._receipts:
             raise ValueError("No receipts to package")
 
-        package_id = f"S313-AUDIT-{datetime.now(UTC).strftime('%Y-%m-%d')}-{secrets.token_hex(4).upper()}"
+        package_date = datetime.now(UTC).strftime("%Y-%m-%d")
+        package_id = f"S313-AUDIT-{package_date}-{secrets.token_hex(4).upper()}"
 
         # Build Merkle tree from leaf hashes
         leaf_hashes = [r.leaf_hash for r in self._receipts]
