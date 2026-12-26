@@ -111,9 +111,7 @@ class VersionChecker:
 
             latest = data["info"]["version"]
             release_files = (
-                data.get("urls", [])
-                if version
-                else data.get("releases", {}).get(latest, [])
+                data.get("urls", []) if version else data.get("releases", {}).get(latest, [])
             )
             wheel = next(
                 (
@@ -236,8 +234,6 @@ class VersionChecker:
         return results
 
 
-
-
 class IntegrityVerifier:
     """Verifies wheel identity, archive integrity, size, and SHA-256 before installation."""
 
@@ -275,14 +271,17 @@ class IntegrityVerifier:
                     return {"valid": False, "error": "Wheel expands beyond the permitted size"}
                 for entry in entries:
                     archive_path = PurePosixPath(entry.filename)
-                    if archive_path.is_absolute() or ".." in archive_path.parts or "\\" in entry.filename:
+                    if (
+                        archive_path.is_absolute()
+                        or ".." in archive_path.parts
+                        or "\\" in entry.filename
+                    ):
                         return {"valid": False, "error": "Wheel contains an unsafe archive path"}
                 corrupt_entry = archive.testzip()
                 if corrupt_entry:
                     return {"valid": False, "error": f"Corrupt wheel entry: {corrupt_entry}"}
                 metadata_files = [
-                    name for name in archive.namelist()
-                    if name.endswith(".dist-info/METADATA")
+                    name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
                 ]
                 if len(metadata_files) != 1:
                     return {"valid": False, "error": "Wheel must contain exactly one METADATA file"}
@@ -315,8 +314,6 @@ class IntegrityVerifier:
             "size": size,
             "path": str(path),
         }
-
-
 
 
 class RollbackManager:
@@ -389,8 +386,6 @@ class RollbackManager:
                             "Skipping unreadable update record %s: %s", info_file, exc
                         )
         return sorted(backups, key=lambda item: item.get("created_at", ""), reverse=True)
-
-
 
 
 class Updater:
@@ -490,9 +485,7 @@ class Updater:
             str(wheel_path),
         ]
         try:
-            result = subprocess.run(
-                command, capture_output=True, text=True, timeout=120
-            )
+            result = subprocess.run(command, capture_output=True, text=True, timeout=120)
             if result.returncode != 0:
                 self.rollback.rollback(backup_id)
                 return UpdateResult(
@@ -712,7 +705,6 @@ class Updater:
             if local.exists():
                 return local.read_text()[:2000]
             return "Changelog not available"
-
 
 
 class UpdateModule:
