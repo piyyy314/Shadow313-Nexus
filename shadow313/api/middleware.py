@@ -137,7 +137,7 @@ def create_access_token(
 ) -> str:
     """Create a signed JWT access token."""
     if not HAS_JWT:
-        raise RuntimeError("python-jose required for JWT: install PyJWT>=2.15.1")
+        raise RuntimeError("PyJWT required for JWT: install PyJWT>=2.15.1")
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=JWT_EXPIRE_MIN))
     payload = {
         "sub": subject,
