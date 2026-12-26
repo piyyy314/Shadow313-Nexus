@@ -1,10 +1,10 @@
 """Stage 2 — OSV / GHSA Pre-CVE Advisory Feed Normalizer."""
 from __future__ import annotations
 
-import json
-import urllib.request
+import urllib.parse
 from typing import Any
 
+import requests
 from shadow313.core.safe_http import validate_http_url
 
 ALLOWED_HOSTS = frozenset({"services.nvd.nist.gov", "api.osv.dev", "api.github.com"})
@@ -12,9 +12,19 @@ ALLOWED_HOSTS = frozenset({"services.nvd.nist.gov", "api.osv.dev", "api.github.c
 
 def fetch_json_allowlisted(url: str, timeout: int = 15) -> dict[str, Any]:
     validate_http_url(url)
-    host = urllib.request.urlparse(url).hostname or ""
+    host = urllib.parse.urlsplit(url).hostname or ""
     if host not in ALLOWED_HOSTS:
         raise ValueError(f"Disallowed supply-chain feed host: {host}")
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "Shadow313-CI/4.0.1"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - allowlisted HTTPS hosts only
-        return json.loads(resp.read().decode("utf-8"))
+    response = requests.get(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "Shadow313-CI/4.0.1"},
+        timeout=timeout,
+        allow_redirects=False,
+    )
+    if 300 <= response.status_code < 400:
+        raise ValueError("Supply-chain feed redirects are not allowed")
+    response.raise_for_status()
+    data = response.json()
+    if not isinstance(data, dict):
+        raise ValueError("Supply-chain feed returned an invalid JSON object")
+    return data
