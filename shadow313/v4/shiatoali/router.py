@@ -301,7 +301,9 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
         except ValueError as exc:
             assessment = {
                 "status": "analysis_not_run",
-                "assessment": "Root-cause analysis was skipped; the evidence export is still available.",
+                "assessment": (
+                    "Root-cause analysis was skipped; the evidence export is still available."
+                ),
                 "candidates": [],
                 "limitations": [str(exc)],
             }
