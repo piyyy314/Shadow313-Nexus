@@ -345,6 +345,10 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 "Cache-Control": "no-store",
                 "Referrer-Policy": "no-referrer",
                 "X-Content-Type-Options": "nosniff",
+                "Access-Control-Expose-Headers": (
+                    "X-Shadow313-Manifest-SHA256, X-Shadow313-Report-SHA256, "
+                    "X-Shadow313-Audit-Status"
+                ),
                 "X-Shadow313-Manifest-SHA256": manifest["manifest_sha256"],
                 "X-Shadow313-Report-SHA256": report_sha256,
                 "X-Shadow313-Audit-Status": audit["audit_status"],
