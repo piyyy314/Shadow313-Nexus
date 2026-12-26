@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from shadow313.v4.shiatoali.ml_anomaly import ShiatoAliAnomalyModel
+from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
@@ -68,6 +69,18 @@ class EventRequest(BaseModel):
     timestamp: str | None = None
     event_id: str | None = Field(default=None, max_length=100)
     raw: dict[str, Any] = Field(default_factory=dict)
+
+
+def _load_case_evidence(
+    store: ShiatoAliStore,
+    case_id: str,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Load case metadata and its linked evidence for a single export request."""
+    case = store.get_case(case_id)
+    if case is None:
+        return None, None
+    telemetry = store.get_case_telemetry(case_id)
+    return case, telemetry
 
 
 def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
@@ -218,6 +231,36 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             "case_id": case_id,
             "assessment": assessment,
         }
+
+    @router.get("/cases/{case_id}/evidence-manifest")
+    async def export_case_evidence_manifest(
+        case_id: str,
+        actor: str = Depends(auth_dependency),
+    ) -> dict[str, Any]:
+        case, telemetry = await run_in_threadpool(
+            _load_case_evidence,
+            store,
+            case_id,
+        )
+        if case is None or telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        try:
+            manifest = build_evidence_manifest(
+                {"case_id": case["case_id"]},
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+            audit = await run_in_threadpool(
+                store.record_evidence_manifest_export,
+                case_id=case_id,
+                manifest_sha256=manifest["manifest_sha256"],
+                evidence_count=manifest["evidence_count"],
+                actor=actor,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        manifest["audit"] = audit
+        return manifest
 
     @router.post("/cases/{case_id}/root-cause/review")
     async def review_case_root_cause(
