@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import hashlib
+from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -177,10 +177,24 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
         if telemetry is None:
             raise HTTPException(status_code=404, detail="case telemetry not found")
         try:
-            assessment = analyze_case_root_cause(
+            root_assessment = analyze_case_root_cause(
                 telemetry["events"],
                 telemetry["alerts"],
             )
+            assessment = {
+                "status": root_assessment.get("status"),
+                "assessment": (
+                    "Evidence ranking is a triage aid and does not establish attribution or causation."
+                ),
+                "candidates": [
+                    (
+                        f"Event {candidate.get('event_id')} "
+                        f"(rank {candidate.get('rank')}, score {candidate.get('ranking_score')})"
+                    )
+                    for candidate in root_assessment.get("candidates", [])
+                ],
+                "limitations": root_assessment.get("limitations", []),
+            }
             manifest = build_evidence_manifest(
                 {"case_id": case_id},
                 telemetry["events"],
