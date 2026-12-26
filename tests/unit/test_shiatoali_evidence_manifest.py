@@ -184,6 +184,10 @@ def test_ed25519_signature_verifies_and_trusted_key_is_enforced():
     assert verified["signature_valid"] is True
     assert verified["signing_key_id"] == "ci-evidence-key-01"
 
+    altered_key_id = deepcopy(signed)
+    altered_key_id["signing_key_id"] = "trusted-key-impersonation"
+    assert verify_evidence_manifest(altered_key_id)[ "valid" ] is False
+
     altered = deepcopy(signed)
     altered["entries"][0]["record"]["message"] = "tampered after signing"
     assert verify_evidence_manifest(altered, require_signature=True)["valid"] is False
