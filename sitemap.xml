@@ -200,12 +200,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://shadow313.dev/docs/identity-platform.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
+<url>
     <loc>https://shadow313.dev/docs/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
