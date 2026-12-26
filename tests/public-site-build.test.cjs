@@ -33,3 +33,23 @@ test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
   assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
   assert.ok(fs.existsSync(path.join(output, 'index.html')));
 });
+
+test('public build preserves authored dashboard content without blanket reference notices', () => {
+  build();
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  const injectedNotice = /<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px\/1\.6 system-ui">Reference \/ demo content\. Static metrics and service labels are not live health, scan results, certifications, or signed receipts\. Run and verify the local tools separately\.<\/aside>/;
+  for (const relative of allowlist.filter(file => file.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(output, relative), 'utf8');
+    assert.doesNotMatch(html, injectedNotice, `blanket notice injected into ${relative}`);
+    assert.doesNotMatch(html, /Reference\/demo content; metrics are computed from the coverage map, not live results/);
+  }
+});
+
+test('security.txt is publicly allowlisted and uses the approved contact', () => {
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  assert.ok(allowlist.includes('.well-known/security.txt'));
+  const security = fs.readFileSync(path.join(root, '.well-known/security.txt'), 'utf8');
+  assert.match(security, /^Contact: mailto:pitty313@proton\.me$/m);
+  assert.match(security, /^Contact: https:\/\/github\.com\/piyyy314\/Shadow313-Nexus\/security\/advisories$/m);
+  assert.match(security, /^Expires: \d{4}-\d{2}-\d{2}T/m);
+});
