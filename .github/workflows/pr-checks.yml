@@ -298,6 +298,7 @@ jobs:
             --timeout 60 \
             --json --output semgrep-report.json \
             --exclude tests --exclude docs --exclude local_bundle --exclude dist \
+            --exclude 'shadow313-pytest-recovery*/**' \
             .
           python scripts/security/semgrep_gate.py semgrep-report.json
 

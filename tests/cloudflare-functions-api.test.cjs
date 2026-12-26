@@ -47,3 +47,16 @@ test('Cloudflare Pages Function enforces 405 Method Not Allowed and 404 Not Foun
   const unknown = await onRequest({ request: new Request('https://shadow313.dev/api/nonexistent'), env: {} });
   assert.equal(unknown.status, 404);
 });
+
+test('Cloudflare gateway keeps receipt creation POST-only and event routes available', async () => {
+  const onRequest = loadPagesFunction();
+  const invoke = (route, method = 'GET') => onRequest({
+    request: new Request(`https://shadow313.dev${route}`, { method }), env: {},
+  });
+  const create = await invoke('/api/bind/create');
+  assert.equal(create.status, 405);
+  assert.equal(create.headers.get('allow'), 'POST');
+  assert.equal((await invoke('/api/events/stats')).status, 503);
+  assert.equal((await invoke('/api/events', 'POST')).status, 503);
+  assert.equal((await invoke('/api/shiatoali/unknown')).status, 404);
+});
