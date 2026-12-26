@@ -22,5 +22,11 @@
   "docs/s313-apt-simulation.html",
   "docs/security/quantum-platform-threat-model.md",
   "docs/security/threat-model.md",
-  "docs/vsat/VSAT_TSI_EVENT_LOG_2026-09-24.txt"
+  "docs/vsat/RF_Jamming_Analysis_2026-09-24.md",
+  "docs/vsat/SIGINT_Eavesdropping_Report_2026.md",
+  "docs/vsat/VSAT_Hardening_Checklist.md",
+  "docs/vsat/VSAT_TSI_EVENT_LOG_2026-09-24.txt",
+  "docs/vsat/WAR_GAMES_REPORT_2026.md",
+  "docs/vsat/YARA_SCAN_VSAT_Firmware_Backdoor.json",
+  "docs/vsat/satexpert_intel_report_2026-09-24.txt"
 ]
