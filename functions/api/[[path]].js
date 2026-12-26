@@ -253,7 +253,13 @@ export async function onRequest({ request, env }) {
     }
 
     const upstreamPath = health ? "/health" : path + url.search;
-    const headers = new Headers({ Accept: "application/json" });
+    const forensicReport = effectiveMethod === "GET" &&
+      /^\/api\/shiatoali\/cases\/[^/]+\/forensic-report$/.test(path);
+    const reportFormat = url.searchParams.get("format") === "html" ? "html" : "pdf";
+    const upstreamAccept = forensicReport
+      ? (reportFormat === "html" ? "text/html" : "application/pdf")
+      : "application/json";
+    const headers = new Headers({ Accept: upstreamAccept });
     if (body) headers.set("Content-Type", "application/json");
     if (route) headers.set("X-API-Key", backendKey);
 
@@ -300,7 +306,49 @@ export async function onRequest({ request, env }) {
     }
 
     const contentType = upstream.headers.get("content-type") || "application/json";
-    if (!/^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|$)/i.test(contentType)) {
+    const jsonContent = /^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|$)/i.test(contentType);
+    if (forensicReport && !upstream.ok && jsonContent) {
+      return response(upstream.status, read.body, {
+        ...cors,
+        "Content-Type": contentType,
+      }, method);
+    }
+
+    if (forensicReport && upstream.ok) {
+      const expectedReportType = reportFormat === "html"
+        ? /^text\/html(?:\s*;|$)/i
+        : /^application\/pdf(?:\s*;|$)/i;
+      if (!expectedReportType.test(contentType)) {
+        return json(502, {
+          status: "unavailable",
+          backend_connected: false,
+          error: "invalid_forensic_report_content_type",
+        }, cors, method);
+      }
+      const reportHeaders = {
+        ...cors,
+        "Content-Type": contentType,
+        "Access-Control-Expose-Headers": (
+          "Content-Disposition, X-Shadow313-Manifest-SHA256, "
+          "X-Shadow313-Report-SHA256, X-Shadow313-Audit-Status"
+        ),
+      };
+      for (const name of [
+        "Content-Disposition",
+        "Cache-Control",
+        "Referrer-Policy",
+        "X-Content-Type-Options",
+        "X-Shadow313-Manifest-SHA256",
+        "X-Shadow313-Report-SHA256",
+        "X-Shadow313-Audit-Status",
+      ]) {
+        const value = upstream.headers.get(name);
+        if (value) reportHeaders[name] = value;
+      }
+      return response(upstream.status, read.body, reportHeaders, method);
+    }
+
+    if (!jsonContent) {
       return json(502, {
         status: "unavailable",
         backend_connected: false,
