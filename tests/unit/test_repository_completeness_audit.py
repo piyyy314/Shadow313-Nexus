@@ -44,6 +44,74 @@ def test_continue_on_error_is_a_review_warning_not_automatic_failure(tmp_path):
     assert all(finding.severity == "WARN" for finding in ci_findings)
 
 
+def test_enforced_continue_on_error_is_not_reported_as_fail_open(tmp_path):
+    workflow = tmp_path / ".github" / "workflows" / "enforced.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        "jobs:\n"
+        "  scan:\n"
+        "    steps:\n"
+        "      - name: Run scanner\n"
+        "        id: scanner\n"
+        "        continue-on-error: true\n"
+        "        run: scanner\n"
+        "      - name: Enforce scanner result\n"
+        "        if: always()\n"
+        "        env:\n"
+        "          SCAN_OUTCOME: ${{ steps.scanner.outcome }}\n"
+        "        run: test \"$SCAN_OUTCOME\" = success\n",
+        encoding="utf-8",
+    )
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [workflow]
+
+    scan_text(state)
+
+    assert not [finding for finding in state.findings if finding.category == "ci"]
+
+
+def test_cleanup_commands_with_or_true_are_not_fail_open(tmp_path):
+    workflow = tmp_path / ".github" / "workflows" / "cleanup.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        "jobs:\n"
+        "  cleanup:\n"
+        "    steps:\n"
+        "      - name: Stop API server\n"
+        "        run: kill \"$PID\" 2>/dev/null || true\n"
+        "      - name: Cleanup Docker service\n"
+        "        run: docker rm -f test-service 2>/dev/null || true\n",
+        encoding="utf-8",
+    )
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [workflow]
+
+    scan_text(state)
+
+    assert not [finding for finding in state.findings if finding.category == "ci"]
+
+
+def test_non_cleanup_or_true_command_remains_a_review_warning(tmp_path):
+    workflow = tmp_path / ".github" / "workflows" / "validation.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        "jobs:\n"
+        "  validate:\n"
+        "    steps:\n"
+        "      - name: Run tests\n"
+        "        run: pytest || true\n",
+        encoding="utf-8",
+    )
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [workflow]
+
+    scan_text(state)
+
+    ci_findings = [finding for finding in state.findings if finding.category == "ci"]
+    assert len(ci_findings) == 1
+    assert ci_findings[0].severity == "WARN"
+
+
 def test_audit_source_roots_cover_scripts_and_operational_subsystems():
     assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(
         DEFAULT_SOURCE_ROOTS
