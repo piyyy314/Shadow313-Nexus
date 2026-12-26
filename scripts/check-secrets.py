@@ -6,6 +6,7 @@ The fixture file contains reviewed, path-specific fingerprints for known detecti
 Adding a fixture requires reviewing both the exact source line and its specific path.
 No candidate values are printed in diagnostics.
 """
+
 import hashlib
 import json
 import re
@@ -48,20 +49,22 @@ def main():
         # Generated pytest recovery trees contain deliberately malformed fixtures,
         # binary payloads, and broken symlinks; they are not shipped application files.
         parts = Path(path).parts
-        if (any(part in {'node_modules', 'docs-archive', '.github'} for part in parts)
-                or path == 'scripts/check-secrets.py'
-                or path.startswith('shadow313-pytest-recovery')):
+        if (
+            any(part in {"node_modules", "docs-archive", ".github"} for part in parts)
+            or path == "scripts/check-secrets.py"
+            or path.startswith("shadow313-pytest-recovery")
+        ):
             continue
         candidate = root / path
         if candidate.is_symlink() or not candidate.is_file():
             continue
         content = candidate.read_text(encoding="utf-8", errors="replace")
         for line in violations(path, content, fixtures):
-            print(f'FAIL: possible secret at {path}:{line} (value withheld)')
+            print(f"FAIL: possible secret at {path}:{line} (value withheld)")
             errors += 1
-    print(f'Secret scan: {errors} unapproved match(es).')
+    print(f"Secret scan: {errors} unapproved match(es).")
     return 1 if errors else 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())
