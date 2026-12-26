@@ -17,7 +17,7 @@ pip install 'shadow313-nexus[reports]'
 
 ## Report contents
 
-The report includes case metadata, a root-cause assessment when the event count is within the analysis limit, ranked candidates, case-linked event and alert inventories, record hashes, the manifest digest, and explicit analysis limitations.
+The report includes case metadata, a root-cause assessment when the event count is within the analysis limit, ranked candidates and their reasons, an observed event timeline, time-ordered entity relationships, alternative hypotheses, case-linked event and alert inventories, record hashes, the manifest digest, and explicit analysis limitations. Shared entity values are omitted from the relationship table to reduce unnecessary disclosure.
 
 Raw event payloads are deliberately omitted from the human-readable report. All dynamic values are HTML-escaped. The evidence manifest remains the authoritative machine-verifiable inventory.
 
