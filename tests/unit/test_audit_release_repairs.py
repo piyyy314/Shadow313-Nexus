@@ -165,7 +165,7 @@ def test_gateway_url_and_key_without_network(monkeypatch, endpoint):
         engine.chat("test")
     req = send.call_args.args[0]
     assert req.full_url == "https://gateway.example.test/v1/chat/completions"
-    assert req.headers["Authorization"] == "***"
+    assert req.headers["Authorization"] == f"Bearer {engine._api_key}"
 
 
 def test_default_simulation_no_undefined_logger():
