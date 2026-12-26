@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import hashlib
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest
+from shadow313.v4.shiatoali.forensic_report import (
+    render_case_report_html,
+    render_case_report_pdf,
+)
 from shadow313.v4.shiatoali.ml_anomaly import ShiatoAliAnomalyModel
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
@@ -265,6 +270,82 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         manifest["audit"] = audit
         return manifest
+
+    @router.get("/cases/{case_id}/forensic-report")
+    async def export_case_forensic_report(
+        case_id: str,
+        output_format: Literal["html", "pdf"] = Query(default="pdf", alias="format"),
+        actor: str = Depends(auth_dependency),
+    ) -> Response:
+        case, telemetry = await run_in_threadpool(
+            _load_case_evidence,
+            store,
+            case_id,
+        )
+        if case is None or telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        try:
+            manifest = build_evidence_manifest(
+                {"case_id": case["case_id"]},
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        try:
+            assessment = analyze_case_root_cause(
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+        except ValueError as exc:
+            assessment = {
+                "status": "analysis_not_run",
+                "assessment": "Root-cause analysis was skipped; the evidence export is still available.",
+                "candidates": [],
+                "limitations": [str(exc)],
+            }
+
+        report_html = render_case_report_html(case, manifest, assessment)
+        if output_format == "pdf":
+            try:
+                report_bytes = render_case_report_pdf(report_html)
+            except RuntimeError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
+            media_type = "application/pdf"
+            filename = "shadow313-forensic-report.pdf"
+        else:
+            report_bytes = report_html.encode("utf-8")
+            media_type = "text/html"
+            filename = "shadow313-forensic-report.html"
+
+        report_sha256 = hashlib.sha256(report_bytes).hexdigest()
+        try:
+            audit = await run_in_threadpool(
+                store.record_forensic_report_export,
+                case_id=case_id,
+                manifest_sha256=manifest["manifest_sha256"],
+                report_sha256=report_sha256,
+                output_format=output_format,
+                evidence_count=manifest["evidence_count"],
+                actor=actor,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="case not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        return Response(
+            content=report_bytes,
+            media_type=media_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "X-Content-Type-Options": "nosniff",
+                "X-Shadow313-Manifest-SHA256": manifest["manifest_sha256"],
+                "X-Shadow313-Report-SHA256": report_sha256,
+                "X-Shadow313-Audit-Status": audit["audit_status"],
+            },
+        )
 
     @router.post("/cases/{case_id}/root-cause/review")
     async def review_case_root_cause(
