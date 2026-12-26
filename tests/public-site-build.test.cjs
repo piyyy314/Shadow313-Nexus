@@ -65,6 +65,8 @@ test('rescued dashboards and evidence records remain archived and unpublished', 
   const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
   const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
   const archived = [
+    'docs-archive/rescued-from-pictures/Dell-Canada-security-advisories-reference.md',
+    'docs-archive/rescued-from-pictures/README.md',
     'docs/evidence-register.html',
     'docs/DOCUMENTATION_REVIEW_2026-12-25.md',
     'docs/archive/S313-Attack-Surface-Blind-Spot-Analysis-raw.txt',
