@@ -2,6 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
+const os = require("node:os");
+const { pathToFileURL } = require("node:url");
 
 test("Cloudflare gateway source passes Node syntax validation", () => {
   const result = spawnSync(process.execPath, ["--check", "functions/api/[[path]].js"], {
@@ -11,11 +13,15 @@ test("Cloudflare gateway source passes Node syntax validation", () => {
 });
 
 const source = fs.readFileSync("functions/api/[[path]].js", "utf8");
-const encoded = Buffer.from(source, "utf8").toString("base64");
-const gatewayPromise = import(`data:text/javascript;base64,${encoded}`).catch((error) => {
-  console.error('Cloudflare gateway module import failed:', error.stack || error);
-  throw error;
-});
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow313-pages-gateway-"));
+const modulePath = path.join(tempDir, "gateway.mjs");
+fs.writeFileSync(modulePath, source);
+const gatewayPromise = import(pathToFileURL(modulePath).href)
+  .finally(() => fs.rmSync(tempDir, { recursive: true, force: true }))
+  .catch((error) => {
+    console.error("Cloudflare gateway module import failed:", error.stack || error);
+    throw error;
+  });
 const ENV = {
   SHADOW313_BACKEND_URL: "https://api.shadow313.example",
   SHADOW313_BACKEND_API_KEY: "b".repeat(48),
