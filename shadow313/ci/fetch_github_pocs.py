@@ -1,8 +1,9 @@
 """Stage 3 — Trending GitHub PoC Repository Metadata Analyzer."""
 from __future__ import annotations
 
-import urllib.parse
 from typing import Any
+
+import urllib.parse
 
 import requests
 from shadow313.core.safe_http import validate_http_url
