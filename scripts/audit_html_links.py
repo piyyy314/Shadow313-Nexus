@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Audit local HTML links, Cloudflare Pages route targets, and the public allowlist."""
+
 from __future__ import annotations
 
 import argparse
@@ -65,7 +66,9 @@ def main() -> int:
             redirects[parts[0]] = parts[1].lstrip("/") or "index.html"
 
     public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
-    tracked = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts]
+    tracked = [
+        p for p in ROOT.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts
+    ]
     if args.public_only:
         tracked = [ROOT / item for item in public_files if item.endswith((".html", ".htm"))]
 
@@ -126,7 +129,9 @@ def main() -> int:
                 errors.append(f"BROKEN {attr}: {source} -> {raw} (missing {target})")
                 continue
             if source in public_files and target not in public_files:
-                errors.append(f"NOT PUBLISHED: {source} -> {raw} (add {target} to site/public-files.json or change the link)")
+                errors.append(
+                    f"NOT PUBLISHED: {source} -> {raw} (add {target} to site/public-files.json or change the link)"
+                )
                 continue
             checked += 1
             if parsed.fragment and target.lower().endswith((".html", ".htm")):
@@ -136,8 +141,14 @@ def main() -> int:
                     and parsed.fragment in target_page.views
                     and "view-" + parsed.fragment in target_page.ids
                 )
-                if target_page is not None and parsed.fragment not in target_page.ids and not valid_spa_view:
-                    errors.append(f"BROKEN FRAGMENT: {source} -> {raw} (#{parsed.fragment} absent in {target})")
+                if (
+                    target_page is not None
+                    and parsed.fragment not in target_page.ids
+                    and not valid_spa_view
+                ):
+                    errors.append(
+                        f"BROKEN FRAGMENT: {source} -> {raw} (#{parsed.fragment} absent in {target})"
+                    )
 
     print(f"HTML files scanned: {len(tracked)}")
     print(f"Local references checked: {checked}")

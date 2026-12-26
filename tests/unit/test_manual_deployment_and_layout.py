@@ -1,4 +1,5 @@
 """Prevent accidental deployment and regression of the Cloudflare Pages layout."""
+
 from pathlib import Path
 
 import yaml

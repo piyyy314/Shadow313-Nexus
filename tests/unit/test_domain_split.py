@@ -1,4 +1,5 @@
 """Regression checks for Cloudflare Pages routing and the preserved SentinelOS entrypoint."""
+
 import json
 import unittest
 from html.parser import HTMLParser
@@ -54,7 +55,9 @@ class CloudflareRouteTests(unittest.TestCase):
             self.assertEqual(redirects[source], ("/", "301"))
 
     def test_shadow313_package_subpaths_remain_blocked(self):
-        self.assertFalse(any(rule["source"].startswith("/shadow313/") for rule in ROUTES["rewrites"]))
+        self.assertFalse(
+            any(rule["source"].startswith("/shadow313/") for rule in ROUTES["rewrites"])
+        )
         self.assertFalse(any(path.startswith("shadow313/") for path in ALLOWLIST))
 
     def test_sentinelos_has_an_explicit_public_entrypoint(self):

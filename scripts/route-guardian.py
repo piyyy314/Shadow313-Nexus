@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only validator for the Cloudflare Pages route manifest and _redirects."""
+
 from __future__ import annotations
 import json
 import sys

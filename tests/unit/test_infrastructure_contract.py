@@ -39,11 +39,8 @@ def test_compose_passes_gateway_endpoint_to_ai_services():
     assert compose.count("AI_GATEWAY_ENDPOINT=") >= 2
 
 
-
 def test_static_site_publishes_shiatoali_console():
-    public_files = json.loads(
-        (ROOT / "site/public-files.json").read_text(encoding="utf-8")
-    )
+    public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
     assert "docs/shiatoali-console.html" in public_files
     build_script = (ROOT / "scripts/build-public-site.cjs").read_text(encoding="utf-8")
     assert "const files = allowed;" in build_script
@@ -74,7 +71,6 @@ def test_local_tls_private_key_is_not_tracked_in_source_tree():
     ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "docker/nginx/ssl/*.key" in ignore
     assert "docker/nginx/ssl/*.crt" in ignore
-
 
 
 def test_postgres_compose_overlay_runs_migrations_before_api():

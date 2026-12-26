@@ -5,6 +5,7 @@ Serves HTML/JSON files from docs/ on localhost:8313
 Run in Ubuntu WSL2: python3 scripts/serve_files.py
 Then open: http://localhost:8313
 """
+
 import http.server
 import socketserver
 import os
@@ -44,24 +45,25 @@ HTML_INDEX = """<!DOCTYPE html>
 </body>
 </html>"""
 
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path == '/' or self.path == '/index.html':
+        if self.path == "/" or self.path == "/index.html":
             self.send_index()
         else:
             # Serve file from docs/
-            rel = self.path.lstrip('/')
+            rel = self.path.lstrip("/")
             fpath = DOCS_DIR / rel
             if fpath.exists() and fpath.is_file():
                 self.send_response(200)
-                if rel.endswith('.html'):
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                elif rel.endswith('.json'):
-                    self.send_header('Content-Type', 'application/json')
+                if rel.endswith(".html"):
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                elif rel.endswith(".json"):
+                    self.send_header("Content-Type", "application/json")
                 else:
-                    self.send_header('Content-Type', 'application/octet-stream')
-                    self.send_header('Content-Disposition', f'attachment; filename="{fpath.name}"')
-                self.send_header('Content-Length', str(fpath.stat().st_size))
+                    self.send_header("Content-Type", "application/octet-stream")
+                    self.send_header("Content-Disposition", f'attachment; filename="{fpath.name}"')
+                self.send_header("Content-Length", str(fpath.stat().st_size))
                 self.end_headers()
                 self.wfile.write(fpath.read_bytes())
             else:
@@ -101,15 +103,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         html = HTML_INDEX.format(port=PORT, files=files_html)
         self.send_response(200)
-        self.send_header('Content-Type', 'text/html; charset=utf-8')
-        self.send_header('Content-Length', str(len(html.encode())))
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(html.encode())))
         self.end_headers()
         self.wfile.write(html.encode())
 
     def log_message(self, fmt, *args):
         print(f"  [{self.address_string()}] {fmt % args}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     os.chdir(DOCS_DIR)
     print(f"""
 ╔══════════════════════════════════════════════════════╗

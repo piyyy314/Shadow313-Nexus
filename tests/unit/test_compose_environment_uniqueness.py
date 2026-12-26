@@ -3,6 +3,7 @@
 PyYAML's safe_load silently overwrites duplicate mapping keys, so inspect the
 YAML node tree to preserve and detect duplicate keys before construction.
 """
+
 from pathlib import Path
 
 import yaml

@@ -33,7 +33,6 @@ def test_artifact_inventory_and_local_events_are_not_production_telemetry():
     assert ProvenanceClass.LOCAL_OPERATIONAL_EVENT in ProvenanceClassifier.EXCLUDED_FROM_PRODUCTION
 
 
-
 def test_public_delivery_scan_uses_only_allowlisted_files(tmp_path, monkeypatch):
     site = tmp_path / "site"
     docs = tmp_path / "docs"
@@ -43,12 +42,8 @@ def test_public_delivery_scan_uses_only_allowlisted_files(tmp_path, monkeypatch)
     private_file = docs / "private.html"
     public_file.write_text("<html>public</html>", encoding="utf-8")
     private_file.write_text("<html>internal</html>", encoding="utf-8")
-    (site / "public-files.json").write_text(
-        '["docs/public.html"]', encoding="utf-8"
-    )
-    (site / "restricted-files.json").write_text(
-        '["docs/private.html"]', encoding="utf-8"
-    )
+    (site / "public-files.json").write_text('["docs/public.html"]', encoding="utf-8")
+    (site / "restricted-files.json").write_text('["docs/private.html"]', encoding="utf-8")
 
     monkeypatch.setattr(pipeline, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(pipeline, "PUBLIC_ALLOWLIST", site / "public-files.json")
@@ -95,8 +90,8 @@ def test_delivery_daemons_do_not_claim_live_sensor_provenance():
 
 def test_local_delivery_daemon_auto_commit_is_opt_in_and_hook_safe():
     daemon = (ROOT / "scripts/delivery/daemon.py").read_text(encoding="utf-8")
-    assert 'SHADOW313_AUTO_GIT_COMMIT' in daemon
-    assert 'AUTO_GIT_COMMIT = True' not in daemon
+    assert "SHADOW313_AUTO_GIT_COMMIT" in daemon
+    assert "AUTO_GIT_COMMIT = True" not in daemon
     assert '"--no-verify"' not in daemon
     assert '"branch", "--show-current"' in daemon
     assert 'scripts" / "check-secrets.py' in daemon

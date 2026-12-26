@@ -13,7 +13,7 @@ from scripts.repository_completeness_audit import (
 
 
 def test_route_auth_hint_is_scoped_to_each_function():
-    source = '''
+    source = """
 @app.get("/public")
 def public_route():
     return {"ok": True}
@@ -21,7 +21,7 @@ def public_route():
 @app.get("/private")
 def private_route(user=Depends(get_user)):
     return {"ok": True}
-'''
+"""
     tree = ast.parse(source)
     routes = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
     lines = source.splitlines()
@@ -45,7 +45,9 @@ def test_continue_on_error_is_a_review_warning_not_automatic_failure(tmp_path):
 
 
 def test_audit_source_roots_cover_scripts_and_operational_subsystems():
-    assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(DEFAULT_SOURCE_ROOTS)
+    assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(
+        DEFAULT_SOURCE_ROOTS
+    )
 
 
 def test_packaging_audit_reports_missing_python_lock_and_coverage_floor(tmp_path):
@@ -62,6 +64,7 @@ def test_packaging_audit_reports_missing_python_lock_and_coverage_floor(tmp_path
 def test_auth_hint_regex_is_compiled():
     assert AUTH_HINT_RE.search("Depends(get_user)")
 
+
 def test_secret_audit_warns_for_test_fixtures_but_fails_production_literals(tmp_path):
     fixture = tmp_path / "tests" / "unit" / "test_auth.py"
     production = tmp_path / "shadow313" / "auth.py"
@@ -74,17 +77,18 @@ def test_secret_audit_warns_for_test_fixtures_but_fails_production_literals(tmp_
 
     scan_text(state)
 
-    findings = {finding.path: finding for finding in state.findings if finding.category == "secrets"}
+    findings = {
+        finding.path: finding for finding in state.findings if finding.category == "secrets"
+    }
     assert findings["tests/unit/test_auth.py"].severity == "WARN"
     assert findings["shadow313/auth.py"].severity == "FAIL"
-
 
 
 def test_audit_does_not_flag_ephemeral_workflow_credentials(tmp_path):
     workflow = tmp_path / ".github" / "workflows" / "validate.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text(
-        'API_KEY="$(python -c \'import secrets; print(secrets.token_urlsafe(48))\')"\n'
+        "API_KEY=\"$(python -c 'import secrets; print(secrets.token_urlsafe(48))')\"\n"
         'POSTGRES_PASSWORD="$(openssl rand -hex 32)"\n',
         encoding="utf-8",
     )

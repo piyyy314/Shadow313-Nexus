@@ -1,4 +1,5 @@
 """Public-site navigation, documentation boundaries, and demo claims."""
+
 import json
 import re
 import subprocess
@@ -52,27 +53,33 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertNotRegex(content, r"tests_passing\s*:\s*[\d,]+")
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
-        dashboard_pages = (
-            ROOT / "docs/shiatoali-console.html",
-        )
+        dashboard_pages = (ROOT / "docs/shiatoali-console.html",)
         script_pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.I | re.S)
         for path in dashboard_pages:
             content = path.read_text()
             scripts = [
-                code for attrs, code in script_pattern.findall(content)
+                code
+                for attrs, code in script_pattern.findall(content)
                 if code.strip() and not re.search(r'type=["\']application/json', attrs, re.I)
             ]
             self.assertTrue(scripts, path)
             for index, code in enumerate(scripts):
                 result = subprocess.run(
-                    ["node", "--check", "-"], input=code, capture_output=True, text=True,
+                    ["node", "--check", "-"],
+                    input=code,
+                    capture_output=True,
+                    text=True,
                 )
                 self.assertEqual(result.returncode, 0, f"{path}:{index}: {result.stderr}")
 
     def test_shiatoali_console_uses_authenticated_api_without_persisting_key(self):
         content = (ROOT / "docs/shiatoali-console.html").read_text()
-        for endpoint in ("/api/shiatoali/health", "/api/shiatoali/events",
-                         "/api/shiatoali/alerts", "/api/shiatoali/cases"):
+        for endpoint in (
+            "/api/shiatoali/health",
+            "/api/shiatoali/events",
+            "/api/shiatoali/alerts",
+            "/api/shiatoali/cases",
+        ):
             with self.subTest(endpoint=endpoint):
                 self.assertIn(endpoint, content)
         self.assertIn('"X-API-Key":apiKey', content)
@@ -86,7 +93,11 @@ class SiteNavigationTests(unittest.TestCase):
                 content = path.read_text()
                 page = Page(content)
                 self.assertEqual(page.primary, 1)
-                visible = content.split("<script", 1)[0] if path.name == "shadow313-file-portal.html" else content
+                visible = (
+                    content.split("<script", 1)[0]
+                    if path.name == "shadow313-file-portal.html"
+                    else content
+                )
                 self.assertNotIn('id="s313-nav"', visible)
                 self.assertNotIn('id="nav-clock"', visible)
 
@@ -94,10 +105,18 @@ class SiteNavigationTests(unittest.TestCase):
         docs = (ROOT / "docs/index.html").read_text()
         self.assertIn("<h1>Documentation</h1>", docs)
         links = Page(docs).links
-        for route in ("/docs/install", "/docs/quickstart", "/docs/api", "/docs/modules", "/dashboards"):
+        for route in (
+            "/docs/install",
+            "/docs/quickstart",
+            "/docs/api",
+            "/docs/modules",
+            "/dashboards",
+        ):
             self.assertIn(route, links)
         self.assertNotIn("LIVE DASHBOARDS", docs)
-        self.assertIn("BROWSER-SIDE DASHBOARD DEMONSTRATIONS", (ROOT / "docs/dashboards.html").read_text())
+        self.assertIn(
+            "BROWSER-SIDE DASHBOARD DEMONSTRATIONS", (ROOT / "docs/dashboards.html").read_text()
+        )
 
     def test_cloudflare_route_manifest_points_only_to_public_files(self):
         routes = json.loads((ROOT / "site/routes.json").read_text())
@@ -134,11 +153,23 @@ class SiteNavigationTests(unittest.TestCase):
 
     def test_public_readme_describes_product_not_private_operations(self):
         content = (ROOT / "README.md").read_text()
-        for heading in ("What the toolkit covers", "Core concepts", "Quick start",
-                        "Command-line tools", "Security and responsible use"):
+        for heading in (
+            "What the toolkit covers",
+            "Core concepts",
+            "Quick start",
+            "Command-line tools",
+            "Security and responsible use",
+        ):
             self.assertIn(heading, content)
-        for private_term in ("Hosting architecture", "Deployment status", "infra/hetzner",
-                             "Vercel", "Hetzner", "Ottawa, ON", "Cloudflare"):
+        for private_term in (
+            "Hosting architecture",
+            "Deployment status",
+            "infra/hetzner",
+            "Vercel",
+            "Hetzner",
+            "Ottawa, ON",
+            "Cloudflare",
+        ):
             self.assertNotIn(private_term, content)
 
     def test_links_do_not_send_visitors_to_github_pages(self):
@@ -161,7 +192,8 @@ class SiteNavigationTests(unittest.TestCase):
     def test_navigation_template_is_current(self):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/render-site-nav.py"), "--check"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -241,25 +273,34 @@ class SiteNavigationTests(unittest.TestCase):
         repository_map = ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md"
         self.assertTrue(repository_map.is_file())
         public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
-        self.assertNotIn("skills/shadow313-nexus-engineer/references/repository-map.md", public_files)
+        self.assertNotIn(
+            "skills/shadow313-nexus-engineer/references/repository-map.md", public_files
+        )
 
     def _coverage_stats(self):
         sys.path.insert(0, str(ROOT))
         from shadow313.v4.attack.attack_coverage import coverage_summary, get_stats
+
         return get_stats(), coverage_summary()
 
     def test_coverage_summary_agrees_with_tactic_totals(self):
         stats, summary = self._coverage_stats()
         self.assertEqual(summary["techniques_total"], stats["total"])
         self.assertEqual(summary["techniques_covered"], stats["covered"])
-        self.assertEqual(summary["techniques_covered"],
-                         sum(item["covered"] for item in summary["tactics"].values()))
-        self.assertEqual(summary["techniques_total"],
-                         sum(item["total"] for item in summary["tactics"].values()))
-        self.assertEqual(summary["overall_pct"],
-                         round(summary["techniques_covered"] / summary["techniques_total"] * 100, 1))
-        self.assertEqual(summary["detected"],
-                         sum(item["detected"] for item in summary["tactics"].values()))
+        self.assertEqual(
+            summary["techniques_covered"],
+            sum(item["covered"] for item in summary["tactics"].values()),
+        )
+        self.assertEqual(
+            summary["techniques_total"], sum(item["total"] for item in summary["tactics"].values())
+        )
+        self.assertEqual(
+            summary["overall_pct"],
+            round(summary["techniques_covered"] / summary["techniques_total"] * 100, 1),
+        )
+        self.assertEqual(
+            summary["detected"], sum(item["detected"] for item in summary["tactics"].values())
+        )
 
     def test_api_coverage_endpoint_uses_computed_summary(self):
         for relative in ("shadow313/api/server.py", "shadow313/api/__init__.py"):
@@ -279,8 +320,7 @@ class SiteNavigationTests(unittest.TestCase):
         entries = re.findall(r'\{name:"([^"]+)",detected:(\d+),total:(\d+)', graph)
         self.assertEqual(
             {name: (int(detected), int(total)) for name, detected, total in entries},
-            {name: (item["detected"], item["total"])
-             for name, item in stats["by_tactic"].items()},
+            {name: (item["detected"], item["total"]) for name, item in stats["by_tactic"].items()},
         )
 
     def test_sitemap_and_meta_are_generated_from_public_allowlist(self):
@@ -290,8 +330,14 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertEqual(sitemap.count("<url>"), len(html_pages) - 1)
         self.assertNotIn("404", sitemap)
         build = (ROOT / "scripts/build-public-site.cjs").read_text()
-        for marker in ("sitemapXml", "injectMeta", "addNoopener",
-                       "og:title", 'rel="canonical"', "noopener noreferrer"):
+        for marker in (
+            "sitemapXml",
+            "injectMeta",
+            "addNoopener",
+            "og:title",
+            'rel="canonical"',
+            "noopener noreferrer",
+        ):
             self.assertIn(marker, build)
 
     def test_demo_notice_is_injected_into_shipped_html(self):
@@ -303,8 +349,12 @@ class SiteNavigationTests(unittest.TestCase):
     def test_coverage_map_modules_exist(self):
         sys.path.insert(0, str(ROOT))
         from shadow313.v4.attack.attack_coverage import COVERAGE_MAP
-        module_files = {path.name for path in ROOT.rglob("*.py")
-                        if ".git" not in path.parts and "public-site" not in path.parts}
+
+        module_files = {
+            path.name
+            for path in ROOT.rglob("*.py")
+            if ".git" not in path.parts and "public-site" not in path.parts
+        }
         for record in COVERAGE_MAP:
             for token in re.findall(r"[\\w./-]+\\.py", record.module):
                 with self.subTest(technique=record.technique_id, module=token):
@@ -312,8 +362,15 @@ class SiteNavigationTests(unittest.TestCase):
 
     def test_no_retired_internal_routes_remain(self):
         route_text = (ROOT / "_redirects").read_text()
-        for target in ("/ssp", "/architecture", "/ai-stack", "/threat-board",
-                       "/coverage_matrix", "/vsat-intelligence", "/vsat-tactical-suite"):
+        for target in (
+            "/ssp",
+            "/architecture",
+            "/ai-stack",
+            "/threat-board",
+            "/coverage_matrix",
+            "/vsat-intelligence",
+            "/vsat-tactical-suite",
+        ):
             with self.subTest(route=target):
                 self.assertNotRegex(route_text, rf"^{re.escape(target)}\s")
         self.assertNotIn("docs/S313-SSP-Dashboard.html", route_text)

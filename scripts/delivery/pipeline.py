@@ -16,6 +16,7 @@ Usage:
   python3 scripts/delivery/pipeline.py --port 8314 --no-browser
   python3 scripts/delivery/pipeline.py --watch   # auto-rebuild on file change
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,10 +37,10 @@ from typing import Optional
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-REPO_ROOT   = Path(__file__).parent.parent.parent
-DOCS_DIR    = REPO_ROOT / "docs"
-DIST_DIR    = REPO_ROOT / "dist"
-MANIFEST    = DIST_DIR / "manifest.json"
+REPO_ROOT = Path(__file__).parent.parent.parent
+DOCS_DIR = REPO_ROOT / "docs"
+DIST_DIR = REPO_ROOT / "dist"
+MANIFEST = DIST_DIR / "manifest.json"
 RECEIPT_DIR = DIST_DIR / "receipts"
 PUBLIC_ALLOWLIST = REPO_ROOT / "site" / "public-files.json"
 RESTRICTED_FILES = REPO_ROOT / "site" / "restricted-files.json"
@@ -61,36 +62,41 @@ VERSION_FILE = REPO_ROOT / "shadow313" / "__init__.py"
 
 # ── Version detection ─────────────────────────────────────────────────────────
 
+
 def get_version() -> str:
     try:
         import sys
+
         sys.path.insert(0, str(REPO_ROOT))
         from shadow313 import __version__
+
         return __version__
     except Exception:
         return "4.0.0"
 
+
 def get_git_sha() -> str:
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True, text=True, cwd=REPO_ROOT
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=REPO_ROOT
         )
         return result.stdout.strip() or "unknown"
     except Exception:
         return "unknown"
 
+
 def get_git_branch() -> str:
     try:
         result = subprocess.run(
-            ["git", "branch", "--show-current"],
-            capture_output=True, text=True, cwd=REPO_ROOT
+            ["git", "branch", "--show-current"], capture_output=True, text=True, cwd=REPO_ROOT
         )
         return result.stdout.strip() or "master"
     except Exception:
         return "master"
 
+
 # ── File scanning ─────────────────────────────────────────────────────────────
+
 
 def scan_deliverables() -> list[dict]:
     """Scan docs/ for all deliverable files."""
@@ -100,18 +106,20 @@ def scan_deliverables() -> list[dict]:
             if fpath.is_file():
                 content = fpath.read_bytes()
                 sha3 = hashlib.sha3_256(content).hexdigest()
-                files.append({
-                    "name":     fpath.name,
-                    "path":     str(fpath.relative_to(REPO_ROOT)),
-                    "size":     fpath.stat().st_size,
-                    "size_kb":  round(fpath.stat().st_size / 1024, 1),
-                    "sha3_256": sha3,
-                    "modified": datetime.fromtimestamp(
-                        fpath.stat().st_mtime, tz=timezone.utc
-                    ).isoformat(),
-                    "priority": fpath.name in PRIORITY_FILES,
-                    "type":     fpath.suffix.lstrip("."),
-                })
+                files.append(
+                    {
+                        "name": fpath.name,
+                        "path": str(fpath.relative_to(REPO_ROOT)),
+                        "size": fpath.stat().st_size,
+                        "size_kb": round(fpath.stat().st_size / 1024, 1),
+                        "sha3_256": sha3,
+                        "modified": datetime.fromtimestamp(
+                            fpath.stat().st_mtime, tz=timezone.utc
+                        ).isoformat(),
+                        "priority": fpath.name in PRIORITY_FILES,
+                        "type": fpath.suffix.lstrip("."),
+                    }
+                )
     # Sort: priority files first
     files.sort(key=lambda f: (not f["priority"], f["name"]))
     return files
@@ -155,92 +163,100 @@ def scan_public_deliverables() -> list[dict]:
 
         content = resolved.read_bytes()
         stat = resolved.stat()
-        files.append({
-            "name": resolved.name,
-            "path": relative,
-            "size": stat.st_size,
-            "size_kb": round(stat.st_size / 1024, 1),
-            "sha3_256": hashlib.sha3_256(content).hexdigest(),
-            "modified": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
-            "priority": resolved.name in PRIORITY_FILES,
-            "type": resolved.suffix.lstrip("."),
-        })
+        files.append(
+            {
+                "name": resolved.name,
+                "path": relative,
+                "size": stat.st_size,
+                "size_kb": round(stat.st_size / 1024, 1),
+                "sha3_256": hashlib.sha3_256(content).hexdigest(),
+                "modified": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+                "priority": resolved.name in PRIORITY_FILES,
+                "type": resolved.suffix.lstrip("."),
+            }
+        )
 
     files.sort(key=lambda item: (not item["priority"], item["path"]))
     return files
 
+
 # ── Manifest generation ───────────────────────────────────────────────────────
+
 
 def generate_manifest(files: list[dict]) -> dict:
     """Generate versioned delivery manifest."""
-    version   = get_version()
-    git_sha   = get_git_sha()
+    version = get_version()
+    git_sha = get_git_sha()
     git_branch = get_git_branch()
-    ts        = datetime.now(timezone.utc).isoformat()
-    ts_ns     = time.time_ns()
-    ts_313    = int(str(ts_ns)[:-3] + "313")
+    ts = datetime.now(timezone.utc).isoformat()
+    ts_ns = time.time_ns()
+    ts_313 = int(str(ts_ns)[:-3] + "313")
 
     manifest = {
         "manifest_version": "1.0",
-        "schema":           "shadow313-delivery-manifest",
+        "schema": "shadow313-delivery-manifest",
         "platform_version": version,
-        "git_sha":          git_sha,
-        "git_branch":       git_branch,
-        "generated_at":     ts,
-        "timestamp_313":    ts_313,
+        "git_sha": git_sha,
+        "git_branch": git_branch,
+        "generated_at": ts,
+        "timestamp_313": ts_313,
         "timestamp_status": "LOCAL_CLOCK_UNVERIFIED",
-        "total_files":      len(files),
-        "total_size_kb":    round(sum(f["size"] for f in files) / 1024, 1),
-        "files":            files,
+        "total_files": len(files),
+        "total_size_kb": round(sum(f["size"] for f in files) / 1024, 1),
+        "files": files,
         "provenance_class": "ARTIFACT_INVENTORY",
-        "delivery_id":      f"DEL-{secrets.token_hex(4).upper()}",
+        "delivery_id": f"DEL-{secrets.token_hex(4).upper()}",
     }
 
     # Compute manifest hash
     manifest_content = json.dumps(
-        {k: v for k, v in manifest.items() if k != "manifest_hash"},
-        sort_keys=True, default=str
+        {k: v for k, v in manifest.items() if k != "manifest_hash"}, sort_keys=True, default=str
     ).encode()
     manifest["manifest_hash"] = "sha3_256:" + hashlib.sha3_256(manifest_content).hexdigest()
 
     return manifest
 
+
 # ── 313-BIND delivery receipt ─────────────────────────────────────────────────
+
 
 def create_delivery_receipt(manifest: dict) -> dict:
     """Create a 313-BIND receipt for this delivery."""
-    ts_ns  = time.time_ns()
+    ts_ns = time.time_ns()
     ts_313 = int(str(ts_ns)[:-3] + "313")
 
-    payload = json.dumps({
-        "delivery_id":   manifest["delivery_id"],
-        "manifest_hash": manifest["manifest_hash"],
-        "file_count":    manifest["total_files"],
-        "version":       manifest["platform_version"],
-    }, sort_keys=True).encode()
+    payload = json.dumps(
+        {
+            "delivery_id": manifest["delivery_id"],
+            "manifest_hash": manifest["manifest_hash"],
+            "file_count": manifest["total_files"],
+            "version": manifest["platform_version"],
+        },
+        sort_keys=True,
+    ).encode()
 
     payload_hash = "sha3_256:" + hashlib.sha3_256(payload).hexdigest()
-    chain_hash   = "sha3_512:" + hashlib.sha3_512(
-        f"{payload_hash}:{ts_313}".encode()
-    ).hexdigest()
+    chain_hash = "sha3_512:" + hashlib.sha3_512(f"{payload_hash}:{ts_313}".encode()).hexdigest()
 
     receipt = {
-        "bind_id":             f"313-DEL-{secrets.token_hex(4).upper()}",
-        "timestamp_ns":        ts_313,
-        "timestamp_iso":       datetime.now(timezone.utc).isoformat(),
-        "delivery_id":         manifest["delivery_id"],
-        "payload_hash":        payload_hash,
-        "chain_hash":          chain_hash,
+        "bind_id": f"313-DEL-{secrets.token_hex(4).upper()}",
+        "timestamp_ns": ts_313,
+        "timestamp_iso": datetime.now(timezone.utc).isoformat(),
+        "delivery_id": manifest["delivery_id"],
+        "payload_hash": payload_hash,
+        "chain_hash": chain_hash,
         "signature_algorithm": "NONE",
         "signature_status": "UNSIGNED",
         "timestamp_status": "LOCAL_CLOCK_UNVERIFIED",
-        "files_delivered":     manifest["total_files"],
-        "platform_version":    manifest["platform_version"],
-        "git_sha":             manifest["git_sha"],
+        "files_delivered": manifest["total_files"],
+        "platform_version": manifest["platform_version"],
+        "git_sha": manifest["git_sha"],
     }
     return receipt
 
+
 # ── Index page builder ────────────────────────────────────────────────────────
+
 
 def build_index(manifest: dict, port: int) -> str:
     """Build the delivery index HTML page."""
@@ -248,8 +264,14 @@ def build_index(manifest: dict, port: int) -> str:
 
     file_cards = ""
     for f in files:
-        icon = "📊" if f["name"].endswith(".html") else "📄" if f["name"].endswith(".json") else "📝"
-        priority_badge = '<span style="background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:3px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:6px;">PRIORITY</span>' if f["priority"] else ""
+        icon = (
+            "📊" if f["name"].endswith(".html") else "📄" if f["name"].endswith(".json") else "📝"
+        )
+        priority_badge = (
+            '<span style="background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:3px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:6px;">PRIORITY</span>'
+            if f["priority"]
+            else ""
+        )
         file_cards += f"""
         <div class="file-card">
           <div class="file-info">
@@ -365,7 +387,9 @@ updateClock();setInterval(updateClock,1000);
 </body>
 </html>"""
 
+
 # ── HTTP Server ───────────────────────────────────────────────────────────────
+
 
 class DeliveryHandler(http.server.BaseHTTPRequestHandler):
     manifest: dict = {}
@@ -383,7 +407,7 @@ class DeliveryHandler(http.server.BaseHTTPRequestHandler):
             self._send_bytes(data, "application/json")
 
         elif path.startswith("/download/"):
-            fname = path[len("/download/"):]
+            fname = path[len("/download/") :]
             fpath = DOCS_DIR / fname
             if fpath.exists() and fpath.is_file():
                 data = fpath.read_bytes()
@@ -400,9 +424,11 @@ class DeliveryHandler(http.server.BaseHTTPRequestHandler):
             fname = path.lstrip("/")
             fpath = DOCS_DIR / fname
             if fpath.exists() and fpath.is_file():
-                ctype = "text/html" if fname.endswith(".html") else \
-                        "application/json" if fname.endswith(".json") else \
-                        "text/plain"
+                ctype = (
+                    "text/html"
+                    if fname.endswith(".html")
+                    else "application/json" if fname.endswith(".json") else "text/plain"
+                )
                 self._send_bytes(fpath.read_bytes(), ctype)
             else:
                 self.send_error(404)
@@ -429,7 +455,9 @@ class DeliveryHandler(http.server.BaseHTTPRequestHandler):
         elif "404" in msg:
             print(f"  ❌ {self.address_string()} → {msg}")
 
+
 # ── Main pipeline ─────────────────────────────────────────────────────────────
+
 
 def run_pipeline(port: int = 8313, open_browser: bool = True, watch: bool = False):
     DIST_DIR.mkdir(exist_ok=True)
@@ -468,9 +496,9 @@ def run_pipeline(port: int = 8313, open_browser: bool = True, watch: bool = Fals
     # Step 5: Start server
     print(f"  [5/5] Starting delivery server on port {port}...")
 
-    DeliveryHandler.manifest  = manifest
+    DeliveryHandler.manifest = manifest
     DeliveryHandler.index_html = index_html
-    DeliveryHandler.port      = port
+    DeliveryHandler.port = port
 
     class QuietServer(socketserver.TCPServer):
         allow_reuse_address = True
@@ -493,9 +521,9 @@ def run_pipeline(port: int = 8313, open_browser: bool = True, watch: bool = Fals
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="S313 NEXUS Delivery Pipeline")
-    parser.add_argument("--port",       type=int, default=8313)
+    parser.add_argument("--port", type=int, default=8313)
     parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument("--watch",      action="store_true")
+    parser.add_argument("--watch", action="store_true")
     args = parser.parse_args()
     run_pipeline(
         port=args.port,

@@ -1,4 +1,5 @@
 """External scripts used by published HTML must be allowed by the Cloudflare Pages CSP."""
+
 import json
 from html.parser import HTMLParser
 from pathlib import Path

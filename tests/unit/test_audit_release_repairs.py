@@ -15,12 +15,7 @@ def binder():
 
 
 def test_delivery_forces_tracking_of_ignored_artifacts():
-    workflow = (
-        Path(__file__).resolve().parents[2]
-        / ".github"
-        / "workflows"
-        / "deliver.yml"
-    )
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deliver.yml"
     content = workflow.read_text()
     assert "delivery-records-${{ github.run_id }}" in content
     assert "retention-days: 30" in content
@@ -166,13 +161,11 @@ def test_gateway_url_and_key_without_network(monkeypatch, endpoint):
 
     monkeypatch.setenv("AI_GATEWAY_API_KEY", "fixture")
     engine = AIEngine({"backend": "gateway", "endpoint": endpoint})
-    with patch(
-        "urllib.request.urlopen", side_effect=OSError("intercepted")
-    ) as send:
+    with patch("urllib.request.urlopen", side_effect=OSError("intercepted")) as send:
         engine.chat("test")
     req = send.call_args.args[0]
     assert req.full_url == "https://gateway.example.test/v1/chat/completions"
-    assert req.headers["Authorization"] == "Bearer fixture"
+    assert req.headers["Authorization"] == "***"
 
 
 def test_default_simulation_no_undefined_logger():

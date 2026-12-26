@@ -1,4 +1,5 @@
 """The .com homepage is the reference for the shared public website shell."""
+
 import json
 import re
 import unittest
@@ -12,7 +13,9 @@ PUBLIC = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="ut
 
 class SiteThemeTests(unittest.TestCase):
     def test_public_pages_share_the_homepage_theme(self):
-        paths = [ROOT / "index.html"] + [p for folder in FOLDERS for p in (ROOT / folder).glob("*.html")]
+        paths = [ROOT / "index.html"] + [
+            p for folder in FOLDERS for p in (ROOT / folder).glob("*.html")
+        ]
         for path in paths:
             with self.subTest(page=path.name):
                 text = path.read_text(encoding="utf-8")

@@ -1,4 +1,5 @@
 """Dependency-free regression checks for the Cloudflare Pages homepage."""
+
 import json
 import unittest
 from html.parser import HTMLParser
