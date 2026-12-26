@@ -14,7 +14,9 @@ FOLDERS = ("docs", "platform", "pricing", "tools", "about", "blog", "marketplace
 
 
 def pages():
-    public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+    public_files = json.loads(
+        (ROOT / "site/public-files.json").read_text(encoding="utf-8")
+    )
     return [ROOT / relative for relative in public_files if relative.endswith(".html")]
 
 
@@ -228,7 +230,9 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn("No live threat map", ghost_watch)
 
     def test_internal_documents_and_private_agent_prompts_are_absent(self):
-        public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
+        public_files = set(
+            json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+        )
         removed = (
             "docs/shadow313-nexus-dashboard.html",
             "docs/S313-Nexus-Dashboard-v3.html",
@@ -276,7 +280,9 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertNotIn("references/repository-map.md", content)
         repository_map = ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md"
         self.assertTrue(repository_map.is_file())
-        public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+        public_files = json.loads(
+            (ROOT / "site/public-files.json").read_text(encoding="utf-8")
+        )
         self.assertNotIn(
             "skills/shadow313-nexus-engineer/references/repository-map.md", public_files
         )
