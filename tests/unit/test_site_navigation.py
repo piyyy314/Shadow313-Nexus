@@ -14,9 +14,7 @@ FOLDERS = ("docs", "platform", "pricing", "tools", "about", "blog", "marketplace
 
 
 def pages():
-    public_files = json.loads(
-        (ROOT / "site/public-files.json").read_text(encoding="utf-8")
-    )
+    public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
     return [ROOT / relative for relative in public_files if relative.endswith(".html")]
 
 
@@ -280,9 +278,7 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertNotIn("references/repository-map.md", content)
         repository_map = ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md"
         self.assertTrue(repository_map.is_file())
-        public_files = json.loads(
-            (ROOT / "site/public-files.json").read_text(encoding="utf-8")
-        )
+        public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
         self.assertNotIn(
             "skills/shadow313-nexus-engineer/references/repository-map.md", public_files
         )
