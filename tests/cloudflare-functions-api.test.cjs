@@ -141,7 +141,7 @@ test('Cloudflare gateway forwards bounded PDF and HTML forensic reports with int
     env,
   });
   assert.equal(html.status, 200);
-  assert.match(html.headers.get('content-type'), /^text\\/html/);
+  assert.match(html.headers.get('content-type'), /^text\/html/);
   assert.match(await html.text(), /Forensic report/);
 
   assert.equal(calls.length, 2);
