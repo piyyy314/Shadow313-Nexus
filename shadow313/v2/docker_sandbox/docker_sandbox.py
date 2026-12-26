@@ -329,15 +329,20 @@ class CVEReproducer:
             if info.get("verify_url") and info.get("port"):
                 verify_url = info["verify_url"].format(port=info["port"])
                 try:
-                    from urllib import request as urlreq
+                    import requests
 
                     validate_http_url(verify_url, allow_private=True)
-                    req = urlreq.Request(verify_url, headers={"User-Agent": "shadow313/4.0"})
-                    with urlreq.urlopen(
-                        req, timeout=self.HTTP_CHECK_TIMEOUT
-                    ) as resp:  # nosec B310 - scoped sandbox endpoint validated above
-                        result["service_reachable"] = True
-                        result["http_status"] = resp.status
+                    response = requests.get(
+                        verify_url,
+                        headers={"User-Agent": "shadow313/4.0"},
+                        timeout=self.HTTP_CHECK_TIMEOUT,
+                        allow_redirects=False,
+                    )
+                    if 300 <= response.status_code < 400:
+                        raise ValueError("Sandbox verification redirects are not allowed")
+                    response.raise_for_status()
+                    result["service_reachable"] = True
+                    result["http_status"] = response.status_code
                 except Exception as exc:
                     result["service_reachable"] = False
                     result["connectivity_error"] = str(exc)
