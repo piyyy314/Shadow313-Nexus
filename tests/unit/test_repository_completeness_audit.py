@@ -178,9 +178,7 @@ def test_enforced_isolated_wheel_smoke_satisfies_sys_path_conftest_warning(tmp_p
     scan_packaging(state)
 
     assert not [
-        finding
-        for finding in state.findings
-        if "conftest.py modifies sys.path" in finding.message
+        finding for finding in state.findings if "conftest.py modifies sys.path" in finding.message
     ]
 
 
