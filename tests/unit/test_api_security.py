@@ -199,13 +199,32 @@ def test_production_never_exposes_openapi_even_with_local_dev_optin(monkeypatch)
     assert app.openapi_url is None
 
 
-def test_development_openapi_requires_explicit_optin(monkeypatch):
+def test_development_openapi_requires_explicit_optin_and_api_key(monkeypatch):
+    from fastapi.testclient import TestClient
+
     monkeypatch.setenv("SHADOW313_ENV", "development")
     monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
     monkeypatch.delenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", raising=False)
-    assert create_app(api_key="test-key").openapi_url is None
+
+    disabled_app = create_app(api_key="test-key")
+    disabled_paths = {route.path for route in disabled_app.routes}
+    assert "/api/docs" not in disabled_paths
+    assert "/api/openapi.json" not in disabled_paths
+    assert disabled_app.docs_url is None
+    assert disabled_app.openapi_url is None
 
     monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
     app = create_app(api_key="test-key")
-    assert app.docs_url == "/api/docs"
-    assert app.openapi_url == "/api/openapi.json"
+    paths = {route.path for route in app.routes}
+    assert {"/api/docs", "/api/redoc", "/api/openapi.json"} <= paths
+    # FastAPI's built-in unauthenticated docs remain disabled; these are
+    # explicit routes protected by the same configured API-key dependency.
+    assert app.docs_url is None
+    assert app.redoc_url is None
+    assert app.openapi_url is None
+
+    client = TestClient(app)
+    assert client.get("/api/openapi.json").status_code == 401
+    response = client.get("/api/openapi.json", headers={"X-API-Key": "test-key"})
+    assert response.status_code == 200
+    assert response.json()["info"]["title"] == "Shadow313 NEXUS API"
