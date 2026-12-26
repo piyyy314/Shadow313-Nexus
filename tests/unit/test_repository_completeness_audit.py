@@ -112,6 +112,28 @@ def test_non_cleanup_or_true_command_remains_a_review_warning(tmp_path):
     assert ci_findings[0].severity == "WARN"
 
 
+def test_marker_audit_ignores_technical_stub_terms_but_keeps_placeholders(tmp_path):
+    source = tmp_path / "shadow313" / "detector.py"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        "STUB_PATTERN = b'\\\\x90'\\n"
+        "# Detect syscall stub bytes in executable memory.\\n"
+        "# STUB: replace with a complete implementation.\\n"
+        "# Full stub implementation pending validation.\\n",
+        encoding="utf-8",
+    )
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [source]
+
+    scan_text(state)
+
+    marker_findings = [
+        finding for finding in state.findings if finding.category == "markers"
+    ]
+    assert len(marker_findings) == 2
+    assert all(finding.severity == "WARN" for finding in marker_findings)
+
+
 def test_audit_source_roots_cover_scripts_and_operational_subsystems():
     assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(
         DEFAULT_SOURCE_ROOTS
