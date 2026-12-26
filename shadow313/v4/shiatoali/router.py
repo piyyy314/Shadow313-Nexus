@@ -184,7 +184,10 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             assessment = {
                 "status": root_assessment.get("status"),
                 "assessment": (
-                    "Evidence ranking is a triage aid and does not establish attribution or causation."
+                    (
+                    "Evidence ranking is a triage aid and does not establish "
+                    "attribution or causation."
+                )
                 ),
                 "candidates": [
                     (
@@ -207,14 +210,20 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 except RuntimeError as exc:
                     raise HTTPException(
                         status_code=503,
-                        detail="PDF export is unavailable; install the optional WeasyPrint dependency",
+                        detail=(
+                            "PDF export is unavailable; install the optional "
+                            "WeasyPrint dependency"
+                        ),
                     ) from exc
                 media_type = "application/pdf"
             else:
                 body = html_document.encode("utf-8")
                 media_type = "text/html"
         except ValueError as exc:
-            raise HTTPException(status_code=422, detail="forensic report could not be generated") from exc
+            raise HTTPException(
+                status_code=422,
+                detail="forensic report could not be generated",
+            ) from exc
 
         digest = hashlib.sha256(body).hexdigest()
         await run_in_threadpool(
