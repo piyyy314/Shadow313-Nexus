@@ -186,7 +186,7 @@ def test_ed25519_signature_verifies_and_trusted_key_is_enforced():
 
     altered_key_id = deepcopy(signed)
     altered_key_id["signing_key_id"] = "trusted-key-impersonation"
-    assert verify_evidence_manifest(altered_key_id)[ "valid" ] is False
+    assert verify_evidence_manifest(altered_key_id)["valid"] is False
 
     altered = deepcopy(signed)
     altered["entries"][0]["record"]["message"] = "tampered after signing"
