@@ -253,7 +253,7 @@ class Shadow313Collector:
         # Group by directory
         by_dir: dict[str, int] = {}
         for info in files_info:
-            d = str(Path(info["path"]).parent)
+            d = str(Path(str(info["path"])).parent)
             by_dir[d] = by_dir.get(d, 0) + 1
 
         return {
