@@ -31,9 +31,7 @@ def test_fixture_exception_is_exact_path_and_line_fingerprint():
     line = "api_" + "key = " + repr("synthetic-fixture-value")
     digest = hashlib.sha256(line.encode()).hexdigest()
     fixtures = {"tests/fixtures/config.py": [digest]}
-    assert list(
-        check_secrets.violations("tests/fixtures/config.py", line, fixtures)
-    ) == []
+    assert list(check_secrets.violations("tests/fixtures/config.py", line, fixtures)) == []
     assert list(check_secrets.violations("tests/other.py", line, fixtures)) == [1]
 
 
@@ -41,11 +39,10 @@ def test_dynamic_secret_references_are_not_literal_credentials():
     lines = [
         'API_KEY: "${{ secrets.SHADOW313_API_KEY }}"',
         'PASSWORD: "${SHIAATOALI_POSTGRES_PASSWORD:-local-test-password}"',
-        'API_KEY: "$(python -c \'import secrets; print(secrets.token_urlsafe(32))\')"',
+        "API_KEY: \"$(python -c 'import secrets; print(secrets.token_urlsafe(32))')\"",
     ]
     assert all(
-        list(check_secrets.violations(".github/workflows/ci.yml", line, {})) == []
-        for line in lines
+        list(check_secrets.violations(".github/workflows/ci.yml", line, {})) == [] for line in lines
     )
 
 
