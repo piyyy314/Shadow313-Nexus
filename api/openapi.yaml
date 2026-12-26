@@ -585,14 +585,36 @@ paths:
         "404": {description: Case not found}
         "422": {description: Case telemetry exceeds analysis limits}
 
+  /api/shiatoali/cases/{case_id}/evidence-manifest:
+    get:
+      summary: Export a tamper-evident manifest for case-linked evidence
+      description: >
+        Returns the events and alerts linked to the case with per-record
+        SHA-256 hashes and a top-level manifest digest. The export operation
+        is recorded in the case activity log. Hashes detect changes but do not
+        authenticate the creator or prove the source telemetry is truthful.
+      operationId: shiatoaliExportCaseEvidenceManifest
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200": {description: Evidence records, integrity hashes, and export audit record}
+        "401": {description: Unauthorized}
+        "404": {description: Case not found}
+        "422": {description: Evidence is invalid or exceeds the export limit}
+
   /api/shiatoali/cases/{case_id}/forensic-report:
     get:
       summary: Export an audited forensic case report
-      description: >-
-        Generates a sanitized HTML or optional PDF report from case-linked
-        telemetry. The export is recorded in case activity and includes a
-        SHA-256 report digest. Hashes support integrity checking but do not
-        prove authorship, source authenticity, or immutable retention.
+      description: >
+        Produces a sanitized HTML report or an optional WeasyPrint PDF from a
+        consistent case-evidence snapshot. The export is audited with the
+        evidence-manifest and report SHA-256 digests. PDF output requires the
+        optional reports dependency. Hashes are integrity checks, not signatures.
       operationId: shiatoaliExportForensicCaseReport
       security:
         - ApiKeyAuth: []
@@ -603,23 +625,12 @@ paths:
           schema: {type: string}
         - name: format
           in: query
-          schema: {type: string, enum: [html, pdf], default: html}
+          schema: {type: string, enum: [html, pdf], default: pdf}
       responses:
-        "200":
-          description: Sanitized forensic report attachment
-          headers:
-            X-Shadow313-Report-SHA256:
-              schema: {type: string, pattern: "^[a-f0-9]{64}$"}
-            X-Shadow313-Audit-Status:
-              schema: {type: string, enum: [recorded]}
-          content:
-            text/html:
-              schema: {type: string}
-            application/pdf:
-              schema: {type: string, format: binary}
+        "200": {description: Forensic report attachment with integrity headers}
         "401": {description: Unauthorized}
-        "404": {description: Case or case telemetry not found}
-        "422": {description: Evidence snapshot could not be rendered}
+        "404": {description: Case not found}
+        "422": {description: Invalid or oversized evidence snapshot}
         "503": {description: Optional PDF renderer is unavailable}
 
   /api/shiatoali/alerts:
