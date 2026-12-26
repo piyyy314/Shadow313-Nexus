@@ -37,11 +37,17 @@ def main():
                            capture_output=True).stdout.decode().split('\0')
     errors = 0
     for path in filter(None, paths):
-        # Keep the workflow's existing exclusions; scanner source holds regexes only.
-        if any(part in {'node_modules', 'docs-archive', '.github'}
-               for part in Path(path).parts) or path == 'scripts/check-secrets.py':
+        # Generated pytest recovery trees contain deliberately malformed fixtures,
+        # binary payloads, and broken symlinks; they are not shipped application files.
+        parts = Path(path).parts
+        if (any(part in {'node_modules', 'docs-archive', '.github'} for part in parts)
+                or path == 'scripts/check-secrets.py'
+                or path.startswith('shadow313-pytest-recovery')):
             continue
-        content = (root / path).read_text(encoding='utf-8', errors='replace')
+        candidate = root / path
+        if candidate.is_symlink() or not candidate.is_file():
+            continue
+        content = candidate.read_text(encoding='utf-8', errors='replace')
         for line in violations(path, content, fixtures):
             print(f'FAIL: possible secret at {path}:{line} (value withheld)')
             errors += 1
