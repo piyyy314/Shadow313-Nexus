@@ -391,3 +391,12 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The two public download portals, `docs/shadow313-download-portal.html` and `docs/shadow313-file-portal.html`, embed stale copies of HTML pages inside base64/JSON payloads. These copies include old location metadata and outdated page content; one portal is a broad file-download container. Both source files are retained privately but have been removed from the public allowlist and sitemap. Their direct file URLs and short aliases now redirect to the public documentation index.
 - Current PR #335 public-site counts after these changes: 138 allowlist entries, 117 sitemap URLs, 152 static rewrite aliases, and eight static 301 redirects. The two portal source files remain in the repository but are no longer published.
 - The location scan was based on all allowlist entries, not every file in the repository. The public pages with location strings were updated; the legal jurisdiction reference was deliberately preserved for review.
+
+
+### Final public-location scan verification — 2026-12-25
+
+- Read-back scan of all 138 current public-allowlist entries found no remaining Ottawa, Gloucester, or Ontario location metadata in the site pages, except the explicit legal-jurisdiction wording in `docs/terms.html`. The privacy page references Canada only in the context of PIPEDA and the Office of the Privacy Commissioner of Canada.
+- The 78 matching public files were updated. Synthetic peer name `Ottawa-Alpha` was changed to `Peer-Alpha`; residual footer/header strings and the partially stripped `, Canada` label in the AEGIS page were corrected.
+- The two embedded download portals are absent from the public allowlist and sitemap; their four direct/short URLs redirect to the public documentation index. Their source files remain in the private repository.
+- Correction to the preceding portal-scan counts: the PR #335 branch has 138 allowlist entries, 117 sitemap URLs, 103 static rewrite aliases, and six 301 redirects (not 152 rewrites/eight redirects). Those higher route counts belonged to the separate PR #342 branch snapshot.
+- Legal jurisdiction text in the Terms page was not modified; it requires owner/legal confirmation before any change.
