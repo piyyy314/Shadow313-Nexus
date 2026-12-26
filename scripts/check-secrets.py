@@ -38,8 +38,11 @@ def main():
     errors = 0
     for path in filter(None, paths):
         # Keep the workflow's existing exclusions; scanner source holds regexes only.
-        if any(part in {'node_modules', 'docs-archive', '.github'}
-               for part in Path(path).parts) or 'shadow313-pytest-recovery' in path or path == 'scripts/check-secrets.py':
+        if (
+            any(part in {'node_modules', 'docs-archive', '.github'} for part in Path(path).parts)
+            or 'shadow313-pytest-recovery' in path
+            or path == 'scripts/check-secrets.py'
+        ):
             continue
         content = (root / path).read_text(encoding='utf-8', errors='replace')
         for line in violations(path, content, fixtures):
