@@ -48,11 +48,11 @@
     },
     {
       "source": "/apt-sim",
-      "destination": "/docs/apt-simulation-69167.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/apt-simulation",
-      "destination": "/docs/s313-apt-simulation.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/arch-e-stress",
@@ -84,7 +84,7 @@
     },
     {
       "source": "/attck-drilldown.json",
-      "destination": "/docs/attck-drilldown.json"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/attck-map",
@@ -156,7 +156,7 @@
     },
     {
       "source": "/compliance",
-      "destination": "/docs/compliance.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/contact",
@@ -288,15 +288,15 @@
     },
     {
       "source": "/iam",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/identity",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/identity-platform",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/ids-comparison",
@@ -316,7 +316,7 @@
     },
     {
       "source": "/kill-chain-sim",
-      "destination": "/docs/apt-simulation-69167.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/lateral-movement",
@@ -496,7 +496,7 @@
     },
     {
       "source": "/ssp",
-      "destination": "/docs/S313-SSP-Dashboard.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/swift-cascade",
