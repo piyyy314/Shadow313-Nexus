@@ -246,6 +246,49 @@ def test_verified_download_accepts_only_matching_wheel(
     assert destination.read_bytes() == data
 
 
+def test_remote_update_installs_only_verified_pypi_wheel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wheel = _make_wheel(tmp_path)
+    data = wheel.read_bytes()
+    info = _version_info(wheel)
+
+    class FakeResponse:
+        status_code = 200
+        headers = {"Content-Length": str(len(data))}
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_content(self, chunk_size: int):
+            yield data
+
+        def close(self) -> None:
+            return None
+
+    updater = Updater()
+    updater.checker.check_pypi = lambda version="": info
+    updater.rollback.create_backup = lambda: "record-test"
+    run = Mock(return_value=SimpleNamespace(returncode=0, stderr=""))
+    monkeypatch.setattr(
+        "shadow313.v4.update.updater.validate_http_url", lambda url: None
+    )
+    monkeypatch.setattr(
+        "shadow313.v4.update.updater.requests.get",
+        lambda *args, **kwargs: FakeResponse(),
+    )
+    monkeypatch.setattr("shadow313.v4.update.updater.subprocess.run", run)
+
+    result = updater.update(version="4.1.0", source="pypi")
+
+    assert result.success is True
+    assert result.method == "pypi-verified"
+    command = run.call_args.args[0]
+    assert "--no-index" in command
+    assert "--no-deps" in command
+    assert str(command[-1]).endswith("shadow313_nexus-4.1.0-py3-none-any.whl")
+
+
 def test_verified_download_rejects_redirect_and_digest_mismatch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
