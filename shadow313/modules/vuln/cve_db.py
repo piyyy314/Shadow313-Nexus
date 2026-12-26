@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from urllib import request as urlreq
+import requests
 
 CVE_DB_PATH = Path("~/.shadow313/cve.db").expanduser()
 NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0"
@@ -156,9 +156,16 @@ class CVEDatabase:
             headers["apiKey"] = api_key
         url = f"{NVD_API}?keywordSearch={keyword}&resultsPerPage=50"
         try:
-            req = urlreq.Request(url, headers=headers)
-            with urlreq.urlopen(req, timeout=30) as resp:  # nosec B310 - fixed NVD API endpoint
-                data = json.loads(resp.read())
+            response = requests.get(
+                url,
+                headers=headers,
+                timeout=30,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("NVD API redirects are not allowed")
+            response.raise_for_status()
+            data = response.json()
         except Exception as exc:
             return [{"error": str(exc)}]
         fetched = []
