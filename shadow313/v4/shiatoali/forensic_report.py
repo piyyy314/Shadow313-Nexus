@@ -75,7 +75,10 @@ th {{ background: #edf2f7; }}
 </section>
 <h2>Evidence Events</h2>
 <table>
-<thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th><th>Type</th><th>Severity</th><th>Message SHA-256</th></tr></thead>
+<thead><tr>
+<th>Event ID</th><th>Timestamp</th><th>Host</th><th>Type</th>
+<th>Severity</th><th>Message SHA-256</th>
+</tr></thead>
 <tbody>{''.join(event_rows)}</tbody>
 </table>
 <h2>Associated Alerts</h2>
