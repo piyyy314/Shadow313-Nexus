@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import pytest
 
+from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest, verify_evidence_manifest
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
@@ -55,6 +56,22 @@ def test_postgresql_event_alert_case_and_note_workflow(store: ShiatoAliStore):
     telemetry = store.get_case_telemetry(case["case_id"])
     assert telemetry is not None
     assert [item["event_id"] for item in telemetry["events"]] == [event_id]
+
+    snapshot = store.get_case_evidence_snapshot(case["case_id"])
+    assert snapshot is not None
+    manifest = build_evidence_manifest(
+        snapshot["case"],
+        snapshot["events"],
+        snapshot["alerts"],
+    )
+    assert verify_evidence_manifest(manifest)["valid"] is True
+    export_audit = store.record_evidence_manifest_export(
+        case_id=case["case_id"],
+        manifest_sha256=manifest["manifest_sha256"],
+        evidence_count=manifest["evidence_count"],
+        actor="ci",
+    )
+    assert export_audit["audit_status"] == "recorded"
 
     review = store.record_root_cause_review(
         case_id=case["case_id"],
