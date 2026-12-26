@@ -867,6 +867,60 @@ class ShiatoAliStore:
             "audit_status": "recorded",
         }
 
+    def record_evidence_manifest_export(
+        self,
+        *,
+        case_id: str,
+        manifest_sha256: str,
+        evidence_count: int,
+        actor: str,
+    ) -> dict[str, Any]:
+        """Audit an authenticated evidence-manifest export without storing evidence twice."""
+        if not isinstance(manifest_sha256, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", manifest_sha256
+        ):
+            raise ValueError("manifest_sha256 must be a lowercase SHA-256 digest")
+        if not isinstance(evidence_count, int) or not 0 <= evidence_count <= 2000:
+            raise ValueError("evidence_count must be between 0 and 2000")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty authenticated identity")
+
+        now = _now().isoformat()
+        details = json.dumps(
+            {
+                "manifest_sha256": manifest_sha256,
+                "evidence_count": evidence_count,
+                "integrity": "sha256",
+            },
+            sort_keys=True,
+        )
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?", (case_id,)
+            ).fetchone()
+            if case is None:
+                raise KeyError("case not found")
+            self._record_case_activity(
+                db,
+                case_id,
+                actor,
+                "evidence_manifest_exported",
+                details,
+                now,
+            )
+            db.execute(
+                "UPDATE shiatoali_cases SET updated_at = ? WHERE case_id = ?",
+                (now, case_id),
+            )
+        return {
+            "case_id": case_id,
+            "manifest_sha256": manifest_sha256,
+            "evidence_count": evidence_count,
+            "actor": actor,
+            "recorded_at": now,
+            "audit_status": "recorded",
+        }
+
     def update_case(
         self,
         case_id: str,
