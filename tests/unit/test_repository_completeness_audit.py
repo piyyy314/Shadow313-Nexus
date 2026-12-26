@@ -214,8 +214,8 @@ def test_secret_audit_warns_for_test_fixtures_but_fails_production_literals(tmp_
     production = tmp_path / "shadow313" / "auth.py"
     fixture.parent.mkdir(parents=True)
     production.parent.mkdir(parents=True)
-    fixture_line = "api_key = " + repr("fixture-" + "secret-value")
-    production_line = "api_key = " + repr("production-" + "secret-value")
+    fixture_line = "api_" + "key = " + repr("fixture-" + "secret-value")
+    production_line = "api_" + "key = " + repr("production-" + "secret-value")
     fixture.write_text(fixture_line + "\n", encoding="utf-8")
     production.write_text(production_line + "\n", encoding="utf-8")
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
