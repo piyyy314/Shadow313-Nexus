@@ -38,9 +38,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     fixtures = json.loads((root / "scripts/secret-fixtures.json").read_text())
     paths = (
-        subprocess.run(
-            ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True
-        )
+        subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True)
         .stdout.decode()
         .split("\0")
     )
