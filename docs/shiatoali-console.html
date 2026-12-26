@@ -174,11 +174,11 @@ footer{padding:24px;text-align:center;color:#6f829a;font-size:11px}
     try {
       const response=await fetch(apiBase.replace(/\/$/,"")+path,{headers:{"Accept":accept,"X-API-Key":apiKey},credentials:"omit"});
       if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail || ("HTTP "+response.status));}
-      let blob,digest="";
+      let blob,digest="",manifestDigest="";
       if(kind==="manifest"){const manifest=await response.json();blob=new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"});digest=manifest.manifest_sha256 || "";}
-      else {blob=await response.blob();digest=response.headers.get("X-Shadow313-Report-SHA256") || "";}
+      else {blob=await response.blob();digest=response.headers.get("X-Shadow313-Report-SHA256") || "";manifestDigest=response.headers.get("X-Shadow313-Manifest-SHA256") || "";}
       const objectUrl=URL.createObjectURL(blob),link=document.createElement("a");link.href=objectUrl;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
-      setMessage("Export prepared: "+filename+(digest?" · SHA-256 "+digest:""),"success");
+      setMessage("Export prepared: "+filename+(manifestDigest?" · Manifest SHA-256 "+manifestDigest:"")+(digest?" · Report SHA-256 "+digest:""),"success");
     } catch(error) { setMessage("Case export failed: "+error.message,"error"); }
   }
   async function refresh() {
