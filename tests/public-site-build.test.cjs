@@ -46,3 +46,39 @@ test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
   assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
   assert.ok(fs.existsSync(path.join(output, 'index.html')));
 });
+
+test('download portal keeps its bundled pages private and uses safe download handlers', () => {
+  const portalPath = 'docs/shadow313-file-portal.html';
+  const portal = fs.readFileSync(path.join(root, portalPath), 'utf8');
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
+
+  assert.equal(allowlist.includes(portalPath), false);
+  assert.ok(restricted.includes(portalPath));
+
+  const marker = '<script id="download-files" type="application/json">';
+  const payloadStart = portal.indexOf(marker);
+  const downloadAllStart = portal.indexOf('function downloadAll()', payloadStart);
+  const payloadEnd = portal.lastIndexOf('</script>', downloadAllStart);
+  assert.ok(payloadStart >= 0, 'embedded download payload is present');
+  assert.ok(downloadAllStart > payloadStart, 'download handler follows the JSON payload');
+  assert.ok(payloadEnd > payloadStart, 'JSON payload has a closing script tag');
+
+  const payload = portal.slice(payloadStart + marker.length, payloadEnd);
+  assert.doesNotMatch(payload, /<\/script/i, 'embedded data cannot terminate its script element');
+  const files = JSON.parse(payload);
+  assert.equal(Object.keys(files).length, 11);
+  for (const required of ['pricing.html', 'case-studies.html', 'nvsm-chain-score-dashboard.html']) {
+    assert.ok(files[required], `missing embedded file: ${required}`);
+  }
+
+  for (const [name, html] of Object.entries(files)) {
+    if (name !== 'terms.html') {
+      assert.doesNotMatch(html, /Ottawa|Gloucester/i, `personal location appears in ${name}`);
+    }
+  }
+  assert.doesNotMatch(JSON.stringify(files), /mohamad matar/i);
+  assert.equal((portal.match(/onclick="downloadFile\('[^']+', this\)"/g) || []).length, 11);
+  assert.doesNotMatch(portal, /event\.target/);
+  assert.match(portal, /setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 1000\)/);
+});
