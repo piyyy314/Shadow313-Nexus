@@ -475,19 +475,23 @@ class SystemHealthChecker:
             )
 
     def _check_network(self) -> HealthCheck:
-        from urllib import request as urlreq
+        import requests
 
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 "https://api.first.org/data/v1/epss?cve=CVE-2021-44228",
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=5,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=5
-            ) as resp:  # nosec B310 - fixed public health-check API endpoints
-                return HealthCheck(
-                    "Network Connectivity", "OK", f"Internet reachable (HTTP {resp.status})"
-                )
+            if 300 <= response.status_code < 400:
+                raise ValueError("EPSS endpoint redirects are not allowed")
+            response.raise_for_status()
+            return HealthCheck(
+                "Network Connectivity",
+                "OK",
+                f"Internet reachable (HTTP {response.status_code})",
+            )
         except Exception as exc:
             return HealthCheck(
                 "Network Connectivity",
@@ -499,14 +503,18 @@ class SystemHealthChecker:
         from urllib import request as urlreq
 
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1",
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=10,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed public health-check API endpoints
-                return HealthCheck("NVD API", "OK", f"NVD API reachable (HTTP {resp.status})")
+            if 300 <= response.status_code < 400:
+                raise ValueError("NVD endpoint redirects are not allowed")
+            response.raise_for_status()
+            return HealthCheck(
+                "NVD API", "OK", f"NVD API reachable (HTTP {response.status_code})"
+            )
         except Exception as exc:
             return HealthCheck("NVD API", "WARN", f"NVD API unreachable: {exc}")
 
@@ -514,14 +522,18 @@ class SystemHealthChecker:
         from urllib import request as urlreq
 
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 "https://api.first.org/data/v1/epss?cve=CVE-2021-44228",
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=10,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed public health-check API endpoints
-                return HealthCheck("EPSS API", "OK", f"EPSS API reachable (HTTP {resp.status})")
+            if 300 <= response.status_code < 400:
+                raise ValueError("EPSS endpoint redirects are not allowed")
+            response.raise_for_status()
+            return HealthCheck(
+                "EPSS API", "OK", f"EPSS API reachable (HTTP {response.status_code})"
+            )
         except Exception as exc:
             return HealthCheck("EPSS API", "WARN", f"EPSS API unreachable: {exc}")
 
