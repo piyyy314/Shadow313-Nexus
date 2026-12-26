@@ -769,11 +769,13 @@ class UpdateModule:
                     for b in backups[:10]
                 ]
                 self.out.table(
-                ["Record ID", "Version", "Created"],
-                rows,
-                "Update Metadata Records (not restorable)",
-            )
-            self.out.info("These records do not contain package files and cannot restore an installation.")
+                    ["Record ID", "Version", "Created"],
+                    rows,
+                    "Update Metadata Records (not restorable)",
+                )
+                self.out.info(
+                    "These records do not contain package files and cannot restore an installation."
+                )
             else:
                 self.out.info("No backups available")
             result["backups"] = backups
