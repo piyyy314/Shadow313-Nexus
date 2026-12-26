@@ -1,0 +1,77 @@
+name: Shadow313 NEXUS — v4.0.1 Release Readiness Gate
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-release-candidate:
+    name: "Commit-Bound Release Verification (#220)"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Verify clean runtime dependency resolution (C-01)
+        run: |
+          python -m pip install --upgrade pip build twine -q
+          python -m pip install -r requirements.txt -q
+          python -m pip install -e ".[dev]" -q
+
+      - name: Byte-compile & completeness audit (0 FAIL required)
+        run: |
+          python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
+          python scripts/repository_completeness_audit.py
+
+      - name: Execute 4-Scenario Deterministic Mission Evaluation Suite
+        run: |
+          python3 - << 'PYEOF'
+          import json, tempfile
+          from pathlib import Path
+          from shadow313.core.mission_runtime import run_baseline_evaluation_suite
+
+          with tempfile.TemporaryDirectory() as tmp:
+              summary = run_baseline_evaluation_suite(Path(tmp))
+          Path("eval-telemetry.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+          assert summary["aggregate_metrics"]["assertion_pass_rate"] == 1.0, summary
+          print("Mission Evaluation Suite 4/4 scenarios PASSED.")
+          PYEOF
+
+      - name: Validate Cloudflare Pages static bundle & Node suites
+        run: |
+          node --test tests/cloudflare-pages-api.test.cjs tests/public-site-build.test.cjs
+          node scripts/build-public-site.cjs --cloudflare-pages
+
+      - name: Build & smoke-test isolated wheel
+        run: |
+          python -m build
+          twine check dist/*
+
+      - name: Archive commit-bound release evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-evidence-${{ github.sha }}
+          path: |
+            eval-telemetry.json
+            audit-results/repository-audit.json
+            audit-results/remediation-report.md
+          retention-days: 90
