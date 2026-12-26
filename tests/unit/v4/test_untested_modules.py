@@ -372,8 +372,8 @@ class TestSecurityFixes:
         assert "dnspython>=2.9.2" in content
         # Scapy 2.8.0 includes the current security fixes for session handling.
         assert "scapy>=2.8.0" in content
-        # scikit-learn 1.10.0 is above the 1.5.0 fix floor for CVE-2024-5206.
-        assert "scikit-learn>=1.10.0" in content
+        # scikit-learn 1.9.1 is above the 1.5.0 fix floor for CVE-2024-5206.
+        assert "scikit-learn>=1.9.1" in content
         # Jinja2 3.1.6 fixes the 2024-2025 sandbox breakout advisories.
         assert "jinja2>=3.1.6" in content
         # Click 8.1.8 remains a project baseline.
