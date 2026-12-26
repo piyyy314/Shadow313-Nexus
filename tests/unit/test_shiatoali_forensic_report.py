@@ -155,6 +155,9 @@ def test_forensic_report_api_is_authenticated_and_audited(tmp_path, monkeypatch)
     assert html_response.headers["x-content-type-options"] == "nosniff"
     assert html_response.headers["cache-control"] == "no-store"
     assert html_response.headers["referrer-policy"] == "no-referrer"
+    assert "X-Shadow313-Report-SHA256" in html_response.headers[
+        "access-control-expose-headers"
+    ]
     assert html_response.headers["x-shadow313-audit-status"] == "recorded"
     html_digest = hashlib.sha256(html_response.content).hexdigest()
     assert html_response.headers["x-shadow313-report-sha256"] == html_digest
