@@ -127,3 +127,14 @@
 /apt-sim /docs/index.html 200
 /kill-chain-sim /docs/index.html 200
 /attck-drilldown.json /docs/index.html 200
+
+/dashboard /docs/dashboards.html 301
+/roadmap /docs/index.html 301
+/coverage /docs/attck-coverage-graph.html 301
+/threat-board /docs/index.html 301
+/command-center /docs/index.html 301
+/ssp /docs/index.html 301
+/architecture /docs/index.html 301
+/ai-stack /docs/index.html 301
+/vsat /docs/index.html 301
+/dashboard-v3 /docs/index.html 301
