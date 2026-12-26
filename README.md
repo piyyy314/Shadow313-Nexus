@@ -86,6 +86,12 @@ python -m pip install -e ".[full]"      # broad optional set
 python -m pip install -e ".[dev]"       # test / development tooling
 ```
 
+For contributors, run the test suite after installing the development extra:
+
+```bash
+pytest -q
+```
+
 Entry points: `shadow313` and `s313-cli` (main CLI), and
 `shadow313-quantum` (quantum platform CLI, with the `quantum` extra).
 
@@ -232,7 +238,7 @@ stands, stated plainly:
 | MITRE ATT&CK coverage | **Computed from a hand-authored map** — of 50 curated technique records, 40 are labelled detected-or-blocked and 49 detected-or-monitored. Arithmetic over our own labels, not a MITRE evaluation and not the full ATT&CK Enterprise matrix. |
 | Quantum results | **Simulator output** — circuits run on a local simulator (Qiskit Aer). Not physical quantum hardware output or certified randomness. Unsupported algorithms are rejected rather than faked. |
 | Certifications & compliance | **None claimed** — no FedRAMP authorization, SOC 2, CMMC, or similar approval. Roadmap material on those topics is future readiness work, not current status. |
-| Availability | **Private repository, no PyPI release** — install from a reviewed source checkout. A feature description is not proof an external integration is configured or a hosted service is running. |
+| Availability | **Source repository, no PyPI release** — install from a reviewed source checkout. A feature description is not proof an external integration is configured or a hosted service is running. |
 
 Where a number appears in project material, it should be traceable to
 source data or a saved test report. If you find a claim that is not,
