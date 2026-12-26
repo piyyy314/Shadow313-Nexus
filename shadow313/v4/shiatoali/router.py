@@ -248,7 +248,7 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
     @router.get("/cases/{case_id}/forensic-report")
     async def export_forensic_report(
         case_id: str,
-        format: Literal["html", "pdf"] = Query(default="html"),
+        report_format: Literal["html", "pdf"] = Query(default="html", alias="format"),
         actor: str = Depends(auth_dependency),
     ) -> Response:
         case = await run_in_threadpool(store.get_case, case_id)
@@ -269,7 +269,7 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 telemetry["alerts"],
             )
             document = render_case_report_html(case, manifest, assessment)
-            if format == "pdf":
+            if report_format == "pdf":
                 body = await run_in_threadpool(render_case_report_pdf, document)
                 media_type = "application/pdf"
             else:
@@ -286,7 +286,7 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 store.record_forensic_report_export,
                 case_id=case_id,
                 actor=actor,
-                report_format=format,
+                report_format=report_format,
                 report_sha256=report_digest,
             )
         except KeyError as exc:
