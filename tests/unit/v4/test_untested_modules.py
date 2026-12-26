@@ -368,8 +368,17 @@ class TestSecurityFixes:
         # Cryptography 51.0.1 includes fixes for the 2026 cryptography/OpenSSL advisories.
         assert "cryptography>=51.0.1" in content
         assert "urllib3>=2.8.0" in content
-        # Click 8.1.8 is a project baseline; no Click-specific advisory was identified here.
+        # dnspython 2.9.2 fixes the 2026 DNS parser denial-of-service advisories.
+        assert "dnspython>=2.9.2" in content
+        # Scapy 2.8.0 includes the current security fixes for session handling.
+        assert "scapy>=2.8.0" in content
+        # scikit-learn 1.10.0 is above the 1.5.0 fix floor for CVE-2024-5206.
+        assert "scikit-learn>=1.10.0" in content
+        # Click 8.1.8 remains a project baseline.
         assert "click>=8.1.8" in content
+        with open(root_path("requirements.txt")) as f:
+            requirements = f.read()
+        assert "pycryptodome>=4.8.1" in requirements
 
     def test_gitattributes_enforces_lf(self):
         with open(root_path(".gitattributes")) as f:
