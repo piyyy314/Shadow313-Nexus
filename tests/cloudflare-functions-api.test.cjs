@@ -53,6 +53,7 @@ test('Cloudflare gateway exposes authenticated ShiatoAli investigation routes', 
   const cases = [
     ['/api/shiatoali/cases/case-1/root-cause', 'GET'],
     ['/api/shiatoali/cases/case-1/evidence-manifest', 'GET'],
+    ['/api/shiatoali/cases/case-1/forensic-report', 'GET'],
     ['/api/shiatoali/cases/case-1/ml-anomalies', 'POST'],
     ['/api/shiatoali/cases/case-1/root-cause/review', 'POST'],
   ];
