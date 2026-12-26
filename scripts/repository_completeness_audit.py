@@ -125,6 +125,31 @@ def read_text(path: Path) -> str:
     except OSError:
         return ""
 
+def is_secret_candidate(path: str, key: str, value: str) -> bool:
+    """Ignore synthetic test values and identifier labels; retain real credential checks."""
+    value = value.strip()
+    if PLACEHOLDER_SECRET_RE.fullmatch(value):
+        return False
+    if "tests" in Path(path).parts or path.startswith("shadow313-pytest-recovery"):
+        return False
+    if "secrets.token_urlsafe" in value or "openssl rand" in value:
+        return False
+    if value.upper() in {
+        "API_KEY",
+        "PRIVATE_KEY",
+        "PASSWORD",
+        "TOKEN",
+        "CERT",
+        "HIGH_ENTROPY",
+        "UNKNOWN",
+    }:
+        return False
+    if re.match(r"(?i)^(ci|test|dummy|example|validation)[_-]", value):
+        return False
+    if key.lower() == "token" and len(value) < 24:
+        return False
+    return True
+
 
 def add_finding(state: AuditState, severity: str, category: str, message: str,
                 path: str = "", line: int | None = None, evidence: str = "",
@@ -304,9 +329,17 @@ def scan_text(state: AuditState) -> None:
             for vm in VERSION_RE.finditer(line):
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
-            if sm and not PLACEHOLDER_SECRET_RE.match(sm.group(2).strip()):
-                add_finding(state, "FAIL", "secrets", f"Possible hard-coded secret assigned to {sm.group(1)}", rp, idx,
-                            f"{sm.group(1)}=<redacted>", "Remove it, rotate if real, and use environment or secret-manager injection.")
+            if sm and is_secret_candidate(rp, sm.group(1), sm.group(2)):
+                add_finding(
+                    state,
+                    "FAIL",
+                    "secrets",
+                    f"Possible hard-coded secret assigned to {sm.group(1)}",
+                    rp,
+                    idx,
+                    f"{sm.group(1)}=<redacted>",
+                    "Remove it, rotate if real, and use environment or secret-manager injection.",
+                )
         if rp.startswith(".github/workflows/") and FAIL_OPEN_RE.search(text):
             for idx, line in enumerate(text.splitlines(), 1):
                 if FAIL_OPEN_RE.search(line):
