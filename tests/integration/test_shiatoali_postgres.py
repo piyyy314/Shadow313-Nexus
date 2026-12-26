@@ -7,6 +7,7 @@ out of the SQLite-only unit-test matrix.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -75,6 +76,17 @@ def test_postgresql_event_alert_case_and_note_workflow(store: ShiatoAliStore):
         actor="ci",
     )
     assert export_audit["audit_status"] == "recorded"
+
+    report_digest = hashlib.sha256(b"postgres forensic report fixture").hexdigest()
+    report_audit = store.record_forensic_report_export(
+        case_id=case["case_id"],
+        manifest_sha256=manifest["manifest_sha256"],
+        report_sha256=report_digest,
+        output_format="pdf",
+        evidence_count=manifest["evidence_count"],
+        actor="ci",
+    )
+    assert report_audit["audit_status"] == "recorded"
 
     review = store.record_root_cause_review(
         case_id=case["case_id"],
