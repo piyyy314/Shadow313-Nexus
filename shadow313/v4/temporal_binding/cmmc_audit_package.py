@@ -399,9 +399,9 @@ class CMMCAuditPackageBuilder:
                 raise ValueError("IPFS endpoint redirects are not allowed")
             response.raise_for_status()
             result = response.json()
-                cid = result.get("Hash", "")
-                if cid:
-                    return f"anchored:{cid}"
+            cid = result.get("Hash", "")
+            if cid:
+                return f"anchored:{cid}"
         except Exception:
             pass
         return "no-ipfs"
