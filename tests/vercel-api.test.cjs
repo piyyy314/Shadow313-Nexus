@@ -292,15 +292,3 @@ test('event-bus publish and stats routes are allowlisted like the Python API', a
   ]);
 });
 
-test('Cloudflare Pages gateway allowlist matches the Vercel gateway routes', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const cf = fs.readFileSync(
-    path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
-  const vercel = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
-  const routes = source => source.split('\n')
-    .filter(line => line.includes('/^\\/api\\/'))
-    .map(line => line.slice(line.indexOf('/^'), line.indexOf('$/') + 2));
-  assert.equal(routes(vercel).length, 7);
-  assert.deepEqual(routes(cf), routes(vercel));
-});

@@ -15,7 +15,9 @@ const BACKEND_ROUTES = [
   ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
   ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
   ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/(root-cause|evidence-manifest|forensic-report)$/],
   ["POST", /^\/api\/shiatoali\/(events|cases)$/],
+  ["POST", /^\/api\/shiatoali\/cases\/[^/]+\/(ml-anomalies|root-cause\/review)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
 ];
 
@@ -33,6 +35,7 @@ function response(status, body, headers = {}, requestMethod = "GET") {
   const outputHeaders = new Headers({
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     ...headers,
   });
