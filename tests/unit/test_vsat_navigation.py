@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_retired_vsat_demo_files_are_not_tracked():
+def test_retired_vsat_demo_files_are_not_published():
+    allowlist = set(json.loads((ROOT / "site/public-files.json").read_text()))
     for relative in (
         "docs/vsat-tactical-suite.html",
         "docs/vsat-intelligence.html",
@@ -14,7 +15,8 @@ def test_retired_vsat_demo_files_are_not_tracked():
         "docs/vsat/RF_Jamming_Analysis_2026-09-24.md",
         "docs/vsat/SIGINT_Eavesdropping_Report_2026.md",
     ):
-        assert not (ROOT / relative).exists()
+        assert relative not in allowlist
+        assert (ROOT / relative).is_file()
 
 
 def test_retired_vsat_pages_are_not_published_or_routed():
