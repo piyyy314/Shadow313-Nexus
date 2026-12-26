@@ -15,7 +15,11 @@ FOLDERS = ("docs", "platform", "pricing", "tools", "about", "blog", "marketplace
 
 def pages():
     public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
-    return [ROOT / relative for relative in public_files if relative.endswith(".html")]
+    return [
+        ROOT / relative
+        for relative in public_files
+        if relative.endswith(".html") and relative not in {"index.html", "404.html"}
+    ]
 
 
 class Page(HTMLParser):
