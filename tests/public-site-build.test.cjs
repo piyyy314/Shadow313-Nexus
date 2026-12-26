@@ -125,6 +125,10 @@ test('original dashboards and evidence snapshots remain archived but unpublished
   const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
   const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
   const archived = [
+    'docs-archive/legacy-public-docs/README.md',
+    'docs-archive/legacy-public-docs/README-2026-12-26.md',
+    'docs-archive/legacy-public-docs/INSTALL-2026-12-26.md',
+    'docs-archive/legacy-public-docs/S313-Deployment-Guide-shadow313dev-2026-12-26.md',
     'docs/evidence-register.html',
     'docs/DOCUMENTATION_REVIEW_2026-12-25.md',
     'docs/archive/S313-Attack-Surface-Blind-Spot-Analysis-raw.txt',
