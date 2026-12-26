@@ -4,7 +4,10 @@ const fs = require("node:fs");
 
 const source = fs.readFileSync("functions/api/[[path]].js", "utf8");
 const encoded = Buffer.from(source, "utf8").toString("base64");
-const gatewayPromise = import(`data:text/javascript;base64,${encoded}`);
+const gatewayPromise = import(`data:text/javascript;base64,${encoded}`).catch((error) => {
+  console.error('Cloudflare gateway module import failed:', error.stack || error);
+  throw error;
+});
 const ENV = {
   SHADOW313_BACKEND_URL: "https://api.shadow313.example",
   SHADOW313_BACKEND_API_KEY: "b".repeat(48),
