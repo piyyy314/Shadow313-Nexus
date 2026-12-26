@@ -694,7 +694,7 @@ if (Test-Path "$($BASELINE.RepoPath)\.git") {
     # Check critical files
     $missingCount = 0
     foreach ($f in $BASELINE.RepoFiles) {
-        if (-not (Test-Path $f)) {
+        if (-not (Test-Path -LiteralPath $f)) {
             Warn "Critical file missing: $f"
             $missingCount++
         }
