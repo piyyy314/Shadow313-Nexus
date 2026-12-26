@@ -298,6 +298,10 @@ test("all Pages Function responses carry the complete security header policy", a
     await invoke("/api/health", {}, {}),
     await invoke("/api/not-a-route"),
     await invoke("/api/shiatoali/events", {}, {}),
+    await invoke("/api/health", {
+      method: "OPTIONS",
+      headers: { Origin: "https://www.shadow313.dev" },
+    }),
   ];
   const expected = {
     "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
