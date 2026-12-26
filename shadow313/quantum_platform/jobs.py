@@ -6,6 +6,7 @@ import datetime
 import json
 import os
 import sqlite3
+import stat
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -26,8 +27,53 @@ class JobStateError(RuntimeError):
 
 class JobStore:
     def __init__(self, database: str | Path = "~/.shadow313/quantum/jobs.sqlite3"):
-        self.path = Path(database).expanduser()
-        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.path = Path(os.path.abspath(os.fspath(Path(database).expanduser())))
+        parent = self.path.parent
+        if parent.is_symlink():
+            raise ValueError("Quantum job database directory must not be a symlink")
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if parent.is_symlink() or not parent.is_dir() or parent.resolve() != parent:
+            raise ValueError("Quantum job database path must not traverse symlinked directories")
+
+        if os.name == "posix":
+            parent_metadata = parent.stat()
+            if (
+                hasattr(os, "getuid")
+                and parent_metadata.st_uid == os.getuid()
+                and parent_metadata.st_mode & 0o077
+            ):
+                parent.chmod(0o700)
+                parent_metadata = parent.stat()
+            if parent_metadata.st_mode & 0o077:
+                raise ValueError("Quantum job database directory permissions must be 0700 or stricter")
+            if hasattr(os, "getuid") and parent_metadata.st_uid != os.getuid():
+                raise ValueError("Quantum job database directory must be owned by the current user")
+            for ancestor in parent.parents:
+                if ancestor == Path(ancestor.anchor):
+                    continue
+                mode = ancestor.stat().st_mode
+                if mode & 0o022 and not mode & stat.S_ISVTX:
+                    raise ValueError("Quantum job database path traverses a writable shared directory")
+
+        if self.path.is_symlink():
+            raise ValueError("Quantum job database file must not be a symlink")
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            descriptor = os.open(self.path, flags, 0o600)
+        except OSError as exc:
+            raise ValueError("Quantum job database file cannot be opened safely") from exc
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ValueError("Quantum job database must be a regular file")
+            if metadata.st_nlink > 1:
+                raise ValueError("Quantum job database must not have multiple hard links")
+            if os.name == "posix":
+                if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                    raise ValueError("Quantum job database must be owned by the current user")
+                os.fchmod(descriptor, 0o600)
+        finally:
+            os.close(descriptor)
         self._initialize()
 
     def _connect(self):
