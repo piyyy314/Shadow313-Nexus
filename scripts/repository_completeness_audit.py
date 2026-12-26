@@ -497,9 +497,7 @@ def workflow_fail_open_lines(text: str) -> list[tuple[int, str]]:
                 if re.match(r"\s*-\s*name:", previous):
                     break
             later_steps = "\n".join(lines[index + 1 :])
-            if step_id and re.search(
-                rf"\bsteps\.{re.escape(step_id)}\.outcome\b", later_steps
-            ):
+            if step_id and re.search(rf"\bsteps\.{re.escape(step_id)}\.outcome\b", later_steps):
                 continue
             findings.append((index + 1, line.strip()))
             continue
