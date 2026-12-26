@@ -13,7 +13,10 @@ from uuid import uuid4
 
 import pytest
 
-from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest, verify_evidence_manifest
+from shadow313.v4.shiatoali.evidence_manifest import (
+    build_evidence_manifest,
+    verify_evidence_manifest,
+)
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
 
 
