@@ -374,6 +374,8 @@ class TestSecurityFixes:
         assert "scapy>=2.8.0" in content
         # scikit-learn 1.10.0 is above the 1.5.0 fix floor for CVE-2024-5206.
         assert "scikit-learn>=1.10.0" in content
+        # Jinja2 3.1.6 fixes the 2024-2025 sandbox breakout advisories.
+        assert "jinja2>=3.1.6" in content
         # Click 8.1.8 remains a project baseline.
         assert "click>=8.1.8" in content
         with open(root_path("requirements.txt")) as f:
