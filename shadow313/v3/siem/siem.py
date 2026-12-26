@@ -14,7 +14,7 @@ BUG FIXES:
 import json
 from datetime import datetime, timezone
 from typing import Any
-from urllib import request as urlreq
+import requests
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -54,21 +54,21 @@ class SplunkHECSender:
             for e in events
         )
         validate_http_url(self._url, allow_private=True)
-        req = urlreq.Request(
-            self._url,
-            data=payload.encode(),
-            headers={
-                "Authorization": f"Splunk {self._token}",
-                "Content-Type": "application/json",  # FIX
-            },
-            method="POST",
-        )
         try:
-            with urlreq.urlopen(
-                req, timeout=30
-            ) as resp:  # nosec B310 - configured SIEM endpoint validated above
-                body = json.loads(resp.read())
-                return {"sent": len(events), "response": body}
+            response = requests.post(
+                self._url,
+                data=payload.encode(),
+                headers={
+                    "Authorization": f"Splunk {self._token}",
+                    "Content-Type": "application/json",
+                },
+                timeout=30,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("Splunk HEC redirects are not allowed")
+            response.raise_for_status()
+            return {"sent": len(events), "response": response.json()}
         except Exception as exc:
             return {"sent": 0, "error": str(exc)}
 
@@ -102,17 +102,20 @@ class ElasticsearchSender:
             headers["Authorization"] = f"ApiKey {self._api_key}"
 
         validate_http_url(self._url, allow_private=True)
-        req = urlreq.Request(
-            f"{self._url}/_bulk",
-            data=payload.encode(),
-            headers=headers,
-            method="POST",
-        )
         try:
-            with urlreq.urlopen(req, timeout=30) as resp:
-                body = json.loads(resp.read())
-                errors = body.get("errors", False)
-                return {"sent": len(events), "errors": errors}
+            response = requests.post(
+                f"{self._url}/_bulk",
+                data=payload.encode(),
+                headers=headers,
+                timeout=30,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("Elasticsearch redirects are not allowed")
+            response.raise_for_status()
+            body = response.json()
+            errors = body.get("errors", False)
+            return {"sent": len(events), "errors": errors}
         except Exception as exc:
             return {"sent": 0, "error": str(exc)}
 
@@ -134,18 +137,19 @@ class WazuhSender:
 
         creds = base64.b64encode(f"{self._username}:{self._password}".encode()).decode()
         validate_http_url(self._url, allow_private=True)
-        req = urlreq.Request(
-            f"{self._url}/security/user/authenticate",
-            headers={"Authorization": f"Basic {creds}"},
-            method="POST",
-        )
         try:
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - configured SIEM endpoint validated above
-                data = json.loads(resp.read())
-                self._token = data.get("data", {}).get("token", "")
-                return bool(self._token)
+            response = requests.post(
+                f"{self._url}/security/user/authenticate",
+                headers={"Authorization": f"Basic {creds}"},
+                timeout=10,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("Wazuh authentication redirects are not allowed")
+            response.raise_for_status()
+            data = response.json()
+            self._token = data.get("data", {}).get("token", "")
+            return bool(self._token)
         except Exception:
             return False
 
@@ -156,18 +160,21 @@ class WazuhSender:
         for event in events:
             payload = json.dumps(event, default=str).encode()
             validate_http_url(self._url, allow_private=True)
-            req = urlreq.Request(
-                f"{self._url}/events",
-                data=payload,
-                headers={
-                    "Authorization": f"Bearer {self._token}",
-                    "Content-Type": "application/json",
-                },
-                method="POST",
-            )
             try:
-                with urlreq.urlopen(req, timeout=10):
-                    sent += 1
+                response = requests.post(
+                    f"{self._url}/events",
+                    data=payload,
+                    headers={
+                        "Authorization": f"Bearer {self._token}",
+                        "Content-Type": "application/json",
+                    },
+                    timeout=10,
+                    allow_redirects=False,
+                )
+                if 300 <= response.status_code < 400:
+                    raise ValueError("Wazuh event redirects are not allowed")
+                response.raise_for_status()
+                sent += 1
             except Exception:
                 pass
         return {"sent": sent, "total": len(events)}
