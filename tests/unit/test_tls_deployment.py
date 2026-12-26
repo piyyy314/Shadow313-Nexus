@@ -23,8 +23,10 @@ def test_compose_initializes_tls_volume_for_unprivileged_nginx():
     assert "nginx_ssl" in compose["volumes"]
     assert services["ollama-init"]["depends_on"]["ollama"]["condition"] == "service_started"
     assert services["open-webui"]["depends_on"]["ollama"]["condition"] == "service_healthy"
-    for service_name in ("shadow313-cli", "shadow313-api"):
-        assert services[service_name]["depends_on"]["ollama-init"]["condition"] == "service_completed_successfully"
+    assert services["shadow313-cli"]["depends_on"]["ollama-init"]["condition"] == "service_completed_successfully"
+    # The API must start independently so external AI backends and Telegram alerts
+    # are not gated by a local Ollama model pull.
+    assert "ollama-init" not in services["shadow313-api"].get("depends_on", {})
     assert services["telegram-bot"]["depends_on"]["shadow313-api"]["condition"] == "service_healthy"
     assert services["telegram-bot"]["environment"]
     assert "host.docker.internal:host-gateway" in services["telegram-bot"]["extra_hosts"]

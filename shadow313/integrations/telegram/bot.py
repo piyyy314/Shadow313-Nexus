@@ -46,11 +46,25 @@ logger = logging.getLogger("shadow313.telegram")
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 API_URL = os.getenv("SHADOW313_API_URL", "http://shadow313-api:8313")
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
-
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434").strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "matarmohamad313/shadow313-nexus")
-AI_BACKEND = os.getenv("SHADOW313_AI_BACKEND", "ollama")
-AI_ENDPOINT = os.getenv("SHADOW313_AI_ENDPOINT", OLLAMA_URL)
+AI_BACKEND = os.getenv("SHADOW313_AI_BACKEND", "ollama").strip().lower()
+
+
+def _resolve_ai_endpoint(backend: str, shared_endpoint: str, ollama_url: str) -> str:
+    """Use the host Ollama URL only for Ollama; never leak it into cloud providers."""
+    shared = shared_endpoint.strip()
+    local_ollama_defaults = {"http://localhost:11434", "http://ollama:11434"}
+    if backend == "ollama" and (not shared or shared.rstrip("/") in local_ollama_defaults):
+        return ollama_url
+    return shared
+
+
+AI_ENDPOINT = _resolve_ai_endpoint(
+    AI_BACKEND,
+    os.getenv("SHADOW313_AI_ENDPOINT", ""),
+    OLLAMA_URL,
+)
 AI_MODEL = os.getenv("SHADOW313_AI_MODEL", OLLAMA_MODEL)
 PROCESSED_ALERT_IDS: set[str] = set()
 PROCESSED_ALERT_TIMESTAMPS: dict[str, float] = {}
@@ -126,6 +140,24 @@ def _ai_generate(prompt: str) -> str:
 
 def _authorized(chat_id: object) -> bool:
     return str(chat_id) == str(CHAT_ID)
+
+
+_COMMAND_TASKS: set[asyncio.Task[None]] = set()
+_MAX_COMMAND_TASKS = 4
+
+
+async def _dispatch_update(update: dict) -> None:
+    """Keep slow AI/provider commands off the alert-polling event loop."""
+    message = update.get("message") or update.get("edited_message") or {}
+    chat_id = (message.get("chat") or {}).get("id")
+    if not _authorized(chat_id):
+        return
+    if len(_COMMAND_TASKS) >= _MAX_COMMAND_TASKS:
+        logger.warning("Dropping Telegram command: command worker limit reached")
+        return
+    task = asyncio.create_task(asyncio.to_thread(_handle_update, update))
+    _COMMAND_TASKS.add(task)
+    task.add_done_callback(_COMMAND_TASKS.discard)
 
 
 def _send_command_reply(chat_id: object, text: str) -> None:
@@ -638,7 +670,7 @@ async def run_bot() -> None:
         try:
             for update in _fetch_updates(update_offset):
                 update_offset = max(update_offset, int(update.get("update_id", 0)) + 1)
-                _handle_update(update)
+                await _dispatch_update(update)
             events = _fetch_events(since_ts) if API_URL else []
             batch_failed = False
             for event in events:

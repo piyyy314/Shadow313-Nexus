@@ -249,8 +249,14 @@ class AIEngine:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
                 data = json.loads(resp.read())
                 return data.get("message", {}).get("content", "").strip()
+        except urllib.error.HTTPError as exc:
+            return f"[AI error — Ollama HTTP {exc.code}]"
         except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                return "[AI error — Ollama generation timed out]"
             return f"[AI error — Ollama unreachable: {exc.reason}]"
+        except TimeoutError:
+            return "[AI error — Ollama generation timed out]"
         except Exception as exc:
             return f"[AI error: {exc}]"
 
@@ -293,6 +299,15 @@ class AIEngine:
                             break
                     except json.JSONDecodeError:
                         continue
+        except urllib.error.HTTPError as exc:
+            yield f"[AI stream error — Ollama HTTP {exc.code}]"
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                yield "[AI stream error — Ollama generation timed out]"
+            else:
+                yield f"[AI stream error — Ollama unreachable: {exc.reason}]"
+        except TimeoutError:
+            yield "[AI stream error — Ollama generation timed out]"
         except Exception as exc:
             yield f"[AI stream error: {exc}]"
 
