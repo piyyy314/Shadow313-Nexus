@@ -368,7 +368,7 @@ class TestSecurityFixes:
         # Cryptography 51.0.1 includes fixes for the 2026 cryptography/OpenSSL advisories.
         assert "cryptography>=51.0.1" in content
         assert "urllib3>=2.8.0" in content
-        # Click 8.1.8 is a project baseline, not a fix for CVE-2026-0892.
+        # Click 8.1.8 is a project baseline; no Click-specific advisory was identified here.
         assert "click>=8.1.8" in content
 
     def test_gitattributes_enforces_lf(self):
