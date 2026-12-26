@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from shadow313.v4.shiatoali.evidence_manifest import (
     build_evidence_manifest,
+    sign_evidence_manifest,
     verify_evidence_manifest,
 )
 
@@ -149,3 +150,62 @@ def test_evidence_manifest_api_is_authenticated_and_audited(tmp_path, monkeypatc
         headers={"x-api-key": "manifest-test-key"},
     )
     assert missing.status_code == 404
+
+
+
+def test_ed25519_signature_verifies_and_trusted_key_is_enforced():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    private_key = Ed25519PrivateKey.generate()
+    raw_private = private_key.private_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PrivateFormat.Raw,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    trusted_public = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    manifest = build_evidence_manifest(
+        {"case_id": "case-signed"},
+        [sample_event()],
+        [sample_alert()],
+        generated_at="2026-12-26T10:05:00Z",
+    )
+    signed = sign_evidence_manifest(manifest, raw_private, key_id="ci-evidence-key-01")
+
+    verified = verify_evidence_manifest(
+        signed,
+        trusted_public_key=trusted_public,
+        require_signature=True,
+    )
+    assert verified["valid"] is True
+    assert verified["signature_valid"] is True
+    assert verified["signing_key_id"] == "ci-evidence-key-01"
+
+    altered = deepcopy(signed)
+    altered["entries"][0]["record"]["message"] = "tampered after signing"
+    assert verify_evidence_manifest(altered, require_signature=True)["valid"] is False
+
+    other_key = Ed25519PrivateKey.generate().public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    assert verify_evidence_manifest(
+        signed,
+        trusted_public_key=other_key,
+        require_signature=True,
+    )["valid"] is False
+
+
+def test_unsigned_manifest_fails_when_signature_is_required():
+    manifest = build_evidence_manifest(
+        {"case_id": "case-requires-signature"},
+        [sample_event()],
+        [],
+        generated_at="2026-12-26T10:05:00Z",
+    )
+    result = verify_evidence_manifest(manifest, require_signature=True)
+    assert result["valid"] is False
+    assert any("signature is required" in error for error in result["errors"])
