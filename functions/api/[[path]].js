@@ -329,8 +329,9 @@ export async function onRequest({ request, env }) {
         ...cors,
         "Content-Type": contentType,
         "Access-Control-Expose-Headers": (
-          "Content-Disposition, X-Shadow313-Manifest-SHA256, "
-          "X-Shadow313-Report-SHA256, X-Shadow313-Audit-Status"
+          "Content-Disposition, X-Shadow313-Manifest-SHA256, " +
+          "X-Shadow313-Report-SHA256, X-Shadow313-Audit-Status, " +
+          "X-Shadow313-Signature-Status, X-Shadow313-Signing-Key-ID"
         ),
       };
       for (const name of [
@@ -341,6 +342,8 @@ export async function onRequest({ request, env }) {
         "X-Shadow313-Manifest-SHA256",
         "X-Shadow313-Report-SHA256",
         "X-Shadow313-Audit-Status",
+        "X-Shadow313-Signature-Status",
+        "X-Shadow313-Signing-Key-ID",
       ]) {
         const value = upstream.headers.get(name);
         if (value) reportHeaders[name] = value;
