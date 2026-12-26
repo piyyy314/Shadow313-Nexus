@@ -31,7 +31,7 @@ def verify() -> bool:
         errors.append("site/public-files.json contains duplicate entries")
 
     sources: set[str] = set()
-    expected_redirects: dict[str, str] = {}
+    expected_redirects: dict[str, tuple[str, str]] = {}
     for rule in routes.get("rewrites", []):
         source = rule.get("source", "")
         destination = rule.get("destination", "")
