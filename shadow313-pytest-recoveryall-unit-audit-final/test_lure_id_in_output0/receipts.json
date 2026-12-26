@@ -1,0 +1,13 @@
+{
+  "5e46f132a9e378bb": {
+    "doc_id": "b8567e83-fd1",
+    "filename": "test.txt",
+    "watermark_id": "5e46f132a9e378bb",
+    "sha256": "f91c17a431d149e1c33ac1d4257fb6e71b1c0a3fe04e0aff564b449eaea2e96d",
+    "recipient": "eve",
+    "deployed_at": "2026-12-25T07:37:46.126279+00:00",
+    "triggered": false,
+    "trigger_ts": "",
+    "trigger_source": ""
+  }
+}

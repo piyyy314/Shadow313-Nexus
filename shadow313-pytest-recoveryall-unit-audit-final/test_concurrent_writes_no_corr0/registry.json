@@ -1,0 +1,16 @@
+{
+  "alerts": {
+    "ALERT-0": {
+      "score": 0.5
+    },
+    "ALERT-2": {
+      "score": 0.5
+    },
+    "ALERT-4": {
+      "score": 0.5
+    },
+    "ALERT-6": {
+      "score": 0.5
+    }
+  }
+}

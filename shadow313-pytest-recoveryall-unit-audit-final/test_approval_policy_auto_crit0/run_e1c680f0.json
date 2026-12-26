@@ -1,0 +1,34 @@
+{
+  "run_id": "e1c680f0",
+  "plan_id": "56cef7be-2970-4c4f-b075-93f32a86aa7d",
+  "target": "example.com",
+  "elapsed_s": 0.0,
+  "steps_total": 1,
+  "steps_ok": 1,
+  "steps_failed": 0,
+  "steps_skipped": 0,
+  "success": true,
+  "results": [
+    {
+      "id": "12f065f0",
+      "name": "recon",
+      "module": "recon",
+      "action": "run",
+      "params": {
+        "target": "example.com"
+      },
+      "risk_level": "critical",
+      "status": "completed",
+      "result": {
+        "findings": [
+          "example"
+        ]
+      },
+      "error": "",
+      "started_at": "2026-12-25T07:18:11.261692+00:00",
+      "ended_at": "2026-12-25T07:18:11.261692+00:00",
+      "duration_s": 0.002019643783569336,
+      "requires_approval": true
+    }
+  ]
+}

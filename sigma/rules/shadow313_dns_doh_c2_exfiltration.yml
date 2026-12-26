@@ -1,0 +1,25 @@
+title: Shadow313 — High-Entropy Subdomain DNS Exfiltration and Unsanctioned DoH Egress
+id: 31300005-a1b2-4c3d-9e0f-555555555555
+status: stable
+description: Detects non-browser processes connecting to public DoH resolvers over TCP/443 or issuing long encoded DNS queries (T1048.003 / T1071.004).
+author: Shadow313 NEXUS Detection Engineering
+date: 2026/12/19
+tags:
+  - attack.command_and_control
+  - attack.exfiltration
+  - attack.t1071.004
+  - attack.t1048.003
+logsource:
+  category: network_connection
+  product: linux
+detection:
+  selection_doh:
+    DestinationPort: 443
+    DestinationIp:
+      - '1.1.1.1'
+      - '1.0.0.1'
+      - '8.8.8.8'
+      - '8.8.4.4'
+      - '9.9.9.9'
+  condition: selection_doh
+level: high

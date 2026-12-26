@@ -1,0 +1,80 @@
+name: Shadow313 NEXUS — 12-Layer Supply-Chain & CVE Pipeline
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  push:
+    branches: [master]
+    paths:
+      - "shadow313/**"
+      - "requirements*.txt"
+      - "requirements.lock"
+      - "pyproject.toml"
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  supply-chain-13-stage:
+    name: "13-Stage Supply-Chain Security Gate"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Install package & test dependencies
+        run: |
+          python -m pip install --upgrade pip -q
+          python -m pip install -e ".[dev]" -q
+
+      - name: "Stages 1-10: Source Entropy, UTS #39 Confusables, Binary, Namespace & SLSA Self-Scan"
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          from pathlib import Path
+          from shadow313.ci.scan_source_entropy import scan_tree_invisible_unicode
+          from shadow313.ci.scan_confusables import scan_directory_confusables
+          from shadow313.ci.scan_binary_extensions import scan_binary_directory
+          from shadow313.ci.check_namespace_confusion import check_internal_prefix_on_pypi
+          from shadow313.ci.cve_gate import evaluate_gate
+          from shadow313.ci.generate_cve_report import build_sarif_report, render_markdown_summary
+
+          findings = []
+          findings.extend(scan_tree_invisible_unicode("shadow313/ci"))
+          findings.extend(scan_directory_confusables("shadow313/ci"))
+          findings.extend(scan_binary_directory("shadow313"))
+          findings.extend(check_internal_prefix_on_pypi(["shadow313-nexus"]))
+
+          Path("supply-chain-report.md").write_text(render_markdown_summary(findings), encoding="utf-8")
+          Path("supply-chain.sarif").write_text(json.dumps(build_sarif_report(findings), indent=2), encoding="utf-8")
+          gate = evaluate_gate(findings)
+          print("Supply-chain gate verdict:", gate["passed"], "blocking:", gate["blocking_count"])
+          raise SystemExit(gate["exit_code"])
+          PYEOF
+
+      - name: "Stage 11: Supply-Chain & Mission Runtime Regression Suite"
+        run: python -m pytest tests/unit/test_supply_chain_ci_layers.py tests/unit/test_mission_runtime_eval.py -q
+
+      - name: "Stages 12-13: Upload Supply-Chain Evidence Bundle"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: supply-chain-gate-${{ github.sha }}
+          path: |
+            supply-chain-report.md
+            supply-chain.sarif
+          retention-days: 30

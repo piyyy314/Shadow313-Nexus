@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from shadow313.v3.bridge.v3_adapter import (
@@ -32,8 +34,14 @@ class _Context:
 
 
 @pytest.fixture(autouse=True)
-def reset_model_registry():
+def reset_model_registry(monkeypatch):
     ModelRegistry._instance = None
+    for module_name in (
+        "shadow313.v3.lstm_detector",
+        "shadow313.v3.incident_response",
+        "shadow313.v3.ztas.tpm_sealed_attestation",
+    ):
+        monkeypatch.setitem(sys.modules, module_name, None)
     yield
     ModelRegistry._instance = None
 

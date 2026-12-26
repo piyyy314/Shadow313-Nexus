@@ -4,10 +4,21 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { build } = require('../scripts/build-public-site.cjs');
+const { build, injectMeta } = require('../scripts/build-public-site.cjs');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public-site');
+
+function listFiles(directory, prefix = '') {
+  const files = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const relative = path.posix.join(prefix, entry.name);
+    if (entry.isDirectory()) files.push(...listFiles(path.join(directory, entry.name), relative));
+    else if (entry.isFile()) files.push(relative);
+  }
+  return files;
+}
+
 
 test('public build contains only allowlisted files and excludes restricted artifacts', () => {
   build();
@@ -150,4 +161,46 @@ test('original dashboards and evidence snapshots remain archived but unpublished
     assert.equal(allowlist.includes(relative), false, `archive is publicly allowlisted: ${relative}`);
     assert.equal(fs.existsSync(path.join(output, relative)), false, `archive leaked into public output: ${relative}`);
   }
+});
+
+
+test('Cloudflare Pages build contains only allowlisted static files and deployment metadata', () => {
+  build();
+  const allowlist = new Set(JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8')));
+  const expected = new Set([...allowlist, '.nojekyll']);
+  const actual = new Set(listFiles(output));
+  assert.deepEqual(actual, expected);
+  assert.equal(fs.existsSync(path.join(output, 'vercel.json')), false);
+  assert.equal(fs.existsSync(path.join(output, 'api/index.js')), false);
+  assert.ok(fs.statSync(path.join(output, '_redirects')).isFile());
+  assert.ok(fs.statSync(path.join(output, '_headers')).isFile());
+});
+
+test('public HTML omits operator location and name labels while preserving legal jurisdiction', () => {
+  build();
+  const pages = listFiles(output).filter(relative => relative.endsWith('.html'));
+  const violations = [];
+  for (const relative of pages) {
+    const html = fs.readFileSync(path.join(output, relative), 'utf8');
+    if (/Ottawa,\s*(?:ON|Ontario),\s*Canada|Ottawa,\s*ON\b|OTTAWA\s*[·|]\s*CANADA|mohamad matar/i.test(html) || (relative !== 'docs/terms.html' && /Ottawa,\s*Ontario\b/i.test(html))) {
+      violations.push(relative);
+    }
+  }
+  assert.deepEqual(violations, []);
+  const terms = fs.readFileSync(path.join(output, 'docs/terms.html'), 'utf8');
+  assert.match(terms, /courts of Ottawa, Ontario/);
+  assert.doesNotMatch(terms, /mohamad matar/i);
+});
+
+test('builder normalizes relative canonical and og:url to shadow313.dev', () => {
+  const html = '<html><head><title>Recon</title>' +
+    '<link rel="canonical" href="/tools/recon" />' +
+    '<meta property="og:url" content="/tools/recon">' +
+    '</head><body></body></html>';
+  const published = injectMeta(html, 'docs/recon.html');
+  assert.ok(published.includes(
+    '<link rel="canonical" href="https://shadow313.dev/docs/recon.html">'));
+  assert.ok(published.includes(
+    '<meta property="og:url" content="https://shadow313.dev/docs/recon.html">'));
+  assert.equal(published.includes('href="/tools/recon"'), false);
 });

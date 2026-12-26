@@ -1,0 +1,61 @@
+{
+  "id": "691d0098-6e5a-46b2-abb5-92e4bd2a9c25",
+  "target": "example.com",
+  "description": "Auto-chain: unknown against example.com",
+  "policy": "auto",
+  "created_at": "2026-12-25T07:45:23.576473+00:00",
+  "steps": [
+    {
+      "id": "09d5615d",
+      "name": "Passive Recon",
+      "module": "recon",
+      "action": "run",
+      "params": {
+        "mode": "passive",
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "66493e68",
+      "name": "Vulnerability Scan",
+      "module": "vuln",
+      "action": "scan",
+      "params": {
+        "target": "example.com"
+      },
+      "risk_level": "medium",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "ac8f8ade",
+      "name": "EPSS + KEV",
+      "module": "vuln",
+      "action": "epss_kev",
+      "params": {
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    }
+  ]
+}

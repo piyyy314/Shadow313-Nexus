@@ -1,0 +1,81 @@
+{
+  "id": "8cd60b6c-9278-4bb8-8b06-62a57a7575d5",
+  "target": "example.com",
+  "description": "Auto-chain: crypto_audit against example.com",
+  "policy": "auto",
+  "created_at": "2026-12-25T07:18:11.066517+00:00",
+  "steps": [
+    {
+      "id": "50d79a5a",
+      "name": "TLS Scan",
+      "module": "quantum",
+      "action": "tls",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "9a46efe0",
+      "name": "Cert Audit",
+      "module": "quantum",
+      "action": "cert",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "997277a0",
+      "name": "Code Crypto Scan",
+      "module": "quantum",
+      "action": "codescan",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "0f98c6a6",
+      "name": "PQC Migration Plan",
+      "module": "quantum",
+      "action": "roadmap",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    }
+  ]
+}

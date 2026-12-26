@@ -1,0 +1,27 @@
+title: Shadow313 — Process Hollowing and Cross-Process Memory Injection
+id: 31300001-a1b2-4c3d-9e0f-111111111111
+status: stable
+description: Detects suspicious cross-process memory allocation and thread creation indicative of Process Hollowing or APC Injection (T1055.012).
+author: Shadow313 NEXUS Detection Engineering
+date: 2026/12/19
+tags:
+  - attack.defense_evasion
+  - attack.privilege_escalation
+  - attack.t1055.012
+logsource:
+  category: create_remote_thread
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith:
+      - '\svchost.exe'
+      - '\rundll32.exe'
+      - '\explorer.exe'
+    StartFunction|contains:
+      - 'LoadLibrary'
+      - 'NtQueueApcThread'
+  filter_system:
+    SourceImage|startswith:
+      - 'C:\Windows\System32\wbem\'
+  condition: selection and not filter_system
+level: critical

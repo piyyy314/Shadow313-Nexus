@@ -1,0 +1,34 @@
+{
+  "campaign_id": "b7124d2d-d30e-4081-adae-fa0d5b8f26c9",
+  "name": "test campaign",
+  "state": "complete",
+  "modules": [
+    "recon",
+    "vuln"
+  ],
+  "concurrency": 3,
+  "targets": [
+    {
+      "target": "example.com",
+      "type": "domain",
+      "tags": [],
+      "kwargs": {
+        "quick": true
+      }
+    }
+  ],
+  "results": [
+    {
+      "target": "example.com",
+      "session_uuid": "test-session",
+      "findings_count": 1,
+      "severity_breakdown": {
+        "high": 1
+      },
+      "status": "complete",
+      "duration": 0.02,
+      "error": ""
+    }
+  ],
+  "updated": "2026-12-25T07:18:23.124475+00:00"
+}

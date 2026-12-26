@@ -1,0 +1,155 @@
+{
+  "id": "c365bc4b-d14c-480c-920c-7fd057e45b71",
+  "target": "example.com",
+  "description": "Auto-chain: full_pentest against example.com",
+  "policy": "auto",
+  "created_at": "2026-12-25T07:18:10.948915+00:00",
+  "steps": [
+    {
+      "id": "715e372f",
+      "name": "Passive Recon",
+      "module": "recon",
+      "action": "run",
+      "params": {
+        "mode": "passive",
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "c439cac7",
+      "name": "Active Recon",
+      "module": "recon",
+      "action": "run",
+      "params": {
+        "mode": "active",
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "medium",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": true
+    },
+    {
+      "id": "eef6442a",
+      "name": "Vulnerability Scan",
+      "module": "vuln",
+      "action": "scan",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "medium",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "18d9c53f",
+      "name": "EPSS Scoring",
+      "module": "vuln",
+      "action": "epss",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "d373eb4e",
+      "name": "KEV Check",
+      "module": "vuln",
+      "action": "kev",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "623a2fd3",
+      "name": "ATT&CK Mapping",
+      "module": "vuln",
+      "action": "attack_map",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "f5f2081b",
+      "name": "Network Capture",
+      "module": "network",
+      "action": "analyze",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "medium",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "d870c186",
+      "name": "Generate Report",
+      "module": "reports",
+      "action": "pdf",
+      "params": {
+        "extra": true,
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "pending",
+      "result": null,
+      "error": "",
+      "started_at": "",
+      "ended_at": "",
+      "duration_s": 0.0,
+      "requires_approval": false
+    }
+  ]
+}

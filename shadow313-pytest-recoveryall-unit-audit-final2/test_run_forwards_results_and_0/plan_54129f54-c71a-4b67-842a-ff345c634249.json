@@ -1,0 +1,55 @@
+{
+  "id": "54129f54-c71a-4b67-842a-ff345c634249",
+  "target": "example.com",
+  "description": "",
+  "policy": "auto",
+  "created_at": "2026-12-25T07:45:23.608268+00:00",
+  "steps": [
+    {
+      "id": "1e5ce60f",
+      "name": "one",
+      "module": "recon",
+      "action": "run",
+      "params": {
+        "mode": "passive",
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "completed",
+      "result": {
+        "findings": [
+          "example"
+        ]
+      },
+      "error": "",
+      "started_at": "2026-12-25T07:45:23.609903+00:00",
+      "ended_at": "2026-12-25T07:45:23.610445+00:00",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "f53df64c",
+      "name": "two",
+      "module": "vuln",
+      "action": "scan",
+      "params": {
+        "target": "example.com",
+        "_prev_result": {
+          "findings": [
+            "example"
+          ]
+        }
+      },
+      "risk_level": "low",
+      "status": "completed",
+      "result": {
+        "scanned": true
+      },
+      "error": "",
+      "started_at": "2026-12-25T07:45:23.612478+00:00",
+      "ended_at": "2026-12-25T07:45:23.613506+00:00",
+      "duration_s": 0.0,
+      "requires_approval": false
+    }
+  ]
+}

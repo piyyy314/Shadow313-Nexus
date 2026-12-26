@@ -44,6 +44,11 @@ function injectMeta(html, relative) {
   if (!/<\/head>/i.test(html)) return html;
   const title = escapeAttr(pageTitle(html, relative));
   const url = cleanUrl(relative);
+  html = html
+    .replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>/i,
+      `<link rel="canonical" href="${url}">`)
+    .replace(/<meta\b[^>]*\bproperty=["']og:url["'][^>]*>/i,
+      `<meta property="og:url" content="${url}">`);
   const tags = [];
   if (!/<meta[^>]+property=["']og:title["']/i.test(html)) {
     tags.push(`<meta property="og:title" content="${title}">`);
@@ -62,6 +67,23 @@ function injectMeta(html, relative) {
 }
 
 // External links opening a new tab must not get window.opener access.
+function sanitizePublicHtml(html, relative) {
+  const sanitized = html
+    .replace(/<span\b[^>]*class=["'][^"']*\btag\b[^"']*["'][^>]*>\s*Ottawa,\s*ON,\s*Canada\s*<\/span>\s*/gi, '')
+    .replace(/<span\b[^>]*class=["'][^"']*\bbadge bg\b[^"']*["'][^>]*>\s*OTTAWA\s*[·|]\s*CANADA\s*<\/span>\s*/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*Ontario,\s*Canada/gi, '')
+    .replace(/Ottawa,\s*Ontario,\s*Canada\s*[·|]\s*/gi, '')
+    .replace(/Ottawa,\s*Ontario,\s*Canada/gi, '')
+    .replace(/Ottawa,\s*ON,\s*Canada/gi, '')
+    .replace(/(?:&nbsp;|\s)*[·|](?:&nbsp;|\s)*Ottawa,\s*ON\b/gi, '')
+    .replace(/Ottawa,\s*ON\b/gi, '')
+    .replace(/placeholder=(["'])mohamad matar\1/gi, 'placeholder="Your name"')
+    .replace(/Copyright \(c\) 2026 mohamad matar[^<]*/gi, 'Copyright (c) 2026 Shadow313 NEXUS');
+  // Keep the legal jurisdiction in terms.html; remove operator location labels elsewhere.
+  return relative === 'docs/terms.html' ? sanitized : sanitized.replace(/Ottawa,\s*Ontario\b/gi, '');
+}
+
 function addNoopener(html) {
   return html.replace(/<a\b[^>]*>/gi, (tag) => {
     if (!/target\s*=\s*["']_blank["']/i.test(tag)) return tag;
@@ -87,7 +109,7 @@ function sitemapXml(files) {
     urls.join('\n') + '\n</urlset>\n';
 }
 
-function build({ cloudflarePages = true } = {}) {
+function build() {
   const files = allowed;
 
   fs.rmSync(output, {recursive:true, force:true});
@@ -103,10 +125,11 @@ function build({ cloudflarePages = true } = {}) {
     const dest = path.join(output, relative);
     fs.mkdirSync(path.dirname(dest), {recursive:true});
     if (relative.endsWith('.html')) {
-      const html = addNoopener(injectMeta(fs.readFileSync(file, 'utf8'), relative));
+      const html = addNoopener(injectMeta(
+        sanitizePublicHtml(fs.readFileSync(file, 'utf8'), relative), relative));
       fs.writeFileSync(dest, html);
-    } else if (cloudflarePages && relative === '_redirects') {
-      // Pages already resolves directory index files. This legacy Vercel
+    } else if (relative === '_redirects') {
+      // Pages already resolves directory index files. This legacy directory-index
       // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
@@ -125,4 +148,4 @@ function build({ cloudflarePages = true } = {}) {
 }
 
 if (require.main === module) build();
-module.exports = {build, sitemapXml, injectMeta, addNoopener, cleanUrl};
+module.exports = {build, sitemapXml, injectMeta, addNoopener, cleanUrl, sanitizePublicHtml};

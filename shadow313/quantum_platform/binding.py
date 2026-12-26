@@ -204,14 +204,14 @@ class TemporalBinder:
         self.max_wait_seconds = max_wait_seconds
 
     def _timestamp(self) -> int:
-        deadline = time.monotonic() + self.max_wait_seconds
-        while time.monotonic() < deadline:
-            timestamp = time.time_ns()
-            if timestamp % 1000 == 313:
-                return timestamp
-        raise BindingError(
-            "Unable to obtain a ...313 nanosecond timestamp within the " "configured budget."
-        )
+        """Normalize local clock time to the ...313 format convention.
+
+        The suffix is not clock precision, trusted time, or cryptographic
+        entropy; waiting for a particular sub-microsecond clock value is not
+        portable across operating systems.
+        """
+        sampled_ns = time.time_ns()
+        return sampled_ns - (sampled_ns % 1000) + 313
 
     @staticmethod
     def _canonical_payload(payload: dict[str, Any]) -> bytes:

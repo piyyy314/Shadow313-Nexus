@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "receipt_id": "313-v4-00003056",
+  "bind_index": 3056,
+  "timestamp": 1798184551045563313,
+  "timestamp_iso": "2026-12-25T07:42:31.045563+00:00",
+  "sha3_512": "c5951f3e18f89c6e88be7b381ca810cec7f18e443163979bf8750cbdfe7c11c79c01fa7a55599eaf133f8ae1dcb617a37cd28ea15a9f26dab067e4056b57d7bf",
+  "slh_sig": "",
+  "slh_sig_full": "",
+  "algorithm": "UNSIGNED (disabled by config)",
+  "public_key": "",
+  "ipfs_cid": "disabled",
+  "content_hash": "2e4c6886b8052a60bdedf4f006c89ded5f9da01e18eaea1ba8bb646ed240cd52",
+  "session_id": "",
+  "module": ""
+}
