@@ -209,3 +209,68 @@ def test_unsigned_manifest_fails_when_signature_is_required():
     result = verify_evidence_manifest(manifest, require_signature=True)
     assert result["valid"] is False
     assert any("signature is required" in error for error in result["errors"])
+
+
+
+def test_api_signs_exports_when_configured_and_fails_closed_when_required(tmp_path, monkeypatch):
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from fastapi.testclient import TestClient
+
+    from shadow313.api.server import create_app
+    from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+
+    database = tmp_path / "signed-evidence.sqlite3"
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
+    store = ShiatoAliStore(database)
+    ingested = store.ingest(
+        EventInput(
+            source="windows",
+            host="signed-endpoint",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA",
+            severity="high",
+            timestamp="2026-12-26T10:00:00+00:00",
+            event_id="signed-api-event",
+        )
+    )
+    case = store.create_case(
+        title="Signed evidence API test",
+        alert_id=ingested["alerts_created"][0]["alert_id"],
+        created_by="test-analyst",
+    )
+    private_key = Ed25519PrivateKey.generate()
+    raw_private = private_key.private_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PrivateFormat.Raw,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    trusted_public = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    monkeypatch.setenv(
+        "SHIAATOALI_EVIDENCE_SIGNING_KEY",
+        base64.b64encode(raw_private).decode("ascii"),
+    )
+    monkeypatch.setenv("SHIAATOALI_EVIDENCE_SIGNING_KEY_ID", "test-signing-key")
+    monkeypatch.setenv("SHIAATOALI_EVIDENCE_SIGNING_REQUIRED", "true")
+
+    client = TestClient(create_app(api_key="signed-evidence-test-key"))
+    endpoint = f"/api/shiatoali/cases/{case['case_id']}/evidence-manifest"
+    response = client.get(endpoint, headers={"x-api-key": "signed-evidence-test-key"})
+    assert response.status_code == 200, response.text
+    assert verify_evidence_manifest(
+        response.json(),
+        trusted_public_key=trusted_public,
+        require_signature=True,
+    )["valid"] is True
+
+    monkeypatch.delenv("SHIAATOALI_EVIDENCE_SIGNING_KEY")
+    unavailable = client.get(
+        endpoint,
+        headers={"x-api-key": "signed-evidence-test-key"},
+    )
+    assert unavailable.status_code == 503
