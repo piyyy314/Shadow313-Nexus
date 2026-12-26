@@ -6,7 +6,7 @@ import sys
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("docs", "platform", "pricing", "tools", "about", "blog", "marketplace")
