@@ -53,3 +53,39 @@ test('security.txt is publicly allowlisted and uses the approved contact', () =>
   assert.match(security, /^Contact: https:\/\/github\.com\/piyyy314\/Shadow313-Nexus\/security\/advisories$/m);
   assert.match(security, /^Expires: \d{4}-\d{2}-\d{2}T/m);
 });
+
+test('public and restricted file manifests never overlap', () => {
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
+  assert.deepEqual(allowlist.filter(file => restricted.includes(file)), []);
+});
+
+test('rescued dashboards and evidence records remain archived and unpublished', () => {
+  build();
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  const restricted = JSON.parse(fs.readFileSync(path.join(root, 'site/restricted-files.json'), 'utf8'));
+  const archived = [
+    'docs/evidence-register.html',
+    'docs/DOCUMENTATION_REVIEW_2026-12-25.md',
+    'docs/archive/S313-Attack-Surface-Blind-Spot-Analysis-raw.txt',
+    'docs/archive/S313-Industry-Benchmark-Comparison-2026-generator.txt',
+    'docs/archive/S313-Security-Coverage-Remediation-Roadmap-generator.txt',
+    'docs-archive/rescued-from-pictures/S313-Nexus-Dashboard-v3.html',
+    'docs-archive/rescued-from-pictures/S313-SSP-Dashboard.html',
+    'docs-archive/rescued-from-pictures/SHADOW313 — Advanced Quantum-Ready CLI Platform.html',
+    'docs-archive/rescued-from-pictures/Shadow313_v3_Cyber_Operations_Dashboard (1).html',
+    'docs-archive/rescued-from-pictures/aegis_nexus.html',
+    'docs-archive/rescued-from-pictures/master_dashboard (1).html',
+    'docs-archive/rescued-from-pictures/shadow313-ai-stack-map (1).html',
+    'docs-archive/rescued-from-pictures/shadow313-nexus-architecture.html',
+    'docs-archive/rescued-from-pictures/vsat-tactical-suite.html',
+    'docs-archive/rescued-from-pictures/vsat_blue_team_toolkit.html',
+    'docs-archive/rescued-from-pictures/vsat_hacking_and_defensive_toolkit.html'
+  ];
+  for (const relative of archived) {
+    assert.ok(fs.existsSync(path.join(root, relative)), `missing preserved archive: ${relative}`);
+    assert.ok(restricted.includes(relative), `archive not marked restricted: ${relative}`);
+    assert.equal(allowlist.includes(relative), false, `archive is publicly allowlisted: ${relative}`);
+    assert.equal(fs.existsSync(path.join(output, relative)), false, `archive leaked into public output: ${relative}`);
+  }
+});
