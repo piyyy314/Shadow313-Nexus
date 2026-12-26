@@ -199,10 +199,13 @@ investigation aids. They are not proof of causation, attribution, or initial com
 record identifiers and hashes to this case and export timestamp. Re-run the offline manifest
 verifier to detect subsequent changes.</p>
 <div class="notice">
-This report and its manifest are not digitally signed. SHA-256 checks do not authenticate
-the creator, validate the source telemetry, or prevent replacement of both evidence and
-manifest by an actor with write access. Use signed manifests, trusted timestamps, and
-immutable retention for stronger chain-of-custody controls.
+This report document is not digitally signed. The machine-readable evidence manifest is
+{_text("signed" if manifest.get("signature") else "unsigned")} by the configured Ed25519
+key. Retrieve the full manifest from the case evidence-manifest endpoint and verify it
+against a separately trusted public key. SHA-256 checks do not validate source telemetry
+or prevent replacement of both evidence and manifest by an actor with write access.
+Use trusted timestamps and immutable retention for stronger chain-of-custody controls.
+<p><strong>Signing key ID:</strong> {_text(manifest.get("signing_key_id", "not configured"))}</p>
 </div>
 <footer>
 Shadow313 NEXUS · ShiatoAli SOC · For authorized defensive investigation use.
