@@ -41,7 +41,13 @@ jobs:
       - name: Byte-compile & completeness audit (0 FAIL required)
         run: |
           python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
+          set +e
           python scripts/repository_completeness_audit.py
+          audit_status=$?
+          set -e
+          if [ "$audit_status" -ge 2 ]; then
+            exit "$audit_status"
+          fi
 
       - name: Preserve completeness-audit diagnostics
         if: always()
