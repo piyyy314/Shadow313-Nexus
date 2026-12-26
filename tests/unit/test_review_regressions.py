@@ -1,4 +1,4 @@
-"""Regression coverage for the outstanding Vercel review findings."""
+"""Regression coverage for outstanding Cloudflare migration and repository review findings."""
 
 import importlib
 import json

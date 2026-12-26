@@ -59,8 +59,7 @@ jobs:
 
       - name: Validate Cloudflare Pages static bundle & Node suites
         run: |
-          node --test tests/vercel-api.test.cjs tests/cloudflare-functions-api.test.cjs
-          node --test tests/public-site-build.test.cjs
+          node --test tests/cloudflare-pages-api.test.cjs tests/public-site-build.test.cjs
           node scripts/build-public-site.cjs --cloudflare-pages
 
       - name: Build & smoke-test isolated wheel

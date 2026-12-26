@@ -1,67 +1,38 @@
 # Engineering and security gates
 
-## General quality gates
+## General quality
 
-- Correct repository and branch confirmed.
-- Existing instructions and relevant code paths inspected.
-- No unrelated user work overwritten.
-- Root cause supported by evidence.
-- Regression coverage added or a reason documented.
-- Changed files re-read and diff inspected.
-- Relevant tests, lint, type checks, security scans, and build run where available.
-- Documentation and runtime behavior agree.
+- Confirm the repository and branch.
+- Inspect relevant source, tests, and documentation.
+- Preserve unrelated work.
+- Support root-cause findings with evidence.
+- Add regression coverage or explain why it is not appropriate.
+- Re-read changed files and inspect the diff.
+- Run relevant tests, lint, type checks, security scans, and builds where available.
 
-## CLI completeness gate
+## CLI and API
 
-A command is complete only when all applicable pieces agree:
-1. parser/argument schema
-2. command registration
-3. executable handler
-4. permission/auth boundary
-5. predictable success and error output
-6. tests for normal, invalid, and failure cases
-7. help text and docs
+- Confirm parser/registration/handler/help/test consistency for CLI commands.
+- Validate API inputs and outputs.
+- Apply authentication and authorization appropriate to route sensitivity.
+- Bound request sizes, execution time, retries, and resource use.
+- Ensure errors do not leak secrets, prompts, stack traces, or provider credentials.
+- Test unavailable integrations, malformed responses, timeouts, and authorization failures.
 
-## API and AI gateway gate
+## User-facing pages and documentation
 
-Check:
-- explicit request/response schema validation
-- authentication and authorization appropriate to route sensitivity
-- bounded input sizes and timeouts
-- safe retries only for idempotent operations
-- rate limiting and abuse controls where exposed publicly
-- provider/model fallback behavior is observable and deterministic
-- errors do not leak prompts, secrets, stack traces, or provider credentials
-- logs avoid sensitive payloads
-- secrets are read from approved environment/secret storage
-- tests cover unavailable provider, malformed response, timeout, and auth failures
+- Ensure navigation targets resolve.
+- Keep product claims consistent with implemented behavior.
+- Label demonstrations and synthetic data clearly.
+- Verify responsive layouts, accessibility, and error/empty states.
+- Keep public documentation focused on user-facing tools and concepts.
+- Do not publish private infrastructure, internal architecture, repository maps, confidential assessments, or internal planning.
 
-## Web/dashboard gate
+## CI and security
 
-Check:
-- all navigation targets resolve
-- page metadata and canonical URLs are consistent
-- shared product/service facts come from one source where practical
-- no stale version/domain/feature claims
-- mobile and desktop layouts
-- accessible labels, keyboard focus, contrast, and semantic headings
-- loading, empty, error, and offline states
-- no hardcoded secrets or unsafe HTML injection
-
-## CI/security gate
-
-- Workflow permissions are least-privilege.
-- Actions use pinned versions or justified update policy.
-- Untrusted PR code is not granted secrets or write permissions unnecessarily.
-- Dependency, secret, static-analysis, and test checks are not silently disabled.
-- External scanner quotas and outages are reported as externally blocked, not passed.
-- Do not weaken branch protections or required checks to force green status.
-
-## Deployment/DNS gate
-
-- Repository config is not proof of provider state.
-- Confirm Vercel project and target deployment before deployment changes.
-- Confirm Cloudflare zone and authoritative DNS before DNS changes.
-- Preserve existing records; change only named records with a clear rollback.
-- TLS, redirects, canonical host, and API routing must be checked as separate concerns.
-- Production deployment and DNS mutation require explicit task-specific authorization.
+- Use least-privilege workflow permissions.
+- Pin third-party actions or use a justified update policy.
+- Do not expose secrets to untrusted pull requests.
+- Keep dependency, secret, static-analysis, and test checks enabled.
+- Report scanner quotas, outages, skipped scans, and unavailable integrations as blocked or incomplete—not passed.
+- Do not weaken branch protection or required checks to force green status.

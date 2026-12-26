@@ -42,7 +42,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: Install dev dependencies
-        run: pip install ruff==0.17.6 black==26.10.1 mypy pyyaml rich
+        run: pip install ruff==0.17.8 black==26.12.0 mypy pyyaml rich
       - name: Identify changed Python files
         id: changed-python
         env:
@@ -218,6 +218,7 @@ jobs:
           PY
       - name: Dependency vulnerability audit
         run: pip-audit --local --format json --output pip-audit-report.json
+
       - name: Upload security artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -227,11 +228,63 @@ jobs:
             bandit-report.json
             pip-audit-report.json
 
+# ── Independent Snyk gate (runs even when tests fail) ─────────────────────────
+  snyk:
+    name: Snyk Open Source Security (fork PRs are NOT RUN)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Snyk token availability
+        id: snyk-token
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$SNYK_TOKEN" ]]; then
+            echo "::error::SNYK_TOKEN is not configured; the trusted-branch security gate cannot pass."
+            exit 1
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Snyk dependency and project scan
+        id: snyk-scan
+        if: steps.snyk-token.outputs.available == 'true'
+        uses: snyk/actions/python@11b673cfb4b0dc0d860a1323caa199d54950dcce
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --all-projects --severity-threshold=high --json-file-output=snyk.json
+      - name: Enforce Snyk execution status
+        if: always()
+        env:
+          SNYK_AVAILABLE: ${{ steps.snyk-token.outputs.available }}
+          SNYK_OUTCOME: ${{ steps.snyk-scan.outcome }}
+        run: |
+          if [[ "$SNYK_AVAILABLE" != "true" || "$SNYK_OUTCOME" != "success" ]]; then
+            echo "::error::Snyk did not complete successfully or reported high-or-critical vulnerabilities."
+            exit 1
+          fi
+          echo "Snyk completed successfully with no high-or-critical findings."
+      - name: Upload Snyk report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: snyk-security-report
+          path: snyk.json
+          retention-days: 30
+          if-no-files-found: warn
+
 # ── Build Package ─────────────────────────────────────────────────────────────
   build:
     name: Build Distribution
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, snyk]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -322,7 +375,7 @@ jobs:
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
-    needs: [test]
+    needs: [test, snyk]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

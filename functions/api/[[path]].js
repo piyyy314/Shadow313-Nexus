@@ -13,10 +13,19 @@ const BACKEND_ROUTES = [
   ["GET", /^\/api\/bind\/[^/]+$/],
   ["GET", /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
   ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
+  // Main FastAPI event routes (shadow313/api/__init__.py): publish is
+  // POST /api/events; /api/events/publish belongs only to the standalone
+  // event-bus service and is intentionally not allowlisted here.
+  ["GET", /^\/api\/events\/stats$/],
+  ["POST", /^\/api\/events$/],
   ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
   ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
   ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  // ShiatoAli case analysis (shadow313/v4/shiatoali/router.py).
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/root-cause$/],
+  ["POST", /^\/api\/shiatoali\/cases\/[^/]+\/root-cause\/review$/],
+  ["POST", /^\/api\/shiatoali\/cases\/[^/]+\/ml-anomalies$/],
 ];
 
 const MAX_REQUEST_BYTES = 1_048_576;
@@ -32,9 +41,15 @@ const ALLOWED_ORIGINS = new Set([
 function response(status, body, headers = {}, requestMethod = "GET") {
   const outputHeaders = new Headers({
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
     ...headers,
+    // Pages _headers does not reliably decorate Function responses; enforce
+    // the same transport and browser-security policy on every API response.
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   });
   if (!outputHeaders.has("Content-Type")) {
     outputHeaders.set("Content-Type", "application/json; charset=utf-8");
@@ -174,7 +189,7 @@ export async function onRequest({ request, env }) {
     if (!cors["Access-Control-Allow-Origin"]) {
       return json(403, { error: "origin_not_allowed" });
     }
-    return new Response(null, { status: 204, headers: cors });
+    return response(204, null, cors, method);
   }
 
   const path = url.pathname.replace(/\/$/, "") || "/";
