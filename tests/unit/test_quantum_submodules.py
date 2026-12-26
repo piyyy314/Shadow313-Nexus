@@ -1,5 +1,6 @@
 """Regression coverage for classification, code scans and TLS/certificate audits."""
 
+import ssl
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -113,7 +114,9 @@ def test_tls_certificate_optional_fields_san_limit_and_bad_date():
     assert result["subject"] == "example.invalid"
     assert result["issuer"] == "Test CA"
     assert len(result["san"]) == 10
-    assert result["days_left"] == -1
+    assert result["days_left"] is None
+    assert result["expiry_status"] == "error"
+    assert result["expiry_error"] == "ValueError"
 
 
 def test_tls_scan_reports_connection_error_without_network(monkeypatch):
@@ -126,6 +129,24 @@ def test_tls_scan_reports_connection_error_without_network(monkeypatch):
     assert result["port"] == 8443
     assert result["error"] == "Connection error: offline"
     assert result["findings"] == []
+
+
+def test_tls_scan_preserves_default_hostname_and_ca_verification(monkeypatch):
+    context = SimpleNamespace(
+        check_hostname=True,
+        verify_mode=ssl.CERT_REQUIRED,
+    )
+    monkeypatch.setattr(
+        "shadow313.modules.quantum.tls_scanner.ssl.create_default_context",
+        Mock(return_value=context),
+    )
+    monkeypatch.setattr(
+        "shadow313.modules.quantum.tls_scanner.socket.create_connection",
+        Mock(side_effect=ConnectionRefusedError("offline")),
+    )
+    TLSScanner("example.invalid").scan()
+    assert context.check_hostname is True
+    assert context.verify_mode == __import__("ssl").CERT_REQUIRED
 
 
 @pytest.mark.parametrize(
