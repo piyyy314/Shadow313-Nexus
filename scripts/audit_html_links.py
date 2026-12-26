@@ -109,8 +109,14 @@ def main() -> int:
                 target = rewrites.get(path, redirects.get(path, path.lstrip("/")))
                 if target == path.lstrip("/") and path.endswith("/"):
                     target = path.lstrip("/") + "index.html"
-                if target == path.lstrip("/") and not Path(target).suffix and (ROOT / target / "index.html").is_file():
-                    target = target.rstrip("/") + "/index.html"
+                if target == path.lstrip("/") and not Path(target).suffix:
+                    # Support conventional extensionless links to tracked HTML pages.
+                    html_target = ROOT / (target.rstrip("/") + ".html")
+                    index_target = ROOT / target / "index.html"
+                    if html_target.is_file():
+                        target = target.rstrip("/") + ".html"
+                    elif index_target.is_file():
+                        target = target.rstrip("/") + "/index.html"
             else:
                 target = normalize(f"{Path(source).parent.as_posix()}/{path}")
             target = normalize(target or "index.html")
