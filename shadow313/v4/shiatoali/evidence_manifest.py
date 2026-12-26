@@ -6,6 +6,7 @@ They are not digital signatures and do not establish who created a manifest.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from datetime import UTC, datetime
@@ -130,7 +131,12 @@ def build_evidence_manifest(
     return manifest
 
 
-def verify_evidence_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+def verify_evidence_manifest(
+    manifest: dict[str, Any],
+    *,
+    trusted_public_key: bytes | None = None,
+    require_signature: bool = False,
+) -> dict[str, Any]:
     """Verify record hashes and the manifest digest without trusting supplied hashes."""
     errors: list[str] = []
     if not isinstance(manifest, dict):
@@ -210,10 +216,106 @@ def verify_evidence_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     except (AttributeError, TypeError, ValueError):
         errors.append("generated_at is not a valid timezone-aware ISO-8601 timestamp")
 
+    signature_fields = (
+        manifest.get("signature_algorithm"),
+        manifest.get("signing_public_key"),
+        manifest.get("signing_key_id"),
+        manifest.get("signature"),
+    )
+    signature_present = any(value is not None for value in signature_fields)
+    signature_valid: bool | None = None
+    signing_key_id: str | None = None
+    if not signature_present:
+        if require_signature or trusted_public_key is not None:
+            errors.append("a trusted Ed25519 signature is required")
+    elif (
+        manifest.get("signature_algorithm") != "Ed25519"
+        or not all(isinstance(value, str) and value for value in signature_fields)
+    ):
+        errors.append("signature metadata is incomplete or unsupported")
+    else:
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+            public_key = base64.b64decode(manifest["signing_public_key"], validate=True)
+            signature = base64.b64decode(manifest["signature"], validate=True)
+            if len(public_key) != 32 or len(signature) != 64:
+                raise ValueError("invalid Ed25519 key or signature length")
+            if trusted_public_key is not None and public_key != trusted_public_key:
+                raise ValueError("signing public key does not match the trusted key")
+            Ed25519PublicKey.from_public_bytes(public_key).verify(
+                signature, _signature_payload(manifest)
+            )
+            signature_valid = True
+            signing_key_id = manifest["signing_key_id"]
+        except ImportError:
+            errors.append("signature verification requires the cryptography package")
+        except (InvalidSignature, TypeError, ValueError):
+            signature_valid = False
+            errors.append("Ed25519 signature verification failed")
+
     return {
         "valid": not errors,
         "case_id": case_id,
         "verified_records": len(normalized_entries),
         "manifest_sha256": manifest.get("manifest_sha256"),
+        "signature_valid": signature_valid,
+        "signing_key_id": signing_key_id,
         "errors": errors,
     }
+
+
+
+def _signature_payload(manifest: dict[str, Any]) -> bytes:
+    """Bind the Ed25519 signature to the complete evidence-manifest identity."""
+    return _canonical_json(
+        {
+            "schema_version": manifest["schema_version"],
+            "case_id": manifest["case_id"],
+            "generated_at": manifest["generated_at"],
+            "evidence_count": manifest["evidence_count"],
+            "manifest_sha256": manifest["manifest_sha256"],
+        }
+    )
+
+
+def sign_evidence_manifest(
+    manifest: dict[str, Any],
+    private_key: bytes,
+    *,
+    key_id: str | None = None,
+) -> dict[str, Any]:
+    """Attach an Ed25519 signature using a 32-byte raw private key.
+
+    Private key material is supplied by the caller and is never embedded in the
+    manifest. The public key is included so offline verifiers can validate the
+    signature; callers must separately pin or trust that public key.
+    """
+    if not isinstance(private_key, bytes) or len(private_key) != 32:
+        raise ValueError("Ed25519 private key must be exactly 32 raw bytes")
+    if not verify_evidence_manifest(manifest)["valid"]:
+        raise ValueError("only a valid evidence manifest can be signed")
+    if key_id is not None and (
+        not isinstance(key_id, str) or not key_id.strip() or len(key_id) > 128
+    ):
+        raise ValueError("key_id must be a non-empty string of at most 128 characters")
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    except ImportError as exc:
+        raise RuntimeError("Ed25519 signing requires the cryptography package") from exc
+
+    signer = Ed25519PrivateKey.from_private_bytes(private_key)
+    public_key = signer.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    signed = dict(manifest)
+    signed["signature_algorithm"] = "Ed25519"
+    signed["signing_public_key"] = base64.b64encode(public_key).decode("ascii")
+    signed["signing_key_id"] = key_id or hashlib.sha256(public_key).hexdigest()[:24]
+    signed["signature"] = base64.b64encode(signer.sign(_signature_payload(signed))).decode(
+        "ascii"
+    )
+    return signed
