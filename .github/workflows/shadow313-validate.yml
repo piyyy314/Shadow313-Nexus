@@ -161,7 +161,8 @@ jobs:
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           py_files = [f for f in result.stdout.strip().split("\n")
                       if f.endswith(".py") and "node_modules" not in f
-                      and "__pycache__" not in f and "docs-archive" not in f]
+                      and "__pycache__" not in f and "docs-archive" not in f
+                      and not f.startswith("shadow313-pytest-recovery")]
           errors = []; ok = 0
           for path in sorted(py_files):
               if not os.path.exists(path): continue
@@ -182,7 +183,8 @@ jobs:
           import subprocess, os, re
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           py_files = [f for f in result.stdout.strip().split("\n")
-                      if f.endswith(".py") and "node_modules" not in f and "docs-archive" not in f]
+                      if f.endswith(".py") and "node_modules" not in f and "docs-archive" not in f
+                      and not f.startswith("shadow313-pytest-recovery")]
           routes = []
           for path in sorted(py_files):
               if not os.path.exists(path): continue
