@@ -116,10 +116,10 @@ def test_marker_audit_ignores_technical_stub_terms_but_keeps_placeholders(tmp_pa
     source = tmp_path / "shadow313" / "detector.py"
     source.parent.mkdir(parents=True)
     source.write_text(
-        "STUB_PATTERN = b'\\\\x90'\\n"
-        "# Detect syscall stub bytes in executable memory.\\n"
-        "# STUB: replace with a complete implementation.\\n"
-        "# Full stub implementation pending validation.\\n",
+        "STUB_PATTERN = 0x90\n"
+        "# Detect syscall stub bytes in executable memory.\n"
+        "# STUB: replace with a complete implementation.\n"
+        "# Full stub implementation pending validation.\n",
         encoding="utf-8",
     )
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
@@ -132,7 +132,6 @@ def test_marker_audit_ignores_technical_stub_terms_but_keeps_placeholders(tmp_pa
     ]
     assert len(marker_findings) == 2
     assert all(finding.severity == "WARN" for finding in marker_findings)
-
 
 def test_audit_source_roots_cover_scripts_and_operational_subsystems():
     assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(
