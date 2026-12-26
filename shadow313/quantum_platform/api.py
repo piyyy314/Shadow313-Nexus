@@ -199,7 +199,7 @@ def create_app(
             kwargs = {"backend": request.backend, "shots": request.shots}
             if request.anchor_to_ipfs:
                 kwargs["anchor_to_ipfs"] = True
-            return service.execute(request.goal, **kwargs)
+            return service.run(request.goal, **kwargs)
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
