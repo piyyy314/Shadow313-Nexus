@@ -43,7 +43,7 @@ VERSION_RE = re.compile(r"(?<!\d)(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)(?
 SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
 )
-PLACEHOLDER_SECRET_RE = re.compile(r"(?i)^(changeme|example|placeholder|replace[_-]?me|your[_-]?.*|test|dummy|none|null|\*+|ci[-_].*|.*test[-_].*|.*[-_]test[-_].*|do-not-store-this|api_key|private_key|password|token|(ebpf|kernel|hypervisor)_[a-z0-9_]+)$")
+PLACEHOLDER_SECRET_RE = re.compile(r"(?i)^(changeme|example|placeholder|replace[_-]?me|your[_-]?.*|test|dummy|none|null|\*+|ci[-_].*|.*test[-_].*|.*[-_]test[-_].*|do.?not.?store.?this|api_key|private_key|password|token|(ebpf|kernel|hypervisor)_[a-z0-9_]+|memory_access|etw_syscall)$")
 FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(r"\b(?:Depends|Security)\s*\(|@require_auth\b|\bcurrent_user\b|\bget_current_user\b", re.I)
 
