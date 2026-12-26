@@ -199,7 +199,7 @@ def test_case_root_cause_api_is_authenticated_and_uses_case_linked_events(tmp_pa
     assert missing.status_code == 404
 
 
-def test_root_cause_review_is_authenticated_case_scoped_and_audited(tmp_path, monkeypatch):
+def test_review_case_root_cause_is_authenticated_case_scoped_and_audited(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from shadow313.api.server import create_app
