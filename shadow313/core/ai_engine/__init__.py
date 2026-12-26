@@ -62,9 +62,7 @@ class AIEngine:
             raise ValueError("AI endpoint must be a string")
         local_defaults = {"http://localhost:11434", "http://ollama:11434"}
         if self.backend == "gateway":
-            endpoint_default = os.environ.get(
-                "AI_GATEWAY_ENDPOINT", ""
-            )
+            endpoint_default = os.environ.get("AI_GATEWAY_ENDPOINT", "")
         elif self.backend == "openai":
             endpoint_default = "https://api.openai.com/v1"
         else:
