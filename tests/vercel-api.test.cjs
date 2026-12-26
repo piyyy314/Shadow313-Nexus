@@ -297,8 +297,8 @@ test('Cloudflare Pages gateway keeps a narrow method-scoped backend allowlist', 
   const path = require('node:path');
   const cf = fs.readFileSync(
     path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
-  const routeLines = cf.split(/\\r?\\n/)
-    .filter(line => /^\\s+\\["(?:GET|POST|PATCH)", \\/\\^/.test(line));
+  const routeLines = cf.split(/\r?\n/)
+    .filter(line => /^\s+\["(?:GET|POST|PATCH)", \/\^/.test(line));
 
   assert.equal(routeLines.length, 8);
   assert.ok(routeLines.some(line => line.includes('"GET"')));
