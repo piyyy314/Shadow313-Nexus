@@ -485,34 +485,34 @@ def workflow_fail_open_lines(text: str) -> list[tuple[int, str]]:
     lines = text.splitlines()
     findings: list[tuple[int, str]] = []
     for index, line in enumerate(lines):
-        if re.search(r"continue-on-error\\s*:\\s*true", line, re.I):
+        if re.search(r"continue-on-error\s*:\s*true", line, re.I):
             step_id = None
             for previous in reversed(lines[max(0, index - 6) : index]):
-                match = re.match(r"\\s*id:\\s*([A-Za-z0-9_-]+)\\s*$", previous)
+                match = re.match(r"\s*id:\s*([A-Za-z0-9_-]+)\s*$", previous)
                 if match:
                     step_id = match.group(1)
                     break
-                if re.match(r"\\s*-\\s*name:", previous):
+                if re.match(r"\s*-\s*name:", previous):
                     break
-            later_steps = "\\n".join(lines[index + 1 :])
+            later_steps = "\n".join(lines[index + 1 :])
             if step_id and re.search(
-                rf"\\bsteps\\.{re.escape(step_id)}\\.outcome\\b", later_steps
+                rf"\bsteps\.{re.escape(step_id)}\.outcome\b", later_steps
             ):
                 continue
             findings.append((index + 1, line.strip()))
             continue
 
-        if re.search(r"\\|\\|\\s*true", line, re.I):
+        if re.search(r"\|\|\s*true", line, re.I):
             step_name = ""
             for previous in reversed(lines[:index]):
-                match = re.match(r"\\s*-\\s*name:\\s*(.+)", previous)
+                match = re.match(r"\s*-\s*name:\s*(.+)", previous)
                 if match:
                     step_name = match.group(1)
                     break
             is_cleanup = bool(
-                re.search(r"\\b(clean|stop|remove|teardown|cleanup)\\b", step_name, re.I)
-                or re.search(r"^\\s*trap\\b", line, re.I)
-                or re.search(r"\\b(docker rm|docker network rm)\\b", line, re.I)
+                re.search(r"\b(clean|stop|remove|teardown|cleanup)\b", step_name, re.I)
+                or re.search(r"^\s*trap\b", line, re.I)
+                or re.search(r"\b(docker rm|docker network rm)\b", line, re.I)
             )
             if not is_cleanup:
                 findings.append((index + 1, line.strip()))
