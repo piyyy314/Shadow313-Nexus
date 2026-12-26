@@ -159,7 +159,7 @@ def verify_evidence_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         record_id = entry.get("record_id")
         record = entry.get("record")
         supplied_hash = entry.get("sha256")
-        if record_type not in {"event", "alert"}:
+        if not isinstance(record_type, str) or record_type not in {"event", "alert"}:
             errors.append(f"entry {index} has an invalid record_type")
             continue
         if not isinstance(record_id, str) or not record_id:
@@ -177,7 +177,11 @@ def verify_evidence_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         if record.get(expected_id_field) != record_id:
             errors.append(f"entry {index} record identity does not match its metadata")
             continue
-        actual_hash = _sha256(record)
+        try:
+            actual_hash = _sha256(record)
+        except ValueError:
+            errors.append(f"entry {index} contains non-canonical evidence values")
+            continue
         if not isinstance(supplied_hash, str) or actual_hash != supplied_hash:
             errors.append(f"entry {index} SHA-256 mismatch")
         normalized_entries.append(
