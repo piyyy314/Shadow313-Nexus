@@ -34,12 +34,8 @@ def test_manifest_is_stable_for_same_snapshot_and_verifies():
     events = [sample_event()]
     alerts = [sample_alert()]
 
-    first = build_evidence_manifest(
-        case, events, alerts, generated_at="2026-12-26T10:05:00Z"
-    )
-    second = build_evidence_manifest(
-        case, events, alerts, generated_at="2026-12-26T10:05:00+00:00"
-    )
+    first = build_evidence_manifest(case, events, alerts, generated_at="2026-12-26T10:05:00Z")
+    second = build_evidence_manifest(case, events, alerts, generated_at="2026-12-26T10:05:00+00:00")
 
     assert first["manifest_sha256"] == second["manifest_sha256"]
     assert first["evidence_count"] == 2
@@ -144,9 +140,7 @@ def test_evidence_manifest_api_is_authenticated_and_audited(tmp_path, monkeypatc
 
     audited_case = store.get_case(case["case_id"])
     export_activity = next(
-        item
-        for item in audited_case["activity"]
-        if item["action"] == "evidence_manifest_exported"
+        item for item in audited_case["activity"] if item["action"] == "evidence_manifest_exported"
     )
     assert manifest["manifest_sha256"] in export_activity["details"]
 
