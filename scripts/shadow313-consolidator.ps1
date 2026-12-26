@@ -67,14 +67,14 @@ $rules = @(
     @{ Match={ $_.Name -match "docker|nginx|compose" -or $_.Extension -eq ".dockerfile" }; Dest="docker"; Label="Docker Config" },
 
     # Config files → root
-    @{ Match={ $_.Name -in @("vercel.json","pyproject.toml","setup.py","requirements.txt",".gitignore") }; Dest="config"; Label="Project Config" },
+    @{ Match={ $_.Name -in @("pyproject.toml","setup.py","requirements.txt",".gitignore") }; Dest="config"; Label="Project Config" },
 
     # PowerShell scripts → scripts/
     @{ Match={ $_.Extension -eq ".ps1" };                                   Dest="scripts"; Label="PowerShell Script" },
     @{ Match={ $_.Extension -in @(".sh",".bash") };                         Dest="scripts"; Label="Shell Script" },
 
     # JSON data files → data/
-    @{ Match={ $_.Extension -eq ".json" -and $_.Name -notmatch "vercel|package|tsconfig|eslint" }; Dest="json"; Label="JSON Data" },
+    @{ Match={ $_.Extension -eq ".json" -and $_.Name -notmatch "package|tsconfig|eslint" }; Dest="json"; Label="JSON Data" },
 
     # Documents → archive/
     @{ Match={ $_.Extension -in @(".docx",".pdf",".pptx",".xlsx") };        Dest="archive"; Label="Document" },
@@ -101,7 +101,7 @@ $searchRoots = @(
 $s313Patterns = @(
     "shadow313*","*shadow313*","*nexus*","*s313*",
     "*vsat*","*aegis*","*ghost-watch*","*ghost_watch*",
-    "*313-bind*","*nvsm*","Modelfile","vercel.json",
+    "*313-bind*","*nvsm*","Modelfile",
     "pyproject.toml","docker-compose.yml","*.shadow313sig"
 )
 
@@ -360,5 +360,5 @@ Write-Host "  3. Push to GitHub:" -ForegroundColor White
 Write-Host "     git add ." -ForegroundColor Gray
 Write-Host "     git commit -m 'Consolidation: all Shadow313 files'" -ForegroundColor Gray
 Write-Host "     git push origin master" -ForegroundColor Gray
-Write-Host "  4. Vercel auto-deploys → shadow313.dev has everything" -ForegroundColor White
+Write-Host "  4. Cloudflare Pages Git integration publishes the reviewed master branch" -ForegroundColor White
 Write-Host ""

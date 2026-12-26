@@ -17,7 +17,7 @@ class AIEngine:
     Backends:
       - "ollama"   → http://localhost:11434  (local, default)
       - "openai"   → OpenAI-compatible REST API
-      - "gateway"  → Vercel AI Gateway or a configured OpenAI-compatible gateway
+      - "gateway"  → a configured OpenAI-compatible gateway
       - "disabled" → returns stub messages (offline / CI mode)
     """
 
@@ -62,9 +62,7 @@ class AIEngine:
             raise ValueError("AI endpoint must be a string")
         local_defaults = {"http://localhost:11434", "http://ollama:11434"}
         if self.backend == "gateway":
-            endpoint_default = os.environ.get(
-                "AI_GATEWAY_ENDPOINT", "https://ai-gateway.vercel.sh/v1"
-            )
+            endpoint_default = os.environ.get("AI_GATEWAY_ENDPOINT", "")
         elif self.backend == "openai":
             endpoint_default = "https://api.openai.com/v1"
         else:
@@ -95,6 +93,12 @@ class AIEngine:
         host = (parsed.hostname or "").lower().rstrip(".")
         if scheme not in self._ALLOWED_SCHEMES:
             raise ValueError("AI endpoint must use http or https")
+        # Hosted backends carry bearer credentials: never send them over plain HTTP.
+        if self.backend in {"openai", "gateway"} and scheme != "https":
+            raise ValueError(
+                "gateway/openai AI endpoint must use https "
+                "(http is allowed only for the local ollama backend)"
+            )
         if not host or parsed.username is not None or parsed.password is not None:
             raise ValueError("AI endpoint must include a host and must not include user info")
         if parsed.query or parsed.fragment:

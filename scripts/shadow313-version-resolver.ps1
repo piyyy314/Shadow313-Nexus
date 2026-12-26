@@ -333,7 +333,7 @@ Add "  2. Add to .gitignore: echo 'secrets.kdbx' >> .gitignore"
 Add "  3. Store in KeePassXC:"
 Add "     - GitHub token (ghp_xxx)"
 Add "     - Ollama API keys"
-Add "     - Vercel tokens"
+
 Add "     - Docker Hub credentials"
 Add "     - pitty313@proton.me passwords"
 Add ""

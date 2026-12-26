@@ -7,7 +7,7 @@
     "Fix the Nexus CLI commands that parse but do not execute.",
     "Reconcile inconsistent facts across the Shadow313 dashboards and README.",
     "Investigate the failing GitHub Actions checks on Shadow313 NEXUS PR 116.",
-    "Check whether our Vercel deployment and Cloudflare DNS configuration agree."
+    "Check whether our Cloudflare Pages deployment and DNS configuration agree."
   ],
   "implicit_positive": [
     "The NEXUS health page is showing stale service versions; trace the source and fix it.",

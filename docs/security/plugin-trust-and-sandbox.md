@@ -1,21 +1,25 @@
-# Plugin Trust and Sandbox Security
+# Plugin Trust and Safe Execution
 
-## Signature policy
+Plugins extend the toolkit, but installing or running an extension creates a trust boundary. Treat third-party and locally authored plugins as untrusted until they have been reviewed.
 
-- `plugins.require_signed` must be an actual boolean; strings such as `"false"` are rejected.
-- Signed artifacts use a local HMAC key. This provides local integrity checking, not a public-key identity, organization-wide trust chain, or third-party non-repudiation.
-- On POSIX, the key file must be a regular file owned by the current user, at least 32 bytes and no larger than 4 KiB, with mode 0600 or stricter. Its parent directory must be owned by the current user and mode 0700 or stricter.
-- Symlinked key/signature paths are rejected. Artifact hashing uses no-follow file descriptors, bounded reads, and rejects symlinks, non-regular files, group/world-writable paths, and files owned by another user.
-- Windows effective ACL verification is not implemented by this POSIX mode check. Do not treat key-file permissions as verified on Windows; use a dedicated protected directory and perform an OS-native ACL review.
+## Review before use
 
-## Linux execution sandbox
+- Confirm the plugin's source, maintainer, version, and integrity.
+- Review its manifest, dependencies, requested permissions, and network behavior.
+- Check what files, environment variables, credentials, and host resources it can access.
+- Prefer signed and version-pinned artifacts where the product supports verification.
+- Test in an isolated environment with synthetic data before enabling it in a sensitive workflow.
 
-Plugin execution is fail-closed unless Linux bubblewrap is available. The sandbox:
-- unshares namespaces, including network;
-- drops all Linux capabilities;
-- exposes the plugin snapshot read-only and uses a temporary writable mount;
-- passes a minimal environment and bounded input/output;
-- applies CPU, address-space, file-size, file-descriptor, process-count, core-dump, and memory-lock limits;
-- terminates the process group on timeout or output overflow.
+## Least privilege
 
-The sandbox is defense-in-depth, not a formal proof of isolation. Keep plugins signed, review manifests, and do not pass secrets or privileged host capabilities into plugin context.
+Grant only the permissions required for the task. Do not pass production credentials, private keys, session cookies, or unrestricted host access into plugin execution. Keep network access disabled unless the plugin's documented purpose requires it and the destination is approved.
+
+## Execution safeguards
+
+Use bounded input and output, timeouts, resource limits, and an isolated execution environment where supported. Reject malformed manifests and unsupported plugin types. A sandbox reduces risk but does not prove that code is harmless or provide a formal security guarantee.
+
+## Operator responsibility
+
+Review generated commands and actions before execution. Require explicit approval for destructive, privileged, or externally visible operations. Keep an audit trail of plugin versions and actions, and remove extensions that are no longer needed.
+
+The presence of a signature, sandbox, or security test does not guarantee that a plugin is safe. Review the implementation and the environment in which it runs.

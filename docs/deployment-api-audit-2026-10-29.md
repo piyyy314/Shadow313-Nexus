@@ -1,4 +1,8 @@
+> **Historical record — superseded hosting instructions (2026-12-26).** This audit records the deployment and API state observed on 2026-10-29. Any Vercel deployment, DNS, token, or hosting steps below are historical evidence only and are not current operating instructions. The current public-site hosting target is Cloudflare Pages; see [Cloudflare Pages hosting](hosting/CLOUDFLARE_PAGES.md) and the hosting-boundaries ADR. Preserve this audit for provenance; do not follow its Vercel steps for new deployments.
+
 # Deployment, homepage and API audit — 2026-10-29
+
+> **Historical record — superseded by the Cloudflare Pages migration (2026-12-22).** This file preserves the Vercel-era audit findings and decisions for traceability. Do not follow its Vercel DNS, deployment, token, or workflow instructions for current operations. The current deployment procedure is in `docs/S313-Deployment-Guide-shadow313dev.md`.
 
 ## Deployment integration update — 2026-11-23
 

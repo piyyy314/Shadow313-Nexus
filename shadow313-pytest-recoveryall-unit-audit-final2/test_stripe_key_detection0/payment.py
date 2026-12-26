@@ -1,1 +1,0 @@
-STRIPE_KEY = "sk_live_aaaaaaaaaaaaaaaaaaaaaaaa"

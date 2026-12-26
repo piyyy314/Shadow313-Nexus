@@ -1,8 +1,0 @@
-{
-  "version": 1,
-  "algorithm": "HMAC-SHA256",
-  "signer": "shadow313-local",
-  "signed_at": "2026-12-25T07:19:13.229273+00:00",
-  "artifact_sha256": "6155a12decdf849c930c241726575e62a9a97bca6662da68500ecad328a5c378",
-  "signature": "482b63385eb05ebf3c22f3d37b2ba6a3c66798edd8d0413286039530bfc40de5"
-}

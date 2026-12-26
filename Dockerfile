@@ -73,15 +73,15 @@ CMD ["--help"]
 FROM builder AS nexus-builder
 
 RUN uv pip install --python /usr/bin/python3.12 --prefix=/install \
-    "dnspython>=2.4" \
+    "dnspython>=2.9.2" \
     "python-whois>=0.8" \
-    "cryptography>=41.0" \
-    "scapy>=2.5" \
+    "cryptography>=51.0.1" \
+    "scapy>=2.8.0" \
     "fastapi>=0.104" \
     "uvicorn[standard]>=0.24" \
-    "jinja2>=3.1" \
+    "jinja2>=3.1.6" \
     "networkx>=3.2" \
-    "scikit-learn>=1.3" \
+    "scikit-learn>=1.9.1" \
     "joblib>=1.3" \
     "psycopg[binary]>=3.1" \
     "alembic>=1.13"
@@ -167,7 +167,7 @@ RUN if grep -qE '^[^:]*:[^:]*:1000:' /etc/passwd; then echo "UID 1000 is already
     && for tool in ps ss netstat ip nmap nping ncat tcpdump whois ping; do \
         command -v "$tool" >/dev/null || { echo "Missing required runtime tool: $tool"; exit 1; }; \
     done \
-    && python3.12 -c "import shadow313, dns, whois, cryptography, scapy, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; print('Wolfi full NEXUS imports OK')" \
+    && python3.12 -c "import shadow313, dns, whois, cryptography, scapy, jwt, fastapi, uvicorn, jinja2, networkx, sklearn, joblib, psycopg, alembic; print('Wolfi full NEXUS imports OK')" \
     && python -c "import sys; assert sys.version_info[:2] == (3, 12)" \
     && nmap --version \
     && tcpdump --version
@@ -194,8 +194,8 @@ ENV CXX=g++
 RUN uv pip install --python /usr/bin/python3.12 --prefix=/test-install \
     ".[dev]" \
     "scipy" \
-    "scapy>=2.5" \
-    "dnspython>=2.4" \
+    "scapy>=2.8.0" \
+    "dnspython>=2.9.2" \
     "python-whois>=0.8" \
     "requests" \
     "aiohttp" \

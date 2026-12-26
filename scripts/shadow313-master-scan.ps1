@@ -415,10 +415,7 @@ Write-Section "9/12 GITHUB SECRETS"
 $requiredSecrets = @(
     "SHADOW313_JWT_SECRET",
     "WEBUI_SECRET_KEY", 
-    "SHADOW313_API_KEY",
-    "VERCEL_TOKEN",
-    "VERCEL_ORG_ID",
-    "VERCEL_PROJECT_ID"
+    "SHADOW313_API_KEY"
 )
 
 $optionalSecrets = @(
@@ -462,7 +459,7 @@ $criticalFiles = @(
     @{ Path="$repo\pyproject.toml"; Name="Package config" },
     @{ Path="$repo\requirements.txt"; Name="Dependencies" },
     @{ Path="$repo\Dockerfile"; Name="Docker build" },
-    @{ Path="$repo\vercel.json"; Name="Vercel routing" },
+    @{ Path="$repo\site\routes.json"; Name="Cloudflare Pages routing" },
     @{ Path="$repo\README.md"; Name="Documentation" },
     @{ Path="$repo\SECURITY.md"; Name="Security policy" }
 )

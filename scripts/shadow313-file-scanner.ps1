@@ -32,7 +32,7 @@ $s313Patterns = @(
     "*vsat*", "*aegis*", "*ghost-watch*", "*ghost_watch*",
     "*313-bind*", "*nvsm*", "*attck*", "*pqc*",
     "*sovereign*", "*temporal*", "Modelfile",
-    "pyproject.toml", "vercel.json", "docker-compose.yml",
+    "pyproject.toml", "docker-compose.yml",
     "*.shadow313sig", "*_shadow313*"
 )
 
@@ -241,7 +241,7 @@ $report.AppendLine("  ├── nexus_toolkit\  ← NEXUS Python modules") | Out
 $report.AppendLine("  ├── ollama\         ← Modelfile + scripts") | Out-Null
 $report.AppendLine("  ├── docker\         ← Docker configs") | Out-Null
 $report.AppendLine("  ├── docs-archive\   ← Move old/duplicate docs here") | Out-Null
-$report.AppendLine("  └── vercel.json     ← Deployment config") | Out-Null
+$report.AppendLine("  └── site/routes.json ← Cloudflare Pages route manifest") | Out-Null
 $report.AppendLine("") | Out-Null
 $report.AppendLine("  ACTION ITEMS:") | Out-Null
 $report.AppendLine("  1. Keep ONLY shadow313-nexus\ as your working copy") | Out-Null

@@ -304,4 +304,4 @@ Operational scalability
 Real-time threat intelligence
 The honest path forward is a focused 18-month engineering program targeting the P0/P1 gaps, parallel SOC 2 audit initiation, and a phased rollout starting with mid-market customers (500–5,000 employees) before targeting Fortune 500 enterprises.
 
-This analysis was produced by the SHADOW313 NEXUS core team · Ottawa, ON, Canada · July 2026
+This analysis was produced by the SHADOW313 NEXUS core team · Location not published · July 2026

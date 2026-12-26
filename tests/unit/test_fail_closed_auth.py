@@ -38,10 +38,7 @@ def test_no_key_configured_rejects_everyone_even_loopback(monkeypatch):
     local = TestClient(create_app(), client=("127.0.0.1", 123))
     # Any-key-from-localhost was the old bypass; now denied without opt-in.
     assert local.get("/api/audit/chain").status_code == 503
-    assert (
-        local.get("/api/audit/chain", headers={"x-api-key": "anything"}).status_code
-        == 503
-    )
+    assert local.get("/api/audit/chain", headers={"x-api-key": "anything"}).status_code == 503
     assert local.post("/api/link-budget", json={}).status_code == 503
 
 
@@ -75,13 +72,8 @@ def test_opt_in_never_bypasses_configured_key(monkeypatch):
     monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
     client = TestClient(create_app(api_key=STRONG_KEY), client=("127.0.0.1", 123))
     assert client.get("/api/modules").status_code == 401
-    assert (
-        client.get("/api/modules", headers={"X-API-Key": "wrong"}).status_code == 401
-    )
-    assert (
-        client.get("/api/modules", headers={"X-API-Key": STRONG_KEY}).status_code
-        == 200
-    )
+    assert client.get("/api/modules", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert client.get("/api/modules", headers={"X-API-Key": STRONG_KEY}).status_code == 200
 
 
 def test_authenticated_read_write_still_work(monkeypatch):
@@ -146,6 +138,55 @@ def test_legacy_event_bus_publish_requires_key(monkeypatch):
         ).status_code
         == 200
     )
+
+
+def test_short_jwt_secret_is_rejected(monkeypatch):
+    import importlib
+
+    monkeypatch.setenv("SHADOW313_JWT_SECRET", "too-short")
+    from shadow313.api import middleware
+
+    with pytest.raises(RuntimeError, match="at least 32 bytes"):
+        importlib.reload(middleware)
+
+    monkeypatch.setenv("SHADOW313_JWT_SECRET", "s" * 48)
+    importlib.reload(middleware)
+
+
+def test_jwt_tokens_require_signed_hs256_and_standard_claims(monkeypatch):
+    import importlib
+    from datetime import timedelta
+
+    monkeypatch.setenv("SHADOW313_JWT_SECRET", "test-secret-for-pyjwt-2.15.1-tests")
+    from shadow313.api import middleware
+
+    importlib.reload(middleware)
+    token = middleware.create_access_token(
+        "analyst", scopes=["read"], expires_delta=timedelta(minutes=5)
+    )
+    payload = middleware.decode_token(token)
+    assert payload["sub"] == "analyst"
+    assert payload["iss"] == "shadow313-nexus"
+    assert payload["jti"]
+
+    import jwt
+    from fastapi import HTTPException
+
+    unsigned = jwt.encode(
+        {"sub": "analyst", "iss": "shadow313-nexus", "jti": "x", "exp": 9999999999},
+        key="",
+        algorithm="none",
+    )
+    with pytest.raises(HTTPException):
+        middleware.decode_token(unsigned)
+
+    incomplete = jwt.encode(
+        {"sub": "analyst", "iss": "shadow313-nexus"},
+        key="test-secret-for-pyjwt-2.15.1-tests",
+        algorithm="HS256",
+    )
+    with pytest.raises(HTTPException):
+        middleware.decode_token(incomplete)
 
 
 def test_middleware_get_current_user_fails_closed(monkeypatch):

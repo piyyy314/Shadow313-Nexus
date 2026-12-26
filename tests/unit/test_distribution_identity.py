@@ -32,6 +32,7 @@ def test_public_install_examples_use_reviewed_source_until_publication():
         assert 'pip install "shadow313' not in text, name
         assert (
             "pip install ." in text
+            or "pip install -e ." in text
             or ".[dashboard]" in text
             or "pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@" in text
         )

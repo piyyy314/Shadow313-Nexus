@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest
+from shadow313.v4.shiatoali.forensic_report import (
+    render_case_report_html,
+    render_case_report_pdf,
+)
 from shadow313.v4.shiatoali.ml_anomaly import ShiatoAliAnomalyModel
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
@@ -238,5 +244,65 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             raise HTTPException(status_code=404, detail="case not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.get("/cases/{case_id}/forensic-report")
+    async def export_forensic_report(
+        case_id: str,
+        report_format: Literal["html", "pdf"] = Query(default="html", alias="format"),
+        actor: str = Depends(auth_dependency),
+    ) -> Response:
+        case = await run_in_threadpool(store.get_case, case_id)
+        if case is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
+        if telemetry is None:
+            raise HTTPException(status_code=404, detail="case not found")
+
+        try:
+            assessment = analyze_case_root_cause(
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+            manifest = build_evidence_manifest(
+                {"case_id": case["case_id"]},
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+            document = render_case_report_html(case, manifest, assessment)
+            if report_format == "pdf":
+                body = await run_in_threadpool(render_case_report_pdf, document)
+                media_type = "application/pdf"
+            else:
+                body = document.encode("utf-8")
+                media_type = "text/html; charset=utf-8"
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+        report_digest = hashlib.sha256(body).hexdigest()
+        try:
+            await run_in_threadpool(
+                store.record_forensic_report_export,
+                case_id=case_id,
+                actor=actor,
+                report_format=report_format,
+                report_sha256=report_digest,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="case not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        return Response(
+            content=body,
+            media_type=media_type,
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "X-Shadow313-Audit-Status": "recorded",
+                "X-Shadow313-Report-SHA256": report_digest,
+                "Cache-Control": "no-store",
+            },
+        )
 
     return router

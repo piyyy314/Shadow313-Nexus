@@ -1,1 +1,0 @@
-{"conflict_id": "aa276ab1-3701-4004-bceb-5bd108ac4501", "key": "k", "winner_id": "e2", "loser_id": "e1", "resolution": "timestamp_lww", "timestamp_ms": 1798184236436, "winner_ts": 2000, "loser_ts": 1000}

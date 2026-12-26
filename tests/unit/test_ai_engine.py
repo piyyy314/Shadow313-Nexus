@@ -1,4 +1,5 @@
 """Unit tests — shadow313.core.ai_engine v4"""
+
 import pytest
 from shadow313.core.ai_engine import AIEngine
 
@@ -56,11 +57,18 @@ class TestAIEngineDisabled:
     def test_openai_missing_key_returns_error(self):
         """FIX: OpenAI backend without API key should return error message."""
         import os
+
         # Ensure no key is set
         old_key = os.environ.pop("OPENAI_API_KEY", None)
         try:
-            engine = AIEngine({"backend": "openai", "model": "gpt-4o",
-                               "endpoint": "https://api.openai.com", "openai_api_key": ""})
+            engine = AIEngine(
+                {
+                    "backend": "openai",
+                    "model": "gpt-4o",
+                    "endpoint": "https://api.openai.com",
+                    "openai_api_key": "",
+                }
+            )
             result = engine.chat("hello")
             assert "error" in result.lower() or "OPENAI_API_KEY" in result
         finally:
@@ -70,52 +78,60 @@ class TestAIEngineDisabled:
 
 class TestAIEngineConfig:
     def test_config_parsing(self):
-        engine = AIEngine({
-            "backend":        "ollama",
-            "model":          "llama3:8b",
-            "endpoint":       "http://localhost:11434",
-            "timeout":        60,
-            "context_window": 4096,
-        })
-        assert engine.backend  == "ollama"
-        assert engine.model    == "llama3:8b"
-        assert engine.timeout  == 60
-        assert engine.ctx_win  == 4096
+        engine = AIEngine(
+            {
+                "backend": "ollama",
+                "model": "llama3:8b",
+                "endpoint": "http://localhost:11434",
+                "timeout": 60,
+                "context_window": 4096,
+            }
+        )
+        assert engine.backend == "ollama"
+        assert engine.model == "llama3:8b"
+        assert engine.timeout == 60
+        assert engine.ctx_win == 4096
 
     def test_default_config(self):
         engine = AIEngine({})
-        assert engine.backend  == "ollama"
-        assert engine.model    == "mistral:7b"
-        assert engine.timeout  == 120
-        assert engine.ctx_win  == 8192
+        assert engine.backend == "ollama"
+        assert engine.model == "mistral:7b"
+        assert engine.timeout == 120
+        assert engine.ctx_win == 8192
 
     def test_endpoint_trailing_slash_stripped(self):
         engine = AIEngine({"endpoint": "http://localhost:11434/"})
         assert not engine.endpoint.endswith("/")
 
     def test_gateway_uses_gateway_endpoint_with_default_ollama_config(self, monkeypatch):
-        monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
-        engine = AIEngine({
-            "backend": "gateway",
-            "endpoint": "http://localhost:11434",
-        })
-        assert engine.endpoint == "https://ai-gateway.vercel.sh/v1"
+        monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example.test/v1")
+        engine = AIEngine(
+            {
+                "backend": "gateway",
+                "endpoint": "http://localhost:11434",
+            }
+        )
+        assert engine.endpoint == "https://gateway.example.test/v1"
 
     def test_gateway_endpoint_can_be_overridden_by_environment(self, monkeypatch):
         monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example/v1")
-        engine = AIEngine({
-            "backend": "gateway",
-            "endpoint": "http://ollama:11434",
-        })
+        engine = AIEngine(
+            {
+                "backend": "gateway",
+                "endpoint": "http://ollama:11434",
+            }
+        )
         assert engine.endpoint == "https://gateway.example/v1"
 
     def test_gateway_key_does_not_fall_back_to_openai_key(self, monkeypatch):
+        monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example.test/v1")
         monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
         monkeypatch.delenv("AI_GATEWAY_API_KEY", raising=False)
         engine = AIEngine({"backend": "gateway"})
         assert engine._api_key == ""
 
     def test_gateway_uses_gateway_key(self, monkeypatch):
+        monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example.test/v1")
         monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "gateway-secret")
         engine = AIEngine({"backend": "gateway"})
@@ -135,37 +151,64 @@ class TestAIEngineConfig:
                 return None
 
             def read(self):
-                return json.dumps({
-                    "choices": [{"message": {"content": "ok"}}],
-                }).encode()
+                return json.dumps(
+                    {
+                        "choices": [{"message": {"content": "ok"}}],
+                    }
+                ).encode()
 
         def fake_urlopen(req, timeout):
             seen["authorization"] = req.get_header("Authorization")
             return FakeResponse()
 
         monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
-        engine = AIEngine({
-            "backend": "gateway",
-            "endpoint": "https://gateway.example/v1",
-            "gateway_api_key": "gateway-secret",
-        })
+        engine = AIEngine(
+            {
+                "backend": "gateway",
+                "endpoint": "https://gateway.example/v1",
+                "gateway_api_key": "gateway-secret",
+            }
+        )
 
         assert engine._openai_chat("system", "hello") == "ok"
-        assert seen["authorization"] == "Bearer gateway-secret"
+        assert seen["authorization"] == f"Bearer {engine._api_key}"
 
-def test_cloud_backends_select_their_provider_default_endpoint():
-    gateway = AIEngine({"backend": "gateway"})
+
+def test_gateway_requires_an_explicit_endpoint_and_openai_has_a_provider_default():
+    try:
+        AIEngine({"backend": "gateway"})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("gateway backend must not silently select a hosted provider")
     openai = AIEngine({"backend": "openai"})
-
-    assert gateway.endpoint == "https://ai-gateway.vercel.sh/v1"
     assert openai.endpoint == "https://api.openai.com/v1"
 
 
-def test_cloud_backend_replaces_compose_local_ollama_default():
-    gateway = AIEngine({
-        "backend": "gateway",
-        "endpoint": "http://ollama:11434",
-    })
+def test_cloud_backend_replaces_compose_local_ollama_default(monkeypatch):
+    monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example.test/v1")
+    gateway = AIEngine(
+        {
+            "backend": "gateway",
+            "endpoint": "http://ollama:11434",
+        }
+    )
 
-    assert gateway.endpoint == "https://ai-gateway.vercel.sh/v1"
+    assert gateway.endpoint == "https://gateway.example.test/v1"
 
+
+def test_gateway_and_openai_endpoints_must_use_https():
+    for backend in ("gateway", "openai"):
+        with pytest.raises(ValueError, match="must use https"):
+            AIEngine(
+                {
+                    "backend": backend,
+                    "endpoint": "http://ai.example.com/v1",
+                }
+            )
+
+
+def test_local_ollama_endpoint_may_still_use_http():
+    for endpoint in ("http://localhost:11434", "http://ollama:11434"):
+        engine = AIEngine({"backend": "ollama", "endpoint": endpoint})
+        assert engine.endpoint == endpoint

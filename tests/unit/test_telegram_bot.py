@@ -32,22 +32,29 @@ def test_fetch_events_reads_authenticated_shiatoali_alerts(monkeypatch):
         seen["url"] = request.full_url
         seen["headers"] = {key.lower(): value for key, value in request.headers.items()}
         seen["timeout"] = timeout
-        return FakeResponse({
-            "items": [{
-                "alert_id": "alert-123",
-                "title": "Repeated authentication failures",
-                "severity": "high",
-                "risk_score": 80,
-                "technique": "T1110",
-                "created_at": created_at,
-                "host": "server-01",
-            }]
-        })
+        return FakeResponse(
+            {
+                "items": [
+                    {
+                        "alert_id": "alert-123",
+                        "title": "Repeated authentication failures",
+                        "severity": "high",
+                        "risk_score": 80,
+                        "technique": "T1110",
+                        "created_at": created_at,
+                        "host": "server-01",
+                    }
+                ]
+            }
+        )
 
     monkeypatch.setattr(bot.urllib.request, "urlopen", fake_urlopen)
     events = bot._fetch_events(0)
 
-    assert seen["url"] == "http://shadow313-api:8313/api/shiatoali/alerts?limit=500&offset=0&since=1970-01-01T00%3A00%3A00%2B00%3A00&order=asc"
+    assert (
+        seen["url"]
+        == "http://shadow313-api:8313/api/shiatoali/alerts?limit=500&offset=0&since=1970-01-01T00%3A00%3A00%2B00%3A00&order=asc"
+    )
     assert seen["headers"]["x-api-key"] == "test-api-key"
     assert seen["timeout"] == 8
     assert len(events) == 1
@@ -66,12 +73,14 @@ def test_fetch_events_skips_processed_and_old_alerts(monkeypatch):
     monkeypatch.setattr(
         bot.urllib.request,
         "urlopen",
-        lambda request, timeout: FakeResponse({
-            "items": [
-                {"alert_id": "already-sent", "created_at": created_at},
-                {"alert_id": "too-old", "created_at": "2020-01-01T00:00:00+00:00"},
-            ]
-        }),
+        lambda request, timeout: FakeResponse(
+            {
+                "items": [
+                    {"alert_id": "already-sent", "created_at": created_at},
+                    {"alert_id": "too-old", "created_at": "2020-01-01T00:00:00+00:00"},
+                ]
+            }
+        ),
     )
 
     cutoff = datetime(2021, 1, 1, tzinfo=timezone.utc).timestamp()
@@ -98,7 +107,7 @@ def test_telegram_ai_uses_the_configured_gateway(monkeypatch):
 
     monkeypatch.setattr(ai_engine, "AIEngine", FakeAIEngine)
     monkeypatch.setattr(bot, "AI_BACKEND", "gateway")
-    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
+    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://gateway.example.test/v1")
     monkeypatch.setattr(bot, "AI_MODEL", "provider/model")
 
     assert bot._ai_generate("Analyze this alert") == "Gateway response"
@@ -130,8 +139,7 @@ def test_fetch_events_paginates_backlog_and_orders_alerts(monkeypatch):
         offsets.append(offset)
         if offset == 0:
             alerts = [
-                {"alert_id": f"alert-{index:03}", "created_at": created_at}
-                for index in range(500)
+                {"alert_id": f"alert-{index:03}", "created_at": created_at} for index in range(500)
             ]
         else:
             alerts = [{"alert_id": "alert-500", "created_at": created_at}]
@@ -250,7 +258,7 @@ def test_telegram_package_exports_are_lazy_for_module_entrypoint():
     for name in ("shadow313.integrations.telegram", "shadow313.integrations.telegram.bot"):
         sys.modules.pop(name, None)
     try:
-        import shadow313.integrations.telegram
+        __import__("shadow313.integrations.telegram")
 
         assert "shadow313.integrations.telegram.bot" not in sys.modules
     finally:
@@ -275,9 +283,15 @@ def test_bot_commands_fetch_alerts_and_escape_response(monkeypatch):
     monkeypatch.setenv("SHADOW313_API_KEY", "test-key")
     replies = []
     monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
-    monkeypatch.setattr(bot, "_api_get", lambda path, params: {
-        "items": [{"severity": "high", "title": "<script>", "host": "srv", "technique": "T1110"}]
-    })
+    monkeypatch.setattr(
+        bot,
+        "_api_get",
+        lambda path, params: {
+            "items": [
+                {"severity": "high", "title": "<script>", "host": "srv", "technique": "T1110"}
+            ]
+        },
+    )
 
     bot._handle_update({"message": {"chat": {"id": 42}, "text": "/alerts 3"}})
 

@@ -21,7 +21,7 @@
 </nav>
 <aside role="note" style="padding:16px 24px;background:#0b1329;color:#e2e8f0;border-bottom:1px solid #334155;">
 <strong>Hosting notice:</strong> The website is static, while the Python security API runs as a separate service.
-The Vercel gateway forwards approved <code>/api/*</code> requests when its server-side backend URL and API key are configured.
+The Cloudflare Pages Function forwards approved <code>/api/*</code> requests only when its server-side backend URL and API keys are configured.
 Without that connection, backend-dependent requests return HTTP 503 and no scan results are fabricated. For local development, run the Python API at <code>http://localhost:8313</code>.
 Authentication, method, and route errors retain their appropriate HTTP error statuses.
 Never put your API key in public browser code.
@@ -103,5 +103,5 @@ Never put your API key in public browser code.
 <p style="font-size:11px;color:var(--muted);line-height:1.7">Authenticated event ingestion, defensive alerts, and analyst case management are available under <code>/api/shiatoali/*</code>. See the <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/master/docs/shiatoali-soc.md" style="color:var(--green)">ShiatoAli service guide</a> and the machine-readable <a href="/docs/openapi.yaml" style="color:var(--green)">OpenAPI schema</a> for the complete contract.</p>
 </section>
 </div></div>
-<footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)">github.com/piyyy314/Shadow313-Nexus</a> &nbsp;·&nbsp; MIT License</footer>
+<footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Location not published &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)">github.com/piyyy314/Shadow313-Nexus</a> &nbsp;·&nbsp; MIT License</footer>
 </body></html>

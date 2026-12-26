@@ -16,22 +16,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/313-bind-verification-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/CyberShield-Suite.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/S313-Nexus-Dashboard-v3.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/S313-SSP-Dashboard.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -57,16 +42,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/api.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/apt-simulation-69167.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/arch-e-stress-test.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -136,22 +111,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/competitive-analysis.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/compliance.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/contact.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/coverage_matrix.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -216,16 +176,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/ghost-watch-c2.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/ghost-watch-threatmap.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/ghost-watch.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -237,11 +187,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/i2p-browser-deepdive.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/identity-platform.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -276,16 +221,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/launch-checklist.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/live-operations.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/lotl-killchain-hardening.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -296,17 +231,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/module-design-doc.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/modules.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/nsa-tor-deanon-simulation.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -351,17 +276,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/performance-report.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/plugin-studio.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/post-exploitation-60min.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -382,11 +297,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/privacy.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/project-roadmap.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -416,72 +326,12 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/red-team-ops.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/roi-calculator.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/s313-apt-simulation.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/s313-command-center-v6.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/s313-threat-board.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/satexpert_tsi_v7.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/security-gap-analysis.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/security-policy.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-ai-stack-map.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-analysis.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-download-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-file-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-nexus-architecture.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-nexus-dashboard.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -521,11 +371,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/technical-deep-dive.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/temporal-attack-roi.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -551,11 +396,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/tor-i2p-vpn-analysis.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/tor-vpn-proxy-comparison.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -566,22 +406,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/vsat-intelligence.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/vsat-tactical-suite.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/web3_security_explorer.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/xkeyscore-nh-analysis.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -727,11 +552,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/tools/threat-predictor.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/tools/vsat-tactical-suite.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

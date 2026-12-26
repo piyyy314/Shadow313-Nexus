@@ -7,8 +7,6 @@ on:
   schedule:
     - cron: "0 2 * * *"
   pull_request:
-    branches:
-      - master
     paths:
       - ".github/workflows/security-scan.yml"
       - "Dockerfile"
@@ -47,6 +45,16 @@ env:
   PYTHON_VERSION: "3.12"
 
 jobs:
+
+  tracked-secret-scan:
+    name: Tracked File Credential Scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Scan tracked files for credential assignments
+        run: python scripts/check-secrets.py
 
   # ── Full dependency audit ─────────────────────────────────────────
   dependency-audit:
@@ -154,8 +162,24 @@ jobs:
               print(f"Bandit report unavailable or invalid: {exc}", file=sys.stderr)
               sys.exit(1)
 
+          severity_counts = {
+              level: sum(1 for item in findings if str(item.get("issue_severity", "")).upper() == level)
+              for level in ("HIGH", "MEDIUM", "LOW")
+          }
           high = [item for item in findings if item.get("issue_severity", "").upper() == "HIGH"]
-          print(f"Bandit findings retained: {len(findings)} total; {len(high)} high severity.")
+          medium = [item for item in findings if item.get("issue_severity", "").upper() == "MEDIUM"]
+          print(
+              f"Bandit findings retained: {len(findings)} total; "
+              f"{severity_counts['HIGH']} high, {severity_counts['MEDIUM']} medium, "
+              f"{severity_counts['LOW']} low."
+          )
+          for item in medium[:100]:
+              print(
+                  f"MEDIUM: {item.get('filename')}:{item.get('line_number')} "
+                  f"{item.get('test_id')} — {item.get('issue_text')}"
+              )
+          if len(medium) > 100:
+              print(f"MEDIUM: {len(medium) - 100} additional findings retained in nightly-bandit.json.")
           for item in high:
               print(
                   f"HIGH: {item.get('filename')}:{item.get('line_number')} "
@@ -185,6 +209,57 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  # ── Independent Snyk gate ─────────────────────────────────────────
+  snyk:
+    name: Snyk Open Source Security (fork PRs are NOT RUN)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Snyk token availability
+        id: snyk-token
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$SNYK_TOKEN" ]]; then
+            echo "::error::SNYK_TOKEN is not configured; nightly Snyk gate cannot pass."
+            exit 1
+          fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
+      - name: Snyk dependency and project scan
+        id: snyk-scan
+        if: steps.snyk-token.outputs.available == 'true'
+        uses: snyk/actions/python@11b673cfb4b0dc0d860a1323caa199d54950dcce
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --all-projects --severity-threshold=high --json-file-output=snyk.json
+      - name: Enforce Snyk execution status
+        if: always()
+        env:
+          SNYK_AVAILABLE: ${{ steps.snyk-token.outputs.available }}
+          SNYK_OUTCOME: ${{ steps.snyk-scan.outcome }}
+        run: |
+          if [[ "$SNYK_AVAILABLE" != "true" || "$SNYK_OUTCOME" != "success" ]]; then
+            echo "::error::Snyk did not complete successfully or reported high-or-critical vulnerabilities."
+            exit 1
+          fi
+          echo "Snyk completed successfully with no high-or-critical findings."
+      - name: Upload Snyk report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nightly-snyk-report
+          path: snyk.json
+          retention-days: 30
+          if-no-files-found: warn
+
   # ── Docker image scan ─────────────────────────────────────────────
   container-scan:
     name: Container Security Scan (Trivy)
@@ -206,7 +281,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: "shadow313-scan:nightly"
-          severity: "CRITICAL,HIGH"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
           version: "v0.76.2"
           scanners: "vuln,secret"
           format: "json"
@@ -218,7 +293,7 @@ jobs:
         run: |
           trivy convert \
             --format sarif \
-            --severity CRITICAL,HIGH \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
             --output trivy-container.sarif \
             trivy-container.json
 
@@ -240,9 +315,13 @@ jobs:
           actionable = []
           actionable_secrets = []
           unpatched = []
+          vuln_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
+          secret_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
           for result in report.get("Results", []) or []:
               for finding in result.get("Vulnerabilities", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in vuln_counts:
+                      vuln_counts[severity] += 1
                   if severity not in {"CRITICAL", "HIGH"}:
                       continue
                   item = {
@@ -258,6 +337,8 @@ jobs:
                       unpatched.append(item)
               for finding in result.get("Secrets", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in secret_counts:
+                      secret_counts[severity] += 1
                   if severity in {"CRITICAL", "HIGH"}:
                       actionable_secrets.append({
                           "id": finding.get("RuleID", "unknown"),
@@ -266,6 +347,8 @@ jobs:
                           "severity": severity,
                       })
 
+          print(f"Trivy vulnerability inventory by severity: {vuln_counts}")
+          print(f"Trivy secret inventory by severity: {secret_counts}")
           print(f"Trivy actionable CRITICAL/HIGH findings: {len(actionable)}")
           print(f"Trivy HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
           print(f"Trivy HIGH findings without a published fixed version: {len(unpatched)}")
@@ -364,7 +447,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: "shadow313-scan:nexus"
-          severity: "CRITICAL,HIGH"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
           version: "v0.76.2"
           scanners: "vuln,secret"
           format: "json"
@@ -380,7 +463,7 @@ jobs:
           fi
           trivy convert \
             --format sarif \
-            --severity CRITICAL,HIGH \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
             --output trivy-nexus.sarif \
             trivy-nexus.json
 
@@ -402,9 +485,13 @@ jobs:
           actionable = []
           actionable_secrets = []
           unpatched = []
+          vuln_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
+          secret_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
           for result in report.get("Results", []) or []:
               for finding in result.get("Vulnerabilities", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in vuln_counts:
+                      vuln_counts[severity] += 1
                   if severity not in {"CRITICAL", "HIGH"}:
                       continue
                   item = {
@@ -420,6 +507,8 @@ jobs:
                       unpatched.append(item)
               for finding in result.get("Secrets", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in secret_counts:
+                      secret_counts[severity] += 1
                   if severity in {"CRITICAL", "HIGH"}:
                       actionable_secrets.append({
                           "id": finding.get("RuleID", "unknown"),
@@ -428,6 +517,8 @@ jobs:
                           "severity": severity,
                       })
 
+          print(f"Full NEXUS vulnerability inventory by severity: {vuln_counts}")
+          print(f"Full NEXUS secret inventory by severity: {secret_counts}")
           print(f"Full NEXUS actionable CRITICAL/HIGH findings: {len(actionable)}")
           print(f"Full NEXUS HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
           print(f"Full NEXUS HIGH findings without a published fixed version: {len(unpatched)}")

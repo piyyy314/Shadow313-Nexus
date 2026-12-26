@@ -17,7 +17,7 @@ concurrency:
 jobs:
   audit:
     name: Audit HTML links, fragments, rewrites and published files
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -25,29 +25,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - name: Validate Cloudflare Pages route destinations
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          cfg = json.loads(Path("site/routes.json").read_text())
-          allow = set(json.loads(Path("site/public-files.json").read_text()))
-          errors = []
-          for rule in cfg.get("rewrites", []):
-              dst = rule.get("destination", "").lstrip("/")
-              if ":" in dst:
-                  continue
-              if not Path(dst).is_file():
-                  errors.append(f'{rule.get("source")} -> missing {dst}')
-              elif dst not in allow and not dst.startswith("api/"):
-                  errors.append(f'{rule.get("source")} -> {dst} is not in site/public-files.json')
-          if errors:
-              raise SystemExit("\n".join(errors))
-          print(f"Validated {len(cfg.get('rewrites', []))} rewrite rules against the public output allowlist.")
-          PY
-      - name: Audit every tracked HTML page
-        run: python scripts/audit_html_links.py
-      - name: Audit the exact production HTML allowlist
+      - name: Validate Cloudflare Pages routes, redirects, and public boundary
+        run: python scripts/route-guardian.py
+      - name: Audit every published HTML page and its local links
         run: python scripts/audit_html_links.py --public-only
       - name: Build the public output
         run: |

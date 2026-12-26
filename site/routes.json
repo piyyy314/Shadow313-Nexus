@@ -7,48 +7,8 @@
       "destination": "/docs/attck-coverage-graph.html"
     },
     {
-      "source": "/coverage_matrix",
-      "destination": "/docs/coverage_matrix.html"
-    },
-    {
-      "source": "/dashboard",
-      "destination": "/docs/shadow313-nexus-dashboard.html"
-    },
-    {
-      "source": "/dashboard-v3",
-      "destination": "/docs/S313-Nexus-Dashboard-v3.html"
-    },
-    {
-      "source": "/ssp",
-      "destination": "/docs/S313-SSP-Dashboard.html"
-    },
-    {
-      "source": "/architecture",
-      "destination": "/docs/shadow313-nexus-architecture.html"
-    },
-    {
-      "source": "/ai-stack",
-      "destination": "/docs/shadow313-ai-stack-map.html"
-    },
-    {
-      "source": "/threat-board",
-      "destination": "/docs/s313-threat-board.html"
-    },
-    {
-      "source": "/command-center",
-      "destination": "/docs/s313-command-center-v6.html"
-    },
-    {
-      "source": "/apt-simulation",
-      "destination": "/docs/s313-apt-simulation.html"
-    },
-    {
       "source": "/aegis-nexus",
       "destination": "/docs/aegis_nexus.html"
-    },
-    {
-      "source": "/vsat",
-      "destination": "/docs/vsat-tactical-suite.html"
     },
     {
       "source": "/chronos",
@@ -65,10 +25,6 @@
     {
       "source": "/tools/aegis",
       "destination": "/tools/aegis-nexus.html"
-    },
-    {
-      "source": "/tools/vsat",
-      "destination": "/tools/vsat-tactical-suite.html"
     },
     {
       "source": "/marketplace",
@@ -91,10 +47,6 @@
       "destination": "/about/index.html"
     },
     {
-      "source": "/coverage",
-      "destination": "/docs/coverage_matrix.html"
-    },
-    {
       "source": "/pricing",
       "destination": "/pricing/index.html"
     },
@@ -113,30 +65,6 @@
     {
       "source": "/platform",
       "destination": "/platform/index.html"
-    },
-    {
-      "source": "/module-design",
-      "destination": "/docs/module-design-doc.html"
-    },
-    {
-      "source": "/mdd",
-      "destination": "/docs/module-design-doc.html"
-    },
-    {
-      "source": "/competitive-analysis",
-      "destination": "/docs/competitive-analysis.html"
-    },
-    {
-      "source": "/compare",
-      "destination": "/docs/competitive-analysis.html"
-    },
-    {
-      "source": "/technical-deep-dive",
-      "destination": "/docs/technical-deep-dive.html"
-    },
-    {
-      "source": "/deep-dive",
-      "destination": "/docs/technical-deep-dive.html"
     },
     {
       "source": "/blue-team",
@@ -184,15 +112,18 @@
     },
     {
       "source": "/identity",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/identity-platform",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/iam",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/ml-predictor",
@@ -267,22 +198,6 @@
       "destination": "/docs/honeypot-network.html"
     },
     {
-      "source": "/vsat-intel",
-      "destination": "/docs/vsat-intelligence.html"
-    },
-    {
-      "source": "/vsat-intelligence",
-      "destination": "/docs/vsat-intelligence.html"
-    },
-    {
-      "source": "/satellite",
-      "destination": "/docs/vsat-intelligence.html"
-    },
-    {
-      "source": "/rf-analysis",
-      "destination": "/docs/vsat-intelligence.html"
-    },
-    {
       "source": "/threat-actor-map",
       "destination": "/docs/threat-actor-map.html"
     },
@@ -307,30 +222,6 @@
       "destination": "/docs/lateral-movement-analysis.html"
     },
     {
-      "source": "/ghost-watch-c2",
-      "destination": "/docs/ghost-watch-c2.html"
-    },
-    {
-      "source": "/c2-terminal",
-      "destination": "/docs/ghost-watch-c2.html"
-    },
-    {
-      "source": "/gw-terminal",
-      "destination": "/docs/ghost-watch-c2.html"
-    },
-    {
-      "source": "/threat-map",
-      "destination": "/docs/ghost-watch-threatmap.html"
-    },
-    {
-      "source": "/ghost-watch-map",
-      "destination": "/docs/ghost-watch-threatmap.html"
-    },
-    {
-      "source": "/attack-map",
-      "destination": "/docs/ghost-watch-threatmap.html"
-    },
-    {
       "source": "/cve-intelligence",
       "destination": "/docs/cve-intelligence.html"
     },
@@ -341,14 +232,6 @@
     {
       "source": "/breach-intel",
       "destination": "/docs/cve-intelligence.html"
-    },
-    {
-      "source": "/apt-sim",
-      "destination": "/docs/apt-simulation-69167.html"
-    },
-    {
-      "source": "/kill-chain-sim",
-      "destination": "/docs/apt-simulation-69167.html"
     },
     {
       "source": "/race-condition",
@@ -371,18 +254,6 @@
       "destination": "/docs/blackcat-lateral-mitigation.html"
     },
     {
-      "source": "/gap-analysis",
-      "destination": "/docs/security-gap-analysis.html"
-    },
-    {
-      "source": "/coverage-gaps",
-      "destination": "/docs/security-gap-analysis.html"
-    },
-    {
-      "source": "/security-gaps",
-      "destination": "/docs/security-gap-analysis.html"
-    },
-    {
       "source": "/dark-web-myth",
       "destination": "/docs/dark-web-demystifier.html"
     },
@@ -403,52 +274,12 @@
       "destination": "/docs/tor-vpn-proxy-comparison.html"
     },
     {
-      "source": "/live-ops",
-      "destination": "/docs/live-operations.html"
-    },
-    {
-      "source": "/live-operations",
-      "destination": "/docs/live-operations.html"
-    },
-    {
-      "source": "/operations",
-      "destination": "/docs/live-operations.html"
-    },
-    {
-      "source": "/nsa-simulation",
-      "destination": "/docs/nsa-tor-deanon-simulation.html"
-    },
-    {
-      "source": "/tor-deanon",
-      "destination": "/docs/nsa-tor-deanon-simulation.html"
-    },
-    {
-      "source": "/tor-i2p-vpn",
-      "destination": "/docs/tor-i2p-vpn-analysis.html"
-    },
-    {
-      "source": "/i2p-comparison",
-      "destination": "/docs/tor-i2p-vpn-analysis.html"
-    },
-    {
       "source": "/i2p-deepdive",
       "destination": "/docs/i2p-browser-deepdive.html"
     },
     {
       "source": "/browser-attacks",
       "destination": "/docs/i2p-browser-deepdive.html"
-    },
-    {
-      "source": "/xkeyscore-analysis",
-      "destination": "/docs/xkeyscore-nh-analysis.html"
-    },
-    {
-      "source": "/nh-analysis",
-      "destination": "/docs/xkeyscore-nh-analysis.html"
-    },
-    {
-      "source": "/non-hermitian",
-      "destination": "/docs/xkeyscore-nh-analysis.html"
     },
     {
       "source": "/braid-analysis",
@@ -524,15 +355,8 @@
     },
     {
       "source": "/compliance",
-      "destination": "/docs/compliance.html"
-    },
-    {
-      "source": "/performance",
-      "destination": "/docs/performance-report.html"
-    },
-    {
-      "source": "/attck-drilldown.json",
-      "destination": "/docs/attck-drilldown.json"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/adversarial-pivot-dashboard",
@@ -551,16 +375,8 @@
       "destination": "/docs/adversarial-pivot-analysis.html"
     },
     {
-      "source": "/arch-e-stress",
-      "destination": "/docs/arch-e-stress-test.html"
-    },
-    {
       "source": "/detection-tripwires",
       "destination": "/docs/detection-tripwire-analysis.html"
-    },
-    {
-      "source": "/roadmap",
-      "destination": "/docs/project-roadmap.html"
     },
     {
       "source": "/attck",
@@ -569,10 +385,6 @@
     {
       "source": "/pqc",
       "destination": "/docs/pqc.html"
-    },
-    {
-      "source": "/analysis",
-      "destination": "/docs/shadow313-analysis.html"
     },
     {
       "source": "/docs",
@@ -589,6 +401,92 @@
     {
       "source": "/sentinelos",
       "destination": "/sentinelos/index.html"
+    },
+    {
+      "source": "/download-portal",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/file-portal",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/docs/shadow313-download-portal.html",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/docs/shadow313-file-portal.html",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/apt-simulation",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/apt-sim",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/kill-chain-sim",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/attck-drilldown.json",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/docs/dashboards.html",
+      "status": 301
+    },
+    {
+      "source": "/roadmap",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/coverage",
+      "destination": "/docs/attck-coverage-graph.html",
+      "status": 301
+    },
+    {
+      "source": "/threat-board",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/command-center",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/ssp",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/architecture",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/ai-stack",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/vsat",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/dashboard-v3",
+      "destination": "/docs/index.html",
+      "status": 301
     }
   ],
   "headers": [

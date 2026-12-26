@@ -3,7 +3,6 @@ name: Wolfi Python 3.12 Runtime Evaluation
 
 on:
   pull_request:
-    branches: [master]
     paths:
       - "Dockerfile"
       - "Dockerfile.debian"
@@ -168,12 +167,11 @@ jobs:
             --entrypoint python shadow313-wolfi-nexus:evaluation -c "import os; from pathlib import Path; assert os.geteuid() == 1000; p=Path('/home/shadow313/.shadow313/data/uid-compat.txt'); assert p.read_text() == 'created by Debian UID 1000'; p.write_text('read and updated by Wolfi UID 1000'); print('existing Debian volume remains writable on Wolfi')"
 
       - name: Validate Compose selects and builds the Wolfi NEXUS runtime
-        env:
-          SHADOW313_API_KEY: "ci-compose-validation-key-000000000000000000000000"
-          WEBUI_SECRET_KEY: "ci-webui-validation-key-000000000000000000000000"
-          SHIAATOALI_POSTGRES_PASSWORD: "ci-postgres-password"
-          SHIAATOALI_DATABASE_URL: "postgresql+psycopg://shiatoali:ci-postgres-password@shiatoali-postgres:5432/shiatoali"
         run: |
+          export SHADOW313_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          export WEBUI_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          export SHIAATOALI_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export SHIAATOALI_DATABASE_URL="postgresql+psycopg://shiatoali:${SHIAATOALI_POSTGRES_PASSWORD}@shiatoali-postgres:5432/shiatoali"
           docker compose config --quiet
           docker compose -f docker-compose.yml -f docker-compose.postgres.yml config --quiet
           docker compose build --pull shadow313-api shadow313-cli telegram-bot
@@ -182,21 +180,21 @@ jobs:
           docker run --rm --entrypoint alembic piyyy314/shadow313-nexus:4.0.0 --version
 
       - name: Run the real ShiatoAli Compose migration against PostgreSQL
-        env:
-          SHADOW313_API_KEY: "ci-compose-validation-key-000000000000000000000000"
-          WEBUI_SECRET_KEY: "ci-webui-validation-key-000000000000000000000000"
-          SHIAATOALI_POSTGRES_PASSWORD: "ci-postgres-password"
-          SHIAATOALI_DATABASE_URL: "postgresql+psycopg://shiatoali:ci-postgres-password@shiatoali-postgres:5432/shiatoali"
         run: |
+          export SHADOW313_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          export WEBUI_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          export SHIAATOALI_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export SHIAATOALI_DATABASE_URL="postgresql+psycopg://shiatoali:${SHIAATOALI_POSTGRES_PASSWORD}@shiatoali-postgres:5432/shiatoali"
           trap 'docker compose -f docker-compose.yml -f docker-compose.postgres.yml down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
           docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d shiatoali-postgres
           docker compose -f docker-compose.yml -f docker-compose.postgres.yml run --rm shiatoali-migrate
 
       - name: Smoke-test Compose API command and health endpoint
         run: |
+          API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
           docker run -d --name shadow313-wolfi-api-smoke \
             --publish 127.0.0.1:18313:8313 \
-            --env SHADOW313_API_KEY=ci-compose-validation-key-000000000000000000000000 \
+            --env "SHADOW313_API_KEY=${API_KEY}" \
             --env SHADOW313_ENV=production \
             --env SHADOW313_AI_BACKEND=disabled \
             --entrypoint python \

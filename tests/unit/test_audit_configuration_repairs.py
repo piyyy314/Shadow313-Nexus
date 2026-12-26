@@ -14,12 +14,12 @@ def test_compose_effective_commands_and_egress():
     c = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
     s = c["services"]
     assert s["shadow313-api"]["entrypoint"] == []
-    assert s["shadow313-api"]["command"][:3] == [
-        "uvicorn", "shadow313.api:create_app", "--factory"
-    ]
+    assert s["shadow313-api"]["command"][:3] == ["uvicorn", "shadow313.api:create_app", "--factory"]
     assert s["telegram-bot"]["entrypoint"] == []
     assert s["telegram-bot"]["command"][:3] == [
-        "python", "-m", "shadow313.integrations.telegram.bot"
+        "python",
+        "-m",
+        "shadow313.integrations.telegram.bot",
     ]
     assert "telegram" in s["telegram-bot"]["profiles"]
     assert not any(
@@ -65,8 +65,9 @@ def test_public_output_is_exact_explicit_allowlist():
     expected = set(json.loads((ROOT / "site/public-files.json").read_text())) | {".nojekyll"}
     actual = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     assert actual == expected
-    api_files = {p.relative_to(out / "api").as_posix() for p in (out / "api").rglob("*") if p.is_file()}
-    assert api_files == set(), "Cloudflare Pages output must not ship the Vercel serverless entry point"
+    assert not (out / "api").exists()
+    assert not (out / "vercel.json").exists()
+    assert not (out / "api/index.js").exists()
     for excluded in (
         "README.md",
         "requirements.txt",
@@ -78,11 +79,10 @@ def test_public_output_is_exact_explicit_allowlist():
         "docs/session-exports",
     ):
         assert not (out / excluded).exists()
-    config = json.loads((ROOT / "vercel.json").read_text())
-    assert config["outputDirectory"] == "public-site"
-    for route in config["rewrites"]:
-        if not route["destination"].startswith("/api/"):
-            assert route["destination"].lstrip("/") in expected
+    routes = json.loads((ROOT / "site/routes.json").read_text())
+    assert routes["provider"] == "cloudflare-pages"
+    for route in routes["rewrites"]:
+        assert route["destination"].lstrip("/") in expected
 
 
 def test_contact_cannot_claim_delivery():

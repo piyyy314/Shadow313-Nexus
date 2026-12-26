@@ -220,7 +220,7 @@
   <!-- Sample Peer Network -->
   <div class="sec-title">📡 Sample Peer Network</div>
   <div class="peer-grid" id="peer-grid">
-    <div class="peer-node active" onclick="selectPeer(this,'Ottawa-Alpha')"><div class="peer-icon">🖥️</div><div class="peer-name">Ottawa-Alpha</div><div class="peer-status ok">● DEMO</div></div>
+    <div class="peer-node active" onclick="selectPeer(this,'Peer-Alpha')"><div class="peer-icon">🖥️</div><div class="peer-name">Peer-Alpha</div><div class="peer-status ok">● DEMO</div></div>
     <div class="peer-node active" onclick="selectPeer(this,'London-Beta')"><div class="peer-icon">🖥️</div><div class="peer-name">London-Beta</div><div class="peer-status ok">● DEMO</div></div>
     <div class="peer-node active" onclick="selectPeer(this,'Tokyo-Gamma')"><div class="peer-icon">🖥️</div><div class="peer-name">Tokyo-Gamma</div><div class="peer-status ok">● DEMO</div></div>
     <div class="peer-node warning" onclick="selectPeer(this,'Berlin-Delta')"><div class="peer-icon">🖥️</div><div class="peer-name">Berlin-Delta</div><div class="peer-status warn">⚠ LOW TRUST</div></div>
@@ -244,7 +244,7 @@
     <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:18px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:16px">🏆 Peer Trust Scores</div>
       <div id="trust-list">
-        <div class="trust-bar"><span class="trust-peer">Ottawa-Alpha</span><div class="trust-bar-wrap"><div class="trust-bar-fill" style="width:0%;background:var(--green)"></div></div><span class="trust-score" style="color:var(--green)">DEMO</span><span class="trust-status" style="color:var(--green)">SAMPLE ONLY</span></div>
+        <div class="trust-bar"><span class="trust-peer">Peer-Alpha</span><div class="trust-bar-wrap"><div class="trust-bar-fill" style="width:0%;background:var(--green)"></div></div><span class="trust-score" style="color:var(--green)">DEMO</span><span class="trust-status" style="color:var(--green)">SAMPLE ONLY</span></div>
         <div class="trust-bar"><span class="trust-peer">London-Beta</span><div class="trust-bar-wrap"><div class="trust-bar-fill" style="width:0%;background:var(--green)"></div></div><span class="trust-score" style="color:var(--green)">DEMO</span><span class="trust-status" style="color:var(--green)">SAMPLE</span></div>
         <div class="trust-bar"><span class="trust-peer">Tokyo-Gamma</span><div class="trust-bar-wrap"><div class="trust-bar-fill" style="width:0%;background:var(--green)"></div></div><span class="trust-score" style="color:var(--green)">DEMO</span><span class="trust-status" style="color:var(--green)">SAMPLE ONLY</span></div>
         <div class="trust-bar"><span class="trust-peer">Berlin-Delta</span><div class="trust-bar-wrap"><div class="trust-bar-fill" style="width:34%;background:var(--amber)"></div></div><span class="trust-score" style="color:var(--amber)">0.34</span><span class="trust-status" style="color:var(--amber)">LOW TRUST</span></div>
@@ -261,7 +261,7 @@
       <div class="cli-dot" style="background:#ef4444"></div>
       <div class="cli-dot" style="background:#f59e0b"></div>
       <div class="cli-dot" style="background:#22c55e"></div>
-      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#475569;margin-left:8px">shadow313 · mesh · Ottawa-Alpha</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#475569;margin-left:8px">shadow313 · mesh · Peer-Alpha</span>
     </div>
     <div class="cli-body">
       <div><span class="cli-prompt">shadow313@nexus:~$ </span><span class="cli-cmd">shadow313 mesh join --network community --sign-with yubikey</span></div>
@@ -296,7 +296,7 @@
   </div>
 </div>
 
-<footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Federated Threat Intelligence Mesh &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)" target="_blank">github.com/piyyy314/Shadow313-Nexus</a></footer>
+<footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Federated Threat Intelligence Mesh &nbsp;·&nbsp; Location not published &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)" target="_blank">github.com/piyyy314/Shadow313-Nexus</a></footer>
 
 <script>
 // Clock
@@ -307,7 +307,7 @@ updateClock();setInterval(updateClock,1000);
 setInterval(()=>{const c=document.getElementById('cursor');c.style.opacity=c.style.opacity==='0'?'1':'0';},500);
 
 // Intel feed
-const PEERS=['Ottawa-Alpha','London-Beta','Tokyo-Gamma','Sydney-Epsilon','NYC-Eta','Seoul-Theta','Dubai-Iota'];
+const PEERS=['Peer-Alpha','London-Beta','Tokyo-Gamma','Sydney-Epsilon','NYC-Eta','Seoul-Theta','Dubai-Iota'];
 const INTEL_TYPES=[
   {type:'ioc',cls:'type-ioc',msgs:['C2 beacon IP: 185.220.101.42','Malicious domain: update.microsoft-cdn.net','Tor exit node: 45.138.16.89']},
   {type:'cve',cls:'type-cve',msgs:['Example CVE record · EPSS/KEV not verified','Example CVE record · EPSS/KEV not verified','Example CVE record · EPSS/KEV not verified']},
@@ -341,7 +341,7 @@ function selectPeer(el,name){
 }
 </script>
 <footer style="background:#020617;border-top:1px solid rgba(34,197,94,0.1);padding:16px 24px;text-align:center;font-family:'Space Grotesk',sans-serif;font-size:10px;color:#334155;margin-top:40px;">
-<span style="color:#22c55e;font-weight:700;">⬡ Shadow313 NEXUS</span> v4.0.0 &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp;
+<span style="color:#22c55e;font-weight:700;">⬡ Shadow313 NEXUS</span> v4.0.0 &nbsp;·&nbsp; Location not published &nbsp;·&nbsp;
 <a href="mailto:pitty313@proton.me" style="color:#475569;text-decoration:none;">pitty313@proton.me</a> &nbsp;·&nbsp;
 <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:#475569;text-decoration:none;">GitHub</a> &nbsp;·&nbsp;
 <a href="/pricing" style="color:#475569;text-decoration:none;">Pricing</a> &nbsp;·&nbsp;

@@ -30,7 +30,7 @@ jobs:
           image-ref: shadow313-security:production
           format: json
           output: trivy-production.json
-          severity: CRITICAL,HIGH
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
           version: v0.76.2
           scanners: vuln,secret
           exit-code: "0"
@@ -41,7 +41,7 @@ jobs:
           image-ref: shadow313-security:nexus
           format: json
           output: trivy-nexus.json
-          severity: CRITICAL,HIGH
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
           version: v0.76.2
           scanners: vuln,secret
           exit-code: "0"
@@ -71,9 +71,17 @@ jobs:
               if not isinstance(results, list):
                   failures.append(f"{image}: Trivy report has no Results array")
                   continue
+              vulnerability_counts = {
+                  level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")
+              }
+              secret_counts = {
+                  level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")
+              }
               for result in results:
                   for item in result.get("Vulnerabilities") or []:
                       severity = str(item.get("Severity", "")).upper()
+                      if severity in vulnerability_counts:
+                          vulnerability_counts[severity] += 1
                       if severity in {"CRITICAL", "HIGH"}:
                           failures.append(
                               f"{image}: {severity} {item.get('VulnerabilityID', 'unknown')} "
@@ -83,11 +91,16 @@ jobs:
                           )
                   for item in result.get("Secrets") or []:
                       severity = str(item.get("Severity", "")).upper()
+                      if severity in secret_counts:
+                          secret_counts[severity] += 1
                       if severity in {"CRITICAL", "HIGH"}:
                           failures.append(
                               f"{image}: {severity} secret {item.get('RuleID', 'unknown')} "
                               f"in {result.get('Target', 'unknown')}"
                           )
+
+              print(f"{image} vulnerability inventory by severity: {vulnerability_counts}")
+              print(f"{image} secret inventory by severity: {secret_counts}")
 
           if failures:
               for failure in failures:

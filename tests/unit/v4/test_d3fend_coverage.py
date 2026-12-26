@@ -9,9 +9,11 @@ Covers:
   - Full report structure
   - Specific coverage assertions from the analysis document
 """
+
 from __future__ import annotations
 import pytest
 import sys, os
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
 from shadow313.v4.detection.d3fend_coverage import (
@@ -26,8 +28,8 @@ from shadow313.v4.detection.d3fend_coverage import (
     CoverageAnalyzer,
 )
 
-
 # ── Fixtures ──────────────────────────────────────────────────────────────────
+
 
 @pytest.fixture
 def analyzer():
@@ -37,6 +39,7 @@ def analyzer():
 # ═══════════════════════════════════════════════════════════════════════════════
 # D3FEND TECHNIQUE CATALOG TESTS
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 class TestD3FENDTechniqueCatalog:
 
@@ -67,15 +70,43 @@ class TestD3FENDTechniqueCatalog:
 
     def test_key_techniques_present(self):
         required = [
-            "D3-PSA", "D3-PLA", "D3-SCA", "D3-SSC", "D3-PSMD", "D3-PCSV",
-            "D3-FIM", "D3-SFA", "D3-FCA", "D3-FAPA",
-            "D3-SCF", "D3-HBPI", "D3-EAL", "D3-DLIC", "D3-SBV", "D3-SCP", "D3-ACH",
-            "D3-SPP", "D3-OTP", "D3-CRO",
-            "D3-ANET", "D3-LAM", "D3-DAM",
-            "D3-NTA", "D3-PHDURA", "D3-UDTA", "D3-CPSP", "D3-RPTA",
-            "D3-ANCI", "D3-NI", "D3-OTF", "D3-DNSAL", "D3-DNSDL",
-            "D3-EBWSAM", "D3-PBWSAM",
-            "D3-DO", "D3-DUC",
+            "D3-PSA",
+            "D3-PLA",
+            "D3-SCA",
+            "D3-SSC",
+            "D3-PSMD",
+            "D3-PCSV",
+            "D3-FIM",
+            "D3-SFA",
+            "D3-FCA",
+            "D3-FAPA",
+            "D3-SCF",
+            "D3-HBPI",
+            "D3-EAL",
+            "D3-DLIC",
+            "D3-SBV",
+            "D3-SCP",
+            "D3-ACH",
+            "D3-SPP",
+            "D3-OTP",
+            "D3-CRO",
+            "D3-ANET",
+            "D3-LAM",
+            "D3-DAM",
+            "D3-NTA",
+            "D3-PHDURA",
+            "D3-UDTA",
+            "D3-CPSP",
+            "D3-RPTA",
+            "D3-ANCI",
+            "D3-NI",
+            "D3-OTF",
+            "D3-DNSAL",
+            "D3-DNSDL",
+            "D3-EBWSAM",
+            "D3-PBWSAM",
+            "D3-DO",
+            "D3-DUC",
         ]
         for tid in required:
             assert tid in D3FEND_TECHNIQUES, f"Missing D3FEND technique: {tid}"
@@ -98,13 +129,14 @@ class TestD3FENDTechniqueCatalog:
         deceive = [t for t in D3FEND_TECHNIQUES.values() if t.tactic == D3FENDTactic.DECEIVE]
         assert len(deceive) >= 2
         ids = {t.d3fend_id for t in deceive}
-        assert "D3-DO"  in ids
+        assert "D3-DO" in ids
         assert "D3-DUC" in ids
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # COVERAGE MAP INTEGRITY TESTS
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 class TestCoverageMapIntegrity:
 
@@ -122,18 +154,28 @@ class TestCoverageMapIntegrity:
 
     def test_all_entries_have_evasion_id(self):
         valid_evasion_ids = {
-            "PV-001", "PV-002", "DE-001", "DE-002", "DE-003",
-            "CA-002", "LM-001", "CO-001", "C2-001", "C2-003",
-            "EF-001", "EF-002", "FIN7-001",
+            "PV-001",
+            "PV-002",
+            "DE-001",
+            "DE-002",
+            "DE-003",
+            "CA-002",
+            "LM-001",
+            "CO-001",
+            "C2-001",
+            "C2-003",
+            "EF-001",
+            "EF-002",
+            "FIN7-001",
         }
         for e in COVERAGE_MAP:
             assert e.evasion_id in valid_evasion_ids, f"Unknown evasion_id: {e.evasion_id}"
 
     def test_all_entries_reference_valid_d3fend_technique(self):
         for e in COVERAGE_MAP:
-            assert e.d3fend.d3fend_id in D3FEND_TECHNIQUES, (
-                f"Entry references unknown D3FEND ID: {e.d3fend.d3fend_id}"
-            )
+            assert (
+                e.d3fend.d3fend_id in D3FEND_TECHNIQUES
+            ), f"Entry references unknown D3FEND ID: {e.d3fend.d3fend_id}"
 
     def test_all_entries_have_shadow313_impl(self):
         for e in COVERAGE_MAP:
@@ -146,9 +188,19 @@ class TestCoverageMapIntegrity:
     def test_all_13_evasion_techniques_covered(self):
         evasion_ids = {e.evasion_id for e in COVERAGE_MAP}
         expected = {
-            "PV-001", "PV-002", "DE-001", "DE-002", "DE-003",
-            "CA-002", "LM-001", "CO-001", "C2-001", "C2-003",
-            "EF-001", "EF-002", "FIN7-001",
+            "PV-001",
+            "PV-002",
+            "DE-001",
+            "DE-002",
+            "DE-003",
+            "CA-002",
+            "LM-001",
+            "CO-001",
+            "C2-001",
+            "C2-003",
+            "EF-001",
+            "EF-002",
+            "FIN7-001",
         }
         assert evasion_ids == expected
 
@@ -161,9 +213,10 @@ class TestCoverageMapIntegrity:
 # SPECIFIC COVERAGE ASSERTIONS (from analysis document)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 class TestSpecificCoverageAssertions:
     """
-    Verify the specific coverage ratings documented in docs/d3fend_mapping.md.
+    Verify stable coverage-rating contracts for the implemented D3FEND mappings.
     These are regression tests — if the architecture changes, these should be updated.
     """
 
@@ -274,6 +327,7 @@ class TestSpecificCoverageAssertions:
 # COVERAGE ANALYZER TESTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 class TestCoverageAnalyzer:
 
     def test_total_entries(self, analyzer):
@@ -281,7 +335,7 @@ class TestCoverageAnalyzer:
 
     def test_count_by_rating_sums_to_total(self, analyzer):
         counts = analyzer.count_by_rating()
-        total  = sum(counts.values())
+        total = sum(counts.values())
         assert total == analyzer.total_entries()
 
     def test_full_count_is_2(self, analyzer):
@@ -395,33 +449,34 @@ class TestCoverageAnalyzer:
 
     def test_full_report_structure(self, analyzer):
         report = analyzer.full_report()
-        assert "summary"               in report
-        assert "coverage_by_evasion"   in report
-        assert "coverage_by_tactic"    in report
-        assert "most_absent_techniques"in report
+        assert "summary" in report
+        assert "coverage_by_evasion" in report
+        assert "coverage_by_tactic" in report
+        assert "most_absent_techniques" in report
         assert "priority_integrations" in report
-        assert "full_entries"          in report
+        assert "full_entries" in report
 
     def test_full_report_summary_counts(self, analyzer):
-        report   = analyzer.full_report()
-        summary  = report["summary"]
-        assert summary["total_entries"]   == 51
-        assert summary["full_count"]      == 2
-        assert summary["partial_count"]   == 20
-        assert summary["absent_count"]    == 29
+        report = analyzer.full_report()
+        summary = report["summary"]
+        assert summary["total_entries"] == 51
+        assert summary["full_count"] == 2
+        assert summary["partial_count"] == 20
+        assert summary["absent_count"] == 29
 
     def test_full_report_full_entries_are_ghost_watch(self, analyzer):
         report = analyzer.full_report()
-        full   = report["full_entries"]
+        full = report["full_entries"]
         assert len(full) == 2
         d3fend_ids = {e["d3fend_id"] for e in full}
-        assert "D3-DO"  in d3fend_ids
+        assert "D3-DO" in d3fend_ids
         assert "D3-DUC" in d3fend_ids
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PRIORITY INTEGRATION TESTS
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 class TestPriorityIntegrations:
 
@@ -498,14 +553,14 @@ class TestPriorityIntegrations:
         some are lower priority or require external infrastructure.
         We verify that the top-3 most-absent IDs are covered.
         """
-        analyzer    = CoverageAnalyzer()
+        analyzer = CoverageAnalyzer()
         most_absent = analyzer.most_absent_d3fend_techniques(top_n=3)
         covered_ids = set()
         for p in PRIORITY_INTEGRATIONS:
             covered_ids.update(p.d3fend_ids)
 
         # At least 2 of the top 3 most-absent should be in priority integrations
-        top3_ids    = {tid for tid, _ in most_absent}
+        top3_ids = {tid for tid, _ in most_absent}
         intersection = top3_ids & covered_ids
         assert len(intersection) >= 2, (
             f"Top 3 most-absent D3FEND IDs {top3_ids} — "

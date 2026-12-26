@@ -21,6 +21,7 @@ Usage:
     # Custom output path
     python3 scripts/collect_and_zip.py --output ~/Desktop/shadow313_batch.zip
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,7 +36,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-
 # ── Configuration ─────────────────────────────────────────────────────────────
 
 WORKSPACE = Path(__file__).parent.parent  # /workspace
@@ -46,8 +46,16 @@ COLLECTION_RULES = {
         "description": "All Python source files",
         "patterns": ["**/*.py"],
         "exclude_dirs": {
-            "__pycache__", ".git", "node_modules", ".venv", "venv",
-            "uploaded_files", ".github", "dist", "build", ".eggs",
+            "__pycache__",
+            ".git",
+            "node_modules",
+            ".venv",
+            "venv",
+            "uploaded_files",
+            ".github",
+            "dist",
+            "build",
+            ".eggs",
         },
         "exclude_files": {"*.pyc", "*.pyo"},
     },
@@ -64,7 +72,10 @@ COLLECTION_RULES = {
     "config": {
         "description": "Configuration files",
         "patterns": [
-            "*.toml", "*.yaml", "*.yml", "*.json",
+            "*.toml",
+            "*.yaml",
+            "*.yml",
+            "*.json",
             ".github/**/*.yml",
         ],
         "exclude_dirs": {"node_modules", "uploaded_files"},
@@ -104,13 +115,13 @@ COLLECTION_RULES = {
 ALWAYS_INCLUDE = [
     "README.md",
     "pyproject.toml",
-    "vercel.json",
     ".env.example",
     "requirements.txt",
     ".github/workflows/deploy.yml",
 ]
 
 # ── Collector ─────────────────────────────────────────────────────────────────
+
 
 class Shadow313Collector:
     """Collects and zips Shadow313 project files."""
@@ -124,15 +135,17 @@ class Shadow313Collector:
         dry_run: bool = False,
         verbose: bool = True,
     ):
-        self.workspace  = workspace
-        self.output     = output or workspace / f"shadow313_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
+        self.workspace = workspace
+        self.output = (
+            output or workspace / f"shadow313_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
+        )
         self.categories = categories or list(COLLECTION_RULES.keys())
-        self.since_ts   = self._parse_since(since) if since else None
-        self.dry_run    = dry_run
-        self.verbose    = verbose
+        self.since_ts = self._parse_since(since) if since else None
+        self.dry_run = dry_run
+        self.verbose = verbose
         self.collected: list[Path] = []
-        self.skipped:   list[tuple[Path, str]] = []
-        self.manifest:  dict = {}
+        self.skipped: list[tuple[Path, str]] = []
+        self.manifest: dict = {}
 
     def collect(self) -> dict:
         """Run the full collection pipeline."""
@@ -171,7 +184,7 @@ class Shadow313Collector:
     def _collect_category(self, name: str, rules: dict) -> None:
         """Collect files matching a category's rules."""
         count = 0
-        exclude_dirs  = rules.get("exclude_dirs", set())
+        exclude_dirs = rules.get("exclude_dirs", set())
         exclude_files = rules.get("exclude_files", set())
 
         for pattern in rules["patterns"]:
@@ -221,34 +234,38 @@ class Shadow313Collector:
         for path in self.collected:
             try:
                 stat = path.stat()
-                rel  = path.relative_to(self.workspace)
+                rel = path.relative_to(self.workspace)
                 size = stat.st_size
                 total_size += size
-                files_info.append({
-                    "path":     str(rel),
-                    "size":     size,
-                    "modified": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
-                    "hash":     self._file_hash(path),
-                })
+                files_info.append(
+                    {
+                        "path": str(rel),
+                        "size": size,
+                        "modified": datetime.fromtimestamp(
+                            stat.st_mtime, tz=timezone.utc
+                        ).isoformat(),
+                        "hash": self._file_hash(path),
+                    }
+                )
             except Exception as e:
                 self._warn(f"Cannot stat {path}: {e}")
 
         # Group by directory
         by_dir: dict[str, int] = {}
         for info in files_info:
-            d = str(Path(info["path"]).parent)
+            d = str(Path(str(info["path"])).parent)
             by_dir[d] = by_dir.get(d, 0) + 1
 
         return {
-            "generated_at":  datetime.now(timezone.utc).isoformat(),
-            "workspace":     str(self.workspace),
-            "output":        str(self.output),
-            "total_files":   len(files_info),
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "workspace": str(self.workspace),
+            "output": str(self.output),
+            "total_files": len(files_info),
             "total_size_kb": round(total_size / 1024, 1),
-            "categories":    self.categories,
-            "files":         files_info,
-            "by_directory":  dict(sorted(by_dir.items())),
-            "skipped":       len(self.skipped),
+            "categories": self.categories,
+            "files": files_info,
+            "by_directory": dict(sorted(by_dir.items())),
+            "skipped": len(self.skipped),
         }
 
     def _create_zip(self) -> None:
@@ -327,9 +344,10 @@ class Shadow313Collector:
 
 # ── Windows PowerShell Script Generator ──────────────────────────────────────
 
+
 def generate_windows_script(output_path: Path) -> str:
     """Generate a Windows PowerShell version of the collector."""
-    return '''# Shadow313 NEXUS — Windows File Collector
+    return """# Shadow313 NEXUS — Windows File Collector
 # Run in PowerShell: .\\collect_shadow313.ps1
 # Or with custom output: .\\collect_shadow313.ps1 -OutputPath "C:\\Desktop\\shadow313.zip"
 
@@ -372,10 +390,11 @@ if ($DryRun) {
     Write-Host ""
     Write-Host "ZIP CREATED: $OutputPath ($([math]::Round($zipSize, 1)) MB)" -ForegroundColor Green
 }
-'''
+"""
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -400,17 +419,21 @@ Examples:
 
   # Generate Windows PowerShell script
   python3 scripts/collect_and_zip.py --generate-windows-script
-        """
+        """,
     )
-    parser.add_argument("--output",    "-o", help="Output zip path")
-    parser.add_argument("--since",     "-s", help="Only files modified after this date (YYYY-MM-DD)")
-    parser.add_argument("--categories","-c", help="Comma-separated categories to collect")
-    parser.add_argument("--dry-run",   "-n", action="store_true", help="Preview without creating zip")
-    parser.add_argument("--quiet",     "-q", action="store_true", help="Suppress verbose output")
-    parser.add_argument("--generate-windows-script", action="store_true",
-                        help="Generate Windows PowerShell collector script")
-    parser.add_argument("--list-categories", action="store_true",
-                        help="List available categories and exit")
+    parser.add_argument("--output", "-o", help="Output zip path")
+    parser.add_argument("--since", "-s", help="Only files modified after this date (YYYY-MM-DD)")
+    parser.add_argument("--categories", "-c", help="Comma-separated categories to collect")
+    parser.add_argument("--dry-run", "-n", action="store_true", help="Preview without creating zip")
+    parser.add_argument("--quiet", "-q", action="store_true", help="Suppress verbose output")
+    parser.add_argument(
+        "--generate-windows-script",
+        action="store_true",
+        help="Generate Windows PowerShell collector script",
+    )
+    parser.add_argument(
+        "--list-categories", action="store_true", help="List available categories and exit"
+    )
 
     args = parser.parse_args()
 
@@ -428,15 +451,15 @@ Examples:
         return
 
     categories = args.categories.split(",") if args.categories else None
-    output     = Path(args.output) if args.output else None
+    output = Path(args.output) if args.output else None
 
     collector = Shadow313Collector(
-        workspace  = WORKSPACE,
-        output     = output,
-        categories = categories,
-        since      = args.since,
-        dry_run    = args.dry_run,
-        verbose    = not args.quiet,
+        workspace=WORKSPACE,
+        output=output,
+        categories=categories,
+        since=args.since,
+        dry_run=args.dry_run,
+        verbose=not args.quiet,
     )
 
     manifest = collector.collect()
