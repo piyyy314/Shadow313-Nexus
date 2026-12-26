@@ -98,7 +98,7 @@ def test_model_parameter_bounds_are_enforced():
         ShiatoAliAnomalyModel(n_estimators=10)
 
 
-def test_ml_anomaly_api_requires_auth_and_uses_selected_baseline(tmp_path, monkeypatch):
+def test_analyze_case_anomalies_api_requires_auth_and_uses_selected_baseline(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from shadow313.api.server import create_app
