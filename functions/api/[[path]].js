@@ -20,6 +20,7 @@ const BACKEND_ROUTES = [
   ["POST", /^\/api\/events$/],
   ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
   ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/forensic-report$/],
   ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
   // ShiatoAli case analysis (shadow313/v4/shiatoali/router.py).
