@@ -82,7 +82,11 @@ class SiteNavigationTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint):
                 self.assertIn(endpoint, text)
         self.assertIn('Analyze root cause', text)
+        self.assertIn('Evidence JSON', text)
+        self.assertIn('HTML report', text)
         self.assertIn('PDF report', text)
+        self.assertIn('renderInvestigation', text)
+        self.assertIn('downloadCaseFile', text)
         self.assertIn('"X-API-Key":apiKey', text)
         self.assertIn('credentials:"omit"', text)
         self.assertIn("Required: the static website does not host the SOC backend.", text)
