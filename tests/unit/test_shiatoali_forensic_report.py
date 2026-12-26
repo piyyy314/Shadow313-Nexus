@@ -159,6 +159,8 @@ def test_forensic_report_api_is_authenticated_and_audited(tmp_path, monkeypatch)
         "access-control-expose-headers"
     ]
     assert html_response.headers["x-shadow313-audit-status"] == "recorded"
+    assert html_response.headers["x-shadow313-signature-status"] == "unsigned"
+    assert html_response.headers["x-shadow313-signing-key-id"] == ""
     html_digest = hashlib.sha256(html_response.content).hexdigest()
     assert html_response.headers["x-shadow313-report-sha256"] == html_digest
 
