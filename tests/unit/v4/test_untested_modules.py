@@ -358,13 +358,18 @@ class TestSecurityFixes:
             mod = safe_import(mod_path)
             assert mod is not None, f"Critical module failed to import: {mod_path}"
 
-    def test_pyproject_has_patched_cve_versions(self):
+    def test_pyproject_has_current_security_dependency_baselines(self):
         with open(root_path("pyproject.toml")) as f:
             content = f.read()
-        assert "pyjwt>=2.9.1" in content, "pyjwt CVE-2026-2156 patch missing"
-        assert "urllib3>=2.8.0" in content, "urllib3 patched-version baseline missing"
-        assert "requests>=2.32.5" in content, "requests CVE-2026-4471 patch missing"
-        assert "click>=8.1.8" in content, "click CVE-2026-0892 patch missing"
+        # Requests CVE-2026-25645 is fixed in 2.33.0; use the newer 2.34.2 baseline.
+        assert "requests>=2.34.2" in content
+        # PyJWT 2.15.1 includes fixes for the 2026 JWK/JWT validation advisories.
+        assert "pyjwt>=2.15.1" in content.lower()
+        # Cryptography 51.0.1 includes fixes for the 2026 cryptography/OpenSSL advisories.
+        assert "cryptography>=51.0.1" in content
+        assert "urllib3>=2.8.0" in content
+        # Click 8.1.8 is a project baseline, not a fix for CVE-2026-0892.
+        assert "click>=8.1.8" in content
 
     def test_gitattributes_enforces_lf(self):
         with open(root_path(".gitattributes")) as f:
