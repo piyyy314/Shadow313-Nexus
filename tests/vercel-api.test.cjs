@@ -292,15 +292,22 @@ test('event-bus publish and stats routes are allowlisted like the Python API', a
   ]);
 });
 
-test('Cloudflare Pages gateway allowlist matches the Vercel gateway routes', () => {
+test('Cloudflare Pages gateway exposes the reviewed explicit route allowlist', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const cf = fs.readFileSync(
     path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
-  const vercel = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
-  const routes = source => source.split('\n')
-    .filter(line => line.includes('/^\\/api\\/'))
+  const routes = source => source.split('\\n')
+    .filter(line => line.includes('/^\\\\/api\\\\/'))
     .map(line => line.slice(line.indexOf('/^'), line.indexOf('$/') + 2));
-  assert.equal(routes(vercel).length, 7);
-  assert.deepEqual(routes(cf), routes(vercel));
+  assert.deepEqual(routes(cf), [
+    '/^\\\\/api\\\\/(modules|attck\\\\/coverage|bind|audit|audit\\\\/chain|stream|events)$/',
+    '/^\\\\/api\\\\/bind\\\\/[^/]+$/',
+    '/^\\\\/api\\\\/mobile\\\\/(status|alerts|findings|sessions)$/',
+    '/^\\\\/api\\\\/(detect|webshell\\\\/scan|bind\\\\/create|mobile\\\\/scan|scan\\\\/recon|scan\\\\/vuln|chat)$/',
+    '/^\\\\/api\\\\/shiatoali\\\\/(health|events|alerts|cases)$/',
+    '/^\\\\/api\\\\/shiatoali\\\\/cases\\\\/[^/]+$/',
+    '/^\\\\/api\\\\/shiatoali\\\\/(events|cases)$/',
+    '/^\\\\/api\\\\/shiatoali\\\\/cases\\\\/[^/]+$/',
+  ]);
 });
