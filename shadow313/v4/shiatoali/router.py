@@ -342,6 +342,8 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             media_type=media_type,
             headers={
                 "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store",
+                "Referrer-Policy": "no-referrer",
                 "X-Content-Type-Options": "nosniff",
                 "X-Shadow313-Manifest-SHA256": manifest["manifest_sha256"],
                 "X-Shadow313-Report-SHA256": report_sha256,
