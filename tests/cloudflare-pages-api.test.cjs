@@ -1,6 +1,14 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { spawnSync } = require("node:child_process");
+
+test("Cloudflare gateway source passes Node syntax validation", () => {
+  const result = spawnSync(process.execPath, ["--check", "functions/api/[[path]].js"], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});
 
 const source = fs.readFileSync("functions/api/[[path]].js", "utf8");
 const encoded = Buffer.from(source, "utf8").toString("base64");
