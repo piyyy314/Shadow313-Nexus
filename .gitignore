@@ -100,3 +100,9 @@ docker/nginx/ssl/*.crt
 
 # Workstation-specific runtime diagnostics stay local.
 logs/*.json
+# Workstation profile backups and local watchdog reports (never commit)
+logs/profile-backups-*/
+logs/watchdog-last-report.json
+
+# Pytest recovery/runtime artifacts (never commit)
+shadow313-pytest-recovery*/
