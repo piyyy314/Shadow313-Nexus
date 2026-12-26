@@ -47,7 +47,7 @@ $s313Patterns = @(
     "*vsat*","*aegis*","*ghost-watch*","*ghost_watch*",
     "*313-bind*","*nvsm*","*attck*","*pqc*",
     "*sovereign*","*temporal*","Modelfile",
-    "pyproject.toml","vercel.json","docker-compose.yml",
+    "pyproject.toml","docker-compose.yml",
     "*.shadow313sig","*_shadow313*","*ghostwatch*"
 )
 
@@ -389,7 +389,7 @@ Add "============================================================"
 Add ""
 Add "  SINGLE SOURCE OF TRUTH:"
 Add "  C:\Users\$env:USERNAME\shadow313-nexus\"
-Add "  (Your GitHub clone — push here, Vercel deploys automatically)"
+Add "  (Your GitHub clone — reviewed master changes publish through Cloudflare Pages)"
 Add ""
 Add "  TARGET STRUCTURE:"
 Add "  shadow313-nexus\"
@@ -399,7 +399,7 @@ Add "  ├── ollama\            ← Modelfile + deploy scripts"
 Add "  ├── docker\            ← docker-compose.yml + nginx configs"
 Add "  ├── scripts\           ← PowerShell + bash utilities"
 Add "  ├── docs-archive\      ← Old/duplicate documents"
-Add "  ├── vercel.json        ← 158 route rewrites"
+Add "  ├── site/routes.json  ← Cloudflare Pages route manifest"
 Add "  └── pyproject.toml     ← Python package config"
 Add ""
 Add "  IMMEDIATE ACTIONS:"
@@ -413,7 +413,7 @@ Add "     git add ."
 Add "     git commit -m 'Consolidation: all HTML dashboards + modules'"
 Add "     git push origin master"
 Add ""
-Add "  3. Vercel auto-deploys → shadow313.dev has all files"
+Add "  3. Cloudflare Pages publishes the configured master branch"
 Add "  4. Download any file from shadow313.dev (no Stride limitations)"
 Add ""
 Add "  5. Run shadow313-consolidator.ps1 to auto-move files"

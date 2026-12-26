@@ -413,6 +413,22 @@
     {
       "source": "/docs/shadow313-file-portal.html",
       "destination": "/docs/index.html"
+    },
+    {
+      "source": "/apt-simulation",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/apt-sim",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/kill-chain-sim",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/attck-drilldown.json",
+      "destination": "/docs/index.html"
     }
   ],
   "headers": [

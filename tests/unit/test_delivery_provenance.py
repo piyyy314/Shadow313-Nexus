@@ -213,3 +213,11 @@ def test_legacy_hetzner_plan_is_not_misrepresented_as_selected_host():
     assert "Do not execute them" in legacy
     assert "Cloudflare Pages" in legacy
     assert "Vercel" not in legacy
+
+
+def test_retired_vercel_runtime_artifacts_are_absent_and_cloudflare_gateway_is_present():
+    assert not (ROOT / "vercel.json").exists()
+    assert not (ROOT / "api/index.js").exists()
+    assert not (ROOT / "tests/vercel-api.test.cjs").exists()
+    assert (ROOT / "functions/api/[[path]].js").is_file()
+    assert (ROOT / "tests/cloudflare-pages-api.test.cjs").is_file()
