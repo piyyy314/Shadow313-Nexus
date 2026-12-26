@@ -276,6 +276,7 @@ def _signature_payload(manifest: dict[str, Any]) -> bytes:
             "generated_at": manifest["generated_at"],
             "evidence_count": manifest["evidence_count"],
             "manifest_sha256": manifest["manifest_sha256"],
+            "signing_key_id": manifest["signing_key_id"],
         }
     )
 
