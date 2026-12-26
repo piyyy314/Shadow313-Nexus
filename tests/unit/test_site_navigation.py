@@ -38,11 +38,16 @@ class SiteNavigationTests(unittest.TestCase):
             r"(?:GREEN|passing|passed|included|all passing)\b",
             re.IGNORECASE,
         )
-        for path in ROOT.rglob("*.html"):
-            if ".git" in path.parts or "public-site" in path.parts:
+        # Only enforce current public output. Rescued historical dashboards and
+        # the restricted evidence register are preserved source records, not
+        # current public claims and must not be rewritten to satisfy this check.
+        public_files = json.loads((ROOT / "site/public-files.json").read_text())
+        for relative in public_files:
+            if not relative.endswith(".html"):
                 continue
+            path = ROOT / relative
             content = path.read_text()
-            with self.subTest(page=path.relative_to(ROOT)):
+            with self.subTest(page=relative):
                 self.assertIsNone(fixed_score.search(content))
                 self.assertNotRegex(content, r"tests_passing\s*:\s*[\d,]+")
 
