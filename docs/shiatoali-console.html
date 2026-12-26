@@ -64,6 +64,7 @@ footer{padding:24px;text-align:center;color:#6f829a;font-size:11px}
 </div>
 <div class="stack">
 <div class="panel"><div class="panel-head"><h2>Analyst cases</h2><span id="caseCount">0 records</span></div><div class="case-list" id="cases"><div class="empty">Connect to load case data.</div></div></div>
+<div class="panel"><div class="panel-head"><h2>Investigation workspace</h2><span id="investigationCase">No case selected</span></div><div class="case-list" id="investigationResults"><div class="empty">Select Analyze on a case to load its timeline, candidate ranking, and correlated entities.</div></div></div>
 <div class="panel forms"><h3>Create analyst case</h3><form id="caseForm">
 <div class="field"><label for="caseTitle">Title</label><input id="caseTitle" maxlength="255" required placeholder="Investigate suspicious activity"></div>
 <div class="field"><label for="caseDescription">Description</label><textarea id="caseDescription" maxlength="10000" placeholder="Context and initial triage notes"></textarea></div>
@@ -108,9 +109,77 @@ footer{padding:24px;text-align:center;color:#6f829a;font-size:11px}
       const title=document.createElement("div"); title.className="case-title"; title.textContent=safe(item.title);
       const meta=document.createElement("div"); meta.className="case-meta"; meta.textContent=[item.case_id || item.id,item.priority,item.status,item.assignee ? "Assigned: "+item.assignee : ""].filter(Boolean).join(" · ");
       const actions=document.createElement("div"); actions.className="case-actions";
-      const button=document.createElement("button"); button.type="button"; button.textContent=item.status==="closed"?"Reopen case":"Close case"; button.addEventListener("click",()=>updateCase(item.case_id || item.id,item.status==="closed"?"open":"closed"));
-      actions.append(button); wrapper.append(title,meta,actions); target.append(wrapper);
+      const caseId=item.case_id || item.id;
+      const button=document.createElement("button"); button.type="button"; button.textContent=item.status==="closed"?"Reopen case":"Close case"; button.addEventListener("click",()=>updateCase(caseId,item.status==="closed"?"open":"closed"));
+      const analyze=document.createElement("button"); analyze.type="button"; analyze.textContent="Analyze root cause"; analyze.addEventListener("click",()=>analyzeCase(caseId));
+      const manifest=document.createElement("button"); manifest.type="button"; manifest.textContent="Evidence JSON"; manifest.addEventListener("click",()=>downloadCaseFile(caseId,"manifest"));
+      const htmlReport=document.createElement("button"); htmlReport.type="button"; htmlReport.textContent="HTML report"; htmlReport.addEventListener("click",()=>downloadCaseFile(caseId,"html"));
+      const pdfReport=document.createElement("button"); pdfReport.type="button"; pdfReport.textContent="PDF report"; pdfReport.addEventListener("click",()=>downloadCaseFile(caseId,"pdf"));
+      actions.append(button,analyze,manifest,htmlReport,pdfReport); wrapper.append(title,meta,actions); target.append(wrapper);
     });
+  }
+  function dataTable(columns, items, selectors) {
+    const wrap=document.createElement("div"); wrap.className="table-wrap";
+    const table=document.createElement("table"); table.className="investigation-table";
+    const head=document.createElement("thead"), headerRow=document.createElement("tr");
+    columns.forEach(label=>{const th=document.createElement("th");th.textContent=label;headerRow.append(th);});
+    head.append(headerRow); table.append(head);
+    const body=document.createElement("tbody");
+    if(!items.length){const row=document.createElement("tr"),td=document.createElement("td");td.colSpan=columns.length;td.className="empty";td.textContent="No records available.";row.append(td);body.append(row);}
+    else items.slice(0,100).forEach(item=>{const row=document.createElement("tr");selectors.forEach(select=>{const td=document.createElement("td");td.textContent=safe(select(item));row.append(td);});body.append(row);});
+    table.append(body);wrap.append(table);return wrap;
+  }
+  function renderInvestigation(data) {
+    const target=$("investigationResults"); target.replaceChildren();
+    const assessment=data.assessment || {};
+    $("investigationCase").textContent=safe(data.case_id);
+    const summary=document.createElement("p");
+    summary.textContent=safe(assessment.status)+": "+safe(assessment.assessment);
+    target.append(summary);
+    const candidates=Array.isArray(assessment.candidates)?assessment.candidates:[];
+    const timeline=Array.isArray(assessment.timeline)?assessment.timeline:[];
+    const relationships=Array.isArray(assessment.relationships)?assessment.relationships:[];
+    const alternatives=Array.isArray(assessment.alternative_hypotheses)?assessment.alternative_hypotheses:[];
+    const limitations=Array.isArray(assessment.limitations)?assessment.limitations:[];
+    const heading=(label)=>{const h=document.createElement("h3");h.textContent=label;h.style.margin="18px 0 8px";target.append(h);};
+    heading("Root-cause candidates");
+    target.append(dataTable(["Rank","Event","Host","Type","Points","Reasons"],candidates,[
+      item=>item.rank,item=>item.event_id,item=>item.host,item=>item.event_type,item=>item.ranking_score,
+      item=>Array.isArray(item.reasons)?item.reasons.join("; "):""
+    ]));
+    heading("Observed timeline");
+    target.append(dataTable(["Event","Observed","Host","Type","Severity","Alerts"],timeline,[
+      item=>item.event_id,item=>fmt(item.observed_at),item=>item.host,item=>item.event_type,item=>item.severity,item=>item.linked_alert_count
+    ]));
+    heading("Correlated relationships (not proof of causation)");
+    target.append(dataTable(["From","To","Relationship","Entity type","Delta seconds"],relationships,[
+      item=>item.from_event_id,item=>item.to_event_id,item=>item.relationship,item=>item.shared_entity_type,item=>item.time_delta_seconds
+    ]));
+    heading("Alternative hypotheses and limitations");
+    [...alternatives,...limitations].slice(0,20).forEach(value=>{const p=document.createElement("p");p.className="notice";p.textContent=safe(value);target.append(p);});
+    setMessage("Investigation loaded for case "+safe(data.case_id)+". Candidate scores are heuristic ranking points, not probabilities.","success");
+  }
+  async function analyzeCase(id) {
+    if(!apiKey || !id) return;
+    try { const result=await request("/api/shiatoali/cases/"+encodeURIComponent(id)+"/root-cause"); renderInvestigation(result); }
+    catch(error) { setMessage("Root-cause analysis failed: "+error.message,"error"); }
+  }
+  async function downloadCaseFile(id, kind) {
+    if(!apiKey || !id) return;
+    const safeId=String(id).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,48) || "case";
+    let path,filename,accept;
+    if(kind==="manifest"){path="/api/shiatoali/cases/"+encodeURIComponent(id)+"/evidence-manifest";filename="shiatoali-"+safeId+"-evidence.json";accept="application/json";}
+    else if(kind==="html"){path="/api/shiatoali/cases/"+encodeURIComponent(id)+"/forensic-report?format=html";filename="shiatoali-"+safeId+"-report.html";accept="text/html";}
+    else {path="/api/shiatoali/cases/"+encodeURIComponent(id)+"/forensic-report?format=pdf";filename="shiatoali-"+safeId+"-report.pdf";accept="application/pdf";}
+    try {
+      const response=await fetch(apiBase.replace(/\/$/,"")+path,{headers:{"Accept":accept,"X-API-Key":apiKey},credentials:"omit"});
+      if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail || ("HTTP "+response.status));}
+      let blob,digest="";
+      if(kind==="manifest"){const manifest=await response.json();blob=new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"});digest=manifest.manifest_sha256 || "";}
+      else {blob=await response.blob();digest=response.headers.get("X-Shadow313-Report-SHA256") || "";}
+      const objectUrl=URL.createObjectURL(blob),link=document.createElement("a");link.href=objectUrl;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+      setMessage("Export prepared: "+filename+(digest?" · SHA-256 "+digest:""),"success");
+    } catch(error) { setMessage("Case export failed: "+error.message,"error"); }
   }
   async function refresh() {
     if (busy || !apiBase || !apiKey) return;
