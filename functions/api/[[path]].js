@@ -189,7 +189,7 @@ export async function onRequest({ request, env }) {
     if (!cors["Access-Control-Allow-Origin"]) {
       return json(403, { error: "origin_not_allowed" });
     }
-    return new Response(null, { status: 204, headers: cors });
+    return response(204, null, cors, method);
   }
 
   const path = url.pathname.replace(/\/$/, "") || "/";
