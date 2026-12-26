@@ -449,3 +449,13 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - All nine inspected PR #343 workflow runs failed before steps were recorded; the retried full validation also failed before execution. This PR has not passed CI.
 
 No PR was merged, no production deployment was run, no DNS or hosting setting was changed, and no credentials were rotated or revoked in this continuation.
+
+### Cross-PR triage and README consolidation — 2026-12-26
+
+- PR #337's original NEXUS banner, v1-v4 tools-by-generation guide, and honest-status section were copied into the canonical README on PR #335. The CLI command names referenced by that README were compared against the current CLI parser; all extracted command references were present. PR #337 was closed as superseded, with its content retained in PR #335.
+- PR #341 was closed because all eight Dependabot changes target `requirements.txt` files inside generated `shadow313-pytest-recovery*` directories. They are not maintained project dependency manifests; PR #343 removes those generated artifacts.
+- PR #323's development OpenAPI test was corrected: it now checks the custom protected route registrations (not FastAPI's deliberately disabled built-in docs properties) and verifies unauthenticated access returns 401 while the configured API key returns 200. Its new exact-head workflow still fails before any steps execute.
+- PR #339 and PR #340 were refreshed to the current `master` base. They remain small, focused changes (CLI entrypoint smoke test; Ruff/Black version alignment), but their required checks are not verified passing.
+- The focused reliability/security PRs #321–#329 and #307–#310 were also refreshed to current `master`. Their mergeability states remain `unstable` pending checks. Representative job records from PR #329, #325, and #321 show runner ID zero, no runner name, and zero steps; do not interpret these as executed test failures or successful validation.
+- Three retained PowerShell utilities still contain machine-specific path or account assumptions: `scripts/shadow313-watchdog.ps1`, `scripts/shadow313-master-scan.ps1`, and `scripts/shadow313-scanner-v2.ps1`. They are not in the public-site allowlist. They were not modified in this review because the account/profile checks and local scan roots need a dedicated portability review rather than blind string replacement. The scanner-v2 output also contains stale Vercel-era guidance and an unsafe direct-to-master push instruction; update that utility in a separate, reviewed change.
+- No code PR was merged, no production deployment was performed, and no credentials were rotated. The exposed profile credentials still require rotation/revocation and an audit of their use.
