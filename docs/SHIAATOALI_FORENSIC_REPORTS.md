@@ -30,7 +30,7 @@ Every successful export writes a `forensic_report_exported` case activity entry 
 - Evidence-manifest SHA-256 digest.
 - Rendered report SHA-256 digest.
 
-The response also includes `X-Shadow313-Manifest-SHA256` and `X-Shadow313-Report-SHA256` headers.
+The response also includes `X-Shadow313-Manifest-SHA256` and `X-Shadow313-Report-SHA256` headers. When signing is configured, it includes `X-Shadow313-Signature-Status: signed` and `X-Shadow313-Signing-Key-ID`; unsigned exports are explicitly marked `unsigned`. The Cloudflare Pages gateway forwards and exposes these headers to browser clients.
 
 SHA-256 detects later changes relative to the recorded digest. It does not prove authorship, source authenticity, or immutability. The current export is not digitally signed. Stronger chain-of-custody requires managed signing keys, trusted timestamps, immutable retention, and tenant-aware authorization.
 
