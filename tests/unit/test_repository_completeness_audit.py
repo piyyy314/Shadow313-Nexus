@@ -59,7 +59,7 @@ def test_enforced_continue_on_error_is_not_reported_as_fail_open(tmp_path):
         "        if: always()\n"
         "        env:\n"
         "          SCAN_OUTCOME: ${{ steps.scanner.outcome }}\n"
-        "        run: test \"$SCAN_OUTCOME\" = success\n",
+        '        run: test "$SCAN_OUTCOME" = success\n',
         encoding="utf-8",
     )
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
@@ -78,7 +78,7 @@ def test_cleanup_commands_with_or_true_are_not_fail_open(tmp_path):
         "  cleanup:\n"
         "    steps:\n"
         "      - name: Stop API server\n"
-        "        run: kill \"$PID\" 2>/dev/null || true\n"
+        '        run: kill "$PID" 2>/dev/null || true\n'
         "      - name: Cleanup Docker service\n"
         "        run: docker rm -f test-service 2>/dev/null || true\n",
         encoding="utf-8",
@@ -128,11 +128,10 @@ def test_marker_audit_ignores_technical_stub_terms_but_keeps_placeholders(tmp_pa
 
     scan_text(state)
 
-    marker_findings = [
-        finding for finding in state.findings if finding.category == "markers"
-    ]
+    marker_findings = [finding for finding in state.findings if finding.category == "markers"]
     assert len(marker_findings) == 2
     assert all(finding.severity == "WARN" for finding in marker_findings)
+
 
 def test_audit_source_roots_cover_scripts_and_operational_subsystems():
     assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(
@@ -162,9 +161,7 @@ def test_enforced_isolated_wheel_smoke_satisfies_sys_path_conftest_warning(tmp_p
     conftest.write_text("import sys\\nsys.path.insert(0, '.')\\n", encoding="utf-8")
     wheel_smoke = tmp_path / "tests" / "packaging" / "wheel_smoke.py"
     wheel_smoke.parent.mkdir(parents=True)
-    wheel_smoke.write_text(
-        '"""Executed outside the source checkout."""\\n', encoding="utf-8"
-    )
+    wheel_smoke.write_text('"""Executed outside the source checkout."""\\n', encoding="utf-8")
     workflow = tmp_path / ".github" / "workflows" / "release.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text(
