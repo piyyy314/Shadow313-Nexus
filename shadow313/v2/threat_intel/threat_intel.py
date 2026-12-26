@@ -12,7 +12,7 @@ import sqlite3
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib import request as urlreq
+import requests
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -48,14 +48,16 @@ def _now() -> str:
 
 def _http_get(url: str, headers: dict | None = None, timeout: int = 30) -> bytes | None:
     try:
-        req = urlreq.Request(
+        response = requests.get(
             url,
             headers=headers or {"User-Agent": "shadow313/2.0 (threat-intel)"},
+            timeout=timeout,
+            allow_redirects=False,
         )
-        with urlreq.urlopen(
-            req, timeout=timeout
-        ) as resp:  # nosec B310 - fixed threat-intelligence feed endpoints
-            return resp.read()
+        if 300 <= response.status_code < 400:
+            raise ValueError("Threat-intelligence redirects are not allowed")
+        response.raise_for_status()
+        return response.content
     except Exception:
         return None
 
@@ -63,16 +65,24 @@ def _http_get(url: str, headers: dict | None = None, timeout: int = 30) -> bytes
 def _http_post_json(
     url: str, payload: dict, headers: dict | None = None, timeout: int = 30
 ) -> dict | None:
-    import json as _json
-
-    data = _json.dumps(payload).encode()
-    h = {"Content-Type": "application/json", "User-Agent": "shadow313/2.0", **(headers or {})}
+    request_headers = {
+        "Content-Type": "application/json",
+        "User-Agent": "shadow313/2.0",
+        **(headers or {}),
+    }
     try:
-        req = urlreq.Request(url, data=data, headers=h, method="POST")
-        with urlreq.urlopen(
-            req, timeout=timeout
-        ) as resp:  # nosec B310 - fixed threat-intelligence feed endpoints
-            return _json.loads(resp.read().decode())
+        response = requests.post(
+            url,
+            json=payload,
+            headers=request_headers,
+            timeout=timeout,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            raise ValueError("Threat-intelligence redirects are not allowed")
+        response.raise_for_status()
+        data = response.json()
+        return data if isinstance(data, dict) else None
     except Exception:
         return None
 
