@@ -92,7 +92,7 @@ This review covered the active and adjacent repositories identified for the Shad
 ## Review limitations and next work
 
 - The account inventory returned 229 personal repositories and eight `shiatoali` organization repositories. This is a bounded review of five active/adjacent project repositories, not a claim that all 237 repositories have had a complete Markdown/HTML file-by-file review.
-- The 150-file deletion set in Shadow313 PR #335 still requires a file-by-file reconciliation against this retention policy. PR #335 must not be merged until important docs, dashboards, and source records are restored or explicitly classified.
+- PR #335's current diff has five whole-file removals: four heading-only Cyber Lab README placeholders and one retired navigation guard. The earlier 150-file count was a preliminary misclassification and is superseded by the later tree comparison. PR #335 still requires branch reconciliation and passing CI before merge.
 - The Cloudflare Functions replacement in PR #336 must be validated against API route parity before production promotion.
 - The generated pytest recovery directories should be checked against current tests and provenance before a separate cleanup PR.
 - PR #342 is open. Cloudflare preview deployment and GitGuardian checks succeeded; several GitHub Actions jobs failed before recording any steps, so they provide no test-pass or test-fail evidence. CI must be rerun and completed before merge.
@@ -122,8 +122,8 @@ This review covered the active and adjacent repositories identified for the Shad
 - The public architecture dashboard (`docs/shadow313-nexus-architecture.html`) includes local service ports, service/component topology, repository details, and a PAT setup instruction. The deep-analysis page (`docs/shadow313-analysis.html`) includes historical code-level vulnerability findings and ecosystem repository mapping. Both source files are retained in the private repository but removed from `site/public-files.json`; their route aliases now resolve to the public documentation index, and both sitemap entries are removed.
 - Personal-location strings were removed from `docs/shadow313-analysis.html` and `docs/technical-deep-dive.html` (three replacements in each file). A follow-up read confirmed zero remaining matches for Ottawa, Ontario, Gloucester, or Canada in those two files.
 - The public allowlist now has 169 entries, including 144 HTML pages. The sitemap has 143 URLs. The 148 route aliases and four static 301 redirects remain unchanged.
-- PR #335 removes **150 complete files**, not merely 157 line fragments. The deletion set includes historical architecture audits, event-bus and plugin security guides, repository structure and hosting records, ShiatoAli guides, security scan dispositions, test policy, Vault/OIDC rotation guidance, compliance rehearsal records, and original dashboard HTML. These require individual retention/classification decisions. Many are important records that should remain in this private repository even when excluded from public publishing.
-- PR #342 changes 32 paths that overlap with PR #335's deletion set. PR #342 is based on `master`, not on PR #335's head, so merging PR #335 first would not automatically restore the other 118 deleted files that PR #342 does not change. Do not merge PR #335 until the full 150-file reconciliation is complete.
+- Preliminary patch-hunk analysis incorrectly classified 150 paths as complete-file deletions. This count was later corrected by tree comparison and direct file read-back: the current PR #335 diff removes five whole files only. The historical architecture audits, event-bus and plugin security guides, repository structure and hosting records, ShiatoAli guides, security dispositions, Vault/OIDC guidance, compliance rehearsal records, and original dashboards are present on the current PR #335 branch.
+- PR #335 and PR #342 have 68 overlapping changed paths. This is changed-path overlap, not a deletion count. Reconcile the overlapping edits individually; the current PR #335 diff has five whole-file removals.
 - PR #336 removes five complete legacy files: `api/index.js`, `docs/audit-repair-status.csv`, `scripts/route-guardian.py`, `tests/vercel-api.test.cjs`, and `vercel.json`. Its `secrets_manager.py` and test changes remove only the retired Vercel-token registry entry/assertion; the secrets manager module and its tests remain. PR #336's base commit is 33 commits behind PR #335's current head and needs branch reconciliation before merge.
 - Validation snapshot for PR #342 commit `162071a75e4b0cbb261c17edcc00162ee77a29c7`: ten Actions workflows completed with failure and one remained queued. Representative job-step arrays were empty and downloadable logs were unavailable, so no specific code-test failure root cause is established.
 - JWT PR #14 current head `389b9f239ed60631d04cf1216e2a6d1460b86e5b` has a successful `Run Tests` workflow: quality and test jobs both passed, including lint, type-check, build, Vitest, and Playwright.
@@ -144,7 +144,7 @@ This review covered the active and adjacent repositories identified for the Shad
 
 ### PR #335 deletion reconciliation — initial content review
 
-- The complete PR patch contains 262 changed paths; 150 are whole-file deletions. The other 112 paths are additions or modifications and must not be counted as whole-file removals.
+- Preliminary patch-hunk review flagged 150 possible deletion candidates, but that was not a verified whole-file count. The later current-tree comparison confirms 246 changed paths: 239 modified, two added, and five removed. This corrected count supersedes the preliminary estimate.
 - The following deleted files have now received direct content review from the current master branch:
   - Internal account audit prompt: `docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md`.
   - Identity architecture blueprint: `docs/identity/identity-platform-blueprint.md`.
@@ -158,7 +158,7 @@ This review covered the active and adjacent repositories identified for the Shad
   - **Review before any public reuse:** generic hardening/installation guidance and the identity product blueprint. Remove personal-location metadata and internal integration details before any public adaptation; preserve original records privately.
   - **No evidence of a need to delete these records from the private repository** was found in this sample. Their non-public classification is not equivalent to a deletion recommendation.
 - The checked internal/account, identity, VSAT, CMMC, and Vault paths are absent from the current PR #342 public allowlist. This verifies allowlist exclusion only; it does not constitute a complete audit of every published page or every file in the 150-file deletion set.
-- Coverage remains partial. The remaining deleted paths still require individual content review and classification before PR #335 can be considered safe.
+- This initial content sample was based on the preliminary deletion-candidate list. It does not describe the current whole-file deletion set, which is five files; see the corrected PR #335 inventory below.
 
 ### CI evidence limitation
 
@@ -276,13 +276,13 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 
 ### Public-allowlisted dashboard and VSAT page reconciliation — 2026-12-25
 
-- Compared PR #335's 150 whole-file deletions with the current PR #342 public allowlist. Twenty-three deleted HTML files are currently public-allowlisted. PR #335 removes those paths from the allowlist and sitemap as well as deleting the source files; removing them from public publishing can be appropriate, but deleting their original source from the private repository is not.
+- This section records the pre-restoration review of 23 HTML paths initially believed to be deleted. Subsequent tree comparison and direct read-back confirmed the substantive dashboard and evidence pages were restored to the current PR #335 branch. Public publication is now controlled by the explicit allowlist; the current PR #335 whole-file deletion set is five files.
 - Reviewed the nine public paths in this set that were not changed by PR #342: `arch-e-stress-test.html`, `module-design-doc.html`, `performance-report.html`, `satexpert_tsi_v7.html`, `security-gap-analysis.html`, `tor-i2p-vpn-analysis.html`, `vsat-intelligence.html`, `vsat-tactical-suite.html`, and `tools/vsat-tactical-suite.html`.
 - The Arch-E stress test contains detailed simulated institution/network scenarios and internal-looking network identifiers; the module design page exposes internal component design; the security-gap page contains code/security gap details. These three source pages are preserved in the repository but removed from the public allowlist and sitemap. Their `/arch-e-stress`, `/module-design`, `/mdd`, `/security-gaps`, `/gap-analysis`, and `/coverage-gaps` aliases now resolve to the public documentation index.
 - The performance review is explicitly illustrative and says its historical figures are unverified and not a current benchmark. SatExpert TSI, VSAT Intelligence, and the VSAT Tactical Suite carry reference/simulation/demo notices. The Tor/I2P/VPN comparison now has an educational-scope notice stating that it does not provide a VPN, route traffic, inspect user connections, or guarantee anonymity. The duplicate tools VSAT suite now has a static-simulation notice.
 - All nine source files remain in the PR #342 branch. The six public-facing comparison/demo pages remain allowlisted; the three internal/sensitive pages are retained privately and excluded from publication.
 - Read-back verified zero Ottawa/Canada/Gloucester strings in all nine branch copies. The public-site configuration now contains 166 allowlist entries (141 HTML), 140 sitemap URLs, 148 static rewrites, and four static 301 redirects. All six internal-analysis aliases listed above point to `/docs/index.html`; the three excluded pages are absent from both allowlist and sitemap.
-- The 23-file deletion set still needs complete reconciliation on PR #335's own branch. These corrections are currently on PR #342's branch and do not make PR #335 safe to merge.
+- The earlier 23-path estimate was part of the pre-restoration review and is not the current deletion inventory. Current PR #335 has five whole-file removals; public-site changes still require exact-head CI and branch reconciliation.
 
 
 ### Coverage matrix and roadmap publication decision — 2026-12-25
