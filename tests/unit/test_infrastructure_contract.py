@@ -46,7 +46,7 @@ def test_static_site_publishes_shiatoali_console():
     )
     assert "docs/shiatoali-console.html" in public_files
     build_script = (ROOT / "scripts/build-public-site.cjs").read_text(encoding="utf-8")
-    assert "relative !== 'docs/shiatoali-console.html'" in build_script
+    assert "const files = allowed;" in build_script
 
 
 def test_every_fastapi_api_route_has_an_explicit_nginx_upstream():
