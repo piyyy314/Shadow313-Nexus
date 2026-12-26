@@ -206,6 +206,11 @@ class VersionChecker:
                 "sha256_available": bool(pypi.sha256),
                 "source": "pypi",
             }
+        else:
+            results["verification_unavailable"] = (
+                "No verified universal wheel metadata was found for the canonical "
+                "shadow313-nexus PyPI project."
+            )
         if github:
             results["sources"]["github"] = {
                 "version": github.version,
@@ -749,9 +754,11 @@ class UpdateModule:
             else:
                 if check_result.get("unverified_github_release"):
                     self.out.warn(
-                        "A newer GitHub release exists, but it has no verified asset digest; "
-                        "automatic installation is blocked."
+                        "A newer GitHub release exists, but this updater cannot validate its "
+                        "asset download chain; automatic installation is blocked."
                     )
+                elif check_result.get("verification_unavailable"):
+                    self.out.warn(check_result["verification_unavailable"])
                 else:
                     self.out.success(f"Shadow313 is up to date ({CURRENT_VERSION})")
 
