@@ -1,0 +1,103 @@
+name: Shadow313 Quantum and PQC Validation
+
+on:
+  push:
+    branches: ["master", "fix/**"]
+    paths:
+      - "pyproject.toml"
+      - "shadow313/quantum_platform/**"
+      - "tests/unit/quantum_platform/**"
+      - "tests/unit/test_quantum.py"
+      - "tests/unit/test_quantum_submodules.py"
+      - "tests/unit/v1/test_v1_quantum.py"
+      - "tests/unit/v4/test_quantum_nexus_full.py"
+      - "tests/unit/v4/test_quantum_nexus_modules.py"
+      - "tests/unit/v4/test_v4_quantum_nexus_complete.py"
+      - "shadow313/v4/pqc_js/**"
+      - ".github/workflows/quantum-platform.yml"
+      - ".github/workflows/pqc-js.yml"
+      - ".github/workflows/quantum-full-validation.yml"
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "pyproject.toml"
+      - "shadow313/quantum_platform/**"
+      - "tests/unit/quantum_platform/**"
+      - "tests/unit/test_quantum.py"
+      - "tests/unit/test_quantum_submodules.py"
+      - "tests/unit/v1/test_v1_quantum.py"
+      - "tests/unit/v4/test_quantum_nexus_full.py"
+      - "tests/unit/v4/test_quantum_nexus_modules.py"
+      - "tests/unit/v4/test_v4_quantum_nexus_complete.py"
+      - "shadow313/v4/pqc_js/**"
+      - ".github/workflows/quantum-platform.yml"
+      - ".github/workflows/pqc-js.yml"
+      - ".github/workflows/quantum-full-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quantum-full-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-quantum:
+    name: Python quantum tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install quantum, PQC and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,quantum,dashboard]"
+          python -m pip install pyyaml rich pytest-asyncio pytest-timeout numpy scipy httpx uvicorn
+      - name: Run all dedicated Python quantum test modules
+        run: |
+          python -m pytest -q --tb=short --timeout=120 \
+            tests/unit/quantum_platform \
+            tests/unit/test_quantum.py \
+            tests/unit/test_quantum_submodules.py \
+            tests/unit/v1/test_v1_quantum.py \
+            tests/unit/v4/test_quantum_nexus_full.py \
+            tests/unit/v4/test_quantum_nexus_modules.py \
+            tests/unit/v4/test_v4_quantum_nexus_complete.py
+      - name: Lint quantum subsystem
+        run: ruff check shadow313/quantum_platform tests/unit/quantum_platform
+      - name: Check quantum subsystem formatting
+        run: black --check shadow313/quantum_platform
+
+  javascript-pqc:
+    name: JavaScript PQC operations (ML-KEM / ML-DSA / SLH-DSA)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: shadow313/v4/pqc_js/package-lock.json
+      - name: Install locked dependencies
+        working-directory: shadow313/v4/pqc_js
+        run: npm ci
+      - name: Run PQC operation and tamper tests
+        working-directory: shadow313/v4/pqc_js
+        run: npm test
+      - name: Audit production dependencies
+        working-directory: shadow313/v4/pqc_js
+        run: npm audit --omit=dev
