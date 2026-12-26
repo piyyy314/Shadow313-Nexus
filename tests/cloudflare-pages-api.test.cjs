@@ -181,6 +181,36 @@ test("backend responses larger than two MiB are rejected", async () => {
   }
 });
 
+test("evidence manifest and forensic report routes are authenticated and proxied", async () => {
+  const originalFetch = globalThis.fetch;
+  const forwarded = [];
+  globalThis.fetch = async (url, options) => {
+    forwarded.push({ url: String(url), options });
+    return new Response(JSON.stringify({ status: "accepted" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    for (const route of ["evidence-manifest", "forensic-report"]) {
+      const path = `/api/shiatoali/cases/case-1/${route}`;
+      const denied = await invoke(path);
+      assert.equal(denied.status, 401);
+      const response = await invoke(path, {
+        headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY },
+      });
+      assert.equal(response.status, 200);
+      assert.equal(forwarded.at(-1).url, `https://api.shadow313.example${path}`);
+      assert.equal(
+        forwarded.at(-1).options.headers.get("X-API-Key"),
+        ENV.SHADOW313_BACKEND_API_KEY,
+      );
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("unimplemented ShiatoAli paths are not admitted by the proxy allowlist", async () => {
   const response = await invoke("/api/shiatoali/internal/admin");
   assert.equal(response.status, 404);
