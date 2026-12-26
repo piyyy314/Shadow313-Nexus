@@ -781,7 +781,9 @@ class UpdateModule:
             result["backups"] = backups
 
         if rollback:
-            self.out.warn(f"Rolling back to backup: {rollback}")
+            self.out.warn(
+                f"Rollback requested for metadata record {rollback}; no package snapshot exists."
+            )
             ok = self.updater.rollback.rollback(rollback)
             if ok:
                 self.out.success(f"Rollback to {rollback} completed")
@@ -794,7 +796,7 @@ class UpdateModule:
 
         if install:
             if dry_run:
-                self.out.info("Dry run — checking update without installing …")
+                self.out.info("Dry run — no download, verification, or installation will occur.")
             else:
                 self.out.warn("Updating Shadow313 …")
 
@@ -807,7 +809,10 @@ class UpdateModule:
             )
 
             if update_result.success:
-                self.out.success(f"Update: {update_result.message}")
+                if dry_run:
+                    self.out.info(f"Dry run: {update_result.message}")
+                else:
+                    self.out.success(f"Update: {update_result.message}")
                 if update_result.receipt_id:
                     self.out.info(f"313-BIND receipt: {update_result.receipt_id}")
             else:
