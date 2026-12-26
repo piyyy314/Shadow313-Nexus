@@ -31,6 +31,14 @@ class SecretScannerTests(unittest.TestCase):
         path = "shadow313-pytest-recovery-fixture/config.py"
         self.assertEqual(list(check_secrets.violations(path, content, {})), [1])
 
+    def test_dynamic_secret_reference_is_not_treated_as_literal(self):
+        content = "SHADOW313_API_KEY = " + repr("${{ secrets.SHADOW313_API_KEY }}")
+        self.assertEqual(list(check_secrets.violations(".github/workflows/ci.yml", content, {})), [])
+
+    def test_identifier_label_is_not_treated_as_credential(self):
+        line = "PRIVATE_KEY = " + repr("private_key")
+        self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [])
+
     def test_fixture_exception_is_exact_path_and_line_fingerprint(self):
         line = "api_key = " + repr("synthetic-fixture-value")
         digest = hashlib.sha256(line.encode()).hexdigest()
@@ -50,6 +58,12 @@ class SecretScannerTests(unittest.TestCase):
             binary = Path(target) / "binary.dat"
             binary.write_bytes(b"\\x00\\xffbinary")
             self.assertIsNone(check_secrets.read_tracked_text(binary))
+
+    def test_scanner_does_not_match_its_own_rule_definitions(self):
+        self.assertEqual(
+            list(check_secrets.violations("scripts/check-secrets.py", SCRIPT.read_text(), {})),
+            [],
+        )
 
 
 if __name__ == "__main__":
