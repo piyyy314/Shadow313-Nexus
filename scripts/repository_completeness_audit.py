@@ -81,7 +81,6 @@ SECRET_RE = re.compile(
 PLACEHOLDER_SECRET_RE = re.compile(
     r"(?i)^(changeme|example|placeholder|replace[_-]?me|your[_-]?.*|test|dummy|none|null|\*+|ci[-_].*|.*test[-_].*|.*[-_]test[-_].*|do.?not.?store.?this|api_key|private_key|password|token|(ebpf|kernel|hypervisor)_[a-z0-9_]+|memory_access|etw_syscall)$"
 )
-FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(
     r"\b(?:Depends|Security)\s*\(|@require_auth\b|\bcurrent_user\b|\bget_current_user\b", re.I
 )
@@ -700,17 +699,23 @@ def scan_packaging(state: AuditState) -> None:
                     "pyproject.toml",
                     remediation="Point active package metadata to the canonical repository and issue tracker.",
                 )
-    if (state.root / "conftest.py").exists() and "sys.path" in read_text(
-        state.root / "conftest.py"
-    ):
-        add_finding(
-            state,
-            "WARN",
-            "packaging",
-            "Root conftest.py modifies sys.path and may mask wheel omissions",
-            "conftest.py",
-            remediation="Add a clean-wheel test in an isolated environment outside the repository.",
+    conftest = state.root / "conftest.py"
+    if conftest.exists() and "sys.path" in read_text(conftest):
+        wheel_smoke = state.root / "tests" / "packaging" / "wheel_smoke.py"
+        wheel_smoke_enforced = wheel_smoke.is_file() and any(
+            rel(path, state.root).startswith(".github/workflows/")
+            and "tests/packaging/wheel_smoke.py" in read_text(path)
+            for path in state.files
         )
+        if not wheel_smoke_enforced:
+            add_finding(
+                state,
+                "WARN",
+                "packaging",
+                "Root conftest.py modifies sys.path without an enforced isolated-wheel test",
+                "conftest.py",
+                remediation="Add a clean-wheel test in an isolated environment outside the repository.",
+            )
 
 
 def scan_containers(state: AuditState) -> None:
