@@ -46,7 +46,7 @@ class DeterministicRNG:
             self._seed + self._counter.to_bytes(8, "big")
         ).digest()
         self._counter += 1
-        return int.from_bytes(block[:8], "big") / 2**64
+        return (int.from_bytes(block[:8], "big") >> 11) / 2**53
 
 
 class SchemaValidationError(ValueError):
