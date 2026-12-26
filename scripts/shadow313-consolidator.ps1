@@ -360,5 +360,5 @@ Write-Host "  3. Push to GitHub:" -ForegroundColor White
 Write-Host "     git add ." -ForegroundColor Gray
 Write-Host "     git commit -m 'Consolidation: all Shadow313 files'" -ForegroundColor Gray
 Write-Host "     git push origin master" -ForegroundColor Gray
-Write-Host "  4. Vercel auto-deploys → shadow313.dev has everything" -ForegroundColor White
+Write-Host "  4. Cloudflare Pages Git integration publishes the reviewed master branch" -ForegroundColor White
 Write-Host ""
