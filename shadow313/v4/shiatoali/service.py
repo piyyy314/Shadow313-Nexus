@@ -950,6 +950,70 @@ class ShiatoAliStore:
             "audit_status": "recorded",
         }
 
+    def record_forensic_report_export(
+        self,
+        *,
+        case_id: str,
+        manifest_sha256: str,
+        report_sha256: str,
+        output_format: str,
+        evidence_count: int,
+        actor: str,
+    ) -> dict[str, Any]:
+        """Persist the hashes and actor for an exported forensic report."""
+        for field_name, digest in (
+            ("manifest_sha256", manifest_sha256),
+            ("report_sha256", report_sha256),
+        ):
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError(f"{field_name} must be a lowercase SHA-256 digest")
+        if output_format not in {"html", "pdf"}:
+            raise ValueError("output_format must be html or pdf")
+        if not isinstance(evidence_count, int) or not 0 <= evidence_count <= 2000:
+            raise ValueError("evidence_count must be between 0 and 2000")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty authenticated identity")
+
+        now = _now().isoformat()
+        details = json.dumps(
+            {
+                "manifest_sha256": manifest_sha256,
+                "report_sha256": report_sha256,
+                "output_format": output_format,
+                "evidence_count": evidence_count,
+                "integrity": "sha256",
+            },
+            sort_keys=True,
+        )
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?", (case_id,)
+            ).fetchone()
+            if case is None:
+                raise KeyError("case not found")
+            self._record_case_activity(
+                db,
+                case_id,
+                actor,
+                "forensic_report_exported",
+                details,
+                now,
+            )
+            db.execute(
+                "UPDATE shiatoali_cases SET updated_at = ? WHERE case_id = ?",
+                (now, case_id),
+            )
+        return {
+            "case_id": case_id,
+            "manifest_sha256": manifest_sha256,
+            "report_sha256": report_sha256,
+            "output_format": output_format,
+            "evidence_count": evidence_count,
+            "actor": actor,
+            "recorded_at": now,
+            "audit_status": "recorded",
+        }
+
     def update_case(
         self,
         case_id: str,
