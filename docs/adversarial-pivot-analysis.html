@@ -23,6 +23,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 .finding-title{font-size:12px;font-weight:700;color:#a855f7;margin-bottom:4px;}
 .finding-body{font-size:10px;color:var(--muted);line-height:1.6;}
 .data-table{width:100%;border-collapse:collapse;font-size:11px;}
+.data-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
 .data-table th{text-align:left;padding:8px 12px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--border);}
 .data-table td{padding:8px 12px;border-bottom:1px solid rgba(30,41,59,0.3);}
 .data-table tr:last-child td{border-bottom:none;}
@@ -69,7 +70,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 
 <div class="panel">
   <div class="panel-hdr"><span class="panel-title" style="color:#a855f7;">Data Table</span></div>
-  <table class="data-table"><thead><tr><th>Scenario</th><th>Entry</th><th>Delay</th><th>Comp.</th><th>Loss</th><th>vs Hard.</th><th>Effective?</th></tr></thead><tbody><tr><td>Arch-E Credential Reuse</td><td>Arch-E</td><td>+0.5h</td><td>45/50</td><td>$7.38B</td><td>+$0.25B</td><td>❌ No</td></tr><tr><td>Multi-Vector Blended</td><td>Arch-E</td><td>+1.5h</td><td>45/50</td><td>$6.74B</td><td>-$0.89B</td><td>⚠️ Partial</td></tr><tr><td>Finacle API Pivot</td><td>Arch-B</td><td>+2.0h</td><td>45/50</td><td>$5.29B</td><td>-$2.34B</td><td>⚠️ Partial</td></tr><tr><td>Insider Threat Activation</td><td>Arch-A</td><td>+4.0h</td><td>45/50</td><td>$5.02B</td><td>-$2.61B</td><td>⚠️ Partial</td></tr><tr><td>Custom SWIFT Web RCE</td><td>Arch-C</td><td>+3.0h</td><td>45/50</td><td>$4.52B</td><td>-$3.11B</td><td>⚠️ Partial</td></tr></tbody></table>
+  <div class="data-table-scroll" role="region" aria-label="Analysis data table" tabindex="0"><table class="data-table"><thead><tr><th>Scenario</th><th>Entry</th><th>Delay</th><th>Comp.</th><th>Loss</th><th>vs Hard.</th><th>Effective?</th></tr></thead><tbody><tr><td>Arch-E Credential Reuse</td><td>Arch-E</td><td>+0.5h</td><td>45/50</td><td>$7.38B</td><td>+$0.25B</td><td>❌ No</td></tr><tr><td>Multi-Vector Blended</td><td>Arch-E</td><td>+1.5h</td><td>45/50</td><td>$6.74B</td><td>-$0.89B</td><td>⚠️ Partial</td></tr><tr><td>Finacle API Pivot</td><td>Arch-B</td><td>+2.0h</td><td>45/50</td><td>$5.29B</td><td>-$2.34B</td><td>⚠️ Partial</td></tr><tr><td>Insider Threat Activation</td><td>Arch-A</td><td>+4.0h</td><td>45/50</td><td>$5.02B</td><td>-$2.61B</td><td>⚠️ Partial</td></tr><tr><td>Custom SWIFT Web RCE</td><td>Arch-C</td><td>+3.0h</td><td>45/50</td><td>$4.52B</td><td>-$3.11B</td><td>⚠️ Partial</td></tr></tbody></table></div>
 </div>
 
 </div>
