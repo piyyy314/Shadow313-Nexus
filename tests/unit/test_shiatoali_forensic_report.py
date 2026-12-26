@@ -122,6 +122,14 @@ def test_forensic_report_api_is_authenticated_and_audited(tmp_path, monkeypatch)
     html_digest = hashlib.sha256(html_response.content).hexdigest()
     assert html_response.headers["x-shadow313-report-sha256"] == html_digest
 
+    monkeypatch.setitem(sys.modules, "weasyprint", None)
+    unavailable_pdf = client.get(
+        endpoint,
+        params={"format": "pdf"},
+        headers={"x-api-key": "forensic-report-test-key"},
+    )
+    assert unavailable_pdf.status_code == 503
+
     class FakeHTML:
         def __init__(self, string):
             self.string = string
