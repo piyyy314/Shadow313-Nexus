@@ -41,7 +41,11 @@ def verify() -> bool:
             errors.append(f"Duplicate route source: {source}")
         sources.add(source)
         relative = destination.lstrip("/")
-        expected_redirects[source] = destination
+        status = str(rule.get("status", 200))
+        if status not in ("200", "301", "302"):
+            errors.append(f"Unsupported route status {status}: {source}")
+            continue
+        expected_redirects[source] = (destination, status)
         target = ROOT / relative
         if not target.is_file():
             errors.append(f"Missing route destination: {source} -> {destination}")
@@ -69,8 +73,8 @@ def verify() -> bool:
         else:
             errors.append(f"Unsupported _redirects status {status}: {stripped}")
 
-    for source, destination in expected_redirects.items():
-        if actual_redirects.get(source) != (destination, "200"):
+    for source, expected in expected_redirects.items():
+        if actual_redirects.get(source) != expected:
             errors.append(f"_redirects is out of sync with site/routes.json: {source}")
 
     if not FUNCTION.is_file():
