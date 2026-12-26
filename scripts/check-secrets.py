@@ -13,9 +13,12 @@ import subprocess
 from pathlib import Path
 
 PATTERNS = [
-    r'client_secret', r'AKIA[0-9A-Z]{16}', r'sk-[a-zA-Z0-9]{32,}',
-    r'ghp_[a-zA-Z0-9]{36}', r'-----BEGIN RSA PRIVATE KEY-----',
-    r'-----BEGIN OPENSSH PRIVATE KEY-----',
+    r"client_secret",
+    r"AKIA[0-9A-Z]{16}",
+    r"sk-[a-zA-Z0-9]{32,}",
+    r"ghp_[a-zA-Z0-9]{36}",
+    r"-----BEGIN RSA PRIVATE KEY-----",
+    r"-----BEGIN OPENSSH PRIVATE KEY-----",
 ]
 
 
@@ -32,9 +35,14 @@ def violations(path, content, fixtures):
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    fixtures = json.loads((root / 'scripts/secret-fixtures.json').read_text())
-    paths = subprocess.run(['git', 'ls-files', '-z'], cwd=root, check=True,
-                           capture_output=True).stdout.decode().split('\0')
+    fixtures = json.loads((root / "scripts/secret-fixtures.json").read_text())
+    paths = (
+        subprocess.run(
+            ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True
+        )
+        .stdout.decode()
+        .split("\0")
+    )
     errors = 0
     for path in filter(None, paths):
         # Generated pytest recovery trees contain deliberately malformed fixtures,
@@ -47,7 +55,7 @@ def main():
         candidate = root / path
         if candidate.is_symlink() or not candidate.is_file():
             continue
-        content = candidate.read_text(encoding='utf-8', errors='replace')
+        content = candidate.read_text(encoding="utf-8", errors="replace")
         for line in violations(path, content, fixtures):
             print(f'FAIL: possible secret at {path}:{line} (value withheld)')
             errors += 1
