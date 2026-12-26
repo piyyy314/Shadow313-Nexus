@@ -213,6 +213,7 @@ const NEW_ROUTES = [
   ["GET", "/api/shiatoali/cases/case-1/root-cause"],
   ["POST", "/api/shiatoali/cases/case-1/root-cause/review"],
   ["POST", "/api/shiatoali/cases/case-1/ml-anomalies"],
+  ["GET", "/api/shiatoali/cases/case-1/forensic-report"],
 ];
 
 test("newly allowlisted routes still fail closed without the client key", async () => {
@@ -270,6 +271,7 @@ test("wrong methods on new routes and standalone event-bus publish are rejected"
     ["GET", "/api/shiatoali/cases/case-1/ml-anomalies"],
     ["DELETE", "/api/shiatoali/cases/case-1/root-cause"],
     ["GET", "/api/shiatoali/cases/case-1/root-cause/review"],
+    ["POST", "/api/shiatoali/cases/case-1/forensic-report"],
   ]) {
     const response = await invoke(path, {
       method,
