@@ -47,12 +47,13 @@ jobs:
         id: changed-python
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
             BASE_SHA="$(git rev-parse HEAD^)"
           fi
-          mapfile -t candidates < <(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
+          mapfile -t candidates < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
           changed_files=()
           for file in "${candidates[@]}"; do
             if [ -f "$file" ]; then
