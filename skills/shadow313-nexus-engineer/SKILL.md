@@ -3,7 +3,7 @@ name: shadow313-nexus-engineer
 description: >-
   Audit, diagnose, repair, and validate the Shadow313 NEXUS software ecosystem,
   including its Python services, APIs and AI gateways, CLI commands and handlers,
-  web pages and dashboards, tests, GitHub Actions, security controls, and Vercel
+  web pages and dashboards, tests, GitHub Actions, security controls, and Cloudflare Pages
   or Cloudflare integrations. Use when asked to inspect, fix, continue, harden,
   test, or prepare Shadow313 NEXUS for release. Do not use for unrelated
   software projects or generic explanations that need no repository work.
@@ -32,14 +32,14 @@ The target state is a consistent, tested, secure repository with traceable chang
 6. **Keep interfaces consistent.** A CLI command is incomplete until its parser/registry, handler, help text, tests, and documentation agree. An API route is incomplete until routing, validation, error handling, auth/rate limits where required, and tests agree.
 7. **Protect secrets.** Never print, copy, commit, or expose credentials, tokens, private keys, session cookies, or secret environment values. Inspect variable names and configuration shape only.
 8. **Do not weaken safeguards to pass CI.** Never remove required checks, suppress meaningful tests, bypass security gates, disable branch protection, or loosen permissions without a separately authorized and justified change.
-9. **Separate provider responsibilities.** Verify current DNS authority and records before proposing DNS changes; verify the actual Vercel project/domain/deployment before changing hosting. Do not assume Cloudflare DNS means Cloudflare hosts the application.
+9. **Separate provider responsibilities.** Verify current DNS authority and records before proposing DNS changes; verify the Cloudflare Pages project/domain/deployment before changing hosting; treat any Vercel reference as retired history and do not deploy to it. Do not assume Cloudflare DNS means Cloudflare hosts the application.
 10. **No unapproved production actions.** A request to fix code does not authorize production deployment, DNS changes, destructive database operations, billing changes, or secret rotation.
 11. **Report evidence states accurately.** Mark results OBSERVED, DERIVED, INFERRED, or PROPOSED. A static review is not a runtime test; a local build is not a production deployment.
 12. **Close the loop.** Re-read changed files, run focused checks, run broader relevant checks when practical, inspect the final diff, and report exact commit/PR/run links when available.
 
 ## Activation and Non-Goals
 
-Activate for repository-level requests to audit, debug, repair, extend, secure, test, or release Shadow313 NEXUS; fix CLI commands; reconcile dashboards and README; inspect AI endpoints/gateways; troubleshoot GitHub Actions; or verify Vercel/Cloudflare configuration.
+Activate for repository-level requests to audit, debug, repair, extend, secure, test, or release Shadow313 NEXUS; fix CLI commands; reconcile dashboards and README; inspect AI endpoints/gateways; troubleshoot GitHub Actions; or verify Cloudflare Pages/Functions configuration.
 
 Do not activate for unrelated repositories, general cyber-security education, ordinary writing, generic cloud explanations, or requests that only ask what a technology means.
 
@@ -71,7 +71,7 @@ Do not activate for unrelated repositories, general cyber-security education, or
 | Shell/test execution | Optional but strongly preferred | Mark execution checks NOT RUN |
 | Python/static validation | Optional | Use native validators or mark NOT RUN |
 | GitHub records and CI | Required for live CI claims | Report repository-only evidence |
-| Vercel/Cloudflare provider access | Optional | Do not infer provider state from repository files |
+| Cloudflare provider access | Optional | Do not infer provider state from repository files; Vercel is retired legacy and must not be used for deployment |
 | Production deployment/DNS mutation | Not allowed by default | Require explicit task-specific authorization |
 
 ## Completion Conditions

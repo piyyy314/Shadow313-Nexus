@@ -3,7 +3,7 @@
 
 **Document ID:** S313-GAP-2026-001  
 **Version:** 1.0 | **Date:** 2026-08-31 | **Classification:** Internal  
-**Owner:** mohamad | **Location:** Ottawa, ON, Canada  
+**Owner:** Shadow313 NEXUS maintainers | **Location:** Location not published  
 **Companion to:** S313-SSP-2026-001
 
 > **Status sync 2026-12-18 (self-assessed, aspirational planning only):** Shadow313 NEXUS has **no FedRAMP authorization, no agency sponsor, no 3PAO/C3PAO assessment, no CMMC certification, and no SOC 2 report**. Any simulated 3PAO material in this repository is a rehearsal, not an assessment. NIST IR 8547 is final (2026-10-27): the classical algorithms it covers are **deprecated after 2030 and disallowed after 2035**. Current crypto reality: DW-1 real ML-DSA-65 (FIPS 204, via pqcrypto — not a FIPS-validated module) signs ledger/trust-registry entries; SLH-DSA is simulated/planned only, with no verified SLH-DSA receipts; there is no real ML-KEM key establishment; DW-2 HSM custody is open (keys are AES-256-GCM-wrapped, wrapping key in the OS keychain — not an HSM). Do not quote older figures in this document as current results.
@@ -176,7 +176,7 @@ No claim is made that the cryptographic posture meets or exceeds FedRAMP Moderat
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0 | 2026-08-31 | mohamad | Initial gap analysis |
+| 1.0 | 2026-08-31 | Shadow313 NEXUS maintainers | Initial gap analysis |
 | 1.1 | 2026-12-18 | maintainers | Honesty sync: IR 8547 final dates, withdrawn exceeds-baseline/test-count claims, no authorization/sponsor/3PAO |
 
 **Next Review:** 2027-02-28 (semi-annual)  

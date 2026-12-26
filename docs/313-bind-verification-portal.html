@@ -289,7 +289,7 @@ tr:last-child td{border-bottom:none;}
 </div>
 
 <div class="footer">
-  Shadow313 NEXUS · 313-BIND Receipt Format Demo · Ottawa, ON, Canada · pitty313@proton.me<br>
+  Shadow313 NEXUS · 313-BIND Receipt Format Demo · Location not published · pitty313@proton.me<br>
   Unsigned sample receipt · no live signature, IPFS, trusted time, or independent verification
 </div>
 
@@ -515,6 +515,25 @@ document.getElementById('bind-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') verifyReceipt();
 });
 </script>
+<section aria-label="Historical 313-BIND verification evidence" style="margin:24px auto;max-width:1180px;padding:20px;background:var(--panel,#111827);border:1px solid rgba(6,182,212,.25);border-radius:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <h2 style="margin:0;font-size:16px;color:var(--cyan)">Historical 313-BIND Verification Snapshot</h2>
+    <a href="/evidence" style="font-size:11px;color:var(--cyan)">Evidence register ↗</a>
+  </div>
+  <p style="font-size:12px;line-height:1.6;color:var(--muted);margin:10px 0 14px">These values are preserved from earlier local verification and security-test records. This portal itself remains a receipt-format demonstration and does not verify a live signature or connect to a backend. Historical measurements must not be treated as a current external attestation.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+    <div class="metric-card"><div class="metric-value">3,180</div><div class="metric-label">Historical bind records</div></div>
+    <div class="metric-card"><div class="metric-value">0.22 ms</div><div class="metric-label">Local 12-entry chain rewrite test</div></div>
+    <div class="metric-card"><div class="metric-value">45</div><div class="metric-label">Web-shell signatures</div></div>
+    <div class="metric-card"><div class="metric-value">1.000</div><div class="metric-label">F1 on 39-sample corpus</div></div>
+    <div class="metric-card"><div class="metric-value">8</div><div class="metric-label">APT29 scenario techniques</div></div>
+    <div class="metric-card"><div class="metric-value">12/14</div><div class="metric-label">CRQC items marked closed</div></div>
+    <div class="metric-card"><div class="metric-value">7</div><div class="metric-label">VSAT lab findings</div></div>
+  </div>
+  <div style="margin-top:14px;padding:12px;border:1px solid rgba(148,163,184,.18);border-radius:8px;font-size:12px;line-height:1.65;color:var(--text)">
+    <strong>Qualifications:</strong> the 0.22 ms result was a local rewrite test on a small toy chain; it is not a SHA-3 break or a universal cryptographic bypass. The F1 result is limited to the retained report's 39-sample corpus; the corpus itself is not present in this portal. The APT29 and VSAT values describe controlled lab scenarios, not production incidents. The TR-069/CWMP unsigned-provisioning item is a lab finding with no CVE assigned; the old CVE-2026-3392 label was incorrect. ML-DSA-65 is the current signing path; SLH-DSA is simulated, HSM-backed key custody is pending, and IPFS anchoring is not active.
+  </div>
+</section>
 </body>
 </html>
 

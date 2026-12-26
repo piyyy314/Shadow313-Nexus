@@ -19,7 +19,7 @@ python -m pytest tests/ -q --tb=short
 
 ## Validation
 
-Run Python tests with `python -m pytest tests/ -q --tb=short` and lint with `ruff check .`. For public-site changes, also run `python -m unittest tests.unit.test_site_navigation -v`, `node --test tests/vercel-api.test.cjs tests/site-clocks.test.cjs`, and `python scripts/render-site-nav.py --check`. Check GitHub Actions on the exact commit; skipped optional integrations are not evidence that those integrations work.
+Run Python tests with `python -m pytest tests/ -q --tb=short` and lint with `ruff check .`. For public-site changes, also run `python -m unittest tests.unit.test_site_navigation -v`, `node --test tests/site-clocks.test.cjs`, and `python scripts/render-site-nav.py --check`. Check GitHub Actions on the exact commit; skipped optional integrations are not evidence that those integrations work.
 
 ## Standards
 - Python 3.11+ with type hints
