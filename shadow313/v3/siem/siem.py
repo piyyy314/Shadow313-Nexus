@@ -12,7 +12,7 @@ BUG FIXES:
     default=str to json.dumps.
 """
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 import requests
 
@@ -20,7 +20,7 @@ from shadow313.core.safe_http import validate_http_url
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _format_event(source: str, event_type: str, data: dict) -> dict:
