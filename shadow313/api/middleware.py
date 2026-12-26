@@ -83,6 +83,8 @@ if not JWT_SECRET:
         "SHADOW313_JWT_SECRET must be set in environment. "
         "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
     )
+if len(JWT_SECRET.encode("utf-8")) < 32:
+    raise RuntimeError("SHADOW313_JWT_SECRET must contain at least 32 bytes")
 JWT_ISSUER     = os.getenv("SHADOW313_JWT_ISSUER", "shadow313-nexus")
 JWT_ALGORITHM  = "HS256"
 JWT_EXPIRE_MIN = int(os.getenv("SHADOW313_JWT_EXPIRE_MIN", "60"))
