@@ -69,10 +69,20 @@ class SiteNavigationTests(unittest.TestCase):
     def test_shiatoali_console_uses_authenticated_api_without_persisting_key(self):
         path = ROOT / 'docs/shiatoali-console.html'
         text = path.read_text()
-        for endpoint in ('/api/shiatoali/health', '/api/shiatoali/events',
-                         '/api/shiatoali/alerts', '/api/shiatoali/cases'):
+        for endpoint in (
+            '/api/shiatoali/health',
+            '/api/shiatoali/events',
+            '/api/shiatoali/alerts',
+            '/api/shiatoali/cases',
+            '/root-cause',
+            '/evidence-manifest',
+            '/forensic-report?format=html',
+            '/forensic-report?format=pdf',
+        ):
             with self.subTest(endpoint=endpoint):
                 self.assertIn(endpoint, text)
+        self.assertIn('Analyze root cause', text)
+        self.assertIn('PDF report', text)
         self.assertIn('"X-API-Key":apiKey', text)
         self.assertIn('credentials:"omit"', text)
         self.assertIn("Required: the static website does not host the SOC backend.", text)
