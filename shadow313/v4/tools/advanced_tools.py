@@ -467,7 +467,7 @@ class FileForensics:
             "file": str(path),
             "size": len(data),
             "md5": hashlib.md5(data, usedforsecurity=False).hexdigest(),  # forensic
-            "sha1": hashlib.sha1(data, usedforsecurity=False).hexdigest(),  # forensic
+            "sha1": hashlib.new("sha1", data, usedforsecurity=False).hexdigest(),  # forensic
             "sha256": hashlib.sha3_256(data).hexdigest(),  # SHA3-256 (HNDL-safe)
             "sha3_512": hashlib.sha3_512(data).hexdigest(),
             "file_type": self._detect_type(data),
