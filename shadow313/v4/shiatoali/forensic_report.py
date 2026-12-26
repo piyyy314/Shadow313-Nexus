@@ -58,6 +58,8 @@ def render_case_report_html(
     candidates = assessment.get("candidates", [])
     candidate_rows: list[str] = []
     for candidate in candidates[:10]:
+        reasons = candidate.get("reasons", [])
+        reason_text = "; ".join(str(item) for item in reasons) if isinstance(reasons, list) else ""
         candidate_rows.append(
             "<tr>"
             f"<td>{_text(candidate.get('rank'))}</td>"
@@ -65,12 +67,41 @@ def render_case_report_html(
             f"<td>{_text(candidate.get('host'))}</td>"
             f"<td>{_text(candidate.get('event_type'))}</td>"
             f"<td>{_text(candidate.get('ranking_score'))}</td>"
+            f"<td>{_text(reason_text)}</td>"
             "<td>Unproven candidate</td>"
+            "</tr>"
+        )
+
+    timeline_rows: list[str] = []
+    for item in assessment.get("timeline", [])[:1000]:
+        timeline_rows.append(
+            "<tr>"
+            f"<td>{_text(item.get('event_id'))}</td>"
+            f"<td>{_text(item.get('observed_at'))}</td>"
+            f"<td>{_text(item.get('host'))}</td>"
+            f"<td>{_text(item.get('event_type'))}</td>"
+            f"<td>{_text(item.get('severity'))}</td>"
+            f"<td>{_text(item.get('linked_alert_count'))}</td>"
+            "</tr>"
+        )
+
+    relationship_rows: list[str] = []
+    for item in assessment.get("relationships", [])[:500]:
+        relationship_rows.append(
+            "<tr>"
+            f"<td>{_text(item.get('from_event_id'))}</td>"
+            f"<td>{_text(item.get('to_event_id'))}</td>"
+            f"<td>{_text(item.get('relationship'))}</td>"
+            f"<td>{_text(item.get('shared_entity_type'))}</td>"
+            f"<td>{_text(item.get('time_delta_seconds'))}</td>"
+            "<td>Association only; not causal proof</td>"
             "</tr>"
         )
 
     limitations = assessment.get("limitations", [])
     limitation_items = "".join(f"<li>{_text(item)}</li>" for item in limitations[:20])
+    alternatives = assessment.get("alternative_hypotheses", [])
+    alternative_items = "".join(f"<li>{_text(item)}</li>" for item in alternatives[:20])
     assessment_status = _text(assessment.get("status", "not_run"))
     assessment_text = _text(assessment.get("assessment", "Root-cause analysis was not run."))
 
@@ -119,11 +150,32 @@ investigation aids. They are not proof of causation, attribution, or initial com
 <h2>Root-Cause Candidate Review</h2>
 <table>
 <thead><tr><th>Rank</th><th>Event ID</th><th>Host</th>
-<th>Event Type</th><th>Ranking Points</th><th>Assessment</th></tr></thead>
+<th>Event Type</th><th>Ranking Points</th><th>Reasons</th><th>Assessment</th></tr></thead>
 <tbody>
-{''.join(candidate_rows) or '<tr><td colspan="6">No reviewable candidates.</td></tr>'}
+{''.join(candidate_rows) or '<tr><td colspan="7">No reviewable candidates.</td></tr>'}
 </tbody>
 </table>
+
+<h2>Observed Event Timeline</h2>
+<table>
+<thead><tr><th>Event ID</th><th>Observed At</th><th>Host</th>
+<th>Event Type</th><th>Severity</th><th>Linked Alerts</th></tr></thead>
+<tbody>
+{''.join(timeline_rows) or '<tr><td colspan="6">No timeline entries.</td></tr>'}
+</tbody>
+</table>
+
+<h2>Correlated Entity Relationships</h2>
+<table>
+<thead><tr><th>From Event</th><th>To Event</th><th>Relationship</th>
+<th>Entity Type</th><th>Delta Seconds</th><th>Interpretation</th></tr></thead>
+<tbody>
+{''.join(relationship_rows) or '<tr><td colspan="6">No correlated relationships.</td></tr>'}
+</tbody>
+</table>
+
+<h2>Alternative Hypotheses</h2>
+<ul>{alternative_items or '<li>No alternative hypotheses were supplied.</li>'}</ul>
 
 <h2>Case-Linked Events</h2>
 <table>
