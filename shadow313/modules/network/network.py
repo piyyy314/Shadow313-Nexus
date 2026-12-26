@@ -368,13 +368,13 @@ class TopologyMapper:
 
 
 def geoip_enrich(ips: list[str]) -> list[dict]:
-    """FIX: capped at 20 IPs to respect ip-api rate limit."""
+    """Enrich at most 20 IPs using the HTTPS-only ipwho.is API."""
     import requests
 
     results = []
-    for ip in ips[:20]:  # FIX: explicit cap
+    for ip in ips[:20]:
         try:
-            url = f"http://ip-api.com/json/{ip}?fields=status,country,city,isp,org,as,query"
+            url = f"https://ipwho.is/{ip}"
             validate_http_url(url, allow_private=True)
             response = requests.get(
                 url,
@@ -385,9 +385,23 @@ def geoip_enrich(ips: list[str]) -> list[dict]:
             if 300 <= response.status_code < 400:
                 raise ValueError("GeoIP redirects are not allowed")
             response.raise_for_status()
-            results.append(response.json())
+            data = response.json()
+            if not isinstance(data, dict) or data.get("success") is False:
+                raise ValueError("GeoIP provider returned an unsuccessful lookup")
+            connection = data.get("connection") or {}
+            results.append(
+                {
+                    "status": "success",
+                    "country": data.get("country"),
+                    "city": data.get("city"),
+                    "isp": connection.get("isp"),
+                    "org": connection.get("org"),
+                    "as": connection.get("asn"),
+                    "query": data.get("ip", ip),
+                }
+            )
         except Exception:
-            results.append({"query": ip, "error": "lookup failed"})
+            results.append({"status": "fail", "query": ip, "error": "lookup failed"})
         time.sleep(0.15)
     return results
 
