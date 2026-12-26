@@ -329,7 +329,14 @@ def scan_text(state: AuditState) -> None:
             for vm in VERSION_RE.finditer(line):
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
-            if sm and is_secret_candidate(rp, sm.group(1), sm.group(2)):
+            generated_value = re.search(
+                r"(?:secrets\\.(?:token_urlsafe|token_hex|token_bytes)|openssl\\s+rand)",
+                line,
+                re.I,
+            )
+            if sm and not generated_value and is_secret_candidate(
+                rp, sm.group(1), sm.group(2)
+            ):
                 add_finding(
                     state,
                     "FAIL",
