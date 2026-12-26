@@ -40,13 +40,13 @@ import os
 import secrets
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Optional
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _now_313() -> int:
@@ -467,7 +467,7 @@ class CMMCAuditPackageBuilder:
         if not self._receipts:
             raise ValueError("No receipts to package")
 
-        package_id = f"S313-AUDIT-{datetime.now(timezone.utc).strftime('%Y-%m-%d')}-{secrets.token_hex(4).upper()}"
+        package_id = f"S313-AUDIT-{datetime.now(UTC).strftime('%Y-%m-%d')}-{secrets.token_hex(4).upper()}"
 
         # Build Merkle tree from leaf hashes
         leaf_hashes = [r.leaf_hash for r in self._receipts]
