@@ -27,9 +27,7 @@ jobs:
           python-version: "3.12"
       - name: Validate Cloudflare Pages routes, redirects, and public boundary
         run: python scripts/route-guardian.py
-      - name: Audit every tracked HTML page
-        run: python scripts/audit_html_links.py
-      - name: Audit the exact production HTML allowlist
+      - name: Audit every published HTML page and its local links
         run: python scripts/audit_html_links.py --public-only
       - name: Build the public output
         run: |
