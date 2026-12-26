@@ -198,17 +198,22 @@ SHADOW313_CRYPTO_SBOM: list[CryptoComponent] = [
     ),
     CryptoComponent(
         component_id   = "CS-009",
-        algorithm      = "ML-KEM-1024",
-        key_size_bits  = 1024,
+        algorithm      = "ML-KEM-768+X25519",
+        key_size_bits  = 768,
         purpose        = "encryption",
         fips_standard  = "FIPS 203",
         quantum_safe   = True,
         hndl_risk      = False,
         hndl_window    = "N/A",
-        migration_path = "Already post-quantum",
-        status         = "ACTIVE",
-        files          = ["shadow313/v4/tools/blueteam/crypto_sbom.py"],
-        notes          = "Key encapsulation for quantum-safe key exchange",
+        migration_path = "Wire hybrid_session seal/open into the agent bus runtime",
+        status         = "PLANNED",
+        files          = ["shadow313/v4/pqc_js/hybrid_session.js"],
+        notes          = "Hybrid KEM -> HKDF-SHA256 -> AES-256-GCM agent-handoff "
+                         "seal/open implemented and tested in pqc_js; not yet "
+                         "called by the Python event bus. No NIST KAT or "
+                         "CMVP validation. Corrects the former false "
+                         "'ML-KEM-1024 ACTIVE' entry: no ML-KEM-1024 code "
+                         "exists in this repo.",
     ),
 ]
 
