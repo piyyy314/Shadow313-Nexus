@@ -43,19 +43,10 @@ function pageTitle(html, relative) {
 function injectMeta(html, relative) {
   if (!/<\/head>/i.test(html)) return html;
   const title = escapeAttr(pageTitle(html, relative));
-  const description = escapeAttr(
-    `${pageTitle(html, relative)} — Shadow313 Nexus defensive security platform. ` +
-    'Reference/demo content; metrics are computed from the coverage map, not live results.');
   const url = cleanUrl(relative);
   const tags = [];
-  if (!/<meta[^>]+name=["']description["']/i.test(html)) {
-    tags.push(`<meta name="description" content="${description}">`);
-  }
   if (!/<meta[^>]+property=["']og:title["']/i.test(html)) {
     tags.push(`<meta property="og:title" content="${title}">`);
-  }
-  if (!/<meta[^>]+property=["']og:description["']/i.test(html)) {
-    tags.push(`<meta property="og:description" content="${description}">`);
   }
   if (!/<meta[^>]+property=["']og:type["']/i.test(html)) {
     tags.push('<meta property="og:type" content="website">');
@@ -111,12 +102,8 @@ function build({ cloudflarePages = true } = {}) {
     if (!fs.statSync(file).isFile() || fs.lstatSync(file).isSymbolicLink()) throw new Error(`Not a regular file: ${relative}`);
     const dest = path.join(output, relative);
     fs.mkdirSync(path.dirname(dest), {recursive:true});
-    if (relative.endsWith('.html') &&
-        relative !== 'docs/shiatoali-console.html') {
-      const notice = '<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px/1.6 system-ui">Reference / demo content. Static metrics and service labels are not live health, scan results, certifications, or signed receipts. Run and verify the local tools separately.</aside>';
-      let html = fs.readFileSync(file, 'utf8')
-        .replace(/(<nav id="site-nav"[\s\S]*?<\/nav>)/, '$1' + notice);
-      html = addNoopener(injectMeta(html, relative));
+    if (relative.endsWith('.html')) {
+      const html = addNoopener(injectMeta(fs.readFileSync(file, 'utf8'), relative));
       fs.writeFileSync(dest, html);
     } else if (cloudflarePages && relative === '_redirects') {
       // Pages already resolves directory index files. This legacy Vercel
