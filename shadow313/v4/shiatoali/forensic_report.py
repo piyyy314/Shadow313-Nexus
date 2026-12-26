@@ -70,10 +70,12 @@ def render_case_report_html(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy"
+ content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>ShiatoAli Forensic Case Report — {case_id}</title>
 <style>
-body{{font:14px/1.5 system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem;color:#18212b}}
+body{{font:14px/1.5 system-ui,sans-serif;max-width:1000px;margin:2rem auto;
+ padding:0 1rem;color:#18212b}}
 h1,h2{{line-height:1.2}}table{{border-collapse:collapse;width:100%;margin:1rem 0}}
 th,td{{border:1px solid #cbd5e1;padding:.45rem;text-align:left;overflow-wrap:anywhere}}
 th{{background:#f1f5f9}}.digest{{font-family:monospace;overflow-wrap:anywhere}}
@@ -90,7 +92,8 @@ th{{background:#f1f5f9}}.digest{{font-family:monospace;overflow-wrap:anywhere}}
 <p>Events: {int(manifest.get("event_count", 0))} · Alerts: {int(manifest.get("alert_count", 0))}</p>
 <h2>Linked events</h2>
 <table>
-<thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th><th>Type</th><th>Severity</th></tr></thead>
+<thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th>
+<th>Type</th><th>Severity</th></tr></thead>
 <tbody>{''.join(event_rows) or '<tr><td colspan="5">No linked events.</td></tr>'}</tbody></table>
 <h2>Linked alerts</h2>
 <table><thead><tr><th>Alert ID</th><th>Rule</th><th>Severity</th><th>Title</th></tr></thead>
