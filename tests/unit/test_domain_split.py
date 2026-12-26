@@ -1,10 +1,13 @@
-"""Regression checks for the shared homepage and preserved SentinelOS entrypoint."""
+"""Regression checks for Cloudflare Pages routing and the preserved SentinelOS entrypoint."""
+
 import json
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+ROUTES = json.loads((ROOT / "site/routes.json").read_text(encoding="utf-8"))
+ALLOWLIST = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
 
 
 class Assets(HTMLParser):
@@ -14,51 +17,78 @@ class Assets(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        for key in ('src', 'href'):
-            value = attrs.get(key, '')
-            if value.startswith('/sentinelos/'):
+        for key in ("src", "href"):
+            value = attrs.get(key, "")
+            if value.startswith("/sentinelos/"):
                 self.paths.append(value)
 
 
-class DomainSplitTests(unittest.TestCase):
-    def destination(self, host, path):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        for rule in config['rewrites']:
-            if rule['source'] != path:
+class CloudflareRouteTests(unittest.TestCase):
+    def destination(self, source):
+        for rule in ROUTES["rewrites"]:
+            if rule["source"] == source:
+                return rule["destination"]
+
+    def redirects(self):
+        result = {}
+        for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
                 continue
-            if all(c['value'] == host for c in rule.get('has', []) if c['type'] == 'host'):
-                return rule['destination']
+            parts = stripped.split()
+            if len(parts) == 3:
+                result[parts[0]] = (parts[1], parts[2])
+        return result
 
-    def test_original_domain_roots(self):
-        for host in ('shadow313.com', 'www.shadow313.com', 'shadow313.dev', 'www.shadow313.dev', 'preview.vercel.app'):
-            self.assertEqual(self.destination(host, '/'), '/index.html')
+    def test_cloudflare_pages_is_the_only_static_site_provider(self):
+        self.assertEqual(ROUTES["provider"], "cloudflare-pages")
+        self.assertFalse((ROOT / "vercel.json").exists())
+        self.assertFalse((ROOT / "api/index.js").exists())
 
-    def test_legacy_shadow313_path_redirects_to_canonical_homepage(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        redirects = {rule['source']: rule for rule in config.get('redirects', [])}
-        for path in ('/shadow313', '/shadow313/'):
-            self.assertEqual(redirects[path]['destination'], '/')
-            self.assertIs(redirects[path]['permanent'], True)
+    def test_homepage_is_in_the_public_allowlist(self):
+        self.assertIn("index.html", ALLOWLIST)
+        self.assertTrue((ROOT / "index.html").is_file())
+
+    def test_legacy_shadow313_paths_redirect_to_canonical_homepage(self):
+        redirects = self.redirects()
+        for source in ("/shadow313", "/shadow313/"):
+            self.assertEqual(redirects[source], ("/", "301"))
 
     def test_shadow313_package_subpaths_remain_blocked(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        self.assertIn({'source': '/shadow313/:path*', 'destination': '/404.html'}, routes)
+        self.assertFalse(
+            any(rule["source"].startswith("/shadow313/") for rule in ROUTES["rewrites"])
+        )
+        self.assertFalse(any(path.startswith("shadow313/") for path in ALLOWLIST))
 
-    def test_sentinelos_still_has_explicit_entrypoint(self):
-        self.assertEqual(self.destination('shadow313.dev', '/sentinelos'), '/sentinelos/index.html')
+    def test_sentinelos_has_an_explicit_public_entrypoint(self):
+        destination = self.destination("/sentinelos")
+        self.assertEqual(destination, "/sentinelos/index.html")
+        relative = destination.lstrip("/")
+        self.assertIn(relative, ALLOWLIST)
+        self.assertTrue((ROOT / relative).is_file())
 
-    def test_shared_dashboard_routes_preserved(self):
-        for host in ('shadow313.dev', 'shadow313.com'):
-            self.assertEqual(self.destination(host, '/dashboard'),
-                             '/docs/shadow313-nexus-dashboard.html')
+    def test_shared_dashboard_route_is_preserved(self):
+        destination = self.destination("/dashboards")
+        self.assertEqual(destination, "/docs/dashboards.html")
+        relative = destination.lstrip("/")
+        self.assertIn(relative, ALLOWLIST)
+        self.assertTrue((ROOT / relative).is_file())
 
-    def test_sentinelos_assets_exist(self):
+    def test_all_static_route_destinations_are_allowlisted_and_present(self):
+        for rule in ROUTES["rewrites"]:
+            relative = rule["destination"].lstrip("/")
+            self.assertIn(relative, ALLOWLIST, rule["source"])
+            self.assertTrue((ROOT / relative).is_file(), rule["destination"])
+
+    def test_sentinelos_assets_exist_and_are_allowlisted(self):
         page = Assets()
-        page.feed((ROOT / 'sentinelos/index.html').read_text())
+        page.feed((ROOT / "sentinelos/index.html").read_text(encoding="utf-8"))
         self.assertEqual(len(page.paths), 16)
-        for path in page.paths:
-            self.assertTrue((ROOT / path.lstrip('/')).is_file(), path)
+        for asset in page.paths:
+            relative = asset.lstrip("/")
+            self.assertIn(relative, ALLOWLIST, asset)
+            self.assertTrue((ROOT / relative).is_file(), asset)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

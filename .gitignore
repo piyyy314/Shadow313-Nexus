@@ -62,7 +62,6 @@ audit-results/
 docs/session-exports/
 *.env
 docs/*.patch
-!docs/manual-vercel-workflow.patch
 dist/receipts/
 dist/p1_*/
 dist/manifest.json
@@ -100,3 +99,7 @@ docker/nginx/ssl/*.crt
 
 # Workstation-specific runtime diagnostics stay local.
 logs/*.json
+# Workstation profile backups and local watchdog reports (never commit)
+logs/profile-backups-*/
+# Pytest recovery/runtime artifacts (never commit)
+shadow313-pytest-recovery*/

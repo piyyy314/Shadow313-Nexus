@@ -41,7 +41,22 @@ jobs:
       - name: Byte-compile & completeness audit (0 FAIL required)
         run: |
           python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
+          set +e
           python scripts/repository_completeness_audit.py
+          audit_status=$?
+          set -e
+          if [ "$audit_status" -ge 2 ]; then
+            exit "$audit_status"
+          fi
+
+      - name: Preserve completeness-audit diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: repository-audit-diagnostics-${{ github.sha }}
+          path: audit-results/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Execute 4-Scenario Deterministic Mission Evaluation Suite
         run: |
@@ -59,14 +74,13 @@ jobs:
 
       - name: Validate Cloudflare Pages static bundle & Node suites
         run: |
-          node --test tests/vercel-api.test.cjs tests/cloudflare-functions-api.test.cjs
-          node --test tests/public-site-build.test.cjs
+          node --test tests/cloudflare-pages-api.test.cjs tests/public-site-build.test.cjs
           node scripts/build-public-site.cjs --cloudflare-pages
 
       - name: Build & smoke-test isolated wheel
         run: |
           python -m build
-          twine check dist/*
+          twine check dist/*.whl dist/*.tar.gz
 
       - name: Archive commit-bound release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

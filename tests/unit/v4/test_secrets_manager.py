@@ -3,29 +3,39 @@ tests/unit/v4/test_secrets_manager.py
 Tests for SecretsManager — hardened secrets management
 Covers: validation, entropy, rotation, Vault config, OIDC strategy
 """
+
 from __future__ import annotations
 import os
 import pytest
 
 from shadow313.v4.intelligence.secrets_manager import (
     detect_secret_patterns,
-    SecretsValidator, SecretsAuditReport, SecretValidationResult,
-    SecretClass, SecretSource, SECRET_REGISTRY, VAULT_CONFIG,
-    GITHUB_OIDC_STRATEGY, KNOWN_DEFAULTS,
-    validate_secrets_at_startup, generate_strong_secret,
+    SecretsValidator,
+    SecretsAuditReport,
+    SecretValidationResult,
+    SecretClass,
+    SecretSource,
+    SECRET_REGISTRY,
+    VAULT_CONFIG,
+    GITHUB_OIDC_STRATEGY,
+    KNOWN_DEFAULTS,
+    validate_secrets_at_startup,
+    generate_strong_secret,
     get_secret_rotation_schedule,
 )
 
-
 # ── Fixtures ──────────────────────────────────────────────────────────────────
+
 
 @pytest.fixture
 def validator():
     return SecretsValidator()
 
+
 @pytest.fixture
 def strong_secret():
     return generate_strong_secret(48)
+
 
 @pytest.fixture
 def env_with_strong_secrets(monkeypatch, strong_secret):
@@ -37,41 +47,52 @@ def env_with_strong_secrets(monkeypatch, strong_secret):
 
 # ── Secret Registry ───────────────────────────────────────────────────────────
 
+
 class TestSecretRegistry:
     def test_registry_has_entries(self):
         assert len(SECRET_REGISTRY) >= 7
 
     def test_all_entries_have_required_fields(self):
-        required = ["class", "description", "min_length", "min_entropy",
-                    "rotation_h", "required", "env_var"]
+        required = [
+            "class",
+            "description",
+            "min_length",
+            "min_entropy",
+            "rotation_h",
+            "required",
+            "env_var",
+        ]
         for name, config in SECRET_REGISTRY.items():
             for field in required:
                 assert field in config, f"{name} missing field: {field}"
 
     def test_critical_secrets_present(self):
-        assert "WEBUI_SECRET_KEY"   in SECRET_REGISTRY
-        assert "SHADOW313_API_KEY"  in SECRET_REGISTRY
+        assert "WEBUI_SECRET_KEY" in SECRET_REGISTRY
+        assert "SHADOW313_API_KEY" in SECRET_REGISTRY
 
     def test_critical_secrets_have_short_rotation(self):
         for name, config in SECRET_REGISTRY.items():
             if config["class"] == SecretClass.CRITICAL:
-                assert config["rotation_h"] <= 24, \
-                    f"{name} CRITICAL secret rotation > 24h"
+                assert config["rotation_h"] <= 24, f"{name} CRITICAL secret rotation > 24h"
 
     def test_required_secrets_are_critical_or_high(self):
         for name, config in SECRET_REGISTRY.items():
             if config["required"]:
-                assert config["class"] in (SecretClass.CRITICAL, SecretClass.HIGH), \
-                    f"Required secret {name} should be CRITICAL or HIGH"
+                assert config["class"] in (
+                    SecretClass.CRITICAL,
+                    SecretClass.HIGH,
+                ), f"Required secret {name} should be CRITICAL or HIGH"
 
     def test_vault_paths_for_critical_secrets(self):
         for name, config in SECRET_REGISTRY.items():
             if config["class"] == SecretClass.CRITICAL and config["required"]:
-                assert config.get("vault_path"), \
-                    f"Critical required secret {name} must have vault_path"
+                assert config.get(
+                    "vault_path"
+                ), f"Critical required secret {name} must have vault_path"
 
 
 # ── Secret Validation ─────────────────────────────────────────────────────────
+
 
 class TestSecretValidation:
     def test_missing_secret_invalid(self, validator, monkeypatch):
@@ -95,16 +116,16 @@ class TestSecretValidation:
         result = validator.validate_secret("WEBUI_SECRET_KEY")
         assert result.length_ok is False
         assert result.valid is False
-        assert any("short" in issue.lower() or "length" in issue.lower()
-                   for issue in result.issues)
+        assert any("short" in issue.lower() or "length" in issue.lower() for issue in result.issues)
 
     def test_default_value_invalid(self, validator, monkeypatch):
         monkeypatch.setenv("WEBUI_SECRET_KEY", "shadow313-nexus-change-me-in-production")
         result = validator.validate_secret("WEBUI_SECRET_KEY")
         assert result.not_default is False
         assert result.valid is False
-        assert any("default" in issue.lower() or "placeholder" in issue.lower()
-                   for issue in result.issues)
+        assert any(
+            "default" in issue.lower() or "placeholder" in issue.lower() for issue in result.issues
+        )
 
     def test_low_entropy_invalid(self, validator, monkeypatch):
         # All same character = zero entropy
@@ -117,14 +138,14 @@ class TestSecretValidation:
         monkeypatch.setenv("WEBUI_SECRET_KEY", strong_secret)
         result = validator.validate_secret("WEBUI_SECRET_KEY")
         d = result.to_dict()
-        assert "name"         in d
-        assert "present"      in d
-        assert "valid"        in d
-        assert "length_ok"    in d
-        assert "entropy_ok"   in d
-        assert "not_default"  in d
+        assert "name" in d
+        assert "present" in d
+        assert "valid" in d
+        assert "length_ok" in d
+        assert "entropy_ok" in d
+        assert "not_default" in d
         assert "secret_class" in d
-        assert "issues"       in d
+        assert "issues" in d
 
     def test_unknown_secret_handled(self, validator):
         result = validator.validate_secret("NONEXISTENT_SECRET_XYZ")
@@ -133,6 +154,7 @@ class TestSecretValidation:
 
 
 # ── Full Audit ────────────────────────────────────────────────────────────────
+
 
 class TestFullAudit:
     def test_audit_with_strong_secrets_passes(self, validator, env_with_strong_secrets):
@@ -164,14 +186,14 @@ class TestFullAudit:
     def test_audit_report_to_dict(self, validator, env_with_strong_secrets):
         report = validator.validate_all(fail_fast=False)
         d = report.to_dict()
-        assert "overall_pass"     in d
+        assert "overall_pass" in d
         assert "critical_missing" in d
-        assert "weak_secrets"     in d
-        assert "rotation_due"     in d
-        assert "total_checked"    in d
-        assert "total_valid"      in d
-        assert "results"          in d
-        assert "timestamp"        in d
+        assert "weak_secrets" in d
+        assert "rotation_due" in d
+        assert "total_checked" in d
+        assert "total_valid" in d
+        assert "results" in d
+        assert "timestamp" in d
 
     def test_all_secrets_checked(self, validator, env_with_strong_secrets):
         report = validator.validate_all(fail_fast=False)
@@ -181,6 +203,7 @@ class TestFullAudit:
 
 
 # ── Entropy Calculation ───────────────────────────────────────────────────────
+
 
 class TestEntropyCalculation:
     def test_high_entropy_random_string(self, validator):
@@ -203,6 +226,7 @@ class TestEntropyCalculation:
 
 
 # ── Secret Generation ─────────────────────────────────────────────────────────
+
 
 class TestSecretGeneration:
     def test_generate_strong_secret_length(self):
@@ -227,6 +251,7 @@ class TestSecretGeneration:
 
 # ── Rotation Policy ───────────────────────────────────────────────────────────
 
+
 class TestRotationPolicy:
     def test_rotation_schedule_has_all_secrets(self):
         schedule = get_secret_rotation_schedule()
@@ -239,18 +264,19 @@ class TestRotationPolicy:
         critical = [s for s in schedule if s["class"] == SecretClass.CRITICAL.value]
         low = [s for s in schedule if s["class"] == SecretClass.LOW.value]
         if critical and low:
-            assert min(s["rotation_h"] for s in critical) < \
-                   min(s["rotation_h"] for s in low)
+            assert min(s["rotation_h"] for s in critical) < min(s["rotation_h"] for s in low)
 
     def test_rotation_due_old_secret(self, validator):
         # Secret rotated 25 hours ago — CRITICAL (24h rotation) should be due
         from datetime import datetime, timezone, timedelta
+
         old_time = (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()
         assert validator.check_rotation_due("WEBUI_SECRET_KEY", old_time) is True
 
     def test_rotation_not_due_fresh_secret(self, validator):
         # Secret rotated 1 hour ago — not due
         from datetime import datetime, timezone, timedelta
+
         fresh_time = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
         assert validator.check_rotation_due("WEBUI_SECRET_KEY", fresh_time) is False
 
@@ -260,11 +286,13 @@ class TestRotationPolicy:
 
     def test_vault_rotation_policies_complete(self):
         for cls in SecretClass:
-            assert cls.value in VAULT_CONFIG["rotation_policies"], \
-                f"No rotation policy for {cls.value}"
+            assert (
+                cls.value in VAULT_CONFIG["rotation_policies"]
+            ), f"No rotation policy for {cls.value}"
 
 
 # ── Vault Configuration ───────────────────────────────────────────────────────
+
 
 class TestVaultConfiguration:
     def test_vault_config_has_auth_methods(self):
@@ -275,7 +303,7 @@ class TestVaultConfiguration:
     def test_vault_config_has_secret_paths(self):
         assert len(VAULT_CONFIG["secret_paths"]) >= 5
         assert "shadow313/webui" in VAULT_CONFIG["secret_paths"]
-        assert "shadow313/api"   in VAULT_CONFIG["secret_paths"]
+        assert "shadow313/api" in VAULT_CONFIG["secret_paths"]
 
     def test_github_actions_uses_jwt(self):
         gh_auth = VAULT_CONFIG["auth_methods"]["github_actions"]
@@ -295,10 +323,11 @@ class TestVaultConfiguration:
 
 # ── GitHub OIDC Strategy ──────────────────────────────────────────────────────
 
+
 class TestGitHubOIDCStrategy:
     def test_oidc_strategy_has_providers(self):
-        assert "ghcr"  in GITHUB_OIDC_STRATEGY["supported_providers"]
-        assert "pypi"  in GITHUB_OIDC_STRATEGY["supported_providers"]
+        assert "ghcr" in GITHUB_OIDC_STRATEGY["supported_providers"]
+        assert "pypi" in GITHUB_OIDC_STRATEGY["supported_providers"]
         assert "vault" in GITHUB_OIDC_STRATEGY["supported_providers"]
 
     def test_oidc_requires_id_token_write(self):
@@ -307,8 +336,10 @@ class TestGitHubOIDCStrategy:
 
     def test_pypi_oidc_no_token_needed(self):
         pypi = GITHUB_OIDC_STRATEGY["supported_providers"]["pypi"]
-        assert "token" not in pypi.get("workflow_step", "").lower() or \
-               "no password" in pypi.get("workflow_step", "").lower()
+        assert (
+            "token" not in pypi.get("workflow_step", "").lower()
+            or "no password" in pypi.get("workflow_step", "").lower()
+        )
 
     def test_ghcr_uses_github_token(self):
         ghcr = GITHUB_OIDC_STRATEGY["supported_providers"]["ghcr"]
@@ -316,6 +347,7 @@ class TestGitHubOIDCStrategy:
 
 
 # ── Known Defaults ────────────────────────────────────────────────────────────
+
 
 class TestKnownDefaults:
     def test_known_defaults_not_empty(self):
@@ -328,8 +360,7 @@ class TestKnownDefaults:
             "dev-key-change-in-production",
         ]
         for default in env_defaults:
-            assert default in KNOWN_DEFAULTS, \
-                f"'{default}' from .env.example not in KNOWN_DEFAULTS"
+            assert default in KNOWN_DEFAULTS, f"'{default}' from .env.example not in KNOWN_DEFAULTS"
 
     def test_validate_startup_convenience(self, monkeypatch, strong_secret):
         monkeypatch.setenv("WEBUI_SECRET_KEY", strong_secret)
@@ -339,6 +370,7 @@ class TestKnownDefaults:
 
 
 # ── Pattern Detection (Layer 3 Gap Fix) ──────────────────────────────────────
+
 
 class TestPatternDetection:
     """Tests for pattern-based secret detection — closes Layer 3 gap."""
@@ -393,8 +425,7 @@ class TestPatternDetection:
     def test_context_helps_detection(self):
         # Hardcoded assignment pattern
         matches = detect_secret_patterns(
-            "sk-shadow313-prod-xK9mP2qR7sT1uV5wY8zA4cD6eF0gH2iJ",
-            context="WEBUI_SECRET_KEY"
+            "sk-shadow313-prod-xK9mP2qR7sT1uV5wY8zA4cD6eF0gH2iJ", context="WEBUI_SECRET_KEY"
         )
         assert len(matches) >= 1
 
@@ -444,9 +475,8 @@ class TestPatternDetection:
 
 # ── Vault OIDC Authentication ─────────────────────────────────────────────────
 
-def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(
-    tmp_path, monkeypatch
-):
+
+def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(tmp_path, monkeypatch):
     import json
     from shadow313.v4.intelligence import secrets_manager
     from shadow313.v4.intelligence.secrets_manager import VaultOIDCClient
@@ -482,25 +512,16 @@ def test_vault_client_uses_workload_jwt_and_caches_short_lived_token(
                         }
                     }
                 )
-            return FakeResponse(
-                {"data": {"data": {"secret_key": "vault-secret-value"}}}
-            )
+            return FakeResponse({"data": {"data": {"secret_key": "vault-secret-value"}}})
 
     monkeypatch.setattr(secrets_manager, "build_opener", lambda handler: FakeOpener())
-    client = VaultOIDCClient(
-        "https://vault.example", "shadow313-test-role", str(jwt_file)
-    )
-    assert client.read_secret("secret/data/shadow313/webui", "secret_key") == (
-        "vault-secret-value"
-    )
-    assert client.read_secret("secret/data/shadow313/webui", "secret_key") == (
-        "vault-secret-value"
-    )
+    client = VaultOIDCClient("https://vault.example", "shadow313-test-role", str(jwt_file))
+    assert client.read_secret("secret/data/shadow313/webui", "secret_key") == ("vault-secret-value")
+    assert client.read_secret("secret/data/shadow313/webui", "secret_key") == ("vault-secret-value")
     assert sum(call.full_url.endswith("/auth/jwt/login") for call in calls) == 1
     assert all(
-        {
-            key.lower(): value for key, value in call.header_items()
-        }["x-vault-token"] == "ephemeral-test-token"
+        {key.lower(): value for key, value in call.header_items()}["x-vault-token"]
+        == "ephemeral-test-token"
         for call in calls[1:]
     )
 
@@ -580,7 +601,6 @@ def test_vault_rotation_receipt_clears_api_key_rotation_due(monkeypatch):
 def test_only_api_keys_with_an_implemented_adapter_are_marked_auto_rotated():
     schedule = {item["name"]: item for item in get_secret_rotation_schedule()}
     assert schedule["SHADOW313_API_KEY"]["auto_rotate"] is True
-    assert schedule["VERCEL_TOKEN"]["auto_rotate"] is False
     assert schedule["HETZNER_API_TOKEN"]["auto_rotate"] is False
 
 

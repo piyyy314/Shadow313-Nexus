@@ -25,6 +25,8 @@ def test_public_site_workflow_runs_cloudflare_allowlist_and_provenance_checks():
     commands = "\n".join(step.get("run", "") for step in steps)
     assert "node scripts/build-public-site.cjs --cloudflare-pages" in commands
     assert "tests/unit/test_delivery_provenance.py" in commands
-    assert "test -f public-site/index.html" in commands
+    assert "public-site/api/index.js" in commands
+    assert "public-site/vercel.json" in commands
     assert "test ! -e public-site/api/index.js" in commands
-    assert "public-site/vercel.json" not in commands
+    assert "test ! -e public-site/vercel.json" in commands
+    assert "functions/api/[[path]].js" in commands

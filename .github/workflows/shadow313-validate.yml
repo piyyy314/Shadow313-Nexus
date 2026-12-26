@@ -21,7 +21,7 @@ jobs:
 
   file-integrity:
     name: "File Integrity & Route Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -97,8 +97,8 @@ jobs:
                   errors.append(f"Missing Cloudflare Pages artifact: {path}")
 
           for legacy in ("vercel.json", "api/index.js"):
-              if legacy in allowlist:
-                  errors.append(f"Retired deployment artifact must not be public: {legacy}")
+              if legacy in allowlist or Path(legacy).exists():
+                  errors.append(f"Retired hosting artifact must be absent from repository and allowlist: {legacy}")
 
           print(f"Cloudflare Pages rewrites checked: {len(rewrites)}")
           if errors:
@@ -110,7 +110,7 @@ jobs:
 
   html-validation:
     name: "HTML File Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -122,7 +122,7 @@ jobs:
           import subprocess, os, sys, re
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           html_files = [f for f in result.stdout.strip().split("\n")
-                        if f.endswith(".html") and "node_modules" not in f and "docs-archive" not in f]
+                        if f.endswith(".html") and "node_modules" not in f and "docs-archive" not in f and "shadow313-pytest-recovery" not in f]
           errors = []; ok = 0
           for path in sorted(html_files):
               if not os.path.exists(path): errors.append(f"NOT ON DISK: {path}"); continue
@@ -145,7 +145,7 @@ jobs:
 
   python-validation:
     name: "Python Code & API Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -161,7 +161,8 @@ jobs:
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           py_files = [f for f in result.stdout.strip().split("\n")
                       if f.endswith(".py") and "node_modules" not in f
-                      and "__pycache__" not in f and "docs-archive" not in f]
+                      and "__pycache__" not in f and "docs-archive" not in f
+                      and not f.startswith("shadow313-pytest-recovery")]
           errors = []; ok = 0
           for path in sorted(py_files):
               if not os.path.exists(path): continue
@@ -182,7 +183,8 @@ jobs:
           import subprocess, os, re
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           py_files = [f for f in result.stdout.strip().split("\n")
-                      if f.endswith(".py") and "node_modules" not in f and "docs-archive" not in f]
+                      if f.endswith(".py") and "node_modules" not in f and "docs-archive" not in f
+                      and not f.startswith("shadow313-pytest-recovery")]
           routes = []
           for path in sorted(py_files):
               if not os.path.exists(path): continue
@@ -198,7 +200,7 @@ jobs:
 
   config-validation:
     name: "Config File Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -213,7 +215,8 @@ jobs:
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           json_files = [f for f in result.stdout.strip().split("\n")
                         if f.endswith(".json") and "node_modules" not in f
-                        and "docs-archive" not in f and "dist/" not in f]
+                        and "docs-archive" not in f and "dist/" not in f
+                        and "shadow313-pytest-recovery" not in f]
           errors = []; ok = 0
           for path in sorted(json_files):
               if not os.path.exists(path): continue
@@ -230,7 +233,8 @@ jobs:
           import subprocess, yaml, sys, os
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           yml_files = [f for f in result.stdout.strip().split("\n")
-                       if (f.endswith(".yml") or f.endswith(".yaml")) and "node_modules" not in f and "docs-archive" not in f]
+                       if (f.endswith(".yml") or f.endswith(".yaml")) and "node_modules" not in f and "docs-archive" not in f
+                       and "shadow313-pytest-recovery" not in f]
           errors = []; ok = 0
           for path in sorted(yml_files):
               if not os.path.exists(path): continue
@@ -242,7 +246,7 @@ jobs:
 
   git-hygiene:
     name: "Git Hygiene Check"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -276,7 +280,7 @@ jobs:
 
   python-tests:
     name: "Python Test Suite"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [file-integrity, python-validation]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -293,7 +297,7 @@ jobs:
 
   shell-validation:
     name: "Shell Script Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -309,7 +313,7 @@ jobs:
             if [ -f "$s" ]; then
               shellcheck --severity=error "$s" && echo "  OK $s" || { echo "  FAIL $s"; errors=$((errors+1)); }
             fi
-          done < <(git ls-files | grep "\\.sh$")
+          done < <(git ls-files | grep "\\.sh$" | grep -v "^shadow313-pytest-recovery")
           [ $errors -eq 0 ] || exit 1
       - name: Validate Hetzner Compose profile
         env:
@@ -330,7 +334,7 @@ jobs:
 
   validation-gate:
     name: "Validation Gate — All Checks Must Pass"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, container-security-gate]
     if: always()
     steps:
@@ -362,7 +366,7 @@ jobs:
 
   repository-completeness-audit:
     name: Repository Completeness Audit (advisory)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
