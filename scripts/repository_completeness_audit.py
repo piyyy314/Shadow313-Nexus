@@ -43,7 +43,7 @@ VERSION_RE = re.compile(r"(?<!\d)(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)(?
 SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
 )
-PLACEHOLDER_SECRET_RE = re.compile(r"(?i)^(changeme|example|placeholder|replace[_-]?me|your[_-]?.*|test|dummy|none|null|\\*+|ci[-_].*|.*test[-_].*|.*[-_]test[-_].*|do-not-store-this|api_key|private_key|password|token|(ebpf|kernel|hypervisor)_[a-z0-9_]+)$")
+PLACEHOLDER_SECRET_RE = re.compile(r"(?i)^(changeme|example|placeholder|replace[_-]?me|your[_-]?.*|test|dummy|none|null|\*+|ci[-_].*|.*test[-_].*|.*[-_]test[-_].*|do-not-store-this|api_key|private_key|password|token|(ebpf|kernel|hypervisor)_[a-z0-9_]+)$")
 FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(r"\b(?:Depends|Security)\s*\(|@require_auth\b|\bcurrent_user\b|\bget_current_user\b", re.I)
 
@@ -315,7 +315,7 @@ def scan_text(state: AuditState) -> None:
             for vm in VERSION_RE.finditer(line):
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
-            if sm and not PLACEHOLDER_SECRET_RE.match(sm.group(2).strip()) and not re.search(r"(?i)(secrets\\.token_urlsafe|openssl\\s+rand|os\\.getenv|environ\\.get)", sm.group(2)):
+            if sm and not PLACEHOLDER_SECRET_RE.match(sm.group(2).strip()) and not re.search(r"(?i)(secrets\.token_urlsafe|openssl\s+rand|os\.getenv|environ\.get)", sm.group(2)):
                 add_finding(state, "FAIL", "secrets", f"Possible hard-coded secret assigned to {sm.group(1)}", rp, idx,
                             f"{sm.group(1)}=<redacted>", "Remove it, rotate if real, and use environment or secret-manager injection.")
         if rp.startswith(".github/workflows/") and FAIL_OPEN_RE.search(text):
