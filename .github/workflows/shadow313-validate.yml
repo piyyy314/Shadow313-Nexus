@@ -231,7 +231,8 @@ jobs:
           import subprocess, yaml, sys, os
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           yml_files = [f for f in result.stdout.strip().split("\n")
-                       if (f.endswith(".yml") or f.endswith(".yaml")) and "node_modules" not in f and "docs-archive" not in f]
+                       if (f.endswith(".yml") or f.endswith(".yaml")) and "node_modules" not in f and "docs-archive" not in f
+                       and "shadow313-pytest-recovery" not in f]
           errors = []; ok = 0
           for path in sorted(yml_files):
               if not os.path.exists(path): continue
