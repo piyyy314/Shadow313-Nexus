@@ -128,7 +128,10 @@ def test_vault_workflow_fails_when_rotation_target_is_missing_or_malformed():
     assert "(vars.VAULT_ROTATION_PATH == '' || vars.VAULT_DB_ROLE != '')" not in validate_job
     assert "Configure VAULT_ROTATION_PATH or VAULT_API_KEYS_PATH" in validation_step
     assert "VAULT_DB_ROLE is required when database rotation is enabled" in validation_step
-    assert "VAULT_DB_ROLE is required when database rotation is enabled" in validation_step
+    assert (
+        're.fullmatch(r"database/rotate-(?:root|role)/[A-Za-z0-9._-]+", rotation_path)'
+        in validation_step
+    )
 
 
 def test_vault_clients_reject_redirects_before_sending_vault_tokens():
