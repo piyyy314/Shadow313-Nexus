@@ -18,7 +18,7 @@ def pages():
     return [
         ROOT / relative
         for relative in public_files
-        if relative.endswith(".html") and relative not in {"index.html", "404.html"}
+        if relative.endswith(".html") and relative.split("/", 1)[0] in FOLDERS
     ]
 
 
