@@ -6,17 +6,17 @@ const { spawnSync } = require("node:child_process");
 const os = require("node:os");
 const { pathToFileURL } = require("node:url");
 
-test("Cloudflare gateway source passes Node syntax validation", () => {
-  const result = spawnSync(process.execPath, ["--check", "functions/api/[[path]].js"], {
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-});
-
 const source = fs.readFileSync("functions/api/[[path]].js", "utf8");
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow313-pages-gateway-"));
 const modulePath = path.join(tempDir, "gateway.mjs");
 fs.writeFileSync(modulePath, source);
+
+test("Cloudflare gateway source passes Node ESM syntax validation", () => {
+  const result = spawnSync(process.execPath, ["--check", modulePath], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});
 const gatewayPromise = import(pathToFileURL(modulePath).href)
   .finally(() => fs.rmSync(tempDir, { recursive: true, force: true }))
   .catch((error) => {
