@@ -234,7 +234,10 @@ class SiteNavigationTests(unittest.TestCase):
             content = path.read_text()
             self.assertNotIn("docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md", content)
             self.assertNotIn("references/repository-map.md", content)
-        self.assertFalse((ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md").exists())
+        repository_map = ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md"
+        self.assertTrue(repository_map.is_file())
+        public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+        self.assertNotIn("skills/shadow313-nexus-engineer/references/repository-map.md", public_files)
 
     def _coverage_stats(self):
         sys.path.insert(0, str(ROOT))
