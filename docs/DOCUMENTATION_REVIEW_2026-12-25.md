@@ -410,3 +410,42 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The rerun job records have null/empty step summaries and null log URLs. Direct job-log retrieval returns GitHub `BlobNotFound` (HTTP 404). Therefore the exact failing step, scanner finding, or test traceback is still unavailable. Do not infer a specific code defect or claim the tests passed.
 - Cloudflare preview and production deployment jobs remain skipped because the static/edge validation job failed. No production deployment was promoted.
 - PR #336 still targets PR #335's branch but remains based on the older base commit and is not mergeable. It needs a fresh rebase/reconciliation after PR #335's final changes and then exact-head CI.
+
+### Live repository and CI correction — 2026-12-26
+
+#### PR #335 current diff and retained records
+
+- Current PR #335 head verified: `5da2085ec9bbf79bb76457510ee98f9997d64a2e`. GitHub reports 246 changed paths: 239 modified, two added, and **five removed**. The branch is 49 commits ahead and six behind current `master`; GitHub reports `mergeable=false`.
+- This current diff supersedes all earlier preliminary counts of 150 or 157 whole-file deletions. The five removed paths are:
+  - `cyber_lab/01_Projects/README.md`
+  - `cyber_lab/02_Offline_Docs/README.md`
+  - `cyber_lab/03_Tool_Installers/README.md`
+  - `cyber_lab/04_Jupyter_Notebooks/README.md`
+  - `fix_html_architecture.ps1`
+- Direct read-back from the current PR #335 branch confirms that the architecture audit, event-bus security guide, plugin security guide, repository structure, backend-hosting plan, Vault/OIDC rotation guide, ZTAS specification, and ShiatoAli anomaly guide are all present. The four Cyber Lab README files contain only headings; the retired PowerShell guard throws and directs maintainers to `python scripts/render-site-nav.py`. No substantive project documentation is currently deleted by PR #335.
+- PR #335 and PR #342 have 68 overlapping changed paths. This is a changed-path overlap count, **not** a count of deleted documents. Reconcile the overlapping edits before merge.
+- Current PR #335 public-site state: 136 allowlist entries, 53 restricted paths, zero allowlist/restricted overlaps, and 115 sitemap URL entries. The SSP dashboard, detailed compliance page, and identity architecture page remain in the repository but are excluded from public publishing.
+- Current combined status: Snyk Open Source success; two Snyk Code contexts error; Vercel context failure due to the account deployment-blocked state. The separate Vercel deployment-list context reporting success is not proof of a new deployment. PR #335 remains unmergeable.
+
+#### CI runner allocation diagnosis
+
+- Current `master` push workflows and the inspected PR #343 workflows share the same failure signature: failed jobs have `runner_id: 0`, an empty runner name, zero steps, and start/completion times only seconds apart.
+- This confirms that the observed red Actions results are not evidence that the Python tests, scanners, or application validation actually executed and failed. The precise GitHub-side reason for runner allocation failure remains unknown because job logs are unavailable.
+- PR #343's full pre-deploy workflow was retried once. Attempt 2 again ended with runner ID zero and no steps; dependent validation jobs were skipped. CI remains unverified.
+- No PR among #335, #336, #342, or #343 has a verified passing full CI run at this snapshot. Snyk Open Source is the only consistently successful named security check; Snyk Code remains in error.
+
+#### Cloudflare migration workflow correction
+
+- PR #336 branch `fix/cloudflare-only-remove-vercel-legacy-rebased-20261225` now restores `.github/workflows/cloudflare-pages.yml` and `.github/workflows/release-readiness.yml` from current `master`, with both Node test commands changed to `tests/cloudflare-pages-api.test.cjs` and `tests/public-site-build.test.cjs`. The retired `tests/vercel-api.test.cjs` reference is removed from both workflows.
+- PR #336 also carries the Cloudflare Pages Function, route manifest, static build, migrated tests, and removal of Vercel-only API/config artifacts. Static review confirms the Cloudflare tests cover fail-closed backend configuration, distinct client/backend credentials, request/response bounds, redirect rejection, CORS, method/path allowlists, and proxy behavior.
+- PR #336 remains unmergeable and requires reconciliation with its stacked base and the latest `master` changes. No tests have executed successfully on the new workflow commits yet; the current head has no workflow runs visible at this check.
+
+#### PR #343 workstation and generated-artifact cleanup
+
+- PR #343 head verified: `dd1dbd3eca2b876120eb74e2f72e2fbb8ce01d96`; 288 changed paths, comprising 287 removals and the `.gitignore` update. It remains draft and unmerged.
+- The proposed tree removes three workstation PowerShell profile backups, one watchdog diagnostic snapshot, and 283 generated pytest recovery artifacts. Sampled profile backups contained non-empty `SHADOW313_JWT_SECRET` and `SHADOW313_API_KEY` assignments. The values are not reproduced.
+- The proposed branch no longer contains the sampled profile backups, watchdog report, or sampled generated key/JWT/token fixtures. The new ignore rules cover workstation profile backups, watchdog reports, and pytest recovery directories.
+- The old credential values remain in Git history and on `master` until an approved cleanup is merged. Rotate/revoke the exposed values and audit their use; a latest-tree deletion does not revoke credentials or erase historical blobs. No rotation or history rewrite has been performed.
+- All nine inspected PR #343 workflow runs failed before steps were recorded; the retried full validation also failed before execution. This PR has not passed CI.
+
+No PR was merged, no production deployment was run, no DNS or hosting setting was changed, and no credentials were rotated or revoked in this continuation.
