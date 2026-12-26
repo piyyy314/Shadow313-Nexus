@@ -104,7 +104,7 @@ def test_telegram_ai_uses_the_configured_gateway(monkeypatch):
 
     monkeypatch.setattr(ai_engine, "AIEngine", FakeAIEngine)
     monkeypatch.setattr(bot, "AI_BACKEND", "gateway")
-    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://ai-gateway.vercel.sh/v1")
+    monkeypatch.setattr(bot, "AI_ENDPOINT", "https://ai-gateway.example.invalid/v1")
     monkeypatch.setattr(bot, "AI_MODEL", "provider/model")
 
     assert bot._ai_generate("Analyze this alert") == "Gateway response"
@@ -251,3 +251,41 @@ def test_telegram_package_exports_are_lazy_for_module_entrypoint():
     finally:
         sys.modules.pop("shadow313.integrations.telegram", None)
         sys.modules.pop("shadow313.integrations.telegram.bot", None)
+
+
+def test_help_lists_all_supported_commands(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
+
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/help"}})
+
+    assert len(replies) == 1
+    for command in ("/start", "/status", "/scan", "/detect", "/bind", "/models", "/help", "/ask", "/alerts", "/cases", "/events"):
+        assert command in replies[0]
+
+
+def test_bot_commands_fetch_alerts_and_escape_response(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    monkeypatch.setenv("SHADOW313_API_KEY", "test-key")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
+    monkeypatch.setattr(bot, "_api_get", lambda path, params: {
+        "items": [{"severity": "high", "title": "<script>", "host": "srv", "technique": "T1110"}]
+    })
+
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/alerts 3"}})
+
+    assert "Recent alerts" in replies[0]
+    assert "&lt;script&gt;" in replies[0]
+    assert "<script>" not in replies[0]
+
+
+def test_bot_commands_validate_record_limit(monkeypatch):
+    monkeypatch.setattr(bot, "CHAT_ID", "42")
+    replies = []
+    monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
+
+    bot._handle_update({"message": {"chat": {"id": 42}, "text": "/events 11"}})
+
+    assert "Usage" in replies[0]
