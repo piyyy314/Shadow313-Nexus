@@ -117,6 +117,7 @@ def test_marker_audit_ignores_technical_stub_terms_but_keeps_placeholders(tmp_pa
     source.parent.mkdir(parents=True)
     source.write_text(
         "STUB_PATTERN = 0x90\n"
+        "stub = bytes([0x4C, 0x8B, 0xD1])\n"
         "# Detect syscall stub bytes in executable memory.\n"
         "# STUB: replace with a complete implementation.\n"
         "# Full stub implementation pending validation.\n",
