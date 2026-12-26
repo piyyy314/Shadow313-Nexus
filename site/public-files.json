@@ -134,5 +134,6 @@
   "tools/red-team.html",
   "tools/soar-builder.html",
   "tools/sovereign-shield.html",
-  "tools/threat-predictor.html"
+  "tools/threat-predictor.html",
+  ".well-known/security.txt"
 ]
