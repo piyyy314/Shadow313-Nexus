@@ -67,7 +67,7 @@ jobs:
           mapfile -t candidates < <(git diff --name-only "$BASE_SHA" "$COMPARE_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
           changed_files=()
           for file in "${candidates[@]}"; do
-            if [ -f "$file" ]; then
+            if git cat-file -e "$COMPARE_SHA:$file" 2>/dev/null; then
               changed_files+=("$file")
             fi
           done
