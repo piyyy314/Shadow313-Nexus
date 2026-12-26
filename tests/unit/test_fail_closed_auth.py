@@ -148,6 +148,19 @@ def test_legacy_event_bus_publish_requires_key(monkeypatch):
     )
 
 
+def test_short_jwt_secret_is_rejected(monkeypatch):
+    import importlib
+
+    monkeypatch.setenv("SHADOW313_JWT_SECRET", "too-short")
+    from shadow313.api import middleware
+
+    with pytest.raises(RuntimeError, match="at least 32 bytes"):
+        importlib.reload(middleware)
+
+    monkeypatch.setenv("SHADOW313_JWT_SECRET", "s" * 48)
+    importlib.reload(middleware)
+
+
 def test_jwt_tokens_require_signed_hs256_and_standard_claims(monkeypatch):
     import importlib
     from datetime import timedelta
