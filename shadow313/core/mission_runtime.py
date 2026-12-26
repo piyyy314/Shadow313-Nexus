@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import random
+import stat
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
@@ -190,7 +191,7 @@ class MissionSimulationRunner:
         self.clock_ns = clock_ns
         self.storage_root.mkdir(parents=True, exist_ok=True)
         if os.name == "posix":
-            os.chmod(self.storage_root, 0o700)
+            os.chmod(self.storage_root, stat.S_IRWXU)
 
     def _mission_dir(self, mission_id: str) -> Path:
         safe_id = "".join(c for c in mission_id if c.isalnum() or c in "-_")
@@ -199,7 +200,7 @@ class MissionSimulationRunner:
         d = self.storage_root / safe_id
         d.mkdir(parents=True, exist_ok=True)
         if os.name == "posix":
-            os.chmod(d, 0o700)
+            os.chmod(d, stat.S_IRWXU)
         return d
 
     def save_checkpoint(self, state: MissionState) -> Path:
