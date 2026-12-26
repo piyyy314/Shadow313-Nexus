@@ -239,12 +239,13 @@ def test_delivery_state_persists_cursor_and_processed_alerts(tmp_path, monkeypat
 
 
 def test_telegram_package_exports_are_lazy_for_module_entrypoint():
+    import importlib
     import sys
 
     for name in ("shadow313.integrations.telegram", "shadow313.integrations.telegram.bot"):
         sys.modules.pop(name, None)
     try:
-        import shadow313.integrations.telegram
+        importlib.import_module("shadow313.integrations.telegram")
 
         assert "shadow313.integrations.telegram.bot" not in sys.modules
     finally:
