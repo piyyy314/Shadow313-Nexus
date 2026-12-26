@@ -12,7 +12,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib import request as urlreq
+import requests
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -153,15 +153,16 @@ class CVEDatabase:
             headers["apiKey"] = api_key
         url = f"{NVD_API}?keywordSearch={keyword}&resultsPerPage=50"
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 url,
-                headers={
-                    "User-Agent": "shadow313/1.0",
-                    **headers,
-                },
+                headers={"User-Agent": "shadow313/1.0", **headers},
+                timeout=30,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(req, timeout=30) as resp:  # nosec B310 - fixed NVD API endpoints
-                data = json.loads(resp.read())
+            if 300 <= response.status_code < 400:
+                raise ValueError("NVD API redirects are not allowed")
+            response.raise_for_status()
+            data = response.json()
         except Exception as exc:
             return [{"error": str(exc)}]
 
@@ -344,9 +345,16 @@ def check_exploit_availability(cve_id: str) -> dict:
     """Check GitHub PoC index for exploit availability."""
     try:
         url = POC_GITHUB_API.format(cve=cve_id)
-        req = urlreq.Request(url, headers={"User-Agent": "shadow313/1.0"})
-        with urlreq.urlopen(req, timeout=10) as resp:  # nosec B310 - fixed NVD API endpoints
-            data = json.loads(resp.read())
+        response = requests.get(
+            url,
+            headers={"User-Agent": "shadow313/1.0"},
+            timeout=10,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            raise ValueError("PoC API redirects are not allowed")
+        response.raise_for_status()
+        data = response.json()
         pocs = data.get("pocs", [])
         return {
             "cve": cve_id,

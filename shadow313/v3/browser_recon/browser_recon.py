@@ -12,7 +12,7 @@ import re
 import socket
 import ssl
 from typing import Any
-from urllib import request as urlreq
+import requests
 import logging
 
 from shadow313.core.safe_http import validate_http_url
@@ -57,19 +57,21 @@ class StaticFingerprinter:
         result: dict[str, Any] = {"url": url, "method": "static"}
         try:
             validate_http_url(url, allow_private=True)
-            req = urlreq.Request(
+            response = requests.get(
                 url,
                 headers={
                     "User-Agent": "Mozilla/5.0 (shadow313/4.0 security-research)",
                     "Accept": "text/html,application/xhtml+xml",
                 },
+                timeout=15,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=15
-            ) as resp:  # nosec B310 - scoped target URL validated above
-                body = resp.read().decode("utf-8", errors="replace")
-                headers = dict(resp.headers)
-                result["status_code"] = resp.status
+            if 300 <= response.status_code < 400:
+                raise ValueError("Target URL redirects are not allowed")
+            response.raise_for_status()
+            body = response.text
+            headers = dict(response.headers)
+            result["status_code"] = response.status_code
         except Exception as exc:
             result["error"] = str(exc)
             return result

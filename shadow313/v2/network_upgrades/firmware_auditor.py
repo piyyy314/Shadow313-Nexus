@@ -18,7 +18,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib import request as urlreq
+
+import requests
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -96,21 +97,20 @@ def _snmp_get(host: str, oid: str, community: str = "public", timeout: int = 5) 
 def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | None:
     """Attempt to retrieve firmware version from HTTP management API."""
     try:
-        import ssl
 
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        req = urlreq.Request(
-            f"https://{host}:{port}/api/v1/system/version",
+        url = f"https://{host}:{port}/api/v1/system/version"
+        validate_http_url(url, allow_private=True)
+        response = requests.get(
+            url,
             headers={"Accept": "application/json"},
+            timeout=timeout,
+            allow_redirects=False,
         )
-        validate_http_url(req.full_url, allow_private=True)
-        with urlreq.urlopen(  # noqa: S310
-            req, timeout=timeout, context=ctx
-        ) as resp:  # noqa: S310  # nosec B310 - host is validated for permitted HTTP(S) use
-            data = json.loads(resp.read())
-            return data.get("version") or data.get("firmware_version")
+        if 300 <= response.status_code < 400:
+            raise ValueError("Firmware endpoint redirects are not allowed")
+        response.raise_for_status()
+        data = response.json()
+        return data.get("version") or data.get("firmware_version")
     except Exception:
         pass
     return None

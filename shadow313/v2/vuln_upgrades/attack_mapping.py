@@ -16,7 +16,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib import request as urlreq
+import requests
 
 _MITRE_STIX_URL = (
     "https://raw.githubusercontent.com/mitre/cti/master/" "enterprise-attack/enterprise-attack.json"
@@ -315,14 +315,16 @@ def fetch_live_mitre(timeout: int = 30, retries: int = 2) -> dict | None:
     """Download current ATT&CK STIX bundle from GitHub. FIX: added timeout + retry."""
     for attempt in range(retries + 1):
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 _MITRE_STIX_URL,
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=timeout,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=timeout
-            ) as resp:  # nosec B310 - fixed MITRE ATT&CK public feed endpoint
-                return json.loads(resp.read())
+            if 300 <= response.status_code < 400:
+                raise ValueError("MITRE ATT&CK feed redirects are not allowed")
+            response.raise_for_status()
+            return response.json()
         except Exception:
             if attempt == retries:
                 return None

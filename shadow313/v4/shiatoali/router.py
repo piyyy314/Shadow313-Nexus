@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest
+from shadow313.v4.shiatoali.forensic_report import (
+    render_case_report_html,
+    render_case_report_pdf,
+)
 from shadow313.v4.shiatoali.ml_anomaly import ShiatoAliAnomalyModel
 from shadow313.v4.shiatoali.root_cause import analyze_case_root_cause
 from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
@@ -156,6 +163,86 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
         if case is None:
             raise HTTPException(status_code=404, detail="case not found")
         return case
+
+    @router.get("/cases/{case_id}/forensic-report")
+    async def export_case_forensic_report(
+        case_id: str,
+        report_format: Literal["html", "pdf"] = Query(default="html", alias="format"),
+        actor: str = Depends(auth_dependency),
+    ) -> Response:
+        case = await run_in_threadpool(store.get_case, case_id)
+        if case is None:
+            raise HTTPException(status_code=404, detail="case not found")
+        telemetry = await run_in_threadpool(store.get_case_telemetry, case_id)
+        if telemetry is None:
+            raise HTTPException(status_code=404, detail="case telemetry not found")
+        try:
+            root_assessment = analyze_case_root_cause(
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+            assessment = {
+                "status": root_assessment.get("status"),
+                "assessment": (
+                    (
+                    "Evidence ranking is a triage aid and does not establish "
+                    "attribution or causation."
+                )
+                ),
+                "candidates": [
+                    (
+                        f"Event {candidate.get('event_id')} "
+                        f"(rank {candidate.get('rank')}, score {candidate.get('ranking_score')})"
+                    )
+                    for candidate in root_assessment.get("candidates", [])
+                ],
+                "limitations": root_assessment.get("limitations", []),
+            }
+            manifest = build_evidence_manifest(
+                {"case_id": case_id},
+                telemetry["events"],
+                telemetry["alerts"],
+            )
+            html_document = render_case_report_html(case, manifest, assessment)
+            if report_format == "pdf":
+                try:
+                    body = render_case_report_pdf(html_document)
+                except RuntimeError as exc:
+                    raise HTTPException(
+                        status_code=503,
+                        detail=(
+                            "PDF export is unavailable; install the optional "
+                            "WeasyPrint dependency"
+                        ),
+                    ) from exc
+                media_type = "application/pdf"
+            else:
+                body = html_document.encode("utf-8")
+                media_type = "text/html"
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="forensic report could not be generated",
+            ) from exc
+
+        digest = hashlib.sha256(body).hexdigest()
+        await run_in_threadpool(
+            store.record_forensic_report_export,
+            case_id,
+            report_format,
+            digest,
+            actor,
+        )
+        return Response(
+            content=body,
+            media_type=media_type,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Shadow313-Audit-Status": "recorded",
+                "X-Shadow313-Report-SHA256": digest,
+            },
+        )
 
     @router.patch("/cases/{case_id}")
     async def update_case(

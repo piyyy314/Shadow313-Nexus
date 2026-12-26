@@ -56,8 +56,8 @@ class CICDPipeline:
         findings: list[dict[str, object]] = []
         try:
             content = path.read_text(errors="ignore")
-        except OSError as exc:
-            logger.warning("Unable to read %s during secret scan: %s", path, exc)
+        except OSError:
+            logger.warning("Unable to read a file during secret scan.")
             return findings
 
         for line_number, line in enumerate(content.splitlines(), 1):

@@ -199,7 +199,15 @@ def create_app(
             kwargs = {"backend": request.backend, "shots": request.shots}
             if request.anchor_to_ipfs:
                 kwargs["anchor_to_ipfs"] = True
-            return service.execute(request.goal, **kwargs)
+            runner = getattr(service, "run", None)
+            if not callable(runner):
+                runner = getattr(service, "execute", None)
+            if not callable(runner):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Quantum service operation is unavailable",
+                )
+            return runner(request.goal, **kwargs)
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
