@@ -1,15 +1,15 @@
 """
 shadow313.v4.update.updater  — NEXUS Complete
-Auto-update system with integrity verification and rollback support.
+Auto-update system with fail-closed wheel verification.
 
 Features:
-  - Version checking against PyPI and GitHub releases
-  - Integrity verification (SHA-256 + SLH-DSA signature)
-  - Staged rollout support
-  - Automatic rollback on failure
-  - Changelog display
-  - Offline update support (local package)
-  - 313 Temporal Binding for update receipts
+  - Version checking against the canonical shadow313-nexus PyPI project
+  - HTTPS-only wheel downloads with SHA-256 verification and distribution identity checks
+  - No dependency resolution during installation
+  - Local offline wheel installation only with an explicit SHA-256 digest
+  - GitHub release installation disabled until asset provenance and redirects are verifiable
+  - Update metadata records; automatic package restoration is not implemented
+  - 313 Temporal Binding receipts when available
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ import urllib.parse
 import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 import requests
 
@@ -241,7 +241,10 @@ class IntegrityVerifier:
         if not re.fullmatch(r"[0-9a-fA-F]{64}", str(expected_sha256 or "")):
             return False
         try:
-            actual = hashlib.sha256(Path(file_path).read_bytes()).hexdigest()
+            path = Path(file_path)
+            if not path.is_file() or path.stat().st_size > MAX_PACKAGE_BYTES:
+                return False
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
             return hmac.compare_digest(actual, expected_sha256.lower())
         except Exception:
             return False
@@ -265,6 +268,10 @@ class IntegrityVerifier:
                     return {"valid": False, "error": "Wheel contains too many archive entries"}
                 if sum(entry.file_size for entry in entries) > MAX_WHEEL_UNCOMPRESSED_BYTES:
                     return {"valid": False, "error": "Wheel expands beyond the permitted size"}
+                for entry in entries:
+                    archive_path = PurePosixPath(entry.filename)
+                    if archive_path.is_absolute() or ".." in archive_path.parts or "\\" in entry.filename:
+                        return {"valid": False, "error": "Wheel contains an unsafe archive path"}
                 corrupt_entry = archive.testzip()
                 if corrupt_entry:
                     return {"valid": False, "error": f"Corrupt wheel entry: {corrupt_entry}"}
