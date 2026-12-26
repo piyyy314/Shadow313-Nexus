@@ -62,6 +62,24 @@ def test_manifest_detects_record_and_metadata_tampering():
     assert verify_evidence_manifest(altered_metadata)["valid"] is False
 
 
+def test_verifier_rejects_malformed_record_types_and_non_finite_values():
+    manifest = build_evidence_manifest(
+        {"case_id": "case-malformed"},
+        [sample_event()],
+        [sample_alert()],
+        generated_at="2026-12-26T10:05:00Z",
+    )
+    malformed_type = deepcopy(manifest)
+    malformed_type["entries"][0]["record_type"] = []
+    assert verify_evidence_manifest(malformed_type)["valid"] is False
+
+    non_finite = deepcopy(manifest)
+    non_finite["entries"][0]["record"]["unexpected"] = float("nan")
+    result = verify_evidence_manifest(non_finite)
+    assert result["valid"] is False
+    assert any("non-canonical" in error for error in result["errors"])
+
+
 def test_manifest_rejects_duplicate_ids_and_oversized_exports():
     try:
         build_evidence_manifest(
