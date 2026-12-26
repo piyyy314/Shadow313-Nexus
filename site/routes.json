@@ -112,15 +112,18 @@
     },
     {
       "source": "/identity",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/identity-platform",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/iam",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/ml-predictor",
@@ -352,7 +355,8 @@
     },
     {
       "source": "/compliance",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/adversarial-pivot-dashboard",
@@ -400,19 +404,23 @@
     },
     {
       "source": "/download-portal",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/file-portal",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/docs/shadow313-download-portal.html",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/docs/shadow313-file-portal.html",
-      "destination": "/docs/index.html"
+      "destination": "/docs/index.html",
+      "status": 301
     },
     {
       "source": "/apt-simulation",
