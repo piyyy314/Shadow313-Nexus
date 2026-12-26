@@ -447,11 +447,11 @@ class HybridAnchor:
                 raise ValueError("IPFS endpoint redirects are not allowed")
             response.raise_for_status()
             result = response.json()
-                cid = result.get("Hash", "")
-                if cid:
-                    self._ipfs_available = True
-                    self._ipfs_failures = 0
-                    return cid
+            cid = result.get("Hash", "")
+            if cid:
+                self._ipfs_available = True
+                self._ipfs_failures = 0
+                return cid
         except Exception as exc:
             self._ipfs_failures += 1
             logger.debug("IPFS unavailable (failure %d/3): %s", self._ipfs_failures, exc)
