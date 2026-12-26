@@ -364,7 +364,8 @@ class Updater:
                 cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", pkg]
                 method = source
 
-            result = subprocess.run(  # noqa: S603 - fixed interpreter/pip argv, no shell; package path is an explicit user input
+            # Fixed interpreter/pip argv; no shell. The package path is an explicit user input.
+            result = subprocess.run(  # noqa: S603
                 cmd, capture_output=True, text=True, timeout=120
             )
 
