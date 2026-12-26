@@ -12,6 +12,8 @@ Requirements:
 """
 import json
 import subprocess
+
+import requests
 from pathlib import Path
 
 API_BASE = "http://localhost:8000"
@@ -20,9 +22,15 @@ OUTPUT_DIR = "shadow313_sdk/ts-client"
 def generate():
     print("Fetching OpenAPI spec from Shadow313 API...")
     try:
-        import urllib.request
-        with urllib.request.urlopen(f"{API_BASE}/api/openapi.json", timeout=5) as r:
-            spec = json.loads(r.read())
+        response = requests.get(
+            f"{API_BASE}/api/openapi.json",
+            timeout=5,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            raise RuntimeError("OpenAPI endpoint redirects are not allowed")
+        response.raise_for_status()
+        spec = response.json()
         
         spec_path = Path("/tmp/shadow313-openapi.json")
         spec_path.write_text(json.dumps(spec, indent=2))
