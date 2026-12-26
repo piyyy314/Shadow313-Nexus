@@ -702,6 +702,34 @@ class ShiatoAliStore:
             (str(uuid.uuid4()), case_id, actor, action, details, created_at),
         )
 
+    def record_forensic_report_export(
+        self,
+        case_id: str,
+        report_format: str,
+        report_sha256: str,
+        actor: str,
+    ) -> None:
+        if report_format not in {"html", "pdf"}:
+            raise ValueError("report format must be html or pdf")
+        if not re.fullmatch(r"[0-9a-f]{64}", report_sha256):
+            raise ValueError("report digest must be a SHA-256 hex digest")
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?",
+                (case_id,),
+            ).fetchone()
+            if case is None:
+                raise KeyError(case_id)
+            details = f"format={report_format}; sha256={report_sha256}"
+            self._record_case_activity(
+                db,
+                case_id,
+                actor,
+                "forensic_report_exported",
+                details,
+                _now().isoformat(),
+            )
+
     @staticmethod
     def _serialize_case(row: sqlite3.Row) -> dict[str, Any]:
         return dict(row)
