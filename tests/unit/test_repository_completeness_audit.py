@@ -199,7 +199,8 @@ def test_sys_path_conftest_without_isolated_wheel_test_remains_a_warning(tmp_pat
     scan_packaging(state)
 
     assert any(
-        finding.message == "Root conftest.py modifies sys.path without an enforced isolated-wheel test"
+        finding.message
+        == "Root conftest.py modifies sys.path without an enforced isolated-wheel test"
         for finding in state.findings
     )
 
