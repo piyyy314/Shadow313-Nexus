@@ -1,4 +1,5 @@
 """Security and behavior tests for the Shadow313 NEXUS updater."""
+
 from __future__ import annotations
 
 import hashlib
@@ -45,8 +46,7 @@ def _version_info(wheel: Path, sha256: str | None = None) -> VersionInfo:
         release_date="2026-12-26T00:00:00Z",
         changelog="test",
         download_url=(
-            "https://files.pythonhosted.org/packages/test/"
-            "shadow313_nexus-4.1.0-py3-none-any.whl"
+            "https://files.pythonhosted.org/packages/test/" "shadow313_nexus-4.1.0-py3-none-any.whl"
         ),
         sha256=sha256 or hashlib.sha256(wheel.read_bytes()).hexdigest(),
         is_newer=True,
@@ -126,9 +126,7 @@ def test_pypi_checker_uses_canonical_distribution_and_digest(
         raise_for_status=lambda: None,
     )
     requested = []
-    monkeypatch.setattr(
-        "shadow313.v4.update.updater.validate_http_url", lambda url: None
-    )
+    monkeypatch.setattr("shadow313.v4.update.updater.validate_http_url", lambda url: None)
     monkeypatch.setattr(
         "shadow313.v4.update.updater.requests.get",
         lambda url, **kwargs: requested.append(url) or response,
@@ -231,9 +229,7 @@ def test_verified_download_accepts_only_matching_wheel(
         def close(self) -> None:
             return None
 
-    monkeypatch.setattr(
-        "shadow313.v4.update.updater.validate_http_url", lambda url: None
-    )
+    monkeypatch.setattr("shadow313.v4.update.updater.validate_http_url", lambda url: None)
     monkeypatch.setattr(
         "shadow313.v4.update.updater.requests.get",
         lambda *args, **kwargs: FakeResponse(),
@@ -270,9 +266,7 @@ def test_remote_update_installs_only_verified_pypi_wheel(
     updater.checker.check_pypi = lambda version="": info
     updater.rollback.create_backup = lambda: "record-test"
     run = Mock(return_value=SimpleNamespace(returncode=0, stderr=""))
-    monkeypatch.setattr(
-        "shadow313.v4.update.updater.validate_http_url", lambda url: None
-    )
+    monkeypatch.setattr("shadow313.v4.update.updater.validate_http_url", lambda url: None)
     monkeypatch.setattr(
         "shadow313.v4.update.updater.requests.get",
         lambda *args, **kwargs: FakeResponse(),
@@ -305,9 +299,7 @@ def test_verified_download_rejects_redirect_and_digest_mismatch(
         def close(self) -> None:
             return None
 
-    monkeypatch.setattr(
-        "shadow313.v4.update.updater.validate_http_url", lambda url: None
-    )
+    monkeypatch.setattr("shadow313.v4.update.updater.validate_http_url", lambda url: None)
     monkeypatch.setattr(
         "shadow313.v4.update.updater.requests.get",
         lambda *args, **kwargs: RedirectResponse(),
