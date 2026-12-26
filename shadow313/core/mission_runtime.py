@@ -4,14 +4,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import random
 import stat
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Literal
+from collections.abc import Callable
+from typing import Any, Literal
 
 from shadow313.ci.check_namespace_confusion import check_internal_prefix_on_pypi
 from shadow313.ci.dns_monitor import analyze_dns_subdomain_entropy
@@ -32,6 +32,21 @@ MissionStatus = Literal[
 ]
 SideEffectClass = Literal["read_only", "state_write", "external_network", "host_mutate"]
 ProvenanceClass = Literal["CONFIRMED", "SIMULATION", "DEMO"]
+
+
+class DeterministicRNG:
+    """Reproducible hash-based random stream for simulations, never for secrets."""
+
+    def __init__(self, seed: int) -> None:
+        self._seed = str(seed).encode("utf-8")
+        self._counter = 0
+
+    def random(self) -> float:
+        block = hashlib.sha256(
+            self._seed + self._counter.to_bytes(8, "big")
+        ).digest()
+        self._counter += 1
+        return int.from_bytes(block[:8], "big") / 2**64
 
 
 class SchemaValidationError(ValueError):
@@ -142,7 +157,7 @@ class MissionState:
 @dataclass(frozen=True)
 class ToolContract:
     name: str
-    handler: Callable[[dict[str, Any], random.Random], dict[str, Any]]
+    handler: Callable[[dict[str, Any], DeterministicRNG], dict[str, Any]]
     required_inputs: dict[str, type]
     required_outputs: dict[str, type]
     capabilities: tuple[str, ...]
@@ -252,9 +267,14 @@ class MissionSimulationRunner:
         if state.status != "active":
             return state, {"skipped": True, "status": state.status}
 
-        if state.tick >= state.budget.max_ticks or state.budget.used_tool_calls >= state.budget.max_tool_calls:
+        if (
+            state.tick >= state.budget.max_ticks
+            or state.budget.used_tool_calls >= state.budget.max_tool_calls
+        ):
             state.status = "aborted_budget"
-            state.termination = TerminationInfo("budget_exhausted", datetime.now(timezone.utc).isoformat())
+            state.termination = TerminationInfo(
+                "budget_exhausted", datetime.now(UTC).isoformat()
+            )
             self.save_checkpoint(state)
             return state, {"aborted": "budget_exhausted"}
 
@@ -263,7 +283,9 @@ class MissionSimulationRunner:
         state.tick += 1
         prev_used = state.budget.used_tool_calls
         call_id = f"tc-{prev_used + 1:04d}"
-        input_digest = "sha256:" + hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+        input_digest = "sha256:" + hashlib.sha256(
+            json.dumps(payload, sort_keys=True, default=str).encode()
+        ).hexdigest()
 
         t0 = time.perf_counter()
         attempts = 0
@@ -284,7 +306,9 @@ class MissionSimulationRunner:
                     attempts = attempt
                     if state.budget.used_tool_calls + 1 > state.budget.max_tool_calls:
                         state.status = "aborted_budget"
-                        state.termination = TerminationInfo("tool_call_budget_exhausted", datetime.now(timezone.utc).isoformat())
+                        state.termination = TerminationInfo(
+                            "tool_call_budget_exhausted", datetime.now(UTC).isoformat()
+                        )
                         break
                     state.budget.used_tool_calls += 1
                     try:
@@ -315,14 +339,20 @@ class MissionSimulationRunner:
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         ok = err_msg is None
         state.tool_results.append(
-            ToolCallOutcome(call_id, tool_name, state.tick, ok, output, attempts, used_fallback, err_msg)
+            ToolCallOutcome(
+                call_id, tool_name, state.tick, ok, output, attempts, used_fallback, err_msg
+            )
         )
 
         prev_hash = state.envelopes[-1].chain_hash if state.envelopes else ""
         prev_ns = state.envelopes[-1].timestamp_ns if state.envelopes else 0
         now_ns = max(self.clock_ns(), prev_ns + 1)
-        payload_hash = hashlib.sha3_256(json.dumps(output, sort_keys=True, default=str).encode()).hexdigest()
-        chain_hash = hashlib.sha3_256(f"{prev_hash}:{now_ns}:{tool_name}:{payload_hash}".encode()).hexdigest()
+        payload_hash = hashlib.sha3_256(
+            json.dumps(output, sort_keys=True, default=str).encode()
+        ).hexdigest()
+        chain_hash = hashlib.sha3_256(
+            f"{prev_hash}:{now_ns}:{tool_name}:{payload_hash}".encode()
+        ).hexdigest()
         state.envelopes.append(
             EvidenceEnvelopeV1(
                 envelope_id=f"env-{state.tick:04d}",
@@ -344,15 +374,24 @@ class MissionSimulationRunner:
             has_fallbacks = any(r.used_fallback for r in state.tool_results)
             state.status = "completed_with_fallback" if has_fallbacks else "completed"
             ckpt_uri = f"checkpoints/{state.mission_id}/tick-{state.tick:04d}.json"
-            state.artifacts.append(ArtifactRef(f"art-{state.tick:04d}", "diagnostic_report", ckpt_uri, provenance))
-            state.termination = TerminationInfo("objective_met", datetime.now(timezone.utc).isoformat())
+            state.artifacts.append(
+                ArtifactRef(
+                    f"art-{state.tick:04d}",
+                    "diagnostic_report",
+                    ckpt_uri,
+                    provenance,
+                )
+            )
+            state.termination = TerminationInfo(
+                "objective_met", datetime.now(UTC).isoformat()
+            )
 
         ckpt_path = self.save_checkpoint(state)
         trace_entry = {
             "trace_id": f"trc-{state.mission_id}",
             "seq": len(state.tool_results),
             "tick": state.tick,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "rng_seed": state.rng_seed,
             "phase": "verify_and_route",
             "actor": "tool_router",
