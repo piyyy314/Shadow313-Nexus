@@ -296,10 +296,7 @@ def _handle_update(update: dict) -> None:
         except Exception as exc:
             _send_command_reply(
                 chat_id,
-            _send_command_reply(
-                chat_id,
                 f"Detection unavailable: <code>{html.escape(str(exc))}</code>",
-            )
             )
     elif command == "/bind":
         if not argument:
