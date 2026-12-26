@@ -38,10 +38,7 @@ def test_no_key_configured_rejects_everyone_even_loopback(monkeypatch):
     local = TestClient(create_app(), client=("127.0.0.1", 123))
     # Any-key-from-localhost was the old bypass; now denied without opt-in.
     assert local.get("/api/audit/chain").status_code == 503
-    assert (
-        local.get("/api/audit/chain", headers={"x-api-key": "anything"}).status_code
-        == 503
-    )
+    assert local.get("/api/audit/chain", headers={"x-api-key": "anything"}).status_code == 503
     assert local.post("/api/link-budget", json={}).status_code == 503
 
 
@@ -75,13 +72,8 @@ def test_opt_in_never_bypasses_configured_key(monkeypatch):
     monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
     client = TestClient(create_app(api_key=STRONG_KEY), client=("127.0.0.1", 123))
     assert client.get("/api/modules").status_code == 401
-    assert (
-        client.get("/api/modules", headers={"X-API-Key": "wrong"}).status_code == 401
-    )
-    assert (
-        client.get("/api/modules", headers={"X-API-Key": STRONG_KEY}).status_code
-        == 200
-    )
+    assert client.get("/api/modules", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert client.get("/api/modules", headers={"X-API-Key": STRONG_KEY}).status_code == 200
 
 
 def test_authenticated_read_write_still_work(monkeypatch):
