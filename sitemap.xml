@@ -15,11 +15,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://shadow313.dev/docs/313-bind-verification-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
+  
   <url>
     <loc>https://shadow313.dev/docs/CyberShield-Suite.html</loc>
     <changefreq>weekly</changefreq>
@@ -120,11 +116,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
-    <loc>https://shadow313.dev/docs/compliance.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
+
   <url>
     <loc>https://shadow313.dev/docs/contact.html</loc>
     <changefreq>weekly</changefreq>
@@ -220,11 +212,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://shadow313.dev/docs/identity-platform.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
+  
   <url>
     <loc>https://shadow313.dev/docs/</loc>
     <changefreq>weekly</changefreq>
