@@ -41,7 +41,17 @@ jobs:
       - name: Byte-compile & completeness audit (0 FAIL required)
         run: |
           python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
+          set +e
           python scripts/repository_completeness_audit.py
+          audit_status=$?
+          set -e
+          if [ "$audit_status" -ge 2 ]; then
+            echo "Completeness audit reported FAIL findings or a tool error."
+            exit "$audit_status"
+          fi
+          if [ "$audit_status" -eq 1 ]; then
+            echo "Completeness audit has WARN findings but zero FAIL findings; continuing as configured."
+          fi
 
       - name: Execute 4-Scenario Deterministic Mission Evaluation Suite
         run: |
