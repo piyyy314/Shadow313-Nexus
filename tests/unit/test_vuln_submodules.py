@@ -114,7 +114,7 @@ def test_nvd_failure_leaves_existing_database_untouched(db, monkeypatch):
         (
             "go.mod",
             "module example.invalid/team/app\ngo 1.23\nrequire (\n example.invalid/team/Widget v1.2.3\n)\n",
-            {"widget": "v1.2.3"},
+            {"example.invalid/team/widget": "v1.2.3"},
         ),
         ("Gemfile.lock", "GEM\n  specs:\n    Widget (1.2.3)\n", {"widget": "1.2.3"}),
         ("Cargo.toml", '[dependencies]\nWidget = "1.2.3"\n', {"widget": "1.2.3"}),

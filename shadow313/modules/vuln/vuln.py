@@ -317,7 +317,9 @@ class DependencyAuditor:
         for line in text.splitlines():
             m = re.match(r"\s+(\S+)\s+v(\S+)", line)
             if m:
-                pkgs[m.group(1).split("/")[-1].lower()] = m.group(2)
+                # A Go module's full path is its identity; basename-only keys
+                # collide for unrelated modules and discard /vN major suffixes.
+                pkgs[m.group(1).lower()] = "v" + m.group(2)
         return pkgs
 
     def _parse_gemfile(self, text: str) -> dict[str, str]:

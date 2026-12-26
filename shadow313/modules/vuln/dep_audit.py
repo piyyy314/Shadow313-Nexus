@@ -144,7 +144,7 @@ class DependencyAuditor:
             )
             if not match:
                 raise ValueError(f"Malformed go.mod require entry: {value}")
-            return match.group(1).split("/")[-1].lower(), match.group(2)
+            return match.group(1).lower(), match.group(2)
 
         def validate_auxiliary(directive: str, value: str) -> None:
             value = value.strip()
