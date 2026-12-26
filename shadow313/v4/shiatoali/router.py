@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import os
 from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Any, Literal
@@ -11,7 +13,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from shadow313.v4.shiatoali.evidence_manifest import build_evidence_manifest
+from shadow313.v4.shiatoali.evidence_manifest import (
+    build_evidence_manifest,
+    sign_evidence_manifest,
+)
 from shadow313.v4.shiatoali.forensic_report import (
     render_case_report_html,
     render_case_report_pdf,
@@ -88,6 +93,29 @@ def _load_case_evidence(
         "events": snapshot["events"],
         "alerts": snapshot["alerts"],
     }
+
+
+def _sign_manifest_if_configured(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Sign exports when configured; fail closed when signing is mandatory."""
+    encoded_key = os.getenv("SHIAATOALI_EVIDENCE_SIGNING_KEY")
+    signing_required = os.getenv("SHIAATOALI_EVIDENCE_SIGNING_REQUIRED", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if not encoded_key:
+        if signing_required:
+            raise RuntimeError("evidence signing is required but no signing key is configured")
+        return manifest
+    try:
+        private_key = base64.b64decode(encoded_key, validate=True)
+        return sign_evidence_manifest(
+            manifest,
+            private_key,
+            key_id=os.getenv("SHIAATOALI_EVIDENCE_SIGNING_KEY_ID"),
+        )
+    except (ValueError, RuntimeError) as exc:
+        raise RuntimeError("configured evidence signing key is invalid or unavailable") from exc
 
 
 def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
@@ -257,6 +285,7 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 telemetry["events"],
                 telemetry["alerts"],
             )
+            manifest = _sign_manifest_if_configured(manifest)
             audit = await run_in_threadpool(
                 store.record_evidence_manifest_export,
                 case_id=case_id,
@@ -268,6 +297,8 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
             raise HTTPException(status_code=404, detail="case not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         manifest["audit"] = audit
         return manifest
 
@@ -290,8 +321,11 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 telemetry["events"],
                 telemetry["alerts"],
             )
+            manifest = _sign_manifest_if_configured(manifest)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
         try:
             assessment = analyze_case_root_cause(
@@ -347,10 +381,15 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 "X-Content-Type-Options": "nosniff",
                 "Access-Control-Expose-Headers": (
                     "X-Shadow313-Manifest-SHA256, X-Shadow313-Report-SHA256, "
-                    "X-Shadow313-Audit-Status"
+                    "X-Shadow313-Audit-Status, X-Shadow313-Signature-Status, "
+                    "X-Shadow313-Signing-Key-ID"
                 ),
                 "X-Shadow313-Manifest-SHA256": manifest["manifest_sha256"],
                 "X-Shadow313-Report-SHA256": report_sha256,
+                "X-Shadow313-Signature-Status": (
+                    "signed" if manifest.get("signature") else "unsigned"
+                ),
+                "X-Shadow313-Signing-Key-ID": manifest.get("signing_key_id", ""),
                 "X-Shadow313-Audit-Status": audit["audit_status"],
             },
         )
