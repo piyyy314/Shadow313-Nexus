@@ -1,4 +1,3 @@
-# ruff: noqa: S310
 """
 shadow313.integrations.telegram.bot
 ────────────────────────────────────
@@ -35,9 +34,9 @@ import json
 import logging
 import os
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
+
+import requests
 import uuid
 from pathlib import Path
 
@@ -79,18 +78,24 @@ def _tg_request(method: str, payload: dict) -> dict | None:
         logger.warning("TELEGRAM_BOT_TOKEN not set")
         return None
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
-    data = json.dumps(payload).encode()
-    req = urllib.request.Request(
-        url, data=data, headers={"Content-Type": "application/json"}, method="POST"
-    )
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310  # nosec B310
-            return json.loads(resp.read())
-    except urllib.error.HTTPError as e:
-        logger.error("Telegram API %s: %s", e.code, e.read().decode())
+        response = requests.post(
+            url,
+            json=payload,
+            timeout=10,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            logger.error("Telegram API redirects are not allowed")
+            return None
+        response.raise_for_status()
+        result = response.json()
+        return result if isinstance(result, dict) else None
+    except requests.RequestException:
+        logger.error("Telegram request failed")
         return None
-    except Exception as e:
-        logger.error("Telegram request failed: %s", e)
+    except ValueError:
+        logger.error("Telegram API returned invalid JSON")
         return None
 
 
@@ -134,16 +139,34 @@ def _send_command_reply(chat_id: object, text: str) -> None:
         logger.warning("Failed to reply to Telegram command")
 
 
+def _api_request_url(path: str) -> str:
+    parsed = urllib.parse.urlsplit(API_URL)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username
+        or parsed.password
+    ):
+        raise RuntimeError("SHADOW313_API_URL must be an HTTP(S) URL without embedded credentials")
+    return f"{API_URL.rstrip('/')}/{path.lstrip('/')}"
+
+
 def _api_get(path: str, params: dict[str, object] | None = None) -> dict:
     """Fetch one authenticated, read-only API endpoint for Telegram commands."""
     key = os.environ.get("SHADOW313_API_KEY", "")
     if not key:
         raise RuntimeError("SHADOW313_API_KEY is not configured")
-    query = urllib.parse.urlencode(params or {})
-    url = f"{API_URL.rstrip('/')}{path}" + (f"?{query}" if query else "")
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "X-API-Key": key})
-    with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310  # nosec B310
-        data = json.loads(resp.read())
+    response = requests.get(
+        _api_request_url(path),
+        params=params or {},
+        headers={"Accept": "application/json", "X-API-Key": key},
+        timeout=10,
+        allow_redirects=False,
+    )
+    if 300 <= response.status_code < 400:
+        raise RuntimeError("API redirects are not allowed")
+    response.raise_for_status()
+    data = response.json()
     if not isinstance(data, dict):
         raise RuntimeError("API returned an invalid response")
     return data
@@ -154,18 +177,21 @@ def _api_post(path: str, payload: dict) -> dict:
     key = os.environ.get("SHADOW313_API_KEY", "")
     if not key:
         raise RuntimeError("SHADOW313_API_KEY is not configured")
-    request = urllib.request.Request(
-        f"{API_URL.rstrip('/')}/{path.lstrip('/')}",
-        data=json.dumps(payload).encode(),
+    response = requests.post(
+        _api_request_url(path),
+        json=payload,
         headers={
             "Accept": "application/json",
             "Content-Type": "application/json",
             "X-API-Key": key,
         },
-        method="POST",
+        timeout=15,
+        allow_redirects=False,
     )
-    with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310  # nosec B310
-        data = json.loads(response.read())
+    if 300 <= response.status_code < 400:
+        raise RuntimeError("API redirects are not allowed")
+    response.raise_for_status()
+    data = response.json()
     if not isinstance(data, dict):
         raise RuntimeError("API returned an invalid response")
     return data
@@ -457,21 +483,15 @@ def _fetch_events(since_ts: float) -> list[dict]:
     try:
         for page in range(max_pages):
             cursor = datetime.datetime.fromtimestamp(since_ts, datetime.UTC).isoformat()
-            query = urllib.parse.urlencode(
+            data = _api_get(
+                "/api/shiatoali/alerts",
                 {
                     "limit": page_size,
                     "offset": page * page_size,
                     "since": cursor,
                     "order": "asc",
-                }
+                },
             )
-            url = f"{API_URL.rstrip('/')}/api/shiatoali/alerts?{query}"
-            req = urllib.request.Request(
-                url,
-                headers={"Accept": "application/json", "X-API-Key": key},
-            )
-            with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310  # nosec B310
-                data = json.loads(resp.read())
             if isinstance(data, dict) and data.get("status") == "unavailable":
                 if not EVENT_PROVIDER_WARNED:
                     logger.warning("ShiatoAli alert provider is unavailable")
