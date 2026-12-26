@@ -16,11 +16,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/313-bind-verification-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/CyberShield-Suite.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -47,11 +42,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/docs/api.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/apt-simulation-69167.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -120,7 +110,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/contact.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -200,7 +190,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -336,17 +326,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shadow313.dev/docs/red-team-ops.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://shadow313.dev/docs/roi-calculator.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/s313-apt-simulation.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -575,4 +555,4 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  </urlset>
+</urlset>
