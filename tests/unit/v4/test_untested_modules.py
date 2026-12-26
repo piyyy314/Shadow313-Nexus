@@ -5,13 +5,17 @@ Coverage tests for previously untested v4 modules:
 - health_check, updater, simulation_harness
 - zeroday_evasion_sim, qiskit_alert_classifier
 """
+
 from __future__ import annotations
 import pytest
 import importlib
 import os
 
 # Resolve workspace root regardless of where pytest runs from
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+ROOT_DIR = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+)
+
 
 def root_path(rel: str) -> str:
     """Return absolute path relative to workspace root."""
@@ -19,6 +23,7 @@ def root_path(rel: str) -> str:
 
 
 # ── Helper: safe import ───────────────────────────────────────────────────────
+
 
 def safe_import(module_path: str):
     """Import module, skip if dependencies missing."""
@@ -31,6 +36,7 @@ def safe_import(module_path: str):
 
 
 # ── DNS Intercept ─────────────────────────────────────────────────────────────
+
 
 class TestDNSIntercept:
     def test_module_importable(self):
@@ -51,6 +57,7 @@ class TestDNSIntercept:
 
 # ── Aegis Core ────────────────────────────────────────────────────────────────
 
+
 class TestAegisCore:
     def test_module_importable(self):
         mod = safe_import("shadow313.v4.aegis.aegis")
@@ -63,11 +70,12 @@ class TestAegisCore:
         mod = safe_import("shadow313.v4.aegis.aegis")
         if mod is None:
             pytest.skip("Module not available")
-        public_attrs = [a for a in dir(mod) if not a.startswith('_')]
+        public_attrs = [a for a in dir(mod) if not a.startswith("_")]
         assert len(public_attrs) >= 1
 
 
 # ── PE Analyzer ───────────────────────────────────────────────────────────────
+
 
 class TestPEAnalyzer:
     def test_module_importable(self):
@@ -84,24 +92,25 @@ class TestPEAnalyzer:
         attrs = dir(mod)
         # Should have some PE analysis function or class
         assert any(
-            'pe' in a.lower() or 'analyze' in a.lower() or 'scan' in a.lower()
-            for a in attrs
+            "pe" in a.lower() or "analyze" in a.lower() or "scan" in a.lower() for a in attrs
         ), f"No PE analysis capability found in: {attrs}"
 
 
 # ── Ledger Engine ─────────────────────────────────────────────────────────────
 
+
 class TestLedgerEngine:
     def test_module_importable(self):
-        mod = safe_import("shadow313.v4.temporal_binding.ledger_engine") or \
-              safe_import("shadow313.v4.ledger.ledger_engine")
+        mod = safe_import("shadow313.v4.temporal_binding.ledger_engine") or safe_import(
+            "shadow313.v4.ledger.ledger_engine"
+        )
         # Ledger may be in different location
         if mod is None:
             # Check if file exists anywhere
             for root, dirs, files in os.walk(root_path("shadow313")):
-                dirs[:] = [d for d in dirs if d != '__pycache__']
+                dirs[:] = [d for d in dirs if d != "__pycache__"]
                 for f in files:
-                    if 'ledger' in f.lower() and f.endswith('.py'):
+                    if "ledger" in f.lower() and f.endswith(".py"):
                         pytest.skip(f"Ledger found at {root}/{f} but import path differs")
             pytest.skip("Ledger engine not yet implemented")
         assert mod is not None
@@ -109,14 +118,15 @@ class TestLedgerEngine:
     def test_ledger_file_exists(self):
         found = False
         for root, dirs, files in os.walk(root_path("shadow313")):
-            dirs[:] = [d for d in dirs if d != '__pycache__']
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
             for f in files:
-                if 'ledger' in f.lower() and f.endswith('.py'):
+                if "ledger" in f.lower() and f.endswith(".py"):
                     found = True
         assert found, "No ledger engine file found"
 
 
 # ── Simulation Harness ────────────────────────────────────────────────────────
+
 
 class TestSimulationHarness:
     def test_module_importable(self):
@@ -131,6 +141,7 @@ class TestSimulationHarness:
 
 # ── Zero-Day Evasion Sim ──────────────────────────────────────────────────────
 
+
 class TestZerodayEvasionSim:
     def test_module_importable(self):
         mod = safe_import("shadow313.v4.simulation.zeroday_evasion_sim")
@@ -143,16 +154,18 @@ class TestZerodayEvasionSim:
         mod = safe_import("shadow313.v4.simulation.zeroday_evasion_sim")
         if mod is None:
             pytest.skip("Module not available")
-        public_attrs = [a for a in dir(mod) if not a.startswith('_')]
+        public_attrs = [a for a in dir(mod) if not a.startswith("_")]
         assert len(public_attrs) >= 1
 
 
 # ── Health Check ──────────────────────────────────────────────────────────────
 
+
 class TestHealthCheck:
     def test_file_exists(self):
         found = any(
-            os.path.exists(p) for p in [
+            os.path.exists(p)
+            for p in [
                 "shadow313/v4/health_check.py",
                 "shadow313/v4/core/health_check.py",
                 "shadow313/health_check.py",
@@ -177,16 +190,20 @@ class TestHealthCheck:
 
 # ── Intelligence Module Integration ──────────────────────────────────────────
 
+
 class TestIntelligenceModuleIntegration:
     """Integration tests connecting all intelligence modules."""
 
     def test_honeypot_to_evidence_pipeline(self):
         """Honeypot event → ATT&CK mapping → Evidence Envelope."""
         from shadow313.v4.intelligence.honeypot_analyzer import HoneypotAnalyzer
-        from shadow313.v4.intelligence.evidence_envelope import EvidenceFactory, ProvenanceClassifier
+        from shadow313.v4.intelligence.evidence_envelope import (
+            EvidenceFactory,
+            ProvenanceClassifier,
+        )
 
         analyzer = HoneypotAnalyzer()
-        factory  = EvidenceFactory(source_system="HONEYPOT-WEB")
+        factory = EvidenceFactory(source_system="HONEYPOT-WEB")
 
         # Analyze event
         findings = analyzer.analyze_event(
@@ -209,9 +226,12 @@ class TestIntelligenceModuleIntegration:
     def test_simulation_to_evidence_pipeline(self):
         """Simulation result → Evidence Envelope with SIMULATION provenance."""
         from shadow313.v4.intelligence.global_threat_sim_v2 import GlobalThreatSimulatorV2
-        from shadow313.v4.intelligence.evidence_envelope import EvidenceFactory, ProvenanceClassifier
+        from shadow313.v4.intelligence.evidence_envelope import (
+            EvidenceFactory,
+            ProvenanceClassifier,
+        )
 
-        sim     = GlobalThreatSimulatorV2(seed=313)
+        sim = GlobalThreatSimulatorV2(seed=313)
         factory = EvidenceFactory(source_system="NEXUS-SIM")
 
         result = sim.run_full_simulation()
@@ -235,12 +255,13 @@ class TestIntelligenceModuleIntegration:
         from shadow313.v4.intelligence.pe7_evasion_sim import PE7EvasionRetrainingSimulator
         from shadow313.v4.intelligence.evidence_envelope import EvidenceFactory, ProvenanceClass
 
-        sim     = PE7EvasionRetrainingSimulator(seed=313)
+        sim = PE7EvasionRetrainingSimulator(seed=313)
         factory = EvidenceFactory(source_system="PE7-MODEL")
-        result  = sim.run_retraining()
+        result = sim.run_retraining()
 
         # Model output should be MODEL_GENERATED provenance
         from shadow313.v4.intelligence.evidence_envelope import EvidenceEnvelope
+
         env = EvidenceEnvelope(
             event_id="EVT-PE7-001",
             source_system="PE7-MODEL",
@@ -256,12 +277,14 @@ class TestIntelligenceModuleIntegration:
         from shadow313.v4.intelligence.evidence_envelope import EvidenceFactory
 
         tracker = WEForgeTracker()
-        tracker.register_decoy({
-            "ID": "GW-LURE-12958",
-            "Target Node": "vortex.ghost.watch.local",
-            "DNS Token Beacon": "audit-vault-781.vortex.ghost.watch.local",
-            "Watermark Type": "Linguistic",
-        })
+        tracker.register_decoy(
+            {
+                "ID": "GW-LURE-12958",
+                "Target Node": "vortex.ghost.watch.local",
+                "DNS Token Beacon": "audit-vault-781.vortex.ghost.watch.local",
+                "Watermark Type": "Linguistic",
+            }
+        )
 
         factory = EvidenceFactory(source_system="GHOST-WATCH")
         env = factory.from_weforge_decoy(
@@ -279,7 +302,7 @@ class TestIntelligenceModuleIntegration:
         from shadow313.v4.intelligence.evidence_envelope import EvidenceFactory
 
         analyzer = FirmwareBackdoorAnalyzer()
-        factory  = EvidenceFactory(source_system="NEXUS-VSAT")
+        factory = EvidenceFactory(source_system="NEXUS-VSAT")
 
         fw = b"\x00" * 50 + b"admin:admin\x00" + b"\x00" * 50
         result = analyzer.analyze(fw, name="test-fw")
@@ -300,7 +323,7 @@ class TestIntelligenceModuleIntegration:
         from shadow313.v4.detection.sigma_rules import get_rule_by_id
         from shadow313.v4.intelligence.evidence_envelope import EvidenceFactory
 
-        rule    = get_rule_by_id("nexus-sig-007")  # VSS deletion
+        rule = get_rule_by_id("nexus-sig-007")  # VSS deletion
         factory = EvidenceFactory(source_system="NEXUS-SIEM")
 
         assert rule is not None
@@ -317,6 +340,7 @@ class TestIntelligenceModuleIntegration:
 
 
 # ── Security Fix Verification ─────────────────────────────────────────────────
+
 
 class TestSecurityFixes:
     def test_no_md5_in_aegis_integration(self):
