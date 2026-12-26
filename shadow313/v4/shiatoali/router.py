@@ -75,12 +75,14 @@ def _load_case_evidence(
     store: ShiatoAliStore,
     case_id: str,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
-    """Load case metadata and its linked evidence for a single export request."""
-    case = store.get_case(case_id)
-    if case is None:
+    """Load case metadata and linked evidence from one consistent DB snapshot."""
+    snapshot = store.get_case_evidence_snapshot(case_id)
+    if snapshot is None:
         return None, None
-    telemetry = store.get_case_telemetry(case_id)
-    return case, telemetry
+    return snapshot["case"], {
+        "events": snapshot["events"],
+        "alerts": snapshot["alerts"],
+    }
 
 
 def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
@@ -257,6 +259,8 @@ def build_router(auth_dependency: Callable[..., Any]) -> APIRouter:
                 evidence_count=manifest["evidence_count"],
                 actor=actor,
             )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="case not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         manifest["audit"] = audit
