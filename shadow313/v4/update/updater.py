@@ -26,7 +26,7 @@ import time
 import urllib.parse
 import zipfile
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 import requests
@@ -35,7 +35,7 @@ from shadow313.core.safe_http import validate_http_url
 
 
 def _now_iso() -> str:
-    return datetime.now(UTC).isoformat()
+    return datetime.now(timezone.utc).isoformat()
 
 
 PYPI_PROJECT = "shadow313-nexus"
@@ -286,6 +286,8 @@ class IntegrityVerifier:
                 ]
                 if len(metadata_files) != 1:
                     return {"valid": False, "error": "Wheel must contain exactly one METADATA file"}
+                if archive.getinfo(metadata_files[0]).file_size > 1_000_000:
+                    return {"valid": False, "error": "Wheel METADATA exceeds the permitted size"}
                 metadata = archive.read(metadata_files[0]).decode("utf-8", "replace")
         except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
             return {"valid": False, "error": f"Invalid wheel archive: {exc}"}
