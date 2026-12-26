@@ -1,4 +1,4 @@
-name: Shadow313 NEXUS — 12-Layer Supply-Chain & CVE Pipeline
+name: Shadow313 NEXUS — 13-Stage Supply-Chain Integrity Gate
 
 on:
   schedule:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   supply-chain-13-stage:
-    name: "13-Stage Supply-Chain Security Gate"
+    name: "13-Stage Supply-Chain Integrity Gate"
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
