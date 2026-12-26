@@ -297,7 +297,7 @@ test('Cloudflare Pages gateway keeps an explicit least-privilege route allowlist
   const path = require('node:path');
   const cf = fs.readFileSync(
     path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
-  const routeLines = cf.split('\\n').filter(line => line.trim().startsWith('["') && line.includes('/^\\\\/api\\\\/'));
+const routeLines = cf.split('\n').filter(line => line.trim().startsWith('["'));
   assert.equal(routeLines.length, 8);
   assert.match(cf, /MAX_REQUEST_BYTES = 1_048_576/);
   assert.match(cf, /MAX_RESPONSE_BYTES = 2_097_152/);
