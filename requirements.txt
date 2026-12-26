@@ -14,7 +14,7 @@ pyspx>=0.5.0
 
 # AI / ML
 numpy>=2.3.3
-scikit-learn>=1.10.0
+scikit-learn>=1.9.1
 
 # API
 fastapi>=0.116.1
