@@ -9,11 +9,10 @@ const backendRoutes = [
   ['GET', /^\/api\/bind\/(?!create$)[^/]+$/],
   ['GET', /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
   ['POST', /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat|events)$/],
-  ['GET', /^\/api\/shiatoali(?:\/.*)?$/],
-  ['POST', /^\/api\/shiatoali(?:\/.*)?$/],
+  ['GET', /^\/api\/shiatoali\/(health|events|alerts|cases(?:\/[^/]+)?)$/],
+  ['POST', /^\/api\/shiatoali\/(events|cases)$/],
   ['PATCH', /^\/api\/shiatoali\/cases\/[^/]+$/],
 ];
-
 const MAX_REQUEST_BYTES = 1_048_576;
 const MAX_RESPONSE_BYTES = 2_097_152;
 
