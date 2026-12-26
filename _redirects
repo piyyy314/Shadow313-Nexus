@@ -162,7 +162,7 @@
 /attck /docs/attck.html 200
 /pqc /docs/pqc.html 200
 /analysis /docs/index.html 200
-/evidence /docs/evidence-register.html 200
+/evidence /docs/index.html 302
 /docs /docs/index.html 200
 /launch-checklist /docs/quickstart.html 200
 /docs/launch-checklist.html /docs/quickstart.html 301
