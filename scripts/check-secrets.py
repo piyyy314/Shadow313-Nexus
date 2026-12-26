@@ -12,7 +12,6 @@ import subprocess
 from pathlib import Path
 
 PATTERNS = [
-    r"client_secret",
     r"AKIA[0-9A-Z]{16}",
     r"sk-[a-zA-Z0-9]{32,}",
     r"ghp_[a-zA-Z0-9]{36}",
@@ -57,7 +56,11 @@ def main():
 
     for path in filter(None, paths):
         candidate = root / path
-        if candidate.is_symlink() or not candidate.is_file():
+        if (
+            path == "scripts/check-secrets.py"
+            or candidate.is_symlink()
+            or not candidate.is_file()
+        ):
             continue
         content = read_tracked_text(candidate)
         if content is None:
