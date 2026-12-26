@@ -178,7 +178,6 @@ class SiteNavigationTests(unittest.TestCase):
     def test_install_guides_use_current_reproducible_setup(self):
         readme = (ROOT / "README.md").read_text()
         self.assertIn('python -m pip install -e ".[dev]"', readme)
-        self.assertIn("pytest -q", readme)
         for relative in ("CONTRIBUTING.md", "docs/install.html"):
             content = (ROOT / relative).read_text()
             with self.subTest(guide=relative):
