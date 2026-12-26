@@ -1,4 +1,3 @@
-# ruff: noqa: S310
 """Unified AI inference engine for Ollama, OpenAI-compatible APIs, and AI gateways."""
 
 from __future__ import annotations
@@ -7,8 +6,8 @@ import collections.abc
 import json
 import os
 import socket
-import urllib.error
-import urllib.request
+
+import requests
 
 
 class AIEngine:
@@ -99,7 +98,7 @@ class AIEngine:
             raise ValueError("AI endpoint must include a host and must not include user info")
         if parsed.query or parsed.fragment:
             raise ValueError("AI endpoint must not include a query string or fragment")
-        # Accessing .port validates malformed port strings before any urllib.request.
+        # Accessing .port validates malformed port strings before any HTTP request.
         _ = parsed.port
         if host in self._BLOCKED_HOSTS:
             raise ValueError(f"AI endpoint host '{host}' is blocked")
@@ -196,9 +195,15 @@ class AIEngine:
             return False
         try:
             if self.backend == "ollama":
-                req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
-                with urllib.request.urlopen(req, timeout=5):  # nosec B310
-                    return True
+                response = requests.get(
+                    f"{self.endpoint}/api/tags",
+                    timeout=5,
+                    allow_redirects=False,
+                )
+                if 300 <= response.status_code < 400:
+                    return False
+                response.raise_for_status()
+                return True
             # For openai-compatible, just check the key is set
             return bool(self._api_key)
         except Exception:
@@ -209,10 +214,16 @@ class AIEngine:
         if self.backend != "ollama":
             return []
         try:
-            req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
-            with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310
-                data = json.loads(resp.read())
-                return [m["name"] for m in data.get("models", [])]
+            response = requests.get(
+                f"{self.endpoint}/api/tags",
+                timeout=10,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                return []
+            response.raise_for_status()
+            data = response.json()
+            return [m["name"] for m in data.get("models", [])]
         except Exception:
             return []
 
@@ -238,19 +249,20 @@ class AIEngine:
             "stream": False,
             "options": {"num_ctx": self.ctx_win},
         }
-        body = json.dumps(payload).encode()
-        req = urllib.request.Request(
-            f"{self.endpoint}/api/chat",
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
-                data = json.loads(resp.read())
-                return data.get("message", {}).get("content", "").strip()
-        except urllib.error.URLError as exc:
-            return f"[AI error — Ollama unreachable: {exc.reason}]"
+            response = requests.post(
+                f"{self.endpoint}/api/chat",
+                json=payload,
+                timeout=self.timeout,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                return "[AI error — Ollama redirects are not allowed]"
+            response.raise_for_status()
+            data = response.json()
+            return data.get("message", {}).get("content", "").strip()
+        except requests.RequestException:
+            return "[AI error — Ollama unreachable]"
         except Exception as exc:
             return f"[AI error: {exc}]"
 
@@ -264,35 +276,38 @@ class AIEngine:
             "stream": True,
             "options": {"num_ctx": self.ctx_win},
         }
-        body = json.dumps(payload).encode()
-        req = urllib.request.Request(
-            f"{self.endpoint}/api/chat",
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
-                # FIX: add packet counter to prevent infinite loop if 'done' never arrives
+            with requests.post(
+                f"{self.endpoint}/api/chat",
+                json=payload,
+                timeout=self.timeout,
+                stream=True,
+                allow_redirects=False,
+            ) as response:
+                if 300 <= response.status_code < 400:
+                    yield "[AI stream error: redirects are not allowed]"
+                    return
+                response.raise_for_status()
                 max_packets = 10_000
                 count = 0
-                for line in resp:
+                for line in response.iter_lines():
                     count += 1
                     if count > max_packets:
                         yield "\n[stream truncated — max packets reached]"
                         break
-                    line = line.strip()
                     if not line:
                         continue
                     try:
-                        chunk = json.loads(line)
+                        chunk = json.loads(line.decode("utf-8"))
                         token = chunk.get("message", {}).get("content", "")
                         if token:
                             yield token
                         if chunk.get("done"):
                             break
-                    except json.JSONDecodeError:
+                    except (UnicodeDecodeError, json.JSONDecodeError):
                         continue
+        except requests.RequestException:
+            yield "[AI stream error: connection failed]"
         except Exception as exc:
             yield f"[AI stream error: {exc}]"
 
@@ -308,23 +323,28 @@ class AIEngine:
             ],
             "max_tokens": self.ctx_win,
         }
-        body = json.dumps(payload).encode()
-        req = urllib.request.Request(
-            (
-                f"{self.endpoint}/chat/completions"
-                if self.endpoint.endswith("/v1")
-                else f"{self.endpoint}/v1/chat/completions"
-            ),
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self._api_key}",
-            },
-            method="POST",
+        url = (
+            f"{self.endpoint}/chat/completions"
+            if self.endpoint.endswith("/v1")
+            else f"{self.endpoint}/v1/chat/completions"
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
-                data = json.loads(resp.read())
-                return data["choices"][0]["message"]["content"].strip()
-        except Exception as exc:
-            return f"[AI error: {exc}]"
+            response = requests.post(
+                url,
+                json=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self._api_key}",
+                },
+                timeout=self.timeout,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                return "[AI error: provider redirects are not allowed]"
+            response.raise_for_status()
+            data = response.json()
+            return data["choices"][0]["message"]["content"].strip()
+        except requests.RequestException:
+            return "[AI error: provider request failed]"
+        except (KeyError, ValueError, TypeError) as exc:
+            return f"[AI error: invalid provider response: {exc}]"

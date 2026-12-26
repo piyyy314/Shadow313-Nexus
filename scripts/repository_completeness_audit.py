@@ -129,7 +129,7 @@ def read_text(path: Path) -> str:
 def add_finding(state: AuditState, severity: str, category: str, message: str,
                 path: str = "", line: int | None = None, evidence: str = "",
                 remediation: str = "") -> None:
-    digest = hashlib.sha1(f"{category}|{path}|{line}|{message}".encode()).hexdigest()[:10]
+    digest = hashlib.sha256(f"{category}|{path}|{line}|{message}".encode()).hexdigest()[:10]
     state.findings.append(Finding(f"S313-{digest}", severity, category, message, path, line, evidence[:500], remediation))
 
 

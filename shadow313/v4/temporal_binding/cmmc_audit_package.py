@@ -40,13 +40,13 @@ import os
 import secrets
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Optional
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _now_313() -> int:
@@ -386,21 +386,22 @@ class CMMCAuditPackageBuilder:
 
     def _try_ipfs(self, content: str) -> str:
         try:
-            from urllib import request as urlreq
+            import requests
 
-            req = urlreq.Request(
+            response = requests.post(
                 f"{self._ipfs_api}/api/v0/add",
                 data=content.encode(),
                 headers={"Content-Type": "application/octet-stream"},
-                method="POST",
+                timeout=3,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=3
-            ) as resp:  # nosec B310 - fixed public compliance reference endpoint
-                result = json.loads(resp.read())
-                cid = result.get("Hash", "")
-                if cid:
-                    return f"anchored:{cid}"
+            if 300 <= response.status_code < 400:
+                raise ValueError("IPFS endpoint redirects are not allowed")
+            response.raise_for_status()
+            result = response.json()
+            cid = result.get("Hash", "")
+            if cid:
+                return f"anchored:{cid}"
         except Exception:
             pass
         return "no-ipfs"
@@ -466,7 +467,8 @@ class CMMCAuditPackageBuilder:
         if not self._receipts:
             raise ValueError("No receipts to package")
 
-        package_id = f"S313-AUDIT-{datetime.now(timezone.utc).strftime('%Y-%m-%d')}-{secrets.token_hex(4).upper()}"
+        package_date = datetime.now(UTC).strftime("%Y-%m-%d")
+        package_id = f"S313-AUDIT-{package_date}-{secrets.token_hex(4).upper()}"
 
         # Build Merkle tree from leaf hashes
         leaf_hashes = [r.leaf_hash for r in self._receipts]

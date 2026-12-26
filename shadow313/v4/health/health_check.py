@@ -22,13 +22,15 @@ import shutil
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import requests
+
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 @dataclass
@@ -475,19 +477,23 @@ class SystemHealthChecker:
             )
 
     def _check_network(self) -> HealthCheck:
-        from urllib import request as urlreq
+        import requests
 
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 "https://api.first.org/data/v1/epss?cve=CVE-2021-44228",
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=5,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=5
-            ) as resp:  # nosec B310 - fixed public health-check API endpoints
-                return HealthCheck(
-                    "Network Connectivity", "OK", f"Internet reachable (HTTP {resp.status})"
-                )
+            if 300 <= response.status_code < 400:
+                raise ValueError("EPSS endpoint redirects are not allowed")
+            response.raise_for_status()
+            return HealthCheck(
+                "Network Connectivity",
+                "OK",
+                f"Internet reachable (HTTP {response.status_code})",
+            )
         except Exception as exc:
             return HealthCheck(
                 "Network Connectivity",
@@ -496,32 +502,38 @@ class SystemHealthChecker:
             )
 
     def _check_nvd_api(self) -> HealthCheck:
-        from urllib import request as urlreq
 
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1",
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=10,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed public health-check API endpoints
-                return HealthCheck("NVD API", "OK", f"NVD API reachable (HTTP {resp.status})")
+            if 300 <= response.status_code < 400:
+                raise ValueError("NVD endpoint redirects are not allowed")
+            response.raise_for_status()
+            return HealthCheck(
+                "NVD API", "OK", f"NVD API reachable (HTTP {response.status_code})"
+            )
         except Exception as exc:
             return HealthCheck("NVD API", "WARN", f"NVD API unreachable: {exc}")
 
     def _check_epss_api(self) -> HealthCheck:
-        from urllib import request as urlreq
 
         try:
-            req = urlreq.Request(
+            response = requests.get(
                 "https://api.first.org/data/v1/epss?cve=CVE-2021-44228",
                 headers={"User-Agent": "shadow313/4.0"},
+                timeout=10,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed public health-check API endpoints
-                return HealthCheck("EPSS API", "OK", f"EPSS API reachable (HTTP {resp.status})")
+            if 300 <= response.status_code < 400:
+                raise ValueError("EPSS endpoint redirects are not allowed")
+            response.raise_for_status()
+            return HealthCheck(
+                "EPSS API", "OK", f"EPSS API reachable (HTTP {response.status_code})"
+            )
         except Exception as exc:
             return HealthCheck("EPSS API", "WARN", f"EPSS API unreachable: {exc}")
 
@@ -664,15 +676,18 @@ class HealthModule:
         # Summary
         if report.overall == "HEALTHY":
             self.out.success(
-                f"System HEALTHY: {report.ok_count} OK, {report.warn_count} WARN, {report.fail_count} FAIL"
+                f"System HEALTHY: {report.ok_count} OK, {report.warn_count} WARN, "
+                    f"{report.fail_count} FAIL"
             )
         elif report.overall == "WARNING":
             self.out.warn(
-                f"System WARNING: {report.ok_count} OK, {report.warn_count} WARN, {report.fail_count} FAIL"
+                f"System WARNING: {report.ok_count} OK, {report.warn_count} WARN, "
+                    f"{report.fail_count} FAIL"
             )
         else:
             self.out.error(
-                f"System DEGRADED: {report.ok_count} OK, {report.warn_count} WARN, {report.fail_count} FAIL"
+                f"System DEGRADED: {report.ok_count} OK, {report.warn_count} WARN, "
+                    f"{report.fail_count} FAIL"
             )
 
         report_dict = report.to_dict()

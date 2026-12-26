@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib import request as urlreq
+import requests
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -171,20 +171,21 @@ class HTTPWebhookDelivery:
 
         try:
             validate_http_url(target, allow_private=True)
-            req = urlreq.Request(
+            response = requests.request(
+                method,
                 target,
                 data=payload_bytes,
                 headers=req_headers,
-                method=method,
+                timeout=timeout_ms / 1000,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=timeout_ms / 1000
-            ) as resp:  # nosec B310 - configured webhook URL validated above
-                return {
-                    "status_code": resp.status,
-                    "success": 200 <= resp.status < 300,
-                    "payload_hash": payload_hash,
-                }
+            if 300 <= response.status_code < 400:
+                raise ValueError("Webhook redirects are not allowed")
+            return {
+                "status_code": response.status_code,
+                "success": 200 <= response.status_code < 300,
+                "payload_hash": payload_hash,
+            }
         except Exception as exc:
             return {
                 "status_code": 0,

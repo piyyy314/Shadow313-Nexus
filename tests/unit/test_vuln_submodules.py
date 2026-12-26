@@ -1,7 +1,7 @@
 """CVE storage, dependency parsing, contextual scoring and exploit lookup."""
 
 import json
-from io import BytesIO
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -74,8 +74,14 @@ def test_nvd_import_selects_english_and_supported_cvss_metrics(
             }
         ]
     }
-    fetch = Mock(return_value=BytesIO(json.dumps(payload).encode()))
-    monkeypatch.setattr("shadow313.modules.vuln.cve_db.urlreq.urlopen", fetch)
+    fetch = Mock(
+        return_value=SimpleNamespace(
+            status_code=200,
+            raise_for_status=Mock(),
+            json=Mock(return_value=payload),
+        )
+    )
+    monkeypatch.setattr("shadow313.modules.vuln.cve_db.requests.get", fetch)
     records = db.update_from_nvd("widget", api_key="synthetic-test-key")
     assert len(records) == 1
     assert records[0]["description"] == "widget flaw"
@@ -84,14 +90,14 @@ def test_nvd_import_selects_english_and_supported_cvss_metrics(
     assert len(records[0]["references"]) == 5
     assert db.record_count() == 1
     assert json.loads(db.get_cve("CVE-TEST-3")["references"]) == records[0]["references"]
-    assert fetch.call_args.args[0].get_header("Apikey") == "synthetic-test-key"
+    assert fetch.call_args.kwargs["headers"]["apiKey"] == "synthetic-test-key"
     assert fetch.call_args.kwargs["timeout"] == 30
 
 
 def test_nvd_failure_leaves_existing_database_untouched(db, monkeypatch):
     db.insert_cve({"id": "CVE-TEST-1"})
     monkeypatch.setattr(
-        "shadow313.modules.vuln.cve_db.urlreq.urlopen", Mock(side_effect=OSError("offline"))
+        "shadow313.modules.vuln.cve_db.requests.get", Mock(side_effect=OSError("offline"))
     )
     assert db.update_from_nvd() == [{"error": "offline"}]
     assert db.record_count() == 1
@@ -194,8 +200,14 @@ def test_contextual_modifiers_are_composed_and_kev_overrides(exploit, internet, 
 
 def test_exploit_checker_caps_details_preserves_total_and_caches(monkeypatch):
     pocs = [{"html_url": f"https://example.invalid/{i}", "stargazers_count": i} for i in range(7)]
-    fetch = Mock(return_value=BytesIO(json.dumps({"pocs": pocs}).encode()))
-    monkeypatch.setattr("shadow313.modules.vuln.exploit_check.urlreq.urlopen", fetch)
+    fetch = Mock(
+        return_value=SimpleNamespace(
+            status_code=200,
+            raise_for_status=Mock(),
+            json=Mock(return_value={"pocs": pocs}),
+        )
+    )
+    monkeypatch.setattr("shadow313.modules.vuln.exploit_check.requests.get", fetch)
     checker = ExploitChecker()
     result = checker.check("CVE-TEST-1")
     assert result["poc_count"] == 7
@@ -208,7 +220,7 @@ def test_exploit_checker_caps_details_preserves_total_and_caches(monkeypatch):
 
 def test_exploit_lookup_failure_is_safe_and_cached(monkeypatch):
     fetch = Mock(side_effect=OSError("offline"))
-    monkeypatch.setattr("shadow313.modules.vuln.exploit_check.urlreq.urlopen", fetch)
+    monkeypatch.setattr("shadow313.modules.vuln.exploit_check.requests.get", fetch)
     checker = ExploitChecker()
     assert checker.check("CVE-TEST-1") == {"cve": "CVE-TEST-1", "poc_count": 0, "pocs": []}
     assert checker.check("CVE-TEST-1")["poc_count"] == 0

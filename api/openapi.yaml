@@ -348,17 +348,6 @@ paths:
         "422": {description: Invalid event metadata or unsupported fields}
         "503": {description: Event API disabled until an API key is configured}
 
-  /api/events/stats:
-    get:
-      summary: Get persistent event-bus statistics
-      operationId: getEventBusStats
-      security:
-        - ApiKeyAuth: []
-      responses:
-        "200": {description: Persisted event counts by severity and type}
-        "401": {description: Unauthorized}
-        "503": {description: Event API disabled until an API key is configured}
-
   /api/shiatoali/health:
     get:
       summary: ShiatoAli SOC service health and record counts
@@ -595,6 +584,43 @@ paths:
         "401": {description: Unauthorized}
         "404": {description: Case not found}
         "422": {description: Case telemetry exceeds analysis limits}
+
+  /api/shiatoali/cases/{case_id}/forensic-report:
+    get:
+      summary: Export an audited forensic case report
+      description: >-
+        Generates a sanitized HTML or optional PDF report from case-linked
+        telemetry. The export is recorded in case activity and includes a
+        SHA-256 report digest. Hashes support integrity checking but do not
+        prove authorship, source authenticity, or immutable retention.
+      operationId: shiatoaliExportForensicCaseReport
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: {type: string}
+        - name: format
+          in: query
+          schema: {type: string, enum: [html, pdf], default: html}
+      responses:
+        "200":
+          description: Sanitized forensic report attachment
+          headers:
+            X-Shadow313-Report-SHA256:
+              schema: {type: string, pattern: "^[a-f0-9]{64}$"}
+            X-Shadow313-Audit-Status:
+              schema: {type: string, enum: [recorded]}
+          content:
+            text/html:
+              schema: {type: string}
+            application/pdf:
+              schema: {type: string, format: binary}
+        "401": {description: Unauthorized}
+        "404": {description: Case or case telemetry not found}
+        "422": {description: Evidence snapshot could not be rendered}
+        "503": {description: Optional PDF renderer is unavailable}
 
   /api/shiatoali/alerts:
     get:

@@ -1,9 +1,8 @@
 """shadow313.modules.recon.geoip — GeoIP enrichment via ip-api.com with session cache."""
 
 from __future__ import annotations
-import json
 import time
-from urllib import request as urlreq
+import requests
 
 
 class GeoIPEnricher:
@@ -36,11 +35,16 @@ class GeoIPEnricher:
         """Query ip-api.com, returning an error mapping on request or JSON decoding failure."""
         url = self.API_URL.format(ip=ip)
         try:
-            req = urlreq.Request(url, headers={"User-Agent": "shadow313/2.0"})
-            with urlreq.urlopen(
-                req, timeout=8
-            ) as resp:  # nosec B310 - fixed ip-api.com GeoIP endpoint
-                return json.loads(resp.read())
+            response = requests.get(
+                url,
+                headers={"User-Agent": "shadow313/2.0"},
+                timeout=8,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("GeoIP redirects are not allowed")
+            response.raise_for_status()
+            return response.json()
         except Exception:
             return {"query": ip, "error": "GeoIP lookup failed"}
 

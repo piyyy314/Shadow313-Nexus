@@ -1,9 +1,0 @@
-{
-  "execution_id": "exec-1",
-  "workflow_id": "wf-1",
-  "node_id": "n1",
-  "payload": {},
-  "error": "Error 1",
-  "retry_history": [],
-  "enqueued_at": "2026-12-25T07:37:58.185347+00:00"
-}

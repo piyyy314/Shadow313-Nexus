@@ -5,11 +5,9 @@ Tests the matarmohamad313/shadow313-nexus model across all core domains.
 Run: python3 ollama/test_shadow313_model.py
 """
 
-import json
 import time
 import sys
-import urllib.request
-import urllib.error
+import requests
 
 # ── Config ────────────────────────────────────────────────────
 OLLAMA_API   = "http://localhost:11434"
@@ -127,39 +125,43 @@ TESTS = [
 
 def query_ollama(prompt: str, model: str = MODEL_NAME, timeout: int = TIMEOUT) -> str:
     """Send a prompt to Ollama API and return the response text."""
-    payload = json.dumps({
+    payload = {
         "model": model,
         "prompt": prompt,
         "stream": False,
         "options": {
             "temperature": 0.2,
             "num_ctx": 4096,
-        }
-    }).encode("utf-8")
-
-    req = urllib.request.Request(
-        f"{OLLAMA_API}/api/generate",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
+        },
+    }
 
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            return data.get("response", "").strip()
-    except urllib.error.URLError as e:
-        return f"ERROR: {e}"
-    except Exception as e:
-        return f"ERROR: {e}"
+        response = requests.post(
+            f"{OLLAMA_API}/api/generate",
+            json=payload,
+            timeout=timeout,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            return "ERROR: Ollama redirects are not allowed"
+        response.raise_for_status()
+        data = response.json()
+        return data.get("response", "").strip()
+    except requests.RequestException as exc:
+        return f"ERROR: {exc}"
+    except Exception as exc:
+        return f"ERROR: {exc}"
 
 
 def check_ollama_running() -> bool:
     """Check if Ollama API is reachable."""
     try:
-        req = urllib.request.Request(f"{OLLAMA_API}/api/tags")
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            return resp.status == 200
+        response = requests.get(
+            f"{OLLAMA_API}/api/tags",
+            timeout=5,
+            allow_redirects=False,
+        )
+        return response.status_code == 200
     except Exception:
         return False
 
@@ -167,11 +169,17 @@ def check_ollama_running() -> bool:
 def check_model_exists() -> bool:
     """Check if the Shadow313 model is available locally."""
     try:
-        req = urllib.request.Request(f"{OLLAMA_API}/api/tags")
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            models = [m.get("name", "") for m in data.get("models", [])]
-            return any("shadow313" in m.lower() for m in models)
+        response = requests.get(
+            f"{OLLAMA_API}/api/tags",
+            timeout=5,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            return False
+        response.raise_for_status()
+        data = response.json()
+        models = [m.get("name", "") for m in data.get("models", [])]
+        return any("shadow313" in m.lower() for m in models)
     except Exception:
         return False
 

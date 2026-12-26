@@ -122,28 +122,24 @@ class TestAIEngineConfig:
         assert engine._api_key == "gateway-secret"
 
     def test_openai_compatible_backend_sends_selected_key(self, monkeypatch):
-        import json
         from shadow313.core import ai_engine
 
         seen = {}
 
         class FakeResponse:
-            def __enter__(self):
-                return self
+            status_code = 200
 
-            def __exit__(self, *args):
+            def raise_for_status(self):
                 return None
 
-            def read(self):
-                return json.dumps({
-                    "choices": [{"message": {"content": "ok"}}],
-                }).encode()
+            def json(self):
+                return {"choices": [{"message": {"content": "ok"}}]}
 
-        def fake_urlopen(req, timeout):
-            seen["authorization"] = req.get_header("Authorization")
+        def fake_post(url, **kwargs):
+            seen["authorization"] = kwargs["headers"]["Authorization"]
             return FakeResponse()
 
-        monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr(ai_engine.requests, "post", fake_post)
         engine = AIEngine({
             "backend": "gateway",
             "endpoint": "https://gateway.example/v1",

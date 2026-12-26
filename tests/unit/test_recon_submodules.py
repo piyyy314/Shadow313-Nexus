@@ -4,7 +4,6 @@ import asyncio
 import json
 import socket
 import sys
-from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -123,8 +122,14 @@ def test_ct_logs_filter_apex_and_unrelated_domains_deduplicate_wildcards(monkeyp
         {"name_value": "other.invalid\nwww.example.invalid"},
         {},
     ]
-    fetch = Mock(return_value=BytesIO(json.dumps(payload).encode()))
-    monkeypatch.setattr("shadow313.modules.recon.subdomain.urlreq.urlopen", fetch)
+    fetch = Mock(
+        return_value=SimpleNamespace(
+            status_code=200,
+            raise_for_status=Mock(),
+            json=Mock(return_value=payload),
+        )
+    )
+    monkeypatch.setattr("shadow313.modules.recon.subdomain.requests.get", fetch)
     discoverer = SubdomainDiscoverer("example.invalid")
     assert set(discoverer.from_ct_logs()) == {"api.example.invalid", "www.example.invalid"}
     assert set(discoverer.found) == {"api.example.invalid", "www.example.invalid"}
@@ -133,7 +138,7 @@ def test_ct_logs_filter_apex_and_unrelated_domains_deduplicate_wildcards(monkeyp
 
 def test_ct_failure_and_wordlist_rate_limit_do_not_stop_discovery(monkeypatch):
     monkeypatch.setattr(
-        "shadow313.modules.recon.subdomain.urlreq.urlopen", Mock(side_effect=OSError)
+        "shadow313.modules.recon.subdomain.requests.get", Mock(side_effect=OSError)
     )
     resolve = Mock(side_effect=[socket.gaierror(), [("resolved",)]])
     sleep = Mock()
@@ -160,7 +165,7 @@ def test_geoip_bulk_caps_requests_and_reuses_cache(monkeypatch):
 
 def test_geoip_failed_fetch_is_cached(monkeypatch):
     fetch = Mock(side_effect=OSError("offline"))
-    monkeypatch.setattr("shadow313.modules.recon.geoip.urlreq.urlopen", fetch)
+    monkeypatch.setattr("shadow313.modules.recon.geoip.requests.get", fetch)
     enricher = GeoIPEnricher()
     assert enricher.lookup("192.0.2.1") == {"query": "192.0.2.1", "error": "GeoIP lookup failed"}
     assert enricher.lookup("192.0.2.1")["error"] == "GeoIP lookup failed"

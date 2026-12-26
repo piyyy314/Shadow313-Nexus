@@ -45,7 +45,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Optional
 
 from shadow313.core.safe_http import validate_http_url
@@ -54,7 +54,7 @@ logger = logging.getLogger("shadow313.anchor_strategies")
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 # ── Anchor result ─────────────────────────────────────────────────────────────
@@ -432,25 +432,26 @@ class HybridAnchor:
             # Circuit breaker: stop trying after 3 consecutive failures
             return None
         try:
-            from urllib import request as urlreq
+            import requests
 
             data = content.encode()
             validate_http_url(self._ipfs_api, allow_private=True)
-            req = urlreq.Request(
+            response = requests.post(
                 f"{self._ipfs_api}/api/v0/add",
                 data=data,
                 headers={"Content-Type": "application/octet-stream"},
-                method="POST",
+                timeout=3,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=3
-            ) as resp:  # nosec B310 - configured IPFS endpoint validated above
-                result = json.loads(resp.read())
-                cid = result.get("Hash", "")
-                if cid:
-                    self._ipfs_available = True
-                    self._ipfs_failures = 0
-                    return cid
+            if 300 <= response.status_code < 400:
+                raise ValueError("IPFS endpoint redirects are not allowed")
+            response.raise_for_status()
+            result = response.json()
+            cid = result.get("Hash", "")
+            if cid:
+                self._ipfs_available = True
+                self._ipfs_failures = 0
+                return cid
         except Exception as exc:
             self._ipfs_failures += 1
             logger.debug("IPFS unavailable (failure %d/3): %s", self._ipfs_failures, exc)

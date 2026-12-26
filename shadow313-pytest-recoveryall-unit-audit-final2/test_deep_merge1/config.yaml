@@ -1,4 +1,0 @@
-shadow313:
-  ai:
-    model: llama3:8b
-    backend: ollama

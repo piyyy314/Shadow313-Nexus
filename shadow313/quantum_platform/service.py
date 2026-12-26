@@ -24,7 +24,7 @@ class QuantumService:
         self.binder = binder or TemporalBinder()
         self.ipfs = ipfs
 
-    def execute(
+    def run(
         self,
         goal: str,
         *,
@@ -78,3 +78,6 @@ class QuantumService:
             "ipfs_cid": ipfs_cid,
             "ipfs_anchored": ipfs_cid is not None,
         }
+
+    # Backward-compatible alias for existing integrations.
+    execute = run
