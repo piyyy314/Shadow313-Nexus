@@ -82,3 +82,14 @@ test('download portal keeps its bundled pages private and uses safe download han
   assert.doesNotMatch(portal, /event\.target/);
   assert.match(portal, /setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 1000\)/);
 });
+
+test('homepage distinguishes demo counters from connected production services', () => {
+  const homepage = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(homepage, /Project and demo notice:/);
+  assert.match(homepage, /not live services, verified results, signed attestations, or deployment telemetry/i);
+  assert.match(homepage, /id="stat-binds">0<\/div>/);
+  assert.match(homepage, /<div class="stat-num">0<\/div>\s*<div class="stat-label">Connected quantum backends<\/div>/);
+  assert.match(homepage, /Illustrative catalogue entries/);
+  assert.match(homepage, /Optional Provider Integrations — Not Connected in This Demo/);
+  assert.doesNotMatch(homepage, /48,291|Nanosecond-Precision Binding|100% ATT&CK coverage/i);
+});
