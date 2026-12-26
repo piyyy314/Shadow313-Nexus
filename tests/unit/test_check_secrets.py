@@ -33,7 +33,10 @@ class SecretScannerTests(unittest.TestCase):
 
     def test_dynamic_secret_reference_is_not_treated_as_literal(self):
         content = "SHADOW313_API_KEY = " + repr("${{ secrets.SHADOW313_API_KEY }}")
-        self.assertEqual(list(check_secrets.violations(".github/workflows/ci.yml", content, {})), [])
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [],
+        )
 
     def test_identifier_label_is_not_treated_as_credential(self):
         line = "PRIVATE_KEY = " + repr("private_key")
