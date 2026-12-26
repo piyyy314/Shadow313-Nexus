@@ -5,7 +5,6 @@ Tests the matarmohamad313/shadow313-nexus model across all core domains.
 Run: python3 ollama/test_shadow313_model.py
 """
 
-import json
 import time
 import sys
 import requests
