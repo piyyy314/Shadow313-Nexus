@@ -140,6 +140,8 @@ line-length = 100
 select = ["E","F","W","I","N","UP","S","B","A","C4"]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+"tests/unit/v4/test_secrets_manager.py" = ["S108"]
 "tests/unit/quantum_platform/*.py" = ["S101"]
 "ghost-watch-terminal/__init__.py" = ["N999", "W292"]
 "ghost-watch-terminal/ghost_watch_advanced.py" = ["E401", "F401", "I001", "W292"]
