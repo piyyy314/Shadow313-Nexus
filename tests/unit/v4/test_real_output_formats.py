@@ -577,6 +577,23 @@ class TestAegisForensicsDump:
         assert "signature_matching_ledger" in dump
         assert "ebpf_kernel_execution_logs" in dump
 
+    def test_collection_failures_are_reported_not_as_empty_clean_lists(self, monkeypatch):
+        import subprocess
+        from shadow313.v4.aegis.pe_analyzer import AegisForensicsDumper
+
+        def unavailable(*args, **kwargs):
+            raise FileNotFoundError("collector executable unavailable")
+
+        monkeypatch.setattr(subprocess, "run", unavailable)
+        dump = AegisForensicsDumper().dump("test-session")
+        assert dump["process_list"] == []
+        assert dump["listening_ports"] == []
+        assert dump["collection_status"] == "partial"
+        assert dump["collection_errors"] == [
+            {"collector": "process_list", "status": "error", "error_type": "FileNotFoundError"},
+            {"collector": "listening_ports", "status": "error", "error_type": "FileNotFoundError"},
+        ]
+
     def test_meta_matches_real_format(self):
         """Verify matches aegis_forensics_dump_2026-06-25.json format."""
         from shadow313.v4.aegis.pe_analyzer import AegisForensicsDumper
@@ -620,3 +637,30 @@ class TestAegisForensicsDump:
         dumper = AegisForensicsDumper()
         dump   = dumper.dump("my-session-xyz")
         assert dump["session_id"] == "my-session-xyz"
+
+def test_forensics_never_claims_complete_when_sections_are_placeholders(monkeypatch):
+    import subprocess
+    from shadow313.v4.aegis.pe_analyzer import AegisForensicsDumper
+
+    def successful_collector(command, **kwargs):
+        if command[0] == "ps":
+            output = (
+                "root 123 0.0 0.1 100 10 ? S 10:00 0:00 /usr/sbin/sshd\n"
+            )
+        else:
+            output = (
+                "State Recv-Q Send-Q Local Address:Port Peer Address:Port\n"
+                "LISTEN 0 128 127.0.0.1:22 0.0.0.0:*\n"
+            )
+        return subprocess.CompletedProcess(command, 0, stdout=output, stderr="")
+
+    monkeypatch.setattr(subprocess, "run", successful_collector)
+    dump = AegisForensicsDumper().dump("test-session")
+
+    assert dump["process_list"]
+    assert dump["listening_ports"]
+    assert dump["collection_status"] == "partial"
+    assert dump["collection_scope"] == ["process_list", "listening_ports"]
+    assert "ast_static_scan" in dump["uncollected_sections"]
+    assert "ebpf_kernel_execution_logs" in dump["uncollected_sections"]
+    assert "real_time_statistics.derived_ephemeral_key" in dump["simulated_fields"]
