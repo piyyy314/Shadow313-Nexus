@@ -57,14 +57,16 @@ jobs:
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
             git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
             COMPARE_SHA="$(git rev-parse FETCH_HEAD)"
+            DIFF_BASE_SHA="$(git merge-base "$BASE_SHA" "$COMPARE_SHA")"
           else
             BASE_SHA="$EVENT_BEFORE"
             if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
               BASE_SHA="$(git rev-parse HEAD^)"
             fi
             COMPARE_SHA="$GITHUB_SHA"
+            DIFF_BASE_SHA="$BASE_SHA"
           fi
-          mapfile -t candidates < <(git diff --name-only "$BASE_SHA" "$COMPARE_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
+          mapfile -t candidates < <(git diff --name-only "$DIFF_BASE_SHA" "$COMPARE_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
           changed_files=()
           for file in "${candidates[@]}"; do
             if git cat-file -e "$COMPARE_SHA:$file" 2>/dev/null; then
