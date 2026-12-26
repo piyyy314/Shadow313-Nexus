@@ -17,7 +17,7 @@ PATTERNS = [
     r"ghp_[a-zA-Z0-9]{36}",
     r"-----BEGIN RSA PRIVATE KEY-----",
     r"-----BEGIN OPENSSH PRIVATE KEY-----",
-    r"""(?i)\b[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)\b\s*[:=]\s*['"][^'"\r\n]{8,}['"]""",
+    r"""(?i)\b([A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY))\b\s*[:=]\s*(['"])([^'"\r\n]{8,})\2""",
 ]
 
 
@@ -37,8 +37,8 @@ def violations(path, content, fixtures):
             match = re.search(pattern, line)
             if not match:
                 continue
-            if "API[_-]?KEY" in pattern and len(match.groups()) >= 2:
-                key, value = match.group(1), match.group(2)
+            if "API[_-]?KEY" in pattern and len(match.groups()) >= 3:
+                key, value = match.group(1), match.group(3)
                 normalized_key = re.sub(r"[_-]", "", key).lower()
                 normalized_value = re.sub(r"[_-]", "", value).lower()
                 if _is_dynamic_reference(value) or normalized_value == normalized_key:
