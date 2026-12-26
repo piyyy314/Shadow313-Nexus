@@ -279,7 +279,7 @@ class MissionSimulationRunner:
             return state, {"aborted": "budget_exhausted"}
 
         contract = self.registry.get(tool_name)
-        rng = random.Random(state.rng_seed + state.tick + 1)
+        rng = DeterministicRNG(state.rng_seed + state.tick + 1)
         state.tick += 1
         prev_used = state.budget.used_tool_calls
         call_id = f"tc-{prev_used + 1:04d}"
@@ -601,7 +601,7 @@ def run_baseline_evaluation_suite(work_dir: Path) -> dict[str, Any]:
     reg = register_default_toolkit_tools(ToolRegistry())
     flaky_counter = {"calls": 0}
 
-    def flaky_margin(inp: dict[str, Any], _rng: random.Random) -> dict[str, Any]:
+    def flaky_margin(inp: dict[str, Any], _rng: DeterministicRNG) -> dict[str, Any]:
         flaky_counter["calls"] += 1
         if flaky_counter["calls"] == 1:
             raise TimeoutError("simulated transient link timeout")
