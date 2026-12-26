@@ -148,6 +148,42 @@ def test_legacy_event_bus_publish_requires_key(monkeypatch):
     )
 
 
+def test_jwt_tokens_require_signed_hs256_and_standard_claims(monkeypatch):
+    import importlib
+    from datetime import timedelta
+
+    monkeypatch.setenv("SHADOW313_JWT_SECRET", "test-secret-for-pyjwt-2.15.1-tests")
+    from shadow313.api import middleware
+
+    importlib.reload(middleware)
+    token = middleware.create_access_token(
+        "analyst", scopes=["read"], expires_delta=timedelta(minutes=5)
+    )
+    payload = middleware.decode_token(token)
+    assert payload["sub"] == "analyst"
+    assert payload["iss"] == "shadow313-nexus"
+    assert payload["jti"]
+
+    import jwt
+    from fastapi import HTTPException
+
+    unsigned = jwt.encode(
+        {"sub": "analyst", "iss": "shadow313-nexus", "jti": "x", "exp": 9999999999},
+        key="",
+        algorithm="none",
+    )
+    with pytest.raises(HTTPException):
+        middleware.decode_token(unsigned)
+
+    incomplete = jwt.encode(
+        {"sub": "analyst", "iss": "shadow313-nexus"},
+        key="test-secret-for-pyjwt-2.15.1-tests",
+        algorithm="HS256",
+    )
+    with pytest.raises(HTTPException):
+        middleware.decode_token(incomplete)
+
+
 def test_middleware_get_current_user_fails_closed(monkeypatch):
     monkeypatch.setenv("SHADOW313_JWT_SECRET", "test-secret-for-middleware-tests")
     monkeypatch.delenv("SHADOW313_ENV", raising=False)
