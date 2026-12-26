@@ -67,8 +67,8 @@ def test_secret_audit_warns_for_test_fixtures_but_fails_production_literals(tmp_
     production = tmp_path / "shadow313" / "auth.py"
     fixture.parent.mkdir(parents=True)
     production.parent.mkdir(parents=True)
-    fixture.write_text('api_key = "fixture-secret-value"\\n', encoding="utf-8")
-    production.write_text('api_key = "production-secret-value"\\n', encoding="utf-8")
+    fixture.write_text('api_key = "fixture-secret-value"\n', encoding="utf-8")
+    production.write_text('api_key = "production-secret-value"\n', encoding="utf-8")
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
     state.files = [fixture, production]
 
@@ -77,3 +77,20 @@ def test_secret_audit_warns_for_test_fixtures_but_fails_production_literals(tmp_
     findings = {finding.path: finding for finding in state.findings if finding.category == "secrets"}
     assert findings["tests/unit/test_auth.py"].severity == "WARN"
     assert findings["shadow313/auth.py"].severity == "FAIL"
+
+
+
+def test_audit_does_not_flag_ephemeral_workflow_credentials(tmp_path):
+    workflow = tmp_path / ".github" / "workflows" / "validate.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        'API_KEY="$(python -c \'import secrets; print(secrets.token_urlsafe(48))\')"\n'
+        'POSTGRES_PASSWORD="$(openssl rand -hex 32)"\n',
+        encoding="utf-8",
+    )
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [workflow]
+
+    scan_text(state)
+
+    assert not [finding for finding in state.findings if finding.category == "secrets"]
