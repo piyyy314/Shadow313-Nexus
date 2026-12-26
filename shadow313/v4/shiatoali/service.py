@@ -867,6 +867,56 @@ class ShiatoAliStore:
             "audit_status": "recorded",
         }
 
+    def record_forensic_report_export(
+        self,
+        *,
+        case_id: str,
+        actor: str,
+        report_format: str,
+        report_sha256: str,
+    ) -> dict[str, Any]:
+        """Record a successful forensic export in the case's durable activity log."""
+        if report_format not in {"html", "pdf"}:
+            raise ValueError("report_format must be html or pdf")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("actor must be a non-empty authenticated identity")
+        if not re.fullmatch(r"[0-9a-f]{64}", report_sha256):
+            raise ValueError("report_sha256 must be a lowercase SHA-256 digest")
+
+        now = _now().isoformat()
+        details = json.dumps(
+            {"format": report_format, "sha256": report_sha256},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id FROM shiatoali_cases WHERE case_id = ?",
+                (case_id,),
+            ).fetchone()
+            if case is None:
+                raise KeyError("case not found")
+            self._record_case_activity(
+                db,
+                case_id,
+                actor,
+                "forensic_report_exported",
+                details,
+                now,
+            )
+            db.execute(
+                "UPDATE shiatoali_cases SET updated_at = ? WHERE case_id = ?",
+                (now, case_id),
+            )
+        return {
+            "case_id": case_id,
+            "actor": actor,
+            "format": report_format,
+            "report_sha256": report_sha256,
+            "recorded_at": now,
+            "audit_status": "recorded",
+        }
+
     def update_case(
         self,
         case_id: str,
