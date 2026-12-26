@@ -792,6 +792,35 @@ class ShiatoAliStore:
             "alerts": [dict(row) for row in alert_rows],
         }
 
+    def get_case_evidence_snapshot(self, case_id: str) -> dict[str, Any] | None:
+        """Read case metadata and linked event/alert evidence in one DB transaction."""
+        with self._session() as db:
+            case = db.execute(
+                "SELECT case_id, title, status, priority, created_at, updated_at "
+                "FROM shiatoali_cases WHERE case_id = ?",
+                (case_id,),
+            ).fetchone()
+            if case is None:
+                return None
+            event_rows = db.execute(
+                """SELECT DISTINCT events.* FROM shiatoali_events AS events
+                JOIN shiatoali_alerts AS alerts ON alerts.event_id = events.event_id
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? ORDER BY events.timestamp ASC""",
+                (case_id,),
+            ).fetchall()
+            alert_rows = db.execute(
+                """SELECT alerts.* FROM shiatoali_alerts AS alerts
+                JOIN shiatoali_case_alerts AS links ON links.alert_id = alerts.alert_id
+                WHERE links.case_id = ? ORDER BY alerts.created_at ASC""",
+                (case_id,),
+            ).fetchall()
+        return {
+            "case": dict(case),
+            "events": [self._serialize_event(row) for row in event_rows],
+            "alerts": [dict(row) for row in alert_rows],
+        }
+
     def record_root_cause_review(
         self,
         *,
