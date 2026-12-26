@@ -32,7 +32,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
-from urllib import request as urlreq
+import requests
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -44,11 +44,16 @@ def _now_iso() -> str:
 def _http_get(url: str, timeout: int = 10) -> dict:
     try:
         validate_http_url(url, allow_private=True)
-        req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-        with urlreq.urlopen(
-            req, timeout=timeout
-        ) as resp:  # nosec B310 - scoped target URL validated above
-            return {"status": resp.status, "body": resp.read().decode("utf-8", errors="replace")}
+        response = requests.get(
+            url,
+            headers={"User-Agent": "shadow313/4.0"},
+            timeout=timeout,
+            allow_redirects=False,
+        )
+        if 300 <= response.status_code < 400:
+            raise ValueError("Target URL redirects are not allowed")
+        response.raise_for_status()
+        return {"status": response.status_code, "body": response.text}
     except Exception as exc:
         return {"status": 0, "body": "", "error": str(exc)}
 
