@@ -397,6 +397,22 @@
     {
       "source": "/sentinelos",
       "destination": "/sentinelos/index.html"
+    },
+    {
+      "source": "/download-portal",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/file-portal",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs/shadow313-download-portal.html",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs/shadow313-file-portal.html",
+      "destination": "/docs/index.html"
     }
   ],
   "headers": [
