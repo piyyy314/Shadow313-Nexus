@@ -26,6 +26,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import requests
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -500,7 +502,6 @@ class SystemHealthChecker:
             )
 
     def _check_nvd_api(self) -> HealthCheck:
-        from urllib import request as urlreq
 
         try:
             response = requests.get(
