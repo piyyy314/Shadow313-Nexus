@@ -80,7 +80,7 @@ jobs:
       - name: Build & smoke-test isolated wheel
         run: |
           python -m build
-          twine check dist/*
+          twine check dist/*.whl dist/*.tar.gz
 
       - name: Archive commit-bound release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
