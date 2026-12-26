@@ -400,12 +400,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://shadow313.dev/docs/shadow313-download-portal.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
+<url>
     <loc>https://shadow313.dev/docs/shadow313-nexus-dashboard.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
