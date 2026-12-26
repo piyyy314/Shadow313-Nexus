@@ -400,3 +400,13 @@ No PR was merged, no issue was closed, no production deployment was promoted, no
 - The two embedded download portals are absent from the public allowlist and sitemap; their four direct/short URLs redirect to the public documentation index. Their source files remain in the private repository.
 - Correction to the preceding portal-scan counts: the PR #335 branch has 138 allowlist entries, 117 sitemap URLs, 103 static rewrite aliases, and six 301 redirects (not 152 rewrites/eight redirects). Those higher route counts belonged to the separate PR #342 branch snapshot.
 - Legal jurisdiction text in the Terms page was not modified; it requires owner/legal confirmation before any change.
+
+
+### Latest pull-request CI verification — 2026-12-25
+
+- PR #335 latest head: `c1b9ea898585ab20aa35fd99ae2f2454cd7e69a5`. No `push` or `pull_request` workflow runs were visible for this exact head. The branch remains open, unmerged, 40 commits ahead and six behind `master`, with `mergeable=false`.
+- PR #342 latest inspected head: `c3752c27d96b621789f454c579a164f48af1f2ff`. Eleven associated workflow runs report failure. Ten failed runs were submitted for failed-job rerun (the general Shadow313 CI/CD run was intentionally not rerun because its deployment side effects could not be confirmed from available job metadata). The rerun requests were accepted, but the latest job attempt still reports failures.
+- The rerun's representative failed jobs include public HTML/route audit, repository/file integrity, Wolfi container gate, public-site validation, Python lint/tests, Hadolint, Gitleaks, Bandit, Semgrep, dependency audit, Cloudflare static/edge validation, and API endpoint validation. Some jobs are skipped/cancelled after earlier gates fail.
+- The rerun job records have null/empty step summaries and null log URLs. Direct job-log retrieval returns GitHub `BlobNotFound` (HTTP 404). Therefore the exact failing step, scanner finding, or test traceback is still unavailable. Do not infer a specific code defect or claim the tests passed.
+- Cloudflare preview and production deployment jobs remain skipped because the static/edge validation job failed. No production deployment was promoted.
+- PR #336 still targets PR #335's branch but remains based on the older base commit and is not mergeable. It needs a fresh rebase/reconciliation after PR #335's final changes and then exact-head CI.
