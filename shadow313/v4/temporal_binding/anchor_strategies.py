@@ -432,20 +432,21 @@ class HybridAnchor:
             # Circuit breaker: stop trying after 3 consecutive failures
             return None
         try:
-            from urllib import request as urlreq
+            import requests
 
             data = content.encode()
             validate_http_url(self._ipfs_api, allow_private=True)
-            req = urlreq.Request(
+            response = requests.post(
                 f"{self._ipfs_api}/api/v0/add",
                 data=data,
                 headers={"Content-Type": "application/octet-stream"},
-                method="POST",
+                timeout=3,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=3
-            ) as resp:  # nosec B310 - configured IPFS endpoint validated above
-                result = json.loads(resp.read())
+            if 300 <= response.status_code < 400:
+                raise ValueError("IPFS endpoint redirects are not allowed")
+            response.raise_for_status()
+            result = response.json()
                 cid = result.get("Hash", "")
                 if cid:
                     self._ipfs_available = True
