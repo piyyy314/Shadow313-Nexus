@@ -22,7 +22,7 @@ import shutil
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +30,7 @@ import requests
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 @dataclass
@@ -520,7 +520,6 @@ class SystemHealthChecker:
             return HealthCheck("NVD API", "WARN", f"NVD API unreachable: {exc}")
 
     def _check_epss_api(self) -> HealthCheck:
-        from urllib import request as urlreq
 
         try:
             response = requests.get(
