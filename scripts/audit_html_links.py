@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit local HTML links, Cloudflare Pages route targets, and the public allowlist."""
 from __future__ import annotations
+
 import argparse
 import json
 import re
