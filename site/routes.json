@@ -7,10 +7,6 @@
       "destination": "/docs/attck-coverage-graph.html"
     },
     {
-      "source": "/apt-simulation",
-      "destination": "/docs/s313-apt-simulation.html"
-    },
-    {
       "source": "/aegis-nexus",
       "destination": "/docs/aegis_nexus.html"
     },
@@ -116,15 +112,15 @@
     },
     {
       "source": "/identity",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/identity-platform",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/iam",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/ml-predictor",
@@ -233,14 +229,6 @@
     {
       "source": "/breach-intel",
       "destination": "/docs/cve-intelligence.html"
-    },
-    {
-      "source": "/apt-sim",
-      "destination": "/docs/apt-simulation-69167.html"
-    },
-    {
-      "source": "/kill-chain-sim",
-      "destination": "/docs/apt-simulation-69167.html"
     },
     {
       "source": "/race-condition",
@@ -364,11 +352,7 @@
     },
     {
       "source": "/compliance",
-      "destination": "/docs/compliance.html"
-    },
-    {
-      "source": "/attck-drilldown.json",
-      "destination": "/docs/attck-drilldown.json"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/adversarial-pivot-dashboard",
@@ -413,6 +397,38 @@
     {
       "source": "/sentinelos",
       "destination": "/sentinelos/index.html"
+    },
+    {
+      "source": "/download-portal",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/file-portal",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs/shadow313-download-portal.html",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs/shadow313-file-portal.html",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/apt-simulation",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/apt-sim",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/kill-chain-sim",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/attck-drilldown.json",
+      "destination": "/docs/index.html"
     }
   ],
   "headers": [
