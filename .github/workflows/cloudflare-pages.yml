@@ -1,0 +1,57 @@
+name: Shadow313 NEXUS — Validate Cloudflare Pages Bundle
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+# Cloudflare Pages' Git integration already publishes PR previews and master
+# production deployments. GitHub Actions validates the exact bundle; it does
+# not duplicate deployment or require a second Cloudflare API token.
+
+jobs:
+  validate-cloudflare-bundle:
+    name: Validate Cloudflare Pages Static & Edge Bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+
+      - name: Run edge Function & allowlist build tests
+        run: |
+          node --test tests/cloudflare-pages-api.test.cjs tests/public-site-build.test.cjs
+          node scripts/build-public-site.cjs --cloudflare-pages
+
+      - name: Verify Cloudflare Pages output excludes server-only artifacts
+        run: |
+          python3 - << 'PYEOF'
+          from pathlib import Path
+          out = Path("public-site")
+          assert not (out / "api/index.js").exists()
+          assert not (out / "vercel.json").exists()
+          assert (out / "_headers").is_file()
+          assert (out / "_redirects").is_file()
+          for line in (out / "_redirects").read_text(encoding="utf-8").splitlines():
+              s = line.strip()
+              if not s or s.startswith("#"):
+                  continue
+              parts = s.split()
+              if len(parts) == 3 and parts[2] == "200":
+                  assert (out / parts[1].lstrip("/")).is_file(), f"Missing target: {parts[1]}"
+          print("Cloudflare Pages static output verified.")
+          PYEOF
