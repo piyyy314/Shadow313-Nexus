@@ -1,11 +1,11 @@
 # Shadow313 NEXUS v4.0.1 — Reviewed Reproducible Constraints
 defusedxml>=0.7.1
 setuptools>=84.1.0
-requests>=2.32.5
+requests>=2.34.2
 dnspython>=2.4.0
 python-whois>=0.8.0
 scapy>=2.5.0
-cryptography>=46.0.5
+cryptography>=51.0.1
 pycryptodome>=4.8.0
 pyspx>=0.5.0
 numpy>=2.3.3
