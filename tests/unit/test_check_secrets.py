@@ -16,9 +16,7 @@ def test_detects_shadow313_jwt_secret_assignment_in_profile_backup():
 
 def test_detects_api_key_assignment_in_github_workflow_path():
     content = "env:\n  " + "SHADOW313_API_" + "KEY: " + repr("dummy-api-key-value-1234")
-    assert list(
-        check_secrets.violations(".github/workflows/ci.yml", content, {})
-    ) == [2]
+    assert list(check_secrets.violations(".github/workflows/ci.yml", content, {})) == [2]
 
 
 def test_detects_token_in_generated_tracked_tree():
