@@ -34,7 +34,7 @@ DEFAULT_SOURCE_ROOTS = (
 DEFAULT_EXCLUDES = (
     ".git/*", ".venv/*", "venv/*", "env/*", "__pycache__/*", ".pytest_cache/*",
     ".mypy_cache/*", ".ruff_cache/*", "node_modules/*", "dist/*", "build/*",
-    "site-packages/*", "docs-archive/*", "audit-results/*",
+    "site-packages/*", "docs-archive/*", "audit-results/*", "shadow313-pytest-recovery*/",
 )
 ROUTE_METHODS = {"get", "post", "put", "patch", "delete", "options", "head", "websocket", "route", "api_route"}
 TEST_NAME_RE = re.compile(r"(^test_.*\.py$|.*_test\.py$)", re.I)
@@ -316,8 +316,16 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
             if sm and not PLACEHOLDER_SECRET_RE.match(sm.group(2).strip()) and not re.search(r"(?i)(secrets\.token_urlsafe|openssl\s+rand|os\.getenv|environ\.get)", sm.group(2)):
-                add_finding(state, "FAIL", "secrets", f"Possible hard-coded secret assigned to {sm.group(1)}", rp, idx,
-                            f"{sm.group(1)}=<redacted>", "Remove it, rotate if real, and use environment or secret-manager injection.")
+                # Test fixtures may intentionally exercise credential handling. Keep
+                # them visible for review, but let Gitleaks enforce actual-secret checks.
+                severity = "WARN" if rp.startswith("tests/") else "FAIL"
+                remediation = (
+                    "Confirm this is synthetic test data; Gitleaks must still pass."
+                    if severity == "WARN"
+                    else "Remove it, rotate if real, and use environment or secret-manager injection."
+                )
+                add_finding(state, severity, "secrets", f"Possible hard-coded secret assigned to {sm.group(1)}", rp, idx,
+                            f"{sm.group(1)}=<redacted>", remediation)
         if rp.startswith(".github/workflows/") and FAIL_OPEN_RE.search(text):
             for idx, line in enumerate(text.splitlines(), 1):
                 if FAIL_OPEN_RE.search(line):
