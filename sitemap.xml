@@ -15,7 +15,11 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  
+  <url>
+    <loc>https://shadow313.dev/docs/313-bind-verification-portal.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
   <url>
     <loc>https://shadow313.dev/docs/CyberShield-Suite.html</loc>
     <changefreq>weekly</changefreq>
@@ -26,7 +30,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/adversarial-adaptation.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -51,7 +55,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/archetype-deception-erosion.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -116,7 +120,6 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-
   <url>
     <loc>https://shadow313.dev/docs/contact.html</loc>
     <changefreq>weekly</changefreq>
@@ -173,6 +176,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://shadow313.dev/docs/evidence-register.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://shadow313.dev/docs/federated-mesh-graph.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -212,7 +220,6 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  
   <url>
     <loc>https://shadow313.dev/docs/</loc>
     <changefreq>weekly</changefreq>
@@ -243,7 +250,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/live-operations.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -368,12 +375,12 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/roi-calculator.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/s313-command-center-v6.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -398,7 +405,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-<url>
+  <url>
     <loc>https://shadow313.dev/docs/shadow313-nexus-dashboard.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -650,11 +657,6 @@
   </url>
   <url>
     <loc>https://shadow313.dev/tools/vsat-tactical-suite.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://shadow313.dev/docs/evidence-register.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
