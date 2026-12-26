@@ -4,8 +4,8 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # Validate stacked migration PRs as well as PRs targeting master.
   pull_request:
-    branches: [master]
   workflow_dispatch:
 
 permissions:
