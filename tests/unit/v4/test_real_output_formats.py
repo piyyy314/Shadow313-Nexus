@@ -290,6 +290,29 @@ class TestPEAnalyzer:
         assert result.file_name == "suspicious.bin"
         assert result.sha256    != ""
 
+    def test_parse_exceptions_remain_explicit_and_never_become_clean(self, tmp_path, monkeypatch):
+        from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+        analyzer = PEAnalyzer()
+
+        def fail_parse(data, result):
+            raise ValueError("malformed PE header")
+
+        monkeypatch.setattr(analyzer, "_parse_pe", fail_parse)
+        data = b"MZ" + b"\\x00" * 128
+
+        from_bytes = analyzer.analyze_bytes(data, "broken.bin")
+        assert from_bytes.threat_level == "PARSE_ERROR"
+        assert from_bytes.analysis_status == "error"
+        assert from_bytes.analysis_error == "ValueError"
+
+        path = tmp_path / "broken.exe"
+        path.write_bytes(data)
+        from_file = analyzer.analyze(str(path))
+        assert from_file.threat_level == "PARSE_ERROR"
+        assert from_file.analysis_status == "error"
+        assert from_file.analysis_error == "ValueError"
+
     def test_threat_level_assessment(self):
         from shadow313.v4.aegis.pe_analyzer import PEAnalyzer, PEAnalysisResult
         analyzer = PEAnalyzer()
@@ -620,3 +643,63 @@ class TestAegisForensicsDump:
         dumper = AegisForensicsDumper()
         dump   = dumper.dump("my-session-xyz")
         assert dump["session_id"] == "my-session-xyz"
+
+def test_malformed_mz_inputs_are_never_reported_clean():
+    import struct
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    analyzer = PEAnalyzer()
+    truncated_dos = b"MZ" + b"\x00" * 20
+    invalid_signature = bytearray(96)
+    invalid_signature[:2] = b"MZ"
+    struct.pack_into("<I", invalid_signature, 0x3C, 64)
+    invalid_signature[64:68] = b"NOPE"
+
+    for data in (truncated_dos, bytes(invalid_signature)):
+        result = analyzer.analyze_bytes(data, "malformed.exe")
+        assert result.threat_level == "PARSE_ERROR"
+        assert result.analysis_status == "error"
+        assert result.analysis_error == "ValueError"
+
+
+def test_non_pe_input_is_reported_as_not_applicable():
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    result = PEAnalyzer().analyze_bytes(b"plain text", "notes.txt")
+    assert result.threat_level == "NOT_PE"
+    assert result.analysis_status == "not_applicable"
+
+
+def test_missing_pe_file_is_an_explicit_error(tmp_path):
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    result = PEAnalyzer().analyze(str(tmp_path / "missing.exe"))
+    assert result.threat_level == "ERROR"
+    assert result.analysis_status == "error"
+    assert result.analysis_error == "FileNotFoundError"
+
+
+def test_truncated_pe_section_table_is_a_parse_error():
+    import struct
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer, PE_SIGNATURE
+
+    data = bytearray(88)
+    data[:2] = b"MZ"
+    struct.pack_into("<I", data, 0x3C, 64)
+    data[64:68] = PE_SIGNATURE
+    struct.pack_into("<H", data, 70, 1)  # one section, but no section header bytes
+    struct.pack_into("<H", data, 84, 0)  # no optional header
+    result = PEAnalyzer().analyze_bytes(bytes(data), "truncated-section.exe")
+    assert result.threat_level == "PARSE_ERROR"
+    assert result.analysis_status == "error"
+    assert result.analysis_error == "ValueError"
+
+
+def test_non_pe_file_path_is_not_applicable(tmp_path):
+    from shadow313.v4.aegis.pe_analyzer import PEAnalyzer
+
+    path = tmp_path / "notes.txt"
+    path.write_text("plain text")
+    result = PEAnalyzer().analyze(str(path))
+    assert result.threat_level == "NOT_PE"
+    assert result.analysis_status == "not_applicable"
