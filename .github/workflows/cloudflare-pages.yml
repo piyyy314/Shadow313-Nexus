@@ -3,7 +3,6 @@ name: Shadow313 NEXUS — Validate Cloudflare Pages Bundle
 on:
   push:
     branches: [master]
-  # Run on stacked migration PRs as well as PRs targeting master.
   pull_request:
   workflow_dispatch:
 

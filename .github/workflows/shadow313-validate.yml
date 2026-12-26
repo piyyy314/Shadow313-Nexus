@@ -21,7 +21,7 @@ jobs:
 
   file-integrity:
     name: "File Integrity & Route Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,7 +47,9 @@ jobs:
           required=(
             "index.html" "404.html" "robots.txt" "sitemap.xml"
             "README.md" "LICENSE" "pyproject.toml" ".gitignore" "requirements.txt"
-            "docs/index.html"
+            "docs/index.html" "docs/shadow313-nexus-dashboard.html"
+            "docs/S313-Nexus-Dashboard-v3.html" "docs/S313-SSP-Dashboard.html"
+            "docs/shadow313-nexus-architecture.html" "docs/shadow313-ai-stack-map.html"
             "shadow313/cli/main.py" "shadow313/api/server.py" "shadow313/core/kernel.py"
             "shadow313/core/config.py" "shadow313/core/session.py"
             "shadow313/core/crypto_store.py" "shadow313/core/intelligence_graph.py"
@@ -95,8 +97,8 @@ jobs:
                   errors.append(f"Missing Cloudflare Pages artifact: {path}")
 
           for legacy in ("vercel.json", "api/index.js"):
-              if legacy in allowlist:
-                  errors.append(f"Retired deployment artifact must not be public: {legacy}")
+              if legacy in allowlist or Path(legacy).exists():
+                  errors.append(f"Retired hosting artifact must be absent from repository and allowlist: {legacy}")
 
           print(f"Cloudflare Pages rewrites checked: {len(rewrites)}")
           if errors:
@@ -108,7 +110,7 @@ jobs:
 
   html-validation:
     name: "HTML File Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -143,7 +145,7 @@ jobs:
 
   python-validation:
     name: "Python Code & API Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -196,7 +198,7 @@ jobs:
 
   config-validation:
     name: "Config File Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -240,7 +242,7 @@ jobs:
 
   git-hygiene:
     name: "Git Hygiene Check"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -274,7 +276,7 @@ jobs:
 
   python-tests:
     name: "Python Test Suite"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [file-integrity, python-validation]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -291,13 +293,15 @@ jobs:
 
   shell-validation:
     name: "Shell Script Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: sudo apt-get install -y shellcheck -q
+      - name: Validate Hetzner bootstrap syntax
+        run: bash -n infra/hetzner/bootstrap.sh
       - name: Validate shell scripts with ShellCheck
         run: |
           errors=0
@@ -307,6 +311,15 @@ jobs:
             fi
           done < <(git ls-files | grep "\\.sh$")
           [ $errors -eq 0 ] || exit 1
+      - name: Validate Hetzner Compose profile
+        env:
+          POSTGRES_DB: shadow313
+          POSTGRES_USER: shadow313
+          POSTGRES_PASSWORD: validation-only-not-a-secret
+          SHADOW313_API_KEY: validation-only-not-a-secret
+          DATABASE_URL: postgresql://shadow313:validation-only-not-a-secret@postgresql:5432/shadow313
+          SHADOW313_CORS_ORIGINS: https://shadow313.dev,https://shadow313.com
+        run: docker compose --file infra/hetzner/docker-compose.yml config --quiet
 
   container-security-gate:
     name: Required Wolfi Container Security Gate
@@ -317,7 +330,7 @@ jobs:
 
   validation-gate:
     name: "Validation Gate — All Checks Must Pass"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, container-security-gate]
     if: always()
     steps:
@@ -349,7 +362,7 @@ jobs:
 
   repository-completeness-audit:
     name: Repository Completeness Audit (advisory)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
