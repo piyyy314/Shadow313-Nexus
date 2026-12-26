@@ -1,5 +1,4 @@
 [
-  "docs/313-bind-verification-portal.html",
   "docs/ARCHITECTURE_AUDIT_2026-11-22.md",
   "docs/EVENT_BUS_SECURITY.md",
   "docs/PLATFORM_INTEGRATION_STATUS.md",
@@ -22,7 +21,6 @@
   "docs/architecture/quantum-platform-implementation-plan.md",
   "docs/architecture/quantum-platform-proposal-review.md",
   "docs/architecture/repository-map.md",
-  "docs/attck-drilldown.json",
   "docs/backend-hosting.md",
   "docs/cmmc_wave1/3PAO-Audit-Simulation-S313.md",
   "docs/cmmc_wave1/3PAO-ConMon-Simulation-S313.md",
