@@ -22,6 +22,7 @@ test('Cloudflare Pages Function serves /api/health with security headers and fai
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
   const body = await res.json();
   assert.equal(body.status, 'ok');
   assert.equal(body.backend_connected, false);
