@@ -93,3 +93,14 @@ test('homepage distinguishes demo counters from connected production services', 
   assert.match(homepage, /Optional Provider Integrations — Not Connected in This Demo/);
   assert.doesNotMatch(homepage, /48,291|Nanosecond-Precision Binding|100% ATT&CK coverage/i);
 });
+
+test('public build preserves authored dashboard content without blanket reference notices', () => {
+  build();
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'site/public-files.json'), 'utf8'));
+  const injectedNotice = /<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px\/1\.6 system-ui">Reference \/ demo content\. Static metrics and service labels are not live health, scan results, certifications, or signed receipts\. Run and verify the local tools separately\.<\/aside>/;
+  for (const relative of allowlist.filter(file => file.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(output, relative), 'utf8');
+    assert.doesNotMatch(html, injectedNotice, `blanket notice injected into ${relative}`);
+    assert.doesNotMatch(html, /Reference\/demo content; metrics are computed from the coverage map, not live results/);
+  }
+});
