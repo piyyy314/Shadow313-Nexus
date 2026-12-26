@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 import requests
@@ -30,7 +30,7 @@ from shadow313.core.safe_http import validate_http_url
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 PYPI_URL = "https://pypi.org/pypi/shadow313/json"
