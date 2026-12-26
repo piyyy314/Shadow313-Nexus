@@ -15,7 +15,7 @@ const BACKEND_ROUTES = [
   ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
   ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
   ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
-  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/(root-cause|evidence-manifest)$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/(root-cause|evidence-manifest|forensic-report)$/],
   ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["POST", /^\/api\/shiatoali\/cases\/[^/]+\/(ml-anomalies|root-cause\/review)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
