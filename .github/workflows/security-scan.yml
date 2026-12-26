@@ -162,8 +162,24 @@ jobs:
               print(f"Bandit report unavailable or invalid: {exc}", file=sys.stderr)
               sys.exit(1)
 
+          severity_counts = {
+              level: sum(1 for item in findings if str(item.get("issue_severity", "")).upper() == level)
+              for level in ("HIGH", "MEDIUM", "LOW")
+          }
           high = [item for item in findings if item.get("issue_severity", "").upper() == "HIGH"]
-          print(f"Bandit findings retained: {len(findings)} total; {len(high)} high severity.")
+          medium = [item for item in findings if item.get("issue_severity", "").upper() == "MEDIUM"]
+          print(
+              f"Bandit findings retained: {len(findings)} total; "
+              f"{severity_counts['HIGH']} high, {severity_counts['MEDIUM']} medium, "
+              f"{severity_counts['LOW']} low."
+          )
+          for item in medium[:100]:
+              print(
+                  f"MEDIUM: {item.get('filename')}:{item.get('line_number')} "
+                  f"{item.get('test_id')} — {item.get('issue_text')}"
+              )
+          if len(medium) > 100:
+              print(f"MEDIUM: {len(medium) - 100} additional findings retained in nightly-bandit.json.")
           for item in high:
               print(
                   f"HIGH: {item.get('filename')}:{item.get('line_number')} "
@@ -265,7 +281,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: "shadow313-scan:nightly"
-          severity: "CRITICAL,HIGH"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
           version: "v0.76.2"
           scanners: "vuln,secret"
           format: "json"
@@ -277,7 +293,7 @@ jobs:
         run: |
           trivy convert \
             --format sarif \
-            --severity CRITICAL,HIGH \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
             --output trivy-container.sarif \
             trivy-container.json
 
@@ -299,9 +315,13 @@ jobs:
           actionable = []
           actionable_secrets = []
           unpatched = []
+          vuln_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
+          secret_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
           for result in report.get("Results", []) or []:
               for finding in result.get("Vulnerabilities", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in vuln_counts:
+                      vuln_counts[severity] += 1
                   if severity not in {"CRITICAL", "HIGH"}:
                       continue
                   item = {
@@ -317,6 +337,8 @@ jobs:
                       unpatched.append(item)
               for finding in result.get("Secrets", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in secret_counts:
+                      secret_counts[severity] += 1
                   if severity in {"CRITICAL", "HIGH"}:
                       actionable_secrets.append({
                           "id": finding.get("RuleID", "unknown"),
@@ -325,6 +347,8 @@ jobs:
                           "severity": severity,
                       })
 
+          print(f"Trivy vulnerability inventory by severity: {vuln_counts}")
+          print(f"Trivy secret inventory by severity: {secret_counts}")
           print(f"Trivy actionable CRITICAL/HIGH findings: {len(actionable)}")
           print(f"Trivy HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
           print(f"Trivy HIGH findings without a published fixed version: {len(unpatched)}")
@@ -461,9 +485,13 @@ jobs:
           actionable = []
           actionable_secrets = []
           unpatched = []
+          vuln_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
+          secret_counts = {level: 0 for level in ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")}
           for result in report.get("Results", []) or []:
               for finding in result.get("Vulnerabilities", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in vuln_counts:
+                      vuln_counts[severity] += 1
                   if severity not in {"CRITICAL", "HIGH"}:
                       continue
                   item = {
@@ -479,6 +507,8 @@ jobs:
                       unpatched.append(item)
               for finding in result.get("Secrets", []) or []:
                   severity = str(finding.get("Severity", "")).upper()
+                  if severity in secret_counts:
+                      secret_counts[severity] += 1
                   if severity in {"CRITICAL", "HIGH"}:
                       actionable_secrets.append({
                           "id": finding.get("RuleID", "unknown"),
@@ -487,6 +517,8 @@ jobs:
                           "severity": severity,
                       })
 
+          print(f"Full NEXUS vulnerability inventory by severity: {vuln_counts}")
+          print(f"Full NEXUS secret inventory by severity: {secret_counts}")
           print(f"Full NEXUS actionable CRITICAL/HIGH findings: {len(actionable)}")
           print(f"Full NEXUS HIGH/CRITICAL secret findings: {len(actionable_secrets)}")
           print(f"Full NEXUS HIGH findings without a published fixed version: {len(unpatched)}")
