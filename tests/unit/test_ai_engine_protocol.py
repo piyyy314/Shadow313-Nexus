@@ -255,3 +255,24 @@ def test_model_listing_and_availability_have_bounded_probe_timeouts(monkeypatch)
     assert engine.list_models() == []
     assert [call.kwargs["timeout"] for call in get.call_args_list] == [5, 10, 5, 10]
     assert all(call.kwargs["allow_redirects"] is False for call in get.call_args_list)
+
+def test_gateway_backend_requires_explicit_https_endpoint(monkeypatch):
+    from shadow313.core.ai_engine import AIEngine
+
+    monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
+    with pytest.raises(ValueError):
+        AIEngine({"backend": "gateway"})
+    with pytest.raises(ValueError):
+        AIEngine(
+            {
+                "backend": "gateway",
+                "endpoint": "http://gateway.example.invalid/v1",
+            }
+        )
+    engine = AIEngine(
+        {
+            "backend": "gateway",
+            "endpoint": "https://gateway.example.invalid/v1",
+        }
+    )
+    assert engine.endpoint == "https://gateway.example.invalid/v1"
