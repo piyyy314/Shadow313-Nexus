@@ -301,7 +301,7 @@ HDR "13/14  GITHUB SECRETS CHECKLIST"
 $requiredSecrets = @(
     "SHADOW313_JWT_SECRET",
     "WEBUI_SECRET_KEY",
-    "SHADOW313_API_KEY",
+    "SHADOW313_API_KEY"
 )
 $optionalSecrets = @(
     "TELEGRAM_BOT_TOKEN",
