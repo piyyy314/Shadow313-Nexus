@@ -130,10 +130,8 @@ def is_secret_candidate(path: str, key: str, value: str) -> bool:
     value = value.strip()
     if PLACEHOLDER_SECRET_RE.fullmatch(value):
         return False
-    if "tests" in Path(path).parts or path.startswith("shadow313-pytest-recovery"):
-        return False
-    if "secrets.token_urlsafe" in value or "openssl rand" in value:
-        return False
+    # Test paths are not trusted exemptions: real credentials can be committed there.
+    # Generated values are handled at the matched assignment in scan_text below.
     if value.upper() in {
         "API_KEY",
         "PRIVATE_KEY",
@@ -144,10 +142,7 @@ def is_secret_candidate(path: str, key: str, value: str) -> bool:
         "UNKNOWN",
     }:
         return False
-    if re.match(r"(?i)^(ci|test|dummy|example|validation)[_-]", value):
-        return False
-    if key.lower() == "token" and len(value) < 24:
-        return False
+    # Prefixes and token length do not prove that a value is synthetic.
     return True
 
 
@@ -330,8 +325,8 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
             generated_value = re.search(
-                r"(?:secrets\.(?:token_urlsafe|token_hex|token_bytes)|openssl\s+rand)",
-                line,
+                r"^(?:secrets\.(?:token_urlsafe|token_hex|token_bytes)|openssl\s+rand)\s*\(",
+                sm.group(2) if sm else "",
                 re.I,
             )
             if sm and not generated_value and is_secret_candidate(
