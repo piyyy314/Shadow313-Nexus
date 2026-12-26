@@ -171,7 +171,7 @@ class TestAIEngineConfig:
         )
 
         assert engine._openai_chat("system", "hello") == "ok"
-        assert seen["authorization"] == "***"
+        assert seen["authorization"] == f"Bearer {engine._api_key}"
 
 
 def test_gateway_requires_an_explicit_endpoint_and_openai_has_a_provider_default():
