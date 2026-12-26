@@ -45,5 +45,8 @@ def test_each_service_has_unique_environment_keys():
 
 def test_api_gateway_endpoint_is_not_self_referential():
     document = yaml.safe_load(COMPOSE_FILE.read_text(encoding="utf-8"))
-    environment = document["services"]["api"]["environment"]
-    assert environment["AI_GATEWAY_ENDPOINT"] == "${AI_GATEWAY_ENDPOINT:-}"
+    for service_name in ("shadow313-cli", "shadow313-api"):
+        environment = document["services"][service_name]["environment"]
+        if isinstance(environment, list):
+            environment = dict(item.split("=", 1) for item in environment)
+        assert environment["AI_GATEWAY_ENDPOINT"] == "${AI_GATEWAY_ENDPOINT:-}"
