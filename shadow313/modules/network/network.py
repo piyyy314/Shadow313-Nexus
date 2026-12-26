@@ -369,18 +369,23 @@ class TopologyMapper:
 
 def geoip_enrich(ips: list[str]) -> list[dict]:
     """FIX: capped at 20 IPs to respect ip-api rate limit."""
-    from urllib import request as urlreq
+    import requests
 
     results = []
     for ip in ips[:20]:  # FIX: explicit cap
         try:
             url = f"http://ip-api.com/json/{ip}?fields=status,country,city,isp,org,as,query"
             validate_http_url(url, allow_private=True)
-            req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(
-                req, timeout=5
-            ) as resp:  # nosec B310 - fixed ip-api.com host; URL scheme validated
-                results.append(json.loads(resp.read()))
+            response = requests.get(
+                url,
+                headers={"User-Agent": "shadow313/4.0"},
+                timeout=5,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("GeoIP redirects are not allowed")
+            response.raise_for_status()
+            results.append(response.json())
         except Exception:
             results.append({"query": ip, "error": "lookup failed"})
         time.sleep(0.15)
