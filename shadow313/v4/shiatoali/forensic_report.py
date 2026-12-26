@@ -89,7 +89,8 @@ th{{background:#f1f5f9}}.digest{{font-family:monospace;overflow-wrap:anywhere}}
 <p>Manifest SHA-256: <span class="digest">{digest}</span></p>
 <p>Events: {int(manifest.get("event_count", 0))} · Alerts: {int(manifest.get("alert_count", 0))}</p>
 <h2>Linked events</h2>
-<table><thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th><th>Type</th><th>Severity</th></tr></thead>
+<table>
+<thead><tr><th>Event ID</th><th>Timestamp</th><th>Host</th><th>Type</th><th>Severity</th></tr></thead>
 <tbody>{''.join(event_rows) or '<tr><td colspan="5">No linked events.</td></tr>'}</tbody></table>
 <h2>Linked alerts</h2>
 <table><thead><tr><th>Alert ID</th><th>Rule</th><th>Severity</th><th>Title</th></tr></thead>
@@ -99,7 +100,8 @@ th{{background:#f1f5f9}}.digest{{font-family:monospace;overflow-wrap:anywhere}}
 <p>{assessment_text}</p>
 <h3>Candidate evidence</h3><ul>{''.join(candidate_items) or '<li>No candidates recorded.</li>'}</ul>
 <h3>Limitations</h3><ul>{limitation_items or '<li>No limitations recorded.</li>'}</ul>
-<p>This report is an evidence summary, not an attribution or a substitute for analyst validation. Raw event payloads are intentionally omitted.</p>
+<p>This report is an evidence summary, not an attribution or a substitute for analyst validation.
+Raw event payloads are intentionally omitted.</p>
 </body>
 </html>"""
 
@@ -110,7 +112,8 @@ def render_case_report_pdf(html_document: str) -> bytes:
         from weasyprint import HTML
     except ImportError as exc:
         raise RuntimeError(
-            "PDF export requires the optional dependency: pip install 'shadow313-nexus[reports]'"
+            "PDF export requires the optional dependency: "
+            "pip install 'shadow313-nexus[reports]'"
         ) from exc
     result = HTML(string=html_document).write_pdf()
     if not isinstance(result, bytes) or not result.startswith(b"%PDF-"):
