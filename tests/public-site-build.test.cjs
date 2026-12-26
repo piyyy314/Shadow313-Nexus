@@ -89,3 +89,14 @@ test('security.txt is allowlisted and uses the approved contact', () => {
   assert.ok(text.includes('Contact: https://github.com/piyyy314/Shadow313-Nexus/security/advisories'));
   assert.ok(/^Expires: \d{4}-\d{2}-\d{2}T/m.test(text));
 });
+
+test('public build preserves authored dashboards without injecting blanket reference notices', () => {
+  build();
+  const pages = listFiles(output).filter(relative => relative.endsWith('.html'));
+  const injectedNotice = /<aside role="note" style="padding:12px 24px;background:#100c24;color:#ded6ff;font:14px\/1\.6 system-ui">Reference \/ demo content\. Static metrics and service labels are not live health, scan results, certifications, or signed receipts\. Run and verify the local tools separately\.<\/aside>/;
+  for (const relative of pages) {
+    const html = fs.readFileSync(path.join(output, relative), 'utf8');
+    assert.doesNotMatch(html, injectedNotice, `blanket notice injected into ${relative}`);
+    assert.doesNotMatch(html, /Reference\/demo content; metrics are computed from the coverage map, not live results/);
+  }
+});
