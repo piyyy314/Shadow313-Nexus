@@ -447,7 +447,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: "shadow313-scan:nexus"
-          severity: "CRITICAL,HIGH"
+          severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
           version: "v0.76.2"
           scanners: "vuln,secret"
           format: "json"
@@ -463,7 +463,7 @@ jobs:
           fi
           trivy convert \
             --format sarif \
-            --severity CRITICAL,HIGH \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
             --output trivy-nexus.sarif \
             trivy-nexus.json
 
