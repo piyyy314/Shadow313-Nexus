@@ -1,6 +1,5 @@
 """Telegram bot integration tests for ShiatoAli alerts and shared AI backends."""
 
-import json
 from datetime import datetime, timezone
 
 from shadow313.integrations.telegram import bot
