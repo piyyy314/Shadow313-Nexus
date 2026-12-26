@@ -114,10 +114,9 @@ def render_case_report_pdf(html_document: str) -> bytes:
     try:
         from weasyprint import HTML
     except ImportError as exc:
-        raise RuntimeError(
-            "PDF export requires the optional dependency: "
-            "pip install 'shadow313-nexus[reports]'"
-        ) from exc
+        message = "PDF export requires an optional dependency."
+        message += " Install with: pip install 'shadow313-nexus[reports]'"
+        raise RuntimeError(message) from exc
     result = HTML(string=html_document).write_pdf()
     if not isinstance(result, bytes) or not result.startswith(b"%PDF-"):
         raise RuntimeError("PDF renderer returned an invalid document")
