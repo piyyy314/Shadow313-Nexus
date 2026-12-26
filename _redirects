@@ -30,7 +30,7 @@
 /command-center /docs/s313-command-center-v6.html 200
 /apt-simulation /docs/index.html 200
 /aegis-nexus /docs/aegis_nexus.html 200
-/vsat /docs/vsat-tactical-suite.html 200
+/vsat /tools/vsat-tactical-suite.html 200
 /chronos /docs/chronos-sentinel.html 200
 /tools /tools/index.html 200
 /tools/recon /docs/recon.html 200
@@ -151,7 +151,7 @@
 /case-studies /docs/case-studies.html 200
 /compliance /docs/index.html 200
 /performance /docs/performance-report.html 200
-/attck-drilldown.json /docs/attck-drilldown.json 200
+/attck-drilldown.json /docs/index.html 302
 /adversarial-pivot-dashboard /docs/adversarial-pivot-dashboard.html 200
 /swift-cascade /docs/swift-cascade-topology.html 200
 /swift-choke-point /docs/swift-choke-point-hardening.html 200
