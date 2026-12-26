@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from shadow313.core.mission_runtime import (
+    DeterministicRNG,
     MissionSimulationRunner,
     ToolRegistry,
     register_default_toolkit_tools,
@@ -45,3 +46,11 @@ class MissionRuntimeEvaluationTests(unittest.TestCase):
             replayed = runner2.replay_from_trace("msn-persist-01", "msn-replay-01", ["ping", "dns_check"])
             self.assertEqual(replayed.status, resumed.status)
             self.assertEqual([r.output for r in replayed.tool_results], [r.output for r in resumed.tool_results])
+
+    def test_deterministic_rng_is_reproducible_and_half_open(self) -> None:
+        first = DeterministicRNG(313)
+        second = DeterministicRNG(313)
+        values = [first.random() for _ in range(512)]
+        self.assertEqual(values, [second.random() for _ in range(512)])
+        self.assertTrue(all(0.0 <= value < 1.0 for value in values))
+
