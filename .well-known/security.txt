@@ -1,0 +1,6 @@
+Contact: mailto:pitty313@proton.me
+Contact: https://github.com/piyyy314/Shadow313-Nexus/security/advisories
+Expires: 2027-12-24T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://shadow313.dev/.well-known/security.txt
+Policy: https://github.com/piyyy314/Shadow313-Nexus/blob/master/SECURITY.md
