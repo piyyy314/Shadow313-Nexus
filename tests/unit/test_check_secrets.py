@@ -56,7 +56,7 @@ class SecretScannerTests(unittest.TestCase):
         with self.subTest("binary content"):
             target = self.enterContext(__import__("tempfile").TemporaryDirectory())
             binary = Path(target) / "binary.dat"
-            binary.write_bytes(b"\\x00\\xffbinary")
+            binary.write_bytes(b"\x00\xffbinary")
             self.assertIsNone(check_secrets.read_tracked_text(binary))
 
     def test_scanner_does_not_match_its_own_rule_definitions(self):
