@@ -35,9 +35,9 @@ import logging
 import os
 import time
 import urllib.parse
+import uuid
 
 import requests
-import uuid
 from pathlib import Path
 
 logger = logging.getLogger("shadow313.telegram")
