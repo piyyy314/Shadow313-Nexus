@@ -16,7 +16,9 @@ def test_detects_shadow313_jwt_secret_assignment_in_profile_backup():
 
 def test_detects_api_key_assignment_in_github_workflow_path():
     content = "env:\n  " + "SHADOW313_API_KEY: " + repr("dummy-api-key-value-1234")
-    assert list(check_secrets.violations(".github/workflows/ci.yml", content, {})) == [2]
+    assert list(
+        check_secrets.violations(".github/workflows/ci.yml", content, {})
+    ) == [2]
 
 
 def test_detects_token_in_generated_tracked_tree():
@@ -29,7 +31,9 @@ def test_fixture_exception_is_exact_path_and_line_fingerprint():
     line = "api_key = " + repr("synthetic-fixture-value")
     digest = hashlib.sha256(line.encode()).hexdigest()
     fixtures = {"tests/fixtures/config.py": [digest]}
-    assert list(check_secrets.violations("tests/fixtures/config.py", line, fixtures)) == []
+    assert list(
+        check_secrets.violations("tests/fixtures/config.py", line, fixtures)
+    ) == []
     assert list(check_secrets.violations("tests/other.py", line, fixtures)) == [1]
 
 
