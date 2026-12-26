@@ -415,7 +415,7 @@ Write-Section "9/12 GITHUB SECRETS"
 $requiredSecrets = @(
     "SHADOW313_JWT_SECRET",
     "WEBUI_SECRET_KEY", 
-    "SHADOW313_API_KEY",
+    "SHADOW313_API_KEY"
 )
 
 $optionalSecrets = @(
