@@ -45,7 +45,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Optional
 
 from shadow313.core.safe_http import validate_http_url
@@ -54,7 +54,7 @@ logger = logging.getLogger("shadow313.anchor_strategies")
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 # ── Anchor result ─────────────────────────────────────────────────────────────
