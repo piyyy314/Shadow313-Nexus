@@ -129,6 +129,59 @@ def test_packaging_audit_reports_missing_python_lock_and_coverage_floor(tmp_path
     assert "No minimum coverage threshold is configured" in messages
 
 
+def test_enforced_isolated_wheel_smoke_satisfies_sys_path_conftest_warning(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        "[project]\\nname = 'sample'\\n[project.scripts]\\nsample = 'sample:main'\\n"
+        "[tool.coverage.report]\\nfail_under = 70\\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements.lock").write_text("", encoding="utf-8")
+    conftest = tmp_path / "conftest.py"
+    conftest.write_text("import sys\\nsys.path.insert(0, '.')\\n", encoding="utf-8")
+    wheel_smoke = tmp_path / "tests" / "packaging" / "wheel_smoke.py"
+    wheel_smoke.parent.mkdir(parents=True)
+    wheel_smoke.write_text(
+        '"""Executed outside the source checkout."""\\n', encoding="utf-8"
+    )
+    workflow = tmp_path / ".github" / "workflows" / "release.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        "jobs:\\n  release:\\n    steps:\\n"
+        "      - run: python tests/packaging/wheel_smoke.py\\n",
+        encoding="utf-8",
+    )
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [tmp_path / "pyproject.toml", conftest, wheel_smoke, workflow]
+
+    scan_packaging(state)
+
+    assert not [
+        finding
+        for finding in state.findings
+        if "conftest.py modifies sys.path" in finding.message
+    ]
+
+
+def test_sys_path_conftest_without_isolated_wheel_test_remains_a_warning(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        "[project]\\nname = 'sample'\\n[project.scripts]\\nsample = 'sample:main'\\n"
+        "[tool.coverage.report]\\nfail_under = 70\\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements.lock").write_text("", encoding="utf-8")
+    conftest = tmp_path / "conftest.py"
+    conftest.write_text("import sys\\nsys.path.insert(0, '.')\\n", encoding="utf-8")
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [tmp_path / "pyproject.toml", conftest]
+
+    scan_packaging(state)
+
+    assert any(
+        finding.message == "Root conftest.py modifies sys.path without an enforced isolated-wheel test"
+        for finding in state.findings
+    )
+
+
 def test_auth_hint_regex_is_compiled():
     assert AUTH_HINT_RE.search("Depends(get_user)")
 
