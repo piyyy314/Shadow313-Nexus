@@ -1,5 +1,6 @@
 """Regressions for evidence provenance and local delivery receipts."""
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -150,7 +151,7 @@ def test_both_delivery_daemons_use_safe_paths_and_loopback_binding():
     assert "except ModuleNotFoundError" in hardened_source
     assert "from safe_paths import safe_docs_path" in hardened_source
     assert 'QuietServer(("127.0.0.1", SERVER_PORT)' in daemon_source
-    assert 'BIND_HOST       = "127.0.0.1"' in hardened_source
+    assert re.search(r'^BIND_HOST\s*=\s*"127\.0\.0\.1"', hardened_source, re.MULTILINE)
     assert 'QuietServer(("", SERVER_PORT)' not in daemon_source
 
 
