@@ -1,7 +1,7 @@
 # ============================================================
 # SHADOW313 NEXUS — Enhanced File Scanner v2.0
 # Scans local files + GitHub repos (local clones + remote API)
-# Usage: .\shadow313-scanner-v2.ps1 [-GitHubToken "ghp_xxx"]
+# Usage: .\shadow313-scanner-v2.ps1 [-GitHubToken $env:GITHUB_TOKEN]
 # ============================================================
 param(
     [string]$GitHubToken = "",
@@ -10,6 +10,10 @@ param(
 )
 
 $ErrorActionPreference = "SilentlyContinue"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+if ($env:SHADOW313_REPO_ROOT -and (Test-Path -LiteralPath $env:SHADOW313_REPO_ROOT)) {
+    $repoRoot = (Resolve-Path -LiteralPath $env:SHADOW313_REPO_ROOT).Path
+}
 $timestamp  = Get-Date -Format "yyyy-MM-dd_HH-mm"
 $reportPath = "$OutputDir\shadow313-scan-v2-$timestamp.txt"
 $csvPath    = "$OutputDir\shadow313-files-v2-$timestamp.csv"
@@ -29,25 +33,19 @@ $searchRoots = @(
     "$env:USERPROFILE\Downloads",
     "$env:USERPROFILE\Desktop",
     "$env:USERPROFILE\Documents",
-    "$env:USERPROFILE\OneDrive",
-    "$env:USERPROFILE\OneDrive\Desktop",
-    "$env:USERPROFILE\OneDrive\Documents",
-    "$env:USERPROFILE\shadow313",
-    "$env:USERPROFILE\shadow313-nexus",
-    "$env:USERPROFILE\shadow313-nexus-main",
-    "C:\OneDrive",
-    "C:\OneDrive\Desktop",
-    "C:\OneDrive\Documents",
-    "C:\shadow313",
-    "C:\shadow313-nexus"
-)
+    $env:OneDrive,
+    $(if ($env:OneDrive) { Join-Path $env:OneDrive "Desktop" }),
+    $(if ($env:OneDrive) { Join-Path $env:OneDrive "Documents" }),
+    $repoRoot,
+    $env:SHADOW313_REPO_ROOT
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
 
 $s313Patterns = @(
     "shadow313*","*shadow313*","*nexus*","*s313*",
     "*vsat*","*aegis*","*ghost-watch*","*ghost_watch*",
     "*313-bind*","*nvsm*","*attck*","*pqc*",
     "*sovereign*","*temporal*","Modelfile",
-    "pyproject.toml","vercel.json","docker-compose.yml",
+    "pyproject.toml","routes.json","_redirects","_headers","wrangler.toml","docker-compose.yml",
     "*.shadow313sig","*_shadow313*","*ghostwatch*"
 )
 
@@ -106,9 +104,10 @@ $gitSearchDirs = @(
     "$env:USERPROFILE",
     "$env:USERPROFILE\Documents",
     "$env:USERPROFILE\Desktop",
-    "C:\",
-    "C:\Users\shiatoali"
-)
+    $env:OneDrive,
+    $repoRoot,
+    $env:SHADOW313_REPO_ROOT
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
 
 $localRepos = [System.Collections.Generic.List[PSCustomObject]]::new()
 
@@ -388,8 +387,8 @@ Add "  RECOMMENDED CONSOLIDATION PLAN"
 Add "============================================================"
 Add ""
 Add "  SINGLE SOURCE OF TRUTH:"
-Add "  C:\Users\$env:USERNAME\shadow313-nexus\"
-Add "  (Your GitHub clone — push here, Vercel deploys automatically)"
+Add "  $repoRoot"
+Add "  (Repository root derived from this script; override with SHADOW313_REPO_ROOT)"
 Add ""
 Add "  TARGET STRUCTURE:"
 Add "  shadow313-nexus\"
@@ -399,22 +398,22 @@ Add "  ├── ollama\            ← Modelfile + deploy scripts"
 Add "  ├── docker\            ← docker-compose.yml + nginx configs"
 Add "  ├── scripts\           ← PowerShell + bash utilities"
 Add "  ├── docs-archive\      ← Old/duplicate documents"
-Add "  ├── vercel.json        ← 158 route rewrites"
+Add "  ├── site\routes.json   ← Cloudflare Pages route manifest"
+Add "  ├── _redirects         ← Static redirects"
+Add "  ├── _headers           ← Public response headers"
+Add "  ├── functions\api\     ← Cloudflare Pages API gateway"
 Add "  └── pyproject.toml     ← Python package config"
 Add ""
-Add "  IMMEDIATE ACTIONS:"
-Add "  1. Fix git author:"
-Add "     git config user.name 'piyyy314'"
-Add "     git config user.email 'pitty313@proton.me'"
-Add ""
-Add "  2. Push all files to GitHub:"
-Add "     cd C:\Users\shiatoali\shadow313-nexus"
-Add "     git add ."
-Add "     git commit -m 'Consolidation: all HTML dashboards + modules'"
-Add "     git push origin master"
-Add ""
-Add "  3. Vercel auto-deploys → shadow313.dev has all files"
-Add "  4. Download any file from shadow313.dev (no Stride limitations)"
+Add "  SAFE REVIEW WORKFLOW:"
+Add "  1. Review the generated report and inspect each proposed file."
+Add "  2. Create a feature branch; do not push directly to master:"
+Add "     git switch -c chore/review-local-scan"
+Add "  3. Stage only individually reviewed paths (never use git add .):"
+Add "     git add <reviewed-paths>"
+Add "     git commit -m 'Review local Shadow313 scan results'"
+Add "     git push -u origin chore/review-local-scan"
+Add "  4. Open a pull request and wait for required checks before merging."
+Add "  5. Cloudflare Pages deploys the approved public site after an approved merge."
 Add ""
 Add "  5. Run shadow313-consolidator.ps1 to auto-move files"
 Add "     (generated alongside this scanner)"
@@ -423,7 +422,7 @@ Add "  WHY HTML STOPPED DOWNLOADING FROM STRIDE:"
 Add "  The Stride/Office Agent side panel shows completion message"
 Add "  text only — it cannot render or trigger HTML downloads."
 Add "  This is a Stride interface limitation, not a file problem."
-Add "  Solution: Push to GitHub → download from shadow313.dev"
+Add "  Solution: use GitHub artifacts for private files; the public site serves only allowlisted content."
 Add ""
 
 # ── WRITE FILES ───────────────────────────────────────────────────────────
