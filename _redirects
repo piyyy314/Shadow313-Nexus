@@ -24,11 +24,11 @@
 /coverage_matrix /docs/coverage_matrix.html 200
 /dashboard /docs/shadow313-nexus-dashboard.html 200
 /dashboard-v3 /docs/S313-Nexus-Dashboard-v3.html 200
-/ssp /docs/S313-SSP-Dashboard.html 200
+/ssp /docs/index.html 200
 /architecture /docs/index.html 200
 /threat-board /docs/s313-threat-board.html 200
 /command-center /docs/s313-command-center-v6.html 200
-/apt-simulation /docs/s313-apt-simulation.html 200
+/apt-simulation /docs/index.html 200
 /aegis-nexus /docs/aegis_nexus.html 200
 /vsat /docs/vsat-tactical-suite.html 200
 /chronos /docs/chronos-sentinel.html 200
@@ -64,9 +64,9 @@
 /quantum-lab /docs/quantum-lab.html 200
 /quantum /docs/quantum-lab.html 200
 /pqc-lab /docs/quantum-lab.html 200
-/identity /docs/identity-platform.html 200
-/identity-platform /docs/identity-platform.html 200
-/iam /docs/identity-platform.html 200
+/identity /docs/index.html 200
+/identity-platform /docs/index.html 200
+/iam /docs/index.html 200
 /ml-predictor /docs/ml-threat-predictor.html 200
 /oracle /docs/ml-threat-predictor.html 200
 /threat-predictor /docs/ml-threat-predictor.html 200
@@ -104,8 +104,8 @@
 /cve-intelligence /docs/cve-intelligence.html 200
 /ai-predictor /docs/cve-intelligence.html 200
 /breach-intel /docs/cve-intelligence.html 200
-/apt-sim /docs/apt-simulation-69167.html 200
-/kill-chain-sim /docs/apt-simulation-69167.html 200
+/apt-sim /docs/index.html 200
+/kill-chain-sim /docs/index.html 200
 /race-condition /docs/race-condition-ids-comparison.html 200
 /ids-comparison /docs/race-condition-ids-comparison.html 200
 /mttd-analysis /docs/race-condition-ids-comparison.html 200
@@ -149,7 +149,7 @@
 /careers /docs/careers.html 200
 /partners /docs/partners.html 200
 /case-studies /docs/case-studies.html 200
-/compliance /docs/compliance.html 200
+/compliance /docs/index.html 200
 /performance /docs/performance-report.html 200
 /attck-drilldown.json /docs/attck-drilldown.json 200
 /adversarial-pivot-dashboard /docs/adversarial-pivot-dashboard.html 200
