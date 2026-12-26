@@ -330,7 +330,7 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
             generated_value = re.search(
-                r"(?:secrets\\.(?:token_urlsafe|token_hex|token_bytes)|openssl\\s+rand)",
+                r"(?:secrets\.(?:token_urlsafe|token_hex|token_bytes)|openssl\s+rand)",
                 line,
                 re.I,
             )
