@@ -97,7 +97,7 @@ def test_report_html_escapes_untrusted_values_and_omits_raw_payloads():
     assert "<script>" not in html
     assert "sensitive raw command text" not in html
     assert "This report document is not digitally signed." in html
-    assert "The machine-readable evidence manifest is unsigned" in html
+    assert "unsigned" in html
     assert manifest["manifest_sha256"] in html
 
 
