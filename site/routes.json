@@ -112,15 +112,15 @@
     },
     {
       "source": "/identity",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/identity-platform",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/iam",
-      "destination": "/docs/identity-platform.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/ml-predictor",
@@ -352,7 +352,7 @@
     },
     {
       "source": "/compliance",
-      "destination": "/docs/compliance.html"
+      "destination": "/docs/index.html"
     },
     {
       "source": "/adversarial-pivot-dashboard",
