@@ -227,8 +227,19 @@ def scan_ast(state: AuditState, source_roots: tuple[str, ...]) -> None:
                                     vals = [literal_string(x).upper() for x in kw.value.elts]
                                     method = ",".join(vals) or "ROUTE"
                         auth = route_has_auth_hint(node, source_lines)
-                        tokens = [node.name, route_path.strip("/").replace("/", "_")]
-                        tm = [n for n, body in test_names.items() if any(t and (t in body or t in n) for t in tokens)]
+                        # Match handler names and meaningful static path segments. Dynamic
+                        # placeholders such as {case_id} cannot appear literally in tests.
+                        tokens = [node.name.lower()]
+                        tokens.extend(
+                            segment.lower().replace("-", "_")
+                            for segment in route_path.strip("/").split("/")
+                            if segment and not (segment.startswith("{") and segment.endswith("}"))
+                        )
+                        tm = []
+                        for test_name, body in test_names.items():
+                            normalized_body = re.sub(r"[-/{}]", "_", body.lower())
+                            if any(token and (token in normalized_body or token in test_name.lower()) for token in tokens):
+                                tm.append(test_name)
                         framework = "FastAPI/Starlette" if tail in ROUTE_METHODS else "unknown"
                         state.routes.append(Route(method, route_path, node.name, rp, node.lineno, framework, auth, tm[:20]))
                     if tail in {"command", "callback"}:
