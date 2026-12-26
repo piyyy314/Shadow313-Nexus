@@ -437,6 +437,56 @@
     {
       "source": "/attck-drilldown.json",
       "destination": "/docs/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/docs/dashboards.html",
+      "status": 301
+    },
+    {
+      "source": "/roadmap",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/coverage",
+      "destination": "/docs/attck-coverage-graph.html",
+      "status": 301
+    },
+    {
+      "source": "/threat-board",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/command-center",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/ssp",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/architecture",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/ai-stack",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/vsat",
+      "destination": "/docs/index.html",
+      "status": 301
+    },
+    {
+      "source": "/dashboard-v3",
+      "destination": "/docs/index.html",
+      "status": 301
     }
   ],
   "headers": [
