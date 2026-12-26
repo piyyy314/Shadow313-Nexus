@@ -61,3 +61,19 @@ def test_packaging_audit_reports_missing_python_lock_and_coverage_floor(tmp_path
 
 def test_auth_hint_regex_is_compiled():
     assert AUTH_HINT_RE.search("Depends(get_user)")
+
+def test_secret_audit_warns_for_test_fixtures_but_fails_production_literals(tmp_path):
+    fixture = tmp_path / "tests" / "unit" / "test_auth.py"
+    production = tmp_path / "shadow313" / "auth.py"
+    fixture.parent.mkdir(parents=True)
+    production.parent.mkdir(parents=True)
+    fixture.write_text('api_key = "fixture-secret-value"\\n', encoding="utf-8")
+    production.write_text('api_key = "production-secret-value"\\n', encoding="utf-8")
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [fixture, production]
+
+    scan_text(state)
+
+    findings = {finding.path: finding for finding in state.findings if finding.category == "secrets"}
+    assert findings["tests/unit/test_auth.py"].severity == "WARN"
+    assert findings["shadow313/auth.py"].severity == "FAIL"
