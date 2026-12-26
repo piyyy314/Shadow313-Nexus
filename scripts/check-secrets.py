@@ -73,11 +73,7 @@ def main():
 
     for path in filter(None, paths):
         candidate = root / path
-        if (
-            path == "scripts/check-secrets.py"
-            or candidate.is_symlink()
-            or not candidate.is_file()
-        ):
+        if path == "scripts/check-secrets.py" or candidate.is_symlink() or not candidate.is_file():
             continue
         content = read_tracked_text(candidate)
         if content is None:
