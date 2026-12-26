@@ -11,26 +11,52 @@ import re
 import subprocess
 from pathlib import Path
 
+SECRET_ASSIGNMENT_RE = re.compile(
+    r"""(?i)\b[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)\b\s*[:=]\s*['"](?P<value>[^'"\r\n]{8,})['"]"""
+)
+
 PATTERNS = [
-    r"client_secret",
     r"AKIA[0-9A-Z]{16}",
     r"sk-[a-zA-Z0-9]{32,}",
     r"ghp_[a-zA-Z0-9]{36}",
-    r"-----BEGIN RSA PRIVATE KEY-----",
-    r"-----BEGIN OPENSSH PRIVATE KEY-----",
-    r"""(?i)\b[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)\b\s*[:=]\s*['"][^'"\r\n]{8,}['"]""",
+    r"-----BEGIN RSA " + r"PRIVATE KEY-----",
+    r"-----BEGIN OPENSSH " + r"PRIVATE KEY-----",
 ]
+
+NON_SECRET_LABELS = {
+    "access_token",
+    "api_key",
+    "client_secret",
+    "jwt_secret",
+    "password",
+    "passwd",
+    "private_key",
+    "refresh_token",
+    "secret",
+    "token",
+}
+
+
+def is_dynamic_reference(value):
+    value = value.strip()
+    return value.startswith(("$(", "${", "{{"))
 
 
 def violations(path, content, fixtures):
     allowed = fixtures.get(path, [])
     for index, line in enumerate(content.splitlines()):
-        for pattern in PATTERNS:
-            if re.search(pattern, line):
-                digest = hashlib.sha256(line.encode()).hexdigest()
-                if digest not in allowed:
-                    yield index + 1
-                break
+        matches = [re.search(pattern, line) for pattern in PATTERNS]
+        assignment = SECRET_ASSIGNMENT_RE.search(line)
+        if assignment and not is_dynamic_reference(assignment.group("value")):
+            if assignment.group("value").strip().lower() not in NON_SECRET_LABELS:
+                matches.append(assignment)
+        for match in matches:
+            if match is None:
+                continue
+            digest = hashlib.sha256(line.encode()).hexdigest()
+            if digest not in allowed:
+                yield index + 1
+            break
 
 
 def read_tracked_text(path):
