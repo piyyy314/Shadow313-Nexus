@@ -51,11 +51,46 @@ def test_report_html_escapes_untrusted_values_and_omits_raw_payloads():
         {
             "status": "requires_analyst_review",
             "assessment": "Review candidate only; no attribution.",
-            "candidates": [],
+            "candidates": [
+                {
+                    "rank": 1,
+                    "event_id": "evt-html",
+                    "host": "endpoint-1",
+                    "event_type": "process_creation",
+                    "ranking_score": 25,
+                    "reasons": ["<script>reason()</script>"],
+                }
+            ],
+            "timeline": [
+                {
+                    "event_id": "evt-html",
+                    "observed_at": "2026-12-26T10:00:00+00:00",
+                    "host": "endpoint-1",
+                    "event_type": "process_creation",
+                    "severity": "high",
+                    "linked_alert_count": 1,
+                }
+            ],
+            "relationships": [
+                {
+                    "from_event_id": "evt-html",
+                    "to_event_id": "evt-next",
+                    "relationship": "shared_host",
+                    "shared_entity_type": "host",
+                    "shared_entity_value": "private-host-value",
+                    "time_delta_seconds": 30,
+                }
+            ],
+            "alternative_hypotheses": ["<svg>alternative()</svg>"],
             "limitations": ["Correlation is not causation."],
         },
     )
 
+    assert "Observed Event Timeline" in html
+    assert "Correlated Entity Relationships" in html
+    assert "private-host-value" not in html
+    assert "&lt;script&gt;reason()" in html
+    assert "&lt;svg&gt;alternative()" in html
     assert "&lt;script&gt;" in html
     assert "&lt;img" in html
     assert "&lt;svg" in html
