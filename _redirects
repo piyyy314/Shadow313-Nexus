@@ -47,9 +47,9 @@
 /quantum-lab /docs/quantum-lab.html 200
 /quantum /docs/quantum-lab.html 200
 /pqc-lab /docs/quantum-lab.html 200
-/identity /docs/identity-platform.html 200
-/identity-platform /docs/identity-platform.html 200
-/iam /docs/identity-platform.html 200
+/identity /docs/index.html 301
+/identity-platform /docs/index.html 301
+/iam /docs/index.html 301
 /ml-predictor /docs/ml-threat-predictor.html 200
 /oracle /docs/ml-threat-predictor.html 200
 /threat-predictor /docs/ml-threat-predictor.html 200
@@ -107,7 +107,7 @@
 /careers /docs/careers.html 200
 /partners /docs/partners.html 200
 /case-studies /docs/case-studies.html 200
-/compliance /docs/compliance.html 200
+/compliance /docs/index.html 301
 /adversarial-pivot-dashboard /docs/adversarial-pivot-dashboard.html 200
 /swift-cascade /docs/swift-cascade-topology.html 200
 /swift-choke-point /docs/swift-choke-point-hardening.html 200
