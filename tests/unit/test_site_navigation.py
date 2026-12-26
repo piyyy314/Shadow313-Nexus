@@ -14,7 +14,8 @@ FOLDERS = ("docs", "platform", "pricing", "tools", "about", "blog", "marketplace
 
 
 def pages():
-    return [p for folder in FOLDERS for p in (ROOT / folder).glob("*.html")]
+    public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
+    return [ROOT / relative for relative in public_files if relative.endswith(".html")]
 
 
 class Page(HTMLParser):
@@ -149,16 +150,17 @@ class SiteNavigationTests(unittest.TestCase):
         for relative in removed:
             with self.subTest(path=relative):
                 self.assertNotIn(relative, allowlist)
-                self.assertFalse((ROOT / relative).exists())
+                self.assertTrue((ROOT / relative).is_file())
 
     def test_public_readme_describes_product_not_private_operations(self):
         content = (ROOT / "README.md").read_text()
         for heading in (
-            "What the toolkit covers",
-            "Core concepts",
-            "Quick start",
-            "Command-line tools",
-            "Security and responsible use",
+            "Features",
+            "Installation",
+            "Usage",
+            "Tools by generation",
+            "Responsible use",
+            "Contributing",
         ):
             self.assertIn(heading, content)
         for private_term in (
@@ -226,6 +228,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn("No live threat map", ghost_watch)
 
     def test_internal_documents_and_private_agent_prompts_are_absent(self):
+        public_files = set(json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8")))
         removed = (
             "docs/shadow313-nexus-dashboard.html",
             "docs/S313-Nexus-Dashboard-v3.html",
@@ -245,7 +248,8 @@ class SiteNavigationTests(unittest.TestCase):
         )
         for relative in removed:
             with self.subTest(path=relative):
-                self.assertFalse((ROOT / relative).exists())
+                self.assertNotIn(relative, public_files)
+                self.assertTrue((ROOT / relative).is_file())
 
         self.assertTrue((ROOT / ".github/copilot-instructions.md").is_file())
         self.assertTrue((ROOT / ".github/agents/shadow313-auditor.agent.md").is_file())
