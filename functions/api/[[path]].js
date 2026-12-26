@@ -33,6 +33,7 @@ function response(status, body, headers = {}, requestMethod = "GET") {
   const outputHeaders = new Headers({
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     ...headers,
   });
