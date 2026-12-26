@@ -224,3 +224,36 @@ test("trailing slashes are normalized before forwarding", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+
+
+test("forensic report preserves manifest and signature headers", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("%PDF-1.7\\nfixture", {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": 'attachment; filename="report.pdf"',
+      "X-Shadow313-Manifest-SHA256": "a".repeat(64),
+      "X-Shadow313-Report-SHA256": "b".repeat(64),
+      "X-Shadow313-Audit-Status": "recorded",
+      "X-Shadow313-Signature-Status": "signed",
+      "X-Shadow313-Signing-Key-ID": "evidence-key-v1",
+    },
+  });
+  try {
+    const response = await invoke(
+      "/api/shiatoali/cases/case-1/forensic-report?format=pdf",
+      { headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY } },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-Shadow313-Signature-Status"), "signed");
+    assert.equal(response.headers.get("X-Shadow313-Signing-Key-ID"), "evidence-key-v1");
+    assert.match(
+      response.headers.get("Access-Control-Expose-Headers"),
+      /X-Shadow313-Signature-Status/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
