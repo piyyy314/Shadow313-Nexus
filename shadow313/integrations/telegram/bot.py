@@ -325,7 +325,10 @@ def _handle_update(update: dict) -> None:
                 "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
             )
         except Exception as exc:
-            _send_command_reply(chat_id, f"Detection unavailable: <code>{html.escape(str(exc))}</code>")
+            _send_command_reply(
+                chat_id,
+                f"Detection unavailable: <code>{html.escape(str(exc))}</code>",
+            )
     elif command == "/ask":
         if not argument:
             _send_command_reply(chat_id, "Usage: /ask &lt;question&gt;")
