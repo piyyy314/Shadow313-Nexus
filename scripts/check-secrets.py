@@ -1,53 +1,100 @@
 #!/usr/bin/env python3
-"""Scan tracked files, allowing only reviewed fixture fingerprints at exact paths.
+"""Scan every tracked text file for credential-like assignments and known secret formats.
 
-Fingerprints avoid duplicating token-shaped test data in the scanner config.
-The fixture file contains reviewed, path-specific fingerprints for known detection fixtures.
-Adding a fixture requires reviewing both the exact source line and its specific path.
-No candidate values are printed in diagnostics.
+Only exact path + exact line-fingerprint exceptions are permitted for reviewed
+synthetic fixtures. Candidate values are never printed in diagnostics.
 """
+
 import hashlib
 import json
 import re
 import subprocess
 from pathlib import Path
 
+SECRET_ASSIGNMENT_RE = re.compile(
+    r"""(?i)\b[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)\b\s*[:=]\s*['"](?P<value>[^'"\r\n]{8,})['"]"""
+)
+
 PATTERNS = [
-    r'client_secret', r'AKIA[0-9A-Z]{16}', r'sk-[a-zA-Z0-9]{32,}',
-    r'ghp_[a-zA-Z0-9]{36}', r'-----BEGIN RSA PRIVATE KEY-----',
-    r'-----BEGIN OPENSSH PRIVATE KEY-----',
+    r"AKIA[0-9A-Z]{16}",
+    r"sk-[a-zA-Z0-9]{32,}",
+    r"ghp_[a-zA-Z0-9]{36}",
+    r"-----BEGIN RSA " + r"PRIVATE KEY-----",
+    r"-----BEGIN OPENSSH " + r"PRIVATE KEY-----",
 ]
+
+NON_SECRET_LABELS = {
+    "access_token",
+    "api_key",
+    "client_secret",
+    "jwt_secret",
+    "password",
+    "passwd",
+    "private_key",
+    "refresh_token",
+    "secret",
+    "token",
+}
+
+
+def is_dynamic_reference(value):
+    value = value.strip()
+    return value.startswith(("$(", "${", "{{"))
 
 
 def violations(path, content, fixtures):
     allowed = fixtures.get(path, [])
     for index, line in enumerate(content.splitlines()):
-        for pattern in PATTERNS:
-            if re.search(pattern, line):
-                digest = hashlib.sha256(line.encode()).hexdigest()
-                if digest not in allowed:
-                    yield index + 1
-                break
+        matches = [re.search(pattern, line) for pattern in PATTERNS]
+        assignment = SECRET_ASSIGNMENT_RE.search(line)
+        if assignment and not is_dynamic_reference(assignment.group("value")):
+            if assignment.group("value").strip().lower() not in NON_SECRET_LABELS:
+                matches.append(assignment)
+        for match in matches:
+            if match is None:
+                continue
+            digest = hashlib.sha256(line.encode()).hexdigest()
+            if digest not in allowed:
+                yield index + 1
+            break
+
+
+def read_tracked_text(path):
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in raw:
+        return None
+    return raw.decode("utf-8", errors="replace")
 
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    fixtures = json.loads((root / 'scripts/secret-fixtures.json').read_text())
-    paths = subprocess.run(['git', 'ls-files', '-z'], cwd=root, check=True,
-                           capture_output=True).stdout.decode().split('\0')
+    fixtures = json.loads((root / "scripts/secret-fixtures.json").read_text())
+    result = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+    paths = result.stdout.decode().split("\0")
     errors = 0
+
     for path in filter(None, paths):
-        # Keep the workflow's existing exclusions; scanner source holds regexes only.
-        if any(part in {'node_modules', 'docs-archive', '.github'}
-               for part in Path(path).parts) or path == 'scripts/check-secrets.py':
+        candidate = root / path
+        if candidate.is_symlink() or not candidate.is_file():
             continue
-        content = (root / path).read_text(encoding='utf-8', errors='replace')
+        content = read_tracked_text(candidate)
+        if content is None:
+            continue
         for line in violations(path, content, fixtures):
-            print(f'FAIL: possible secret at {path}:{line} (value withheld)')
+            print(f"FAIL: possible secret at {path}:{line} (value withheld)")
             errors += 1
-    print(f'Secret scan: {errors} unapproved match(es).')
+
+    print(f"Secret scan: {errors} unapproved match(es).")
     return 1 if errors else 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

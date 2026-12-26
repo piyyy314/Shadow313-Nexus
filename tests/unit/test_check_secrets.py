@@ -1,0 +1,73 @@
+import hashlib
+import importlib.util
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "check-secrets.py"
+SPEC = importlib.util.spec_from_file_location("check_secrets", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("Unable to load the secret scanner module.")
+check_secrets = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(check_secrets)
+
+
+class SecretScannerTests(unittest.TestCase):
+    def test_detects_shadow313_jwt_secret_assignment_in_profile_backup(self):
+        content = "$env:" + "SHADOW313_JWT_SECRET = " + repr("dummy-secret-value-1234")
+        self.assertEqual(
+            list(check_secrets.violations("logs/profile.ps1.bak", content, {})),
+            [1],
+        )
+
+    def test_detects_api_key_assignment_in_github_workflow_path(self):
+        content = "env:" + chr(10) + "  " + "SHADOW313_API_KEY: " + repr("dummy-api-key-value-1234")
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [2],
+        )
+
+    def test_detects_token_in_generated_tracked_tree(self):
+        content = "access_token = " + repr("dummy-access-token-value")
+        path = "shadow313-pytest-recovery-fixture/config.py"
+        self.assertEqual(list(check_secrets.violations(path, content, {})), [1])
+
+    def test_dynamic_secret_reference_is_not_treated_as_literal(self):
+        content = "SHADOW313_API_KEY = " + repr("${{ secrets.SHADOW313_API_KEY }}")
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [],
+        )
+
+    def test_identifier_label_is_not_treated_as_credential(self):
+        line = "PRIVATE_KEY = " + repr("private_key")
+        self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [])
+
+    def test_fixture_exception_is_exact_path_and_line_fingerprint(self):
+        line = "api_key = " + repr("synthetic-fixture-value")
+        digest = hashlib.sha256(line.encode()).hexdigest()
+        fixtures = {"tests/fixtures/config.py": [digest]}
+        self.assertEqual(
+            list(check_secrets.violations("tests/fixtures/config.py", line, fixtures)),
+            [],
+        )
+        self.assertEqual(
+            list(check_secrets.violations("tests/other.py", line, fixtures)),
+            [1],
+        )
+
+    def test_binary_tracked_file_is_skipped_without_path_exemption(self):
+        with self.subTest("binary content"):
+            target = self.enterContext(__import__("tempfile").TemporaryDirectory())
+            binary = Path(target) / "binary.dat"
+            binary.write_bytes(b"\x00\xffbinary")
+            self.assertIsNone(check_secrets.read_tracked_text(binary))
+
+    def test_scanner_does_not_match_its_own_rule_definitions(self):
+        self.assertEqual(
+            list(check_secrets.violations("scripts/check-secrets.py", SCRIPT.read_text(), {})),
+            [],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
