@@ -61,3 +61,58 @@ def test_packaging_audit_reports_missing_python_lock_and_coverage_floor(tmp_path
 
 def test_auth_hint_regex_is_compiled():
     assert AUTH_HINT_RE.search("Depends(get_user)")
+
+
+def _secret_findings(tmp_path, relative_path: str, line: str):
+    target = tmp_path / relative_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(line + "\\n", encoding="utf-8")
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [target]
+    scan_text(state)
+    return [finding for finding in state.findings if finding.category == "secrets"]
+
+
+def test_secret_audit_does_not_exempt_test_directory_credentials(tmp_path):
+    findings = _secret_findings(
+        tmp_path,
+        "tests/fixtures/settings.py",
+        'database_password = "prod-db-password-2026"',
+    )
+    assert len(findings) == 1
+
+
+def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
+    findings = _secret_findings(
+        tmp_path,
+        "scripts/generated_config.py",
+        'api_key = "ci_liveCredentialValue2026"',
+    )
+    assert len(findings) == 1
+
+
+def test_secret_audit_does_not_exempt_short_tokens(tmp_path):
+    findings = _secret_findings(
+        tmp_path,
+        "config/settings.py",
+        'token = "A1b2C3d4E5f6G7h8"',
+    )
+    assert len(findings) == 1
+
+
+def test_generator_on_same_line_does_not_exempt_literal_secret(tmp_path):
+    findings = _secret_findings(
+        tmp_path,
+        "config/settings.py",
+        'password = "literal-credential-value"; nonce = secrets.token_hex(32)',
+    )
+    assert len(findings) == 1
+
+
+def test_exact_placeholder_secret_remains_exempt(tmp_path):
+    findings = _secret_findings(
+        tmp_path,
+        "tests/fixtures/settings.py",
+        'api_key = "placeholder"',
+    )
+    assert findings == []
