@@ -73,7 +73,10 @@ ROUTE_METHODS = {
     "api_route",
 }
 TEST_NAME_RE = re.compile(r"(^test_.*\.py$|.*_test\.py$)", re.I)
-MARKER_RE = re.compile(r"\b(TODO|FIXME|XXX|HACK|NOT_IMPLEMENTED|STUB(?=\s*:|\s+(?:implementation|placeholder|pending|incomplete)\b))\b", re.I)
+MARKER_RE = re.compile(
+    r"\b(TODO|FIXME|XXX|HACK|NOT_IMPLEMENTED|STUB(?=\s*:|\s+(?:implementation|placeholder|pending|incomplete)\b))\b",
+    re.I,
+)
 VERSION_RE = re.compile(r"(?<!\d)(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)(?!\d)", re.I)
 SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
