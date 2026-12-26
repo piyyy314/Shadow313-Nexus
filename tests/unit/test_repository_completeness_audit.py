@@ -13,7 +13,7 @@ from scripts.repository_completeness_audit import (
 
 
 def test_route_auth_hint_is_scoped_to_each_function():
-    source = '''
+    source = """
 @app.get("/public")
 def public_route():
     return {"ok": True}
@@ -21,7 +21,7 @@ def public_route():
 @app.get("/private")
 def private_route(user=Depends(get_user)):
     return {"ok": True}
-'''
+"""
     tree = ast.parse(source)
     routes = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
     lines = source.splitlines()
@@ -45,7 +45,9 @@ def test_continue_on_error_is_a_review_warning_not_automatic_failure(tmp_path):
 
 
 def test_audit_source_roots_cover_scripts_and_operational_subsystems():
-    assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(DEFAULT_SOURCE_ROOTS)
+    assert {"scripts", "tools", "ghost-watch-terminal", "migrations", "infra", "ollama"} <= set(
+        DEFAULT_SOURCE_ROOTS
+    )
 
 
 def test_packaging_audit_reports_missing_python_lock_and_coverage_floor(tmp_path):
