@@ -95,7 +95,7 @@ def test_secret_audit_does_not_exempt_short_tokens(tmp_path):
     findings = _secret_findings(
         tmp_path,
         "config/settings.py",
-        'token = "A1b2C3d4E5f6G7h8"',
+        'token = "test-token-1234"  # Deliberately low-entropy, non-credential fixture.',
     )
     assert len(findings) == 1
 
