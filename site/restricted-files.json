@@ -31,6 +31,7 @@
   "docs/crqc_attack_surface_analysis.md",
   "docs/framework_comparison_313bind_slsa_ssdf.md",
   "docs/ghost-watch/S313-Advanced-Canary-Trap-System-Design.md",
+  "docs/identity-platform.html",
   "docs/identity/identity-platform-blueprint.md",
   "docs/operations/VAULT_OIDC_ROTATION.md",
   "docs/pipeline-security-analysis.md",
