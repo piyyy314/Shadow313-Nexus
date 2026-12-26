@@ -46,13 +46,25 @@ jobs:
       - name: Identify changed Python files
         id: changed-python
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || '' }}
+          EVENT_BEFORE: ${{ github.event.before || '' }}
         shell: bash
         run: |
-          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            BASE_SHA="$(git rev-parse HEAD^)"
+          set -euo pipefail
+          if [[ -n "$PR_NUMBER" && -n "$BASE_REF" ]]; then
+            git fetch --no-tags origin "refs/heads/$BASE_REF"
+            BASE_SHA="$(git rev-parse FETCH_HEAD)"
+            git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+            COMPARE_SHA="$(git rev-parse FETCH_HEAD)"
+          else
+            BASE_SHA="$EVENT_BEFORE"
+            if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+              BASE_SHA="$(git rev-parse HEAD^)"
+            fi
+            COMPARE_SHA="$GITHUB_SHA"
           fi
-          mapfile -t candidates < <(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
+          mapfile -t candidates < <(git diff --name-only "$BASE_SHA" "$COMPARE_SHA" | awk 'substr($0, length($0) - 2) == ".py"')
           changed_files=()
           for file in "${candidates[@]}"; do
             if [ -f "$file" ]; then
