@@ -37,7 +37,7 @@ import logging
 import os
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 
 logger = logging.getLogger("shadow313.api.middleware")
@@ -140,7 +140,7 @@ def create_access_token(
     """Create a signed JWT access token."""
     if not HAS_JWT:
         raise RuntimeError("PyJWT required for JWT: install PyJWT>=2.15.1")
-    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=JWT_EXPIRE_MIN))
+    expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=JWT_EXPIRE_MIN))
     payload = {
         "sub": subject,
         "iss": JWT_ISSUER,
