@@ -315,7 +315,7 @@ def scan_text(state: AuditState) -> None:
             for vm in VERSION_RE.finditer(line):
                 state.versions[vm.group(1)].append({"path": rp, "line": idx, "text": line.strip()[:250]})
             sm = SECRET_RE.search(line)
-            if sm and not PLACEHOLDER_SECRET_RE.match(sm.group(2).strip()) and not re.search(r"(?i)(secrets\.token_urlsafe|openssl\s+rand|os\.getenv|environ\.get)", sm.group(2)):
+            if sm and not PLACEHOLDER_SECRET_RE.match(sm.group(2).strip()) and not re.search(r"(?i)(secrets\.token_urlsafe|openssl\s+rand|os\.getenv|environ\.get)", line):
                 # Test fixtures may intentionally exercise credential handling. Keep
                 # them visible for review, but let Gitleaks enforce actual-secret checks.
                 severity = "WARN" if rp.startswith("tests/") else "FAIL"
