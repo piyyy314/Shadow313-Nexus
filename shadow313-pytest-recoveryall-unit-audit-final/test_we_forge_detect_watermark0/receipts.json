@@ -1,0 +1,13 @@
+{
+  "f59728b347927c76": {
+    "doc_id": "0f45df56-733",
+    "filename": "test.txt",
+    "watermark_id": "f59728b347927c76",
+    "sha256": "48b53690df45a711e98e0d9819075301e3df9f32600ce5a20d2399b8a9089a72",
+    "recipient": "bob",
+    "deployed_at": "2026-12-25T07:37:18.198058+00:00",
+    "triggered": false,
+    "trigger_ts": "",
+    "trigger_source": ""
+  }
+}

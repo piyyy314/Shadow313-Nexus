@@ -25,7 +25,7 @@ def make_incident(source_ip="192.0.2.10"):
 
 
 def test_corrupt_block_file_is_preserved_and_not_treated_as_empty(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
     block_file = tmp_path / ".shadow313" / "aegis_blocks.json"
     block_file.parent.mkdir(parents=True)
     original = "{not-json"
@@ -40,7 +40,7 @@ def test_corrupt_block_file_is_preserved_and_not_treated_as_empty(monkeypatch, t
 
 
 def test_block_decisions_are_persisted_but_not_claimed_as_enforced(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
     block_file = tmp_path / ".shadow313" / "aegis_blocks.json"
     block_file.parent.mkdir(parents=True)
     block_file.write_text(
@@ -62,7 +62,7 @@ def test_block_decisions_are_persisted_but_not_claimed_as_enforced(monkeypatch, 
 
 
 def test_invalid_source_ip_is_rejected_without_mutating_state(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
     responder = CADLResponder()
 
     with pytest.raises(ValueError, match="invalid source IP"):

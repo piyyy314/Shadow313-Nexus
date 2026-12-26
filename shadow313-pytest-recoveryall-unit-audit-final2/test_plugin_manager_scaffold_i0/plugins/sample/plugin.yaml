@@ -1,0 +1,10 @@
+
+name: sample
+version: 1.0.0
+author: handle
+description: Short description of what this plugin does
+hooks:
+  - recon.post
+entry: plugin.py
+requires: []
+shadow313_min_version: "4.0.0"

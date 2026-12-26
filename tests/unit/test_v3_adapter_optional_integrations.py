@@ -1,6 +1,7 @@
 """Regression tests for optional V3 bridge integrations missing from this checkout."""
 
 import asyncio
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -34,8 +35,14 @@ def make_context():
 
 
 @pytest.fixture(autouse=True)
-def reset_model_registry():
+def reset_model_registry(monkeypatch):
     v3_adapter.ModelRegistry._instance = None
+    for module_name in (
+        "shadow313.v3.lstm_detector",
+        "shadow313.v3.incident_response",
+        "shadow313.v3.ztas.tpm_sealed_attestation",
+    ):
+        monkeypatch.setitem(sys.modules, module_name, None)
 
 
 def test_status_reports_missing_lstm_as_unavailable():

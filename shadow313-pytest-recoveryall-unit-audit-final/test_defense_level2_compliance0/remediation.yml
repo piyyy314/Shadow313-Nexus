@@ -1,0 +1,13 @@
+- become: true
+  hosts: all
+  name: Shadow313 v2 Hardening Playbook
+  tasks:
+  - lineinfile:
+      line: PermitRootLogin no
+      path: /etc/ssh/sshd_config
+      regexp: ^#?PermitRootLogin
+    name: "Harden SSH \u2014 SSH Configuration"
+  - community.general.ufw:
+      policy: deny
+      state: enabled
+    name: Enable UFW firewall

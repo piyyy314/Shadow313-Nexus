@@ -1,0 +1,49 @@
+{
+  "campaign_id": "9b132c4c-9131-48a0-a4a3-dbd886375607",
+  "name": "test campaign",
+  "state": "complete",
+  "modules": [
+    "recon",
+    "vuln"
+  ],
+  "concurrency": 3,
+  "targets": [
+    {
+      "target": "one.example",
+      "type": "domain",
+      "tags": [],
+      "kwargs": {}
+    },
+    {
+      "target": "two.example",
+      "type": "domain",
+      "tags": [],
+      "kwargs": {}
+    }
+  ],
+  "results": [
+    {
+      "target": "one.example",
+      "session_uuid": "test-session",
+      "findings_count": 1,
+      "severity_breakdown": {
+        "high": 1
+      },
+      "status": "complete",
+      "duration": 0.0,
+      "error": ""
+    },
+    {
+      "target": "two.example",
+      "session_uuid": "test-session",
+      "findings_count": 1,
+      "severity_breakdown": {
+        "high": 1
+      },
+      "status": "complete",
+      "duration": 0.0,
+      "error": ""
+    }
+  ],
+  "updated": "2026-12-25T07:45:28.429056+00:00"
+}

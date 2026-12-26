@@ -1,0 +1,13 @@
+{
+  "2a296eaba3b83828": {
+    "doc_id": "b367fa60-c49",
+    "filename": "secret.txt",
+    "watermark_id": "2a296eaba3b83828",
+    "sha256": "1f467e758786c663d4358884d801a5a2e936e0a1aa8d66b15a6b39b2fee8879c",
+    "recipient": "dave",
+    "deployed_at": "2026-12-25T07:37:46.114048+00:00",
+    "triggered": false,
+    "trigger_ts": "",
+    "trigger_source": ""
+  }
+}

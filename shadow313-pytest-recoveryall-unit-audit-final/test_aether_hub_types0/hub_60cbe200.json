@@ -1,0 +1,10 @@
+{
+  "hub_id": "60cbe200",
+  "hub_type": "admin_panel",
+  "listen_port": 8003,
+  "fake_service": "Fake admin panel with decoy credentials",
+  "deployed_at": "2026-12-25T07:37:18.299367+00:00",
+  "active": true,
+  "interactions": [],
+  "alert_count": 0
+}

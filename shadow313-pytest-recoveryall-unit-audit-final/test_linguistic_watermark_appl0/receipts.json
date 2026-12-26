@@ -1,0 +1,13 @@
+{
+  "fe8b92a48ce56551": {
+    "doc_id": "6fe3e9ba-fd6",
+    "filename": "test.txt",
+    "watermark_id": "fe8b92a48ce56551",
+    "sha256": "5b2de6e78adcd6dda2ab63ddcbc9f9dc0e9a8610122f2116608bab2542663143",
+    "recipient": "charlie",
+    "deployed_at": "2026-12-25T07:37:46.071881+00:00",
+    "triggered": false,
+    "trigger_ts": "",
+    "trigger_source": ""
+  }
+}

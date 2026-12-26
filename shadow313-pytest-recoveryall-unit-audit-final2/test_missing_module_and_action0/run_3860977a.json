@@ -1,0 +1,30 @@
+{
+  "run_id": "3860977a",
+  "plan_id": "4a51e472-8198-40f8-85ef-c7df55860260",
+  "target": "example.com",
+  "elapsed_s": 0.0,
+  "steps_total": 1,
+  "steps_ok": 0,
+  "steps_failed": 1,
+  "steps_skipped": 0,
+  "success": false,
+  "results": [
+    {
+      "id": "9db64e21",
+      "name": "missing",
+      "module": "missing",
+      "action": "run",
+      "params": {
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "failed",
+      "result": null,
+      "error": "Module 'missing' is not loaded; refusing to report a stub as success",
+      "started_at": "2026-12-25T07:45:23.846411+00:00",
+      "ended_at": "2026-12-25T07:45:23.849638+00:00",
+      "duration_s": 0.002007722854614258,
+      "requires_approval": false
+    }
+  ]
+}

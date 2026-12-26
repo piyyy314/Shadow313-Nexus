@@ -248,7 +248,7 @@ class CADLResponder:
             except ValueError as exc:
                 raise ValueError("Aegis incident contains an invalid source IP") from exc
 
-        block_file = Path("~/.shadow313/aegis_blocks.json").expanduser()
+        block_file = Path.home() / ".shadow313" / "aegis_blocks.json"
         block_file.parent.mkdir(parents=True, exist_ok=True)
         blocks = []
         if block_file.exists():

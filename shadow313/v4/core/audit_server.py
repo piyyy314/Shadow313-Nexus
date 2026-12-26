@@ -32,6 +32,7 @@ class AuditEntry:
     """A single immutable audit log entry."""
     entry_id:   str
     sequence:   int
+    timestamp_ns: int
     timestamp:  str
     module:     str
     action:     str
@@ -47,6 +48,7 @@ class AuditEntry:
         return {
             "entry_id":   self.entry_id,
             "sequence":   self.sequence,
+            "timestamp_ns": self.timestamp_ns,
             "timestamp":  self.timestamp,
             "module":     self.module,
             "action":     self.action,
@@ -72,6 +74,7 @@ class AuditServer:
         self._entries:  list[AuditEntry] = []
         self._sequence: int = 0
         self._prev_hash: str = ""
+        self._last_timestamp_ns: int = 0
 
     def log(
         self,
@@ -85,8 +88,11 @@ class AuditServer:
     ) -> AuditEntry:
         """Log an audit event."""
         self._sequence += 1
-        ts_ns = time.time_ns()
-        ts_ns = int(str(ts_ns)[:-3] + "313")
+        sampled_ns = time.time_ns()
+        ts_ns = sampled_ns - (sampled_ns % 1000) + 313
+        if ts_ns <= self._last_timestamp_ns:
+            ts_ns = self._last_timestamp_ns + 1000
+        self._last_timestamp_ns = ts_ns
 
         entry_id = hashlib.sha3_256(
             f"{self._sequence}:{module}:{action}:{ts_ns}".encode()
@@ -108,7 +114,8 @@ class AuditServer:
         entry = AuditEntry(
             entry_id   = entry_id,
             sequence   = self._sequence,
-            timestamp  = _now_iso(),
+            timestamp_ns = ts_ns,
+            timestamp  = datetime.fromtimestamp(ts_ns / 1_000_000_000, timezone.utc).isoformat(),
             module     = module,
             action     = action,
             actor      = actor,
@@ -130,6 +137,14 @@ class AuditServer:
             return {"valid": True, "total": 0, "message": "Empty chain"}
 
         for i in range(1, len(self._entries)):
+            if self._entries[i].timestamp_ns <= self._entries[i - 1].timestamp_ns:
+                return {
+                    "valid": False,
+                    "total": len(self._entries),
+                    "message": f"Non-monotonic timestamp at entry {self._entries[i].entry_id}",
+                    "reason": "NON_MONOTONIC_TIMESTAMP",
+                    "broken_at": i,
+                }
             if self._entries[i].prev_hash != self._entries[i-1].chain_hash:
                 return {
                     "valid":   False,

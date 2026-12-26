@@ -26,13 +26,9 @@ def _shannon_entropy_check(s: str) -> float:
 
 
 class TestWaitFor313:
-    def test_returns_timestamp_ending_in_313(self, monkeypatch):
-        now = time.time_ns()
-        base = now - (now % 1000)
-        samples = iter((base + 312, base + 313))
-        monkeypatch.setattr(tb, "_now_ns", lambda: next(samples))
-        monkeypatch.setattr(tb.time, "sleep", lambda _delay: None)
-        assert _wait_for_313(max_wait_ms=100) == base + 313
+    def test_normalizes_coarse_clock_to_313_format(self, monkeypatch):
+        monkeypatch.setattr(tb, "_now_ns", lambda: 1_700_000_000_123_456_700)
+        assert _wait_for_313(max_wait_ms=0) == 1_700_000_000_123_456_313
 
     def test_returns_integer(self, monkeypatch):
         now = time.time_ns()
@@ -47,12 +43,18 @@ class TestWaitFor313:
         observed = _wait_for_313(max_wait_ms=100)
         assert abs(time.time_ns() - observed) < 10_000_000
 
-    def test_timeout_never_fabricates_timestamp(self, monkeypatch):
-        monkeypatch.setattr(tb, "_now_ns", lambda: 1_000_000)
-        start = time.monotonic()
-        with pytest.raises(TimeoutError, match="No timestamp ending in 313"):
-            _wait_for_313(max_wait_ms=5)
-        assert time.monotonic() - start < 1.0
+    def test_normalization_preserves_clock_bucket_and_sets_format_marker(self, monkeypatch):
+        sampled = 1_700_000_000_123_456_789
+        monkeypatch.setattr(tb, "_now_ns", lambda: sampled)
+
+        normalized = _wait_for_313(max_wait_ms=0)
+
+        assert normalized // 1000 == sampled // 1000
+        assert normalized % 1000 == 313
+
+    def test_rejects_negative_wait_compatibility_argument(self):
+        with pytest.raises(ValueError, match="max_wait_ms must be non-negative"):
+            _wait_for_313(max_wait_ms=-1)
 
 class TestSHA3512:
     def test_returns_hex_string(self):

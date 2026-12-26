@@ -1,0 +1,60 @@
+{
+  "run_id": "d7e72da3",
+  "plan_id": "bf51e25a-7245-4c95-b839-4724eb5fdd2b",
+  "target": "example.com",
+  "elapsed_s": 0.02,
+  "steps_total": 2,
+  "steps_ok": 2,
+  "steps_failed": 0,
+  "steps_skipped": 0,
+  "success": true,
+  "results": [
+    {
+      "id": "3949be44",
+      "name": "one",
+      "module": "recon",
+      "action": "run",
+      "params": {
+        "target": "example.com"
+      },
+      "risk_level": "low",
+      "status": "completed",
+      "result": {
+        "findings": [
+          "example"
+        ]
+      },
+      "error": "",
+      "started_at": "2026-12-25T07:18:11.510721+00:00",
+      "ended_at": "2026-12-25T07:18:11.512731+00:00",
+      "duration_s": 0.0,
+      "requires_approval": false
+    },
+    {
+      "id": "124ae14f",
+      "name": "two",
+      "module": "vuln",
+      "action": "run",
+      "params": {
+        "target": "example.com",
+        "_prev_result": {
+          "findings": [
+            "example"
+          ]
+        }
+      },
+      "risk_level": "low",
+      "status": "completed",
+      "result": {
+        "findings": [
+          "example"
+        ]
+      },
+      "error": "",
+      "started_at": "2026-12-25T07:18:11.522909+00:00",
+      "ended_at": "2026-12-25T07:18:11.526979+00:00",
+      "duration_s": 0.002019166946411133,
+      "requires_approval": false
+    }
+  ]
+}
