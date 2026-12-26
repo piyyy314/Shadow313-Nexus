@@ -75,7 +75,7 @@ FROM builder AS nexus-builder
 RUN uv pip install --python /usr/bin/python3.12 --prefix=/install \
     "dnspython>=2.4" \
     "python-whois>=0.8" \
-    "cryptography>=41.0" \
+    "cryptography>=51.0.1" \
     "scapy>=2.5" \
     "fastapi>=0.104" \
     "uvicorn[standard]>=0.24" \
