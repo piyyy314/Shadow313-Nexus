@@ -23,6 +23,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 .finding-title{font-size:12px;font-weight:700;color:#ef4444;margin-bottom:4px;}
 .finding-body{font-size:10px;color:var(--muted);line-height:1.6;}
 .data-table{width:100%;border-collapse:collapse;font-size:11px;}
+.data-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
 .data-table th{text-align:left;padding:8px 12px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--border);}
 .data-table td{padding:8px 12px;border-bottom:1px solid rgba(30,41,59,0.3);}
 .data-table tr:last-child td{border-bottom:none;}
@@ -68,7 +69,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 
 <div class="panel">
   <div class="panel-hdr"><span class="panel-title" style="color:#ef4444;">Data Table</span></div>
-  <table class="data-table"><thead><tr><th>Scenario</th><th>Entry</th><th>Delay</th><th>Comp.</th><th>Loss</th><th>vs Hard.</th><th>Effective?</th></tr></thead><tbody><tr><td>#1</td><td>T+5h (simultaneous)</td><td>Extend hardening to all Arch-E</td><td>$2.4M</td><td>12h</td><td>$7.38B</td><td>HIGH</td></tr><tr><td>#2</td><td>T+9.5h (recon)</td><td>Deploy MFA on Arch-E SWIFT accounts</td><td>$0.4M</td><td>4h</td><td>$7.38B</td><td>MEDIUM</td></tr><tr><td>#3</td><td>T+10h (Phase 1)</td><td>Cross-institution login velocity SIEM rule</td><td>$0.1M</td><td>1h</td><td>$7.38B</td><td>HIGH</td></tr><tr><td>#4</td><td>T+10.08h (Phase 3)</td><td>Network segment consortium server</td><td>$0.2M</td><td>2h</td><td>$6.50B</td><td>HIGH</td></tr><tr><td>#5</td><td>T+10.13h (Phase 4)</td><td>Out-of-schedule credential sync alert</td><td>$0.05M</td><td>0.5h</td><td>$6.20B</td><td>HIGH</td></tr><tr><td>#6</td><td>T+10.20h (Phase 6)</td><td>SWIFTProcessMonitor (already deployed)</td><td>$0</td><td>0h</td><td>$4.10B</td><td>DEPLOYED</td></tr></tbody></table>
+  <div class="data-table-scroll" role="region" aria-label="Analysis data table" tabindex="0"><table class="data-table"><thead><tr><th>Scenario</th><th>Entry</th><th>Delay</th><th>Comp.</th><th>Loss</th><th>vs Hard.</th><th>Effective?</th></tr></thead><tbody><tr><td>#1</td><td>T+5h (simultaneous)</td><td>Extend hardening to all Arch-E</td><td>$2.4M</td><td>12h</td><td>$7.38B</td><td>HIGH</td></tr><tr><td>#2</td><td>T+9.5h (recon)</td><td>Deploy MFA on Arch-E SWIFT accounts</td><td>$0.4M</td><td>4h</td><td>$7.38B</td><td>MEDIUM</td></tr><tr><td>#3</td><td>T+10h (Phase 1)</td><td>Cross-institution login velocity SIEM rule</td><td>$0.1M</td><td>1h</td><td>$7.38B</td><td>HIGH</td></tr><tr><td>#4</td><td>T+10.08h (Phase 3)</td><td>Network segment consortium server</td><td>$0.2M</td><td>2h</td><td>$6.50B</td><td>HIGH</td></tr><tr><td>#5</td><td>T+10.13h (Phase 4)</td><td>Out-of-schedule credential sync alert</td><td>$0.05M</td><td>0.5h</td><td>$6.20B</td><td>HIGH</td></tr><tr><td>#6</td><td>T+10.20h (Phase 6)</td><td>SWIFTProcessMonitor (already deployed)</td><td>$0</td><td>0h</td><td>$4.10B</td><td>DEPLOYED</td></tr></tbody></table></div>
 </div>
 
 </div>
