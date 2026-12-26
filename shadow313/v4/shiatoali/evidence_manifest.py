@@ -1,7 +1,7 @@
 """Tamper-evident evidence manifests for ShiatoAli case exports.
 
-SHA-256 digests detect accidental or malicious content changes after export.
-They are not digital signatures and do not establish who created a manifest.
+SHA-256 digests detect changes after export; optional Ed25519 signatures bind a manifest
+identity to a separately trusted signing key.
 """
 
 from __future__ import annotations
