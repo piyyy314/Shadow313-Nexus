@@ -106,8 +106,7 @@ function build({ cloudflarePages = true } = {}) {
       const html = addNoopener(injectMeta(fs.readFileSync(file, 'utf8'), relative));
       fs.writeFileSync(dest, html);
     } else if (cloudflarePages && relative === '_redirects') {
-      // Pages already resolves directory index files. This legacy Vercel
-      // rewrite loops from /docs/ back to /docs/index.html and Pages ignores it.
+      // Pages already resolves directory index files. The retired legacy rewrite looped /docs/ back to /docs/index.html; Pages ignores it.
       const redirects = fs.readFileSync(file, 'utf8').split(String.fromCharCode(10));
       const safeRedirects = redirects.filter(line => {
         const [source, destination, status] = line.trim().split(' ').filter(Boolean);
