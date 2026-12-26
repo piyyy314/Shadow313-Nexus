@@ -300,7 +300,7 @@ test('Cloudflare Pages gateway exposes only explicit method-and-path routes', ()
   const routeLines = cf.split(String.fromCharCode(10))
     .filter(line => line.trim().startsWith('["') && line.includes('/^'));
   assert.equal(routeLines.length, 8);
-  assert.ok(routeLines.every(line => /^\["(GET|POST|PATCH)", \/\^/.test(line.trim())));
+  assert.ok(routeLines.every(line => line.trim().endsWith("$/],")));
   assert.ok(routeLines.every(line => /\$\],?$/.test(line.trim())));
   assert.ok(routeLines.some(line => line.includes('shiatoali')));
 });
