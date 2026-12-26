@@ -5,7 +5,7 @@ shadow313.api.middleware
 Production-grade security middleware for Shadow313 NEXUS FastAPI.
 
 Implements:
-  1. JWT Bearer token authentication (RS256 / HS256)
+  1. JWT Bearer token authentication (HS256)
   2. API key authentication (X-API-Key header)
   3. Rate limiting via slowapi (per-IP + per-key)
   4. Security headers (CSP, HSTS, X-Frame-Options, etc.)
@@ -37,7 +37,7 @@ import logging
 import os
 import secrets
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 logger = logging.getLogger("shadow313.api.middleware")
@@ -62,11 +62,17 @@ except ImportError:
     logger.warning("slowapi not installed — rate limiting disabled. pip install slowapi")
 
 try:
-    from jose import JWTError, jwt
-    HAS_JOSE = True
+    import jwt
+    from jwt.exceptions import PyJWTError as JWTError
+    HAS_JWT = True
 except ImportError:
-    HAS_JOSE = False
-    logger.warning("python-jose not installed — JWT auth disabled. pip install python-jose[cryptography]")
+    jwt = None
+    JWTError = Exception
+    HAS_JWT = False
+    logger.warning("PyJWT not installed — JWT auth disabled. Install PyJWT>=2.15.1")
+
+# Backward-compatible alias for integrations that inspected the old flag.
+HAS_JOSE = HAS_JWT
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
@@ -130,9 +136,9 @@ def create_access_token(
     expires_delta: timedelta | None = None,
 ) -> str:
     """Create a signed JWT access token."""
-    if not HAS_JOSE:
-        raise RuntimeError("python-jose required for JWT: pip install python-jose[cryptography]")
-    expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=JWT_EXPIRE_MIN))
+    if not HAS_JWT:
+        raise RuntimeError("PyJWT required for JWT: install PyJWT>=2.15.1")
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=JWT_EXPIRE_MIN))
     payload = {
         "sub": subject,
         "iss": JWT_ISSUER,
@@ -146,13 +152,14 @@ def create_access_token(
 
 def decode_token(token: str) -> dict[str, Any]:
     """Decode and validate a JWT token. Raises HTTPException on failure."""
-    if not HAS_JOSE:
+    if not HAS_JWT:
         raise HTTPException(status_code=501, detail="JWT not configured")
     try:
         payload = jwt.decode(
             token, JWT_SECRET,
             algorithms=[JWT_ALGORITHM],
             issuer=JWT_ISSUER,
+            options={"require": ["exp", "iss", "sub", "jti"]},
         )
         return payload
     except JWTError as e:
