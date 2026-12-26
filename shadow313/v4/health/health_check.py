@@ -676,15 +676,18 @@ class HealthModule:
         # Summary
         if report.overall == "HEALTHY":
             self.out.success(
-                f"System HEALTHY: {report.ok_count} OK, {report.warn_count} WARN, {report.fail_count} FAIL"
+                f"System HEALTHY: {report.ok_count} OK, {report.warn_count} WARN, "
+                    f"{report.fail_count} FAIL"
             )
         elif report.overall == "WARNING":
             self.out.warn(
-                f"System WARNING: {report.ok_count} OK, {report.warn_count} WARN, {report.fail_count} FAIL"
+                f"System WARNING: {report.ok_count} OK, {report.warn_count} WARN, "
+                    f"{report.fail_count} FAIL"
             )
         else:
             self.out.error(
-                f"System DEGRADED: {report.ok_count} OK, {report.warn_count} WARN, {report.fail_count} FAIL"
+                f"System DEGRADED: {report.ok_count} OK, {report.warn_count} WARN, "
+                    f"{report.fail_count} FAIL"
             )
 
         report_dict = report.to_dict()
