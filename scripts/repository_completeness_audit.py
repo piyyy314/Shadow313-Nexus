@@ -480,6 +480,45 @@ def scan_structure(state: AuditState, source_roots: tuple[str, ...]) -> None:
             )
 
 
+def workflow_fail_open_lines(text: str) -> list[tuple[int, str]]:
+    """Return workflow lines that can hide failures without a later outcome gate."""
+    lines = text.splitlines()
+    findings: list[tuple[int, str]] = []
+    for index, line in enumerate(lines):
+        if re.search(r"continue-on-error\\s*:\\s*true", line, re.I):
+            step_id = None
+            for previous in reversed(lines[max(0, index - 6) : index]):
+                match = re.match(r"\\s*id:\\s*([A-Za-z0-9_-]+)\\s*$", previous)
+                if match:
+                    step_id = match.group(1)
+                    break
+                if re.match(r"\\s*-\\s*name:", previous):
+                    break
+            later_steps = "\\n".join(lines[index + 1 :])
+            if step_id and re.search(
+                rf"\\bsteps\\.{re.escape(step_id)}\\.outcome\\b", later_steps
+            ):
+                continue
+            findings.append((index + 1, line.strip()))
+            continue
+
+        if re.search(r"\\|\\|\\s*true", line, re.I):
+            step_name = ""
+            for previous in reversed(lines[:index]):
+                match = re.match(r"\\s*-\\s*name:\\s*(.+)", previous)
+                if match:
+                    step_name = match.group(1)
+                    break
+            is_cleanup = bool(
+                re.search(r"\\b(clean|stop|remove|teardown|cleanup)\\b", step_name, re.I)
+                or re.search(r"^\\s*trap\\b", line, re.I)
+                or re.search(r"\\b(docker rm|docker network rm)\\b", line, re.I)
+            )
+            if not is_cleanup:
+                findings.append((index + 1, line.strip()))
+    return findings
+
+
 def scan_text(state: AuditState) -> None:
     text_exts = {
         ".py",
@@ -554,19 +593,18 @@ def scan_text(state: AuditState) -> None:
                     f"{sm.group(1)}=<redacted>",
                     remediation,
                 )
-        if rp.startswith(".github/workflows/") and FAIL_OPEN_RE.search(text):
-            for idx, line in enumerate(text.splitlines(), 1):
-                if FAIL_OPEN_RE.search(line):
-                    add_finding(
-                        state,
-                        "WARN",
-                        "ci",
-                        "Potential fail-open CI pattern requires manual gate review",
-                        rp,
-                        idx,
-                        line.strip(),
-                        "Confirm the command is non-blocking only when a later step explicitly validates its result.",
-                    )
+        if rp.startswith(".github/workflows/"):
+            for idx, line in workflow_fail_open_lines(text):
+                add_finding(
+                    state,
+                    "WARN",
+                    "ci",
+                    "Potential fail-open CI pattern requires manual gate review",
+                    rp,
+                    idx,
+                    line,
+                    "Confirm the command is non-blocking only when a later step explicitly validates its result.",
+                )
 
     current_versions = {
         v: refs
