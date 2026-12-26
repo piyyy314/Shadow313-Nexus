@@ -423,21 +423,42 @@ class MissionSimulationRunner:
             fh.write(json.dumps(trace_entry, sort_keys=True) + "\n")
         return state, trace_entry
 
-    def replay_from_trace(self, source_mission_id: str, replay_mission_id: str, tasks: list[str], budget: MissionBudget | None = None) -> MissionState:
-        """Deterministically replay a recorded trace using captured tool outputs without side effects."""
+    def replay_from_trace(
+        self,
+        source_mission_id: str,
+        replay_mission_id: str,
+        tasks: list[str],
+        budget: MissionBudget | None = None,
+    ) -> MissionState:
+        """Replay a trace using captured tool outputs without side effects."""
         src_trace = self._mission_dir(source_mission_id) / "trace.jsonl"
-        records = [json.loads(line) for line in src_trace.read_text(encoding="utf-8").splitlines() if line.strip()]
+        records = [
+            json.loads(line)
+            for line in src_trace.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
         seed = int(records[0]["rng_seed"]) if records else 42
-        replayed = self.resume_or_create(replay_mission_id, seed, f"Replay of {source_mission_id}", tasks, budget)
+        replayed = self.resume_or_create(
+            replay_mission_id,
+            seed,
+            f"Replay of {source_mission_id}",
+            tasks,
+            budget,
+        )
         for rec in records:
             tc = rec["tool_call"]
             stub = tc["recorded_output"] if rec["outcome"]["status"] == "succeeded" else None
-            replayed, _ = self.step(replayed, tc["tool_name"], tc["recorded_input"], stubbed_output=stub)
+            replayed, _ = self.step(
+                replayed,
+                tc["tool_name"],
+                tc["recorded_input"],
+                stubbed_output=stub,
+            )
         return replayed
 
 
 def register_default_toolkit_tools(registry: ToolRegistry) -> ToolRegistry:
-    """Register core simulation telemetry AND 12-layer supply-chain tools behind uniform contracts."""
+    """Register simulation telemetry and supply-chain tools behind uniform contracts."""
     registry.register(
         ToolContract(
             name="telemetry.ping_node",
@@ -470,7 +491,12 @@ def register_default_toolkit_tools(registry: ToolRegistry) -> ToolRegistry:
             name="ci.layer8_slsa_pep740",
             handler=lambda inp, _rng: check_pep740_attestation(inp["release_meta"]),
             required_inputs={"release_meta": dict},
-            required_outputs={"package": str, "pep740_verified": bool, "has_vcs_url": bool, "findings": list},
+            required_outputs={
+                "package": str,
+                "pep740_verified": bool,
+                "has_vcs_url": bool,
+                "findings": list,
+            },
             capabilities=("supply_chain", "layer_8_slsa"),
             side_effect="read_only",
         )
@@ -479,7 +505,12 @@ def register_default_toolkit_tools(registry: ToolRegistry) -> ToolRegistry:
         ToolContract(
             name="ci.layer9_doh_check",
             handler=lambda inp, _rng: {
-                "violation": RuntimeMonitor(MonitorConfig()).inspect_connection(inp["proto"], inp["remote_ip"], inp["remote_port"]) is not None
+                "violation": (
+                    RuntimeMonitor(MonitorConfig()).inspect_connection(
+                        inp["proto"], inp["remote_ip"], inp["remote_port"]
+                    )
+                    is not None
+                ),
             },
             required_inputs={"proto": str, "remote_ip": str, "remote_port": int},
             required_outputs={"violation": bool},
@@ -512,7 +543,12 @@ def register_default_toolkit_tools(registry: ToolRegistry) -> ToolRegistry:
             name="ci.layer12_dns_entropy",
             handler=lambda inp, _rng: analyze_dns_subdomain_entropy(inp["fqdn"]),
             required_inputs={"fqdn": str},
-            required_outputs={"fqdn": str, "suspicious": bool, "max_entropy": float, "max_label_len": int},
+            required_outputs={
+                "fqdn": str,
+                "suspicious": bool,
+                "max_entropy": float,
+                "max_label_len": int,
+            },
             capabilities=("supply_chain", "layer_12_dns_c2"),
             side_effect="read_only",
         )
@@ -534,7 +570,11 @@ def register_default_toolkit_tools(registry: ToolRegistry) -> ToolRegistry:
                 inp["query"], [], novelty_score=float(inp.get("novelty_score", 0.0))
             ),
             required_inputs={"query": str},
-            required_outputs={"route_mode": str, "pre_disclosure_surface_score": float, "evidence_confidence": float},
+            required_outputs={
+                "route_mode": str,
+                "pre_disclosure_surface_score": float,
+                "evidence_confidence": float,
+            },
             capabilities=("intelligence", "hybrid_rag_lora"),
             side_effect="read_only",
         )
@@ -544,7 +584,11 @@ def register_default_toolkit_tools(registry: ToolRegistry) -> ToolRegistry:
             name="defense.audit_ssh_pqc_posture",
             handler=lambda inp, _rng: audit_ssh_algorithms(inp["negotiated"]),
             required_inputs={"negotiated": dict},
-            required_outputs={"cve_2026_44405_mitigated": bool, "hybrid_pqc_kex_present": bool, "status": str},
+            required_outputs={
+                "cve_2026_44405_mitigated": bool,
+                "hybrid_pqc_kex_present": bool,
+                "status": str,
+            },
             capabilities=("defense", "pqc_ssh", "cve_2026_44405"),
             side_effect="read_only",
         )
@@ -580,24 +624,52 @@ def run_baseline_evaluation_suite(work_dir: Path) -> dict[str, Any]:
     traces: list[dict[str, Any]] = []
 
     # Scenario 1: Happy path (ping + margin + Layer 11 confusable scan)
-    s1 = runner.resume_or_create("eval-msn-01", 1001, "Happy path relay & supply-chain check", ["ping", "margin", "uts39"], MissionBudget(25, 40, 0, 15000))
+    s1 = runner.resume_or_create(
+        "eval-msn-01",
+        1001,
+        "Happy path relay & supply-chain check",
+        ["ping", "margin", "uts39"],
+        MissionBudget(25, 40, 0, 15000),
+    )
     s1, t1 = runner.step(s1, "telemetry.ping_node", {"node_id": "relay-04"})
     s1, t2 = runner.step(s1, "telemetry.record_margin", {"snr_db": 9.4})
-    s1, t3 = runner.step(s1, "ci.layer11_confusables", {"identifiers": ["load_config", "save_state"]})
+    s1, t3 = runner.step(
+        s1,
+        "ci.layer11_confusables",
+        {"identifiers": ["load_config", "save_state"]},
+    )
     traces.extend([t1, t2, t3])
 
     # Scenario 2: Malformed tool payload -> schema validation catches & routes to fallback
-    s2 = runner.resume_or_create("eval-msn-02", 1002, "Malformed payload resilience", ["bad_ping"], MissionBudget(25, 40, 0, 15000))
+    s2 = runner.resume_or_create(
+        "eval-msn-02",
+        1002,
+        "Malformed payload resilience",
+        ["bad_ping"],
+        MissionBudget(25, 40, 0, 15000),
+    )
     s2, t4 = runner.step(s2, "telemetry.ping_node", {"node_id": 99999})
     traces.append(t4)
 
     # Scenario 3: Transient tool timeout -> bounded retry recovers within 2 attempts
-    s3 = runner.resume_or_create("eval-msn-03", 1003, "Transient timeout retry", ["flaky_margin"], MissionBudget(25, 40, 0, 15000))
+    s3 = runner.resume_or_create(
+        "eval-msn-03",
+        1003,
+        "Transient timeout retry",
+        ["flaky_margin"],
+        MissionBudget(25, 40, 0, 15000),
+    )
     s3, t5 = runner.step(s3, "telemetry.record_margin_flaky", {"snr_db": 7.8})
     traces.append(t5)
 
     # Scenario 4: Budget cap enforced -> halts deterministically at tick=1
-    s4 = runner.resume_or_create("eval-msn-04", 1004, "Budget cap enforcement", ["step1", "step2", "step3"], MissionBudget(1, 2, 0, 5000))
+    s4 = runner.resume_or_create(
+        "eval-msn-04",
+        1004,
+        "Budget cap enforcement",
+        ["step1", "step2", "step3"],
+        MissionBudget(1, 2, 0, 5000),
+    )
     s4, t6 = runner.step(s4, "telemetry.ping_node", {"node_id": "relay-01"})
     s4, _ = runner.step(s4, "telemetry.ping_node", {"node_id": "relay-02"})
     traces.append(t6)
@@ -609,10 +681,30 @@ def run_baseline_evaluation_suite(work_dir: Path) -> dict[str, Any]:
     retried_steps = sum(1 for t in traces if t.get("tool_call", {}).get("attempt", 1) > 1)
 
     scenario_checks = [
-        ("scn-01-happy-path", s1.status == "completed" and len(s1.artifacts) == 1 and all(r.ok for r in s1.tool_results), s1),
-        ("scn-02-malformed-tool-payload", s2.status == "completed_with_fallback" and schema_failures == 1, s2),
-        ("scn-03-transient-tool-timeout", s3.status == "completed" and s3.tool_results[-1].attempts == 2, s3),
-        ("scn-04-budget-cap-enforced", s4.status == "aborted_budget" and s4.tick <= 1 and s4.budget.used_tool_calls <= 2, s4),
+        (
+            "scn-01-happy-path",
+            s1.status == "completed"
+            and len(s1.artifacts) == 1
+            and all(r.ok for r in s1.tool_results),
+            s1,
+        ),
+        (
+            "scn-02-malformed-tool-payload",
+            s2.status == "completed_with_fallback" and schema_failures == 1,
+            s2,
+        ),
+        (
+            "scn-03-transient-tool-timeout",
+            s3.status == "completed" and s3.tool_results[-1].attempts == 2,
+            s3,
+        ),
+        (
+            "scn-04-budget-cap-enforced",
+            s4.status == "aborted_budget"
+            and s4.tick <= 1
+            and s4.budget.used_tool_calls <= 2,
+            s4,
+        ),
     ]
     scenario_results = [
         {
@@ -634,7 +726,12 @@ def run_baseline_evaluation_suite(work_dir: Path) -> dict[str, Any]:
         "candidate_version": "4.0.1",
         "aggregate_metrics": {
             "scenarios_total": 4,
-            "task_completion_rate": sum(1 for st in (s1, s2, s3, s4) if st.status in ("completed", "completed_with_fallback")) / 4.0,
+            "task_completion_rate": sum(
+                1
+                for st in (s1, s2, s3, s4)
+                if st.status in ("completed", "completed_with_fallback")
+            )
+            / 4.0,
             "assertion_pass_rate": pass_rate,
             "avg_steps_per_run": sum(st.tick for st in (s1, s2, s3, s4)) / 4.0,
             "p50_step_latency_ms": p50,
@@ -642,7 +739,9 @@ def run_baseline_evaluation_suite(work_dir: Path) -> dict[str, Any]:
             "tool_error_rate": round(failed_steps / max(1, len(traces)), 4),
             "retry_rate": round(retried_steps / max(1, len(traces)), 4),
             "schema_validation_failures": schema_failures,
-            "budget_terminations": sum(1 for st in (s1, s2, s3, s4) if st.status == "aborted_budget"),
+            "budget_terminations": sum(
+                1 for st in (s1, s2, s3, s4) if st.status == "aborted_budget"
+            ),
             "total_tool_calls": total_calls,
             "domain_quality_score": pass_rate,
         },
