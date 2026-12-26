@@ -13,7 +13,7 @@ import time
 import re
 from datetime import datetime, timezone
 from typing import Any
-from urllib import request as urlreq, error as urlerr
+import requests
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -28,17 +28,20 @@ def _http_get(url: str, timeout: int = 10, headers: dict | None = None) -> dict:
     """Simple HTTP GET; returns {status, body, headers}."""
     try:
         validate_http_url(url, allow_private=True)
-        req = urlreq.Request(
-            url, headers=headers or {"User-Agent": "shadow313/1.0 (security-research)"}
+        resp = requests.get(
+            url,
+            headers=headers or {"User-Agent": "shadow313/1.0 (security-research)"},
+            timeout=timeout,
+            allow_redirects=False,
         )
-        with urlreq.urlopen(
-            req, timeout=timeout
-        ) as resp:  # nosec B310 - scoped target URL validated above
-            return {
-                "status": resp.status,
-                "body": resp.read().decode("utf-8", errors="replace"),
-                "headers": dict(resp.headers),
-            }
+        if 300 <= resp.status_code < 400:
+            raise ValueError("Target URL redirects are not allowed")
+        resp.raise_for_status()
+        return {
+            "status": resp.status_code,
+            "body": resp.text,
+            "headers": dict(resp.headers),
+        }
     except Exception as exc:
         return {"status": 0, "body": "", "error": str(exc), "headers": {}}
 
