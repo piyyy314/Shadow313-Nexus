@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib import request as urlreq
+import requests
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -83,11 +83,16 @@ class VersionChecker:
         """Check PyPI for latest version."""
         try:
             validate_http_url(PYPI_URL)
-            req = urlreq.Request(PYPI_URL, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
-                data = json.loads(resp.read())
+            response = requests.get(
+                PYPI_URL,
+                headers={"User-Agent": "shadow313/4.0"},
+                timeout=10,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("PyPI metadata redirects are not allowed")
+            response.raise_for_status()
+            data = response.json()
 
             latest = data["info"]["version"]
             releases = data["releases"].get(latest, [])
@@ -110,17 +115,19 @@ class VersionChecker:
         """Check GitHub releases for latest version."""
         try:
             validate_http_url(GITHUB_API)
-            req = urlreq.Request(
+            response = requests.get(
                 GITHUB_API,
                 headers={
                     "User-Agent": "shadow313/4.0",
                     "Accept": "application/vnd.github.v3+json",
                 },
+                timeout=10,
+                allow_redirects=False,
             )
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
-                data = json.loads(resp.read())
+            if 300 <= response.status_code < 400:
+                raise ValueError("GitHub release redirects are not allowed")
+            response.raise_for_status()
+            data = response.json()
 
             tag = data.get("tag_name", "").lstrip("v")
             body = data.get("body", "")[:500]
@@ -424,11 +431,16 @@ class Updater:
         try:
             url = "https://raw.githubusercontent.com/piyyy314/Shadow313-Nexus/main/CHANGELOG.md"
             validate_http_url(url)
-            req = urlreq.Request(url, headers={"User-Agent": "shadow313/4.0"})
-            with urlreq.urlopen(
-                req, timeout=10
-            ) as resp:  # nosec B310 - fixed PyPI release metadata endpoint
-                changelog = resp.read().decode("utf-8", errors="replace")
+            response = requests.get(
+                url,
+                headers={"User-Agent": "shadow313/4.0"},
+                timeout=10,
+                allow_redirects=False,
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("Changelog redirects are not allowed")
+            response.raise_for_status()
+            changelog = response.text
             if version:
                 # Extract section for specific version
                 lines = changelog.splitlines()
