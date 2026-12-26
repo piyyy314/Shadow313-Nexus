@@ -2,21 +2,23 @@
 
 ## Evidence labels
 
-- **OBSERVED** — directly returned by a tool, test, build, provider, or file read.
-- **DERIVED** — deterministic result computed from observed evidence.
+- **OBSERVED** — directly returned by a tool, test, build, or file read.
+- **DERIVED** — deterministically computed from observed evidence.
 - **INFERRED** — reasoned from code or incomplete evidence; not directly verified.
 - **PROPOSED** — suggested future action or unexecuted test.
+- **BLOCKED** — a required check could not run because of a permission, quota, or external dependency.
+- **NOT RUN** — no execution evidence exists.
 
-## Report template
+## Report
 
 ### Scope
-- Repository:
-- Branch / PR:
-- HEAD SHA:
+- Repository and branch:
+- Commit:
 - Areas inspected:
+- Exclusions:
 
 ### Findings
-| Severity | Status | File / evidence | Impact | Action |
+| Severity | Status | Evidence | Impact | Action |
 |---|---|---|---|---|
 
 ### Validation
@@ -26,16 +28,10 @@
 | Lint/type checks | PASS / FAIL / NOT RUN | |
 | Security scans | PASS / FAIL / BLOCKED / NOT RUN | |
 | Build | PASS / FAIL / NOT RUN | |
-| Provider/deployment | VERIFIED / NOT VERIFIED | |
 
 ### Changes
 - Files changed:
-- Commit / PR:
-- Rollback consideration:
+- Commit / pull request:
+- Remaining risks:
 
-### Remaining blockers
-List exact blockers, owner/dependency, and next safe action.
-
-## Language rules
-
-Do not say "all fixed", "all checks pass", "secure", "deployed", "merged", or "production ready" unless evidence supports the precise claim. State the scope and date/commit for every status snapshot.
+Do not claim that all checks pass, a vulnerability is fixed, a feature is operational, or a release is ready unless the evidence supports that exact statement.

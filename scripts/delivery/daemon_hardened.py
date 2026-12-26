@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Shadow313 NEXUS — Hardened Delivery Daemon v2
-Implements all P0 security controls from pipeline-security-analysis.md
+Implements all P0 security controls from the delivery pipeline threat model
 
 Security controls:
   P0-1: Bind to 127.0.0.1 ONLY (not 0.0.0.0)

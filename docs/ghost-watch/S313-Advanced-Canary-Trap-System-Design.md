@@ -113,7 +113,7 @@ Ghost-Watch-Ontology/
 | Kill-Switch | CTRL+SHIFT+ALT+WIPE |
 
 **Cryo-Vault Seed (Split-Key Method):**
-- Split 1 (words 1-12): vortex, neon, carbon, phantom, nexus, tactical, sierra, pulse, zenith, echo, quartz, cobalt
-- Split 2 (words 13-24): cipher, orbit, binary, flux, omega, hunter, stealth, grid, shadow, vertex, ionic, static
+- Recovery phrase content: [REDACTED — mnemonic-like sample; never use as a real wallet seed]
+- The original sample is removed from this branch because its validity and provenance are not established.
 
 Store each half in geographically separate, fireproof locations. Never type on internet-connected device.

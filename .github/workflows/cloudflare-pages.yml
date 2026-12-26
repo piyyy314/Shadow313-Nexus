@@ -1,28 +1,21 @@
-name: Shadow313 NEXUS — Deploy to Cloudflare Pages
+name: Shadow313 NEXUS — Validate Cloudflare Pages Bundle
 
 on:
-  workflow_dispatch:
-    inputs:
-      target:
-        description: Deployment environment (production requires master)
-        type: choice
-        options: [preview, production]
-        default: preview
-        required: true
   push:
     branches: [master]
   pull_request:
-    branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  cancel-in-progress: true
 
-env:
-  CLOUDFLARE_PROJECT_NAME: shadow313-nexus
+# Cloudflare Pages' Git integration already publishes PR previews and master
+# production deployments. GitHub Actions validates the exact bundle; it does
+# not duplicate deployment or require a second Cloudflare API token.
 
 jobs:
   validate-cloudflare-bundle:
@@ -41,7 +34,7 @@ jobs:
 
       - name: Run edge Function & allowlist build tests
         run: |
-          node --test tests/vercel-api.test.cjs tests/cloudflare-functions-api.test.cjs tests/public-site-build.test.cjs
+          node --test tests/cloudflare-pages-api.test.cjs tests/public-site-build.test.cjs
           node scripts/build-public-site.cjs --cloudflare-pages
 
       - name: Verify Cloudflare Pages output excludes server-only artifacts
@@ -62,44 +55,3 @@ jobs:
                   assert (out / parts[1].lstrip("/")).is_file(), f"Missing target: {parts[1]}"
           print("Cloudflare Pages static output verified.")
           PYEOF
-
-  deploy-preview:
-    name: Deploy Cloudflare Preview
-    runs-on: ubuntu-24.04
-    needs: validate-cloudflare-bundle
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'preview'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "22"
-      - run: node scripts/build-public-site.cjs --cloudflare-pages
-      - name: Publish preview via Wrangler
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@3 pages deploy public-site --project-name="$CLOUDFLARE_PROJECT_NAME" --branch="preview-${GITHUB_SHA::7}"
-
-  deploy-production:
-    name: Deploy Cloudflare Production
-    runs-on: ubuntu-24.04
-    needs: validate-cloudflare-bundle
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/master'
-    environment:
-      name: production
-      url: https://shadow313.dev
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "22"
-      - run: node scripts/build-public-site.cjs --cloudflare-pages
-      - name: Publish production via Wrangler
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@3 pages deploy public-site --project-name="$CLOUDFLARE_PROJECT_NAME" --branch=master
