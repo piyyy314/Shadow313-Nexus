@@ -18,6 +18,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
 import requests
 
 from shadow313.core.safe_http import validate_http_url
@@ -96,7 +97,7 @@ def _snmp_get(host: str, oid: str, community: str = "public", timeout: int = 5) 
 def _http_get_version(host: str, port: int = 443, timeout: int = 5) -> str | None:
     """Attempt to retrieve firmware version from HTTP management API."""
     try:
-        
+
         url = f"https://{host}:{port}/api/v1/system/version"
         validate_http_url(url, allow_private=True)
         response = requests.get(
