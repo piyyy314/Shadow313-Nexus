@@ -1,4 +1,6 @@
 # Shadow313 NEXUS — Master Build Checklist
+
+> **Historical checklist snapshot (2026-08).** Completed items, test counts, module totals, and CRQC percentages below describe that earlier build state. Vercel/Hetzner hosting tasks are superseded by the Cloudflare Pages migration. Use `docs/evidence-register.html` and current CI runs for reconciled test and security evidence; do not treat this checklist as current release status.
 *Last updated: 2026-09-25 | No push until all items checked*
 
 ## ✅ DONE — Do Not Touch
@@ -53,7 +55,7 @@
 ## 🔵 PRIORITY 5 — Site/UX Polish
 - [ ] Update index.html with Ghost Watch, Identity, SOAR Builder, Quantum Lab cards
 - [ ] Update local_bundle with all new pages
-- [ ] Update vercel.json with new dashboard routes
+- [x] Legacy Vercel route work — superseded by Cloudflare Pages; retain this line as historical only.
 - [ ] Update GitHub Pages workflow for new directories
 - [ ] Ollama model retrain with full ATT&CK context
 - [ ] README.md update (45 routes, new modules, install guide)

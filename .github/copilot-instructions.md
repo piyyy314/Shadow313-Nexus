@@ -1,19 +1,22 @@
-# Shadow313 NEXUS: Repository Copilot Instructions
+# Shadow313 NEXUS — Copilot Instructions
 
-This repository is the primary Shadow313 NEXUS source repository. GitHub is the source of truth. The intended permanent public deployment uses Cloudflare; do not recommend Vercel as a permanent destination.
+Use these rules when assisting with this repository.
 
 ## Working rules
-- Identify repository, branch, commit SHA, working-tree state, environment and applicable instructions before changing code.
-- Preserve existing uncommitted work, review branches, tests and interfaces. Never force-push, reset, clean, delete or deploy production resources automatically.
-- Work on isolated branches and make small reviewable changes with regression tests.
-- Never infer passing tests, security guarantees, deployments, certifications, real detections or quantum capabilities from documentation alone. Mark simulated, experimental and unverified work explicitly.
-- Never disclose secrets or raw credentials. Confirm actual exposure, rotate appropriately through authorized channels and retain redacted evidence.
-- Treat scanner execution errors as failures or unknown states, never as clean results. Investigate skipped jobs and green aggregate gates alongside failing component checks.
-- Document commands, results, versions, commit SHAs, evidence, limitations, and rollback plans.
-- Do not merge, close issues, change production DNS, transfer registrars, change billing or deploy without explicit authorization and verification.
-- Prioritize authentication, authorization, secret handling, release governance and CI security gates.
-- Validate Python, API, Docker, Telegram, Ollama and frontend changes using their applicable project-specific commands and isolated environments.
-- For DNS and deployment, inventory all Cloudflare accounts, Workers, Pages projects, routes, domain zones, registrar delegation, DNSSEC and email DNS before changing routing.
-- Keep the private Windows Ollama and Docker environment separate from public edge infrastructure; never expose local admin ports without a reviewed security design.
 
-For account-wide remediation tasks consult `docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md`. For specialist audit work use `.github/agents/shadow313-auditor.agent.md`. These documents direct review and preparation; they do not authorize production mutations or blanket merges.
+- Confirm the repository, branch, commit, and relevant instructions before changing files.
+- Inspect the relevant source, call sites, tests, and user-facing documentation before editing.
+- Preserve unrelated work. Use focused, reviewable changes and regression tests.
+- Never expose credentials, private keys, tokens, personal data, customer information, or confidential operational material.
+- Do not add internal infrastructure diagrams, private implementation maps, compliance rehearsal records, internal threat assessments, or private planning notes to public-facing documentation.
+- Keep the public README and guides focused on the product: tools, capabilities, concepts, installation, CLI usage, APIs, and responsible use.
+- Distinguish implemented, experimental, simulated, planned, unavailable, and unverified capabilities.
+- Treat scanner errors, skipped jobs, quotas, and provider outages as incomplete or blocked—not successful scans.
+- Do not weaken security controls, skip meaningful tests, or bypass CI to make a check green.
+- Use least-privilege permissions and protect untrusted pull requests from secrets.
+- Do not merge, deploy, change production configuration, or mutate external services without explicit task-specific authorization.
+- Re-read changed files, inspect the full diff, and report exact validation results and remaining blockers.
+
+## Documentation boundary
+
+Public Markdown and README files must explain user-facing tools and concepts. Keep private operational procedures, repository maps, internal architecture, credentials, security assessments, and deployment details out of public product documentation.

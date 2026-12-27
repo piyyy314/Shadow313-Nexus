@@ -163,7 +163,7 @@ class TestCoverageMapIntegrity:
 
 class TestSpecificCoverageAssertions:
     """
-    Verify the specific coverage ratings documented in docs/d3fend_mapping.md.
+    Verify stable coverage-rating contracts for the implemented D3FEND mappings.
     These are regression tests — if the architecture changes, these should be updated.
     """
 

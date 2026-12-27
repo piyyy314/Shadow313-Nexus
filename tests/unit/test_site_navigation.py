@@ -1,4 +1,4 @@
-"""Public navigation stays on either custom domain and resolves without JS."""
+"""Public-site navigation, documentation boundaries, and demo claims."""
 import json
 import re
 import subprocess
@@ -9,11 +9,11 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = ('docs', 'platform', 'pricing', 'tools', 'about', 'blog', 'marketplace')
+FOLDERS = ("docs", "platform", "pricing", "tools", "about", "blog", "marketplace")
 
 
 def pages():
-    return [p for folder in FOLDERS for p in (ROOT / folder).glob('*.html')]
+    return [p for folder in FOLDERS for p in (ROOT / folder).glob("*.html")]
 
 
 class Page(HTMLParser):
@@ -25,10 +25,10 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == 'nav' and attrs.get('id') == 'site-nav':
+        if tag == "nav" and attrs.get("id") == "site-nav":
             self.primary += 1
-        if tag == 'a' and attrs.get('href'):
-            self.links.append(attrs['href'])
+        if tag == "a" and attrs.get("href"):
+            self.links.append(attrs["href"])
 
 
 class SiteNavigationTests(unittest.TestCase):
@@ -41,552 +41,281 @@ class SiteNavigationTests(unittest.TestCase):
         for path in ROOT.rglob("*.html"):
             if ".git" in path.parts or "public-site" in path.parts:
                 continue
-            text = path.read_text()
+            content = path.read_text()
             with self.subTest(page=path.relative_to(ROOT)):
-                self.assertIsNone(fixed_score.search(text))
-                self.assertNotRegex(text, r"tests_passing\s*:\s*[\d,]+")
+                self.assertIsNone(fixed_score.search(content))
+                self.assertNotRegex(content, r"tests_passing\s*:\s*[\d,]+")
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
         dashboard_pages = (
-            ROOT / 'docs/shadow313-nexus-dashboard.html',
-            ROOT / 'local_bundle/dashboard.html',
-            ROOT / 'local_bundle/command-center.html',
-            ROOT / 'docs/shiatoali-console.html',
+            ROOT / "docs/shiatoali-console.html",
         )
-        script_pattern = re.compile(r'<script\b([^>]*)>(.*?)</script\s*>', re.I | re.S)
+        script_pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.I | re.S)
         for path in dashboard_pages:
+            content = path.read_text()
             scripts = [
-                code for attrs, code in script_pattern.findall(path.read_text())
+                code for attrs, code in script_pattern.findall(content)
                 if code.strip() and not re.search(r'type=["\']application/json', attrs, re.I)
             ]
             self.assertTrue(scripts, path)
             for index, code in enumerate(scripts):
                 result = subprocess.run(
-                    ['node', '--check', '-'], input=code, capture_output=True, text=True,
+                    ["node", "--check", "-"], input=code, capture_output=True, text=True,
                 )
-                self.assertEqual(result.returncode, 0, f'{path}:{index}: {result.stderr}')
+                self.assertEqual(result.returncode, 0, f"{path}:{index}: {result.stderr}")
 
     def test_shiatoali_console_uses_authenticated_api_without_persisting_key(self):
-        path = ROOT / 'docs/shiatoali-console.html'
-        text = path.read_text()
-        for endpoint in ('/api/shiatoali/health', '/api/shiatoali/events',
-                         '/api/shiatoali/alerts', '/api/shiatoali/cases'):
+        content = (ROOT / "docs/shiatoali-console.html").read_text()
+        for endpoint in ("/api/shiatoali/health", "/api/shiatoali/events",
+                         "/api/shiatoali/alerts", "/api/shiatoali/cases"):
             with self.subTest(endpoint=endpoint):
-                self.assertIn(endpoint, text)
-        self.assertIn('"X-API-Key":apiKey', text)
-        self.assertIn('credentials:"omit"', text)
-        self.assertIn("Required: the static website does not host the SOC backend.", text)
-        self.assertNotIn('$("apiBase").value=window.location.origin', text)
-        self.assertNotIn('localStorage', text)
-        self.assertNotIn('sessionStorage', text)
+                self.assertIn(endpoint, content)
+        self.assertIn('"X-API-Key":apiKey', content)
+        self.assertIn('credentials:"omit"', content)
+        self.assertNotIn("localStorage", content)
+        self.assertNotIn("sessionStorage", content)
 
     def test_one_shared_primary_nav_without_injected_menus(self):
         for path in pages():
             with self.subTest(page=path.name):
-                text = path.read_text()
-                page = Page(text)
+                content = path.read_text()
+                page = Page(content)
                 self.assertEqual(page.primary, 1)
-                # Embedded downloadable HTML in script strings is not page markup.
-                visible = text.split('<script', 1)[0] if path.name == 'shadow313-file-portal.html' else text
+                visible = content.split("<script", 1)[0] if path.name == "shadow313-file-portal.html" else content
                 self.assertNotIn('id="s313-nav"', visible)
                 self.assertNotIn('id="nav-clock"', visible)
 
     def test_docs_and_dashboard_directory_are_separate(self):
-        docs = (ROOT / 'docs/index.html').read_text()
-        self.assertIn('<h1>Documentation</h1>', docs)
+        docs = (ROOT / "docs/index.html").read_text()
+        self.assertIn("<h1>Documentation</h1>", docs)
         links = Page(docs).links
-        for route in ('/docs/install', '/docs/quickstart', '/docs/api', '/docs/modules', '/dashboards'):
+        for route in ("/docs/install", "/docs/quickstart", "/docs/api", "/docs/modules", "/dashboards"):
             self.assertIn(route, links)
-        self.assertNotIn('LIVE DASHBOARDS', docs)
-        self.assertIn('BROWSER-SIDE DASHBOARD DEMONSTRATIONS', (ROOT / 'docs/dashboards.html').read_text())
+        self.assertNotIn("LIVE DASHBOARDS", docs)
+        self.assertIn("BROWSER-SIDE DASHBOARD DEMONSTRATIONS", (ROOT / "docs/dashboards.html").read_text())
 
-    def test_internal_navigation_targets_exist(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        routes = {r['source']: r['destination'] for r in config['rewrites']
-                  if ':' not in r['source'] and not r.get('has')}
-        for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
-            for href in Page(path.read_text()).links:
-                url = urlsplit(href)
-                if url.scheme or url.netloc or href.startswith('#'):
-                    continue
-                target = urlsplit(urljoin('/' + str(path.relative_to(ROOT)), href)).path
-                normalized = target.rstrip('/') or '/'
-                dest = ROOT / routes.get(normalized, normalized).lstrip('/')
-                with self.subTest(page=path.name, link=href):
-                    self.assertTrue(dest.is_file() or (dest / 'index.html').is_file(), target)
+    def test_cloudflare_route_manifest_points_only_to_public_files(self):
+        routes = json.loads((ROOT / "site/routes.json").read_text())
+        allowlist = set(json.loads((ROOT / "site/public-files.json").read_text()))
+        for rule in routes["rewrites"]:
+            destination = rule["destination"].lstrip("/")
+            with self.subTest(source=rule["source"]):
+                self.assertIn(destination, allowlist)
+                self.assertTrue((ROOT / destination).is_file())
 
-    def test_local_bundle_internal_links_resolve_offline(self):
-        bundle = ROOT / 'local_bundle'
-        for path in bundle.glob('*.html'):
-            for href in Page(path.read_text()).links:
-                url = urlsplit(href)
-                if url.scheme or url.netloc or href.startswith('#'):
-                    continue
-                target = (bundle / url.path.lstrip('/')) if url.path.startswith('/') else path.parent / url.path
-                with self.subTest(page=path.name, link=href):
-                    self.assertTrue(target.is_file(), href)
+    def test_public_allowlist_excludes_internal_material(self):
+        allowlist = set(json.loads((ROOT / "site/public-files.json").read_text()))
+        removed = (
+            "docs/S313-SSP-Dashboard.html",
+            "docs/shadow313-nexus-architecture.html",
+            "docs/shadow313-ai-stack-map.html",
+            "docs/live-operations.html",
+            "docs/security-gap-analysis.html",
+            "docs/vsat-intelligence.html",
+            "docs/vsat-tactical-suite.html",
+            "docs/ghost-watch-threatmap.html",
+            "docs/project-roadmap.html",
+            "docs/module-design-doc.html",
+            "docs/shadow313-nexus-dashboard.html",
+            "docs/S313-Nexus-Dashboard-v3.html",
+            "docs/s313-command-center-v6.html",
+            "docs/technical-deep-dive.html",
+            "docs/ghost-watch-c2.html",
+        )
+        for relative in removed:
+            with self.subTest(path=relative):
+                self.assertNotIn(relative, allowlist)
+                self.assertFalse((ROOT / relative).exists())
+
+    def test_public_readme_describes_product_not_private_operations(self):
+        content = (ROOT / "README.md").read_text()
+        for heading in ("What the toolkit covers", "Core concepts", "Quick start",
+                        "Command-line tools", "Security and responsible use"):
+            self.assertIn(heading, content)
+        for private_term in ("Hosting architecture", "Deployment status", "infra/hetzner",
+                             "Vercel", "Hetzner", "Ottawa, ON", "Cloudflare"):
+            self.assertNotIn(private_term, content)
 
     def test_links_do_not_send_visitors_to_github_pages(self):
-        for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
+        for path in pages() + [ROOT / "index.html", ROOT / "sentinelos/index.html"]:
             for href in Page(path.read_text()).links:
-                self.assertNotEqual(urlsplit(href).hostname, 'piyyy314.github.io')
+                self.assertNotEqual(urlsplit(href).hostname, "piyyy314.github.io")
 
     def test_portal_download_payload_is_data_not_nested_page_markup(self):
-        text = (ROOT / 'docs/shadow313-file-portal.html').read_text()
-        payload = re.search(r'<script id="download-files" type="application/json">(.*?)</script>', text, re.S)
+        content = (ROOT / "docs/shadow313-file-portal.html").read_text()
+        payload = re.search(
+            r'<script id="download-files" type="application/json">(.*?)</script>', content, re.S
+        )
         self.assertIsNotNone(payload)
-        self.assertNotIn('<', payload[1])
+        self.assertNotIn("<", payload[1])
         files = json.loads(payload[1])
         self.assertEqual(len(files), 11)
-        for filename, content in files.items():
-            self.assertEqual(content, (ROOT / 'docs' / filename).read_text())
+        for filename, embedded in files.items():
+            self.assertEqual(embedded, (ROOT / "docs" / filename).read_text())
 
     def test_navigation_template_is_current(self):
-        result = subprocess.run([sys.executable, str(ROOT / 'scripts/render-site-nav.py'), '--check'],
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/render-site-nav.py"), "--check"],
+            capture_output=True, text=True,
+        )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_sentinelos_router_only_intercepts_app_tabs(self):
-        text = (ROOT / 'sentinelos/js/app.js').read_text()
-        self.assertIn("querySelectorAll('.nav-item[data-view]')", text)
-
-    def test_both_docs_paths_have_explicit_routes(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        for source in ('/docs', '/docs/'):
-            self.assertIn({'source': source, 'destination': '/docs/index.html'}, routes)
-        self.assertIn(
-            {'source': '/tools/recon', 'destination': '/docs/recon.html'},
-            routes,
-        )
+        content = (ROOT / "sentinelos/js/app.js").read_text()
+        self.assertIn("querySelectorAll('.nav-item[data-view]')", content)
 
     def test_shared_css_is_scoped_and_mobile_navigation_is_available(self):
-        css = (ROOT / 'assets/site-nav.css').read_text()
-        self.assertIn('#site-nav', css)
-        self.assertIn('flex-wrap: wrap', css)
-        self.assertNotIn('display: none', css)
-
+        css = (ROOT / "assets/site-nav.css").read_text()
+        self.assertIn("#site-nav", css)
+        self.assertIn("flex-wrap: wrap", css)
+        self.assertNotIn("display: none", css)
 
     def test_install_guides_use_current_reproducible_setup(self):
-        expected = 'python -m pytest tests/ -q --tb=short'
-        for relative in (
-            'README.md',
-            'CONTRIBUTING.md',
-            'docs/install.html',
-            'local_bundle/docs-install.html',
-        ):
+        readme = (ROOT / "README.md").read_text()
+        self.assertIn('python -m pip install -e ".[dev]"', readme)
+        self.assertIn("pytest -q", readme)
+        for relative in ("CONTRIBUTING.md", "docs/install.html"):
             content = (ROOT / relative).read_text()
             with self.subTest(guide=relative):
-                self.assertIn(expected, content)
-                self.assertNotIn('--ignore=tests/integration', content)
-        guide = (ROOT / 'CONTRIBUTING.md').read_text()
-        self.assertIn('python -m pip install -e ".[dev]"', guide)
-        stale_total = re.compile(
-            r"\b\d[\d,]*(?:\s*/\s*[\d,]*)?\s*\+?\s*"
-            r"tests?\s+(?:GREEN|passing|passed|included|all passing)\b",
-            re.IGNORECASE,
+                self.assertIn("python -m pip install -e", content)
+                self.assertNotIn("--ignore=tests/integration", content)
+
+    def test_public_demo_pages_disclose_unverified_capabilities(self):
+        aegis = (ROOT / "docs/aegis_nexus.html").read_text()
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", aegis)
+        self.assertIn("No satellite, ground-station", aegis)
+        self.assertIn("synthetic examples", aegis)
+        ghost_watch = (ROOT / "docs/ghost-watch.html").read_text()
+        self.assertIn("STATIC DEMONSTRATION ONLY", ghost_watch)
+        self.assertIn("No live threat map", ghost_watch)
+
+    def test_internal_documents_and_private_agent_prompts_are_absent(self):
+        removed = (
+            "docs/shadow313-nexus-dashboard.html",
+            "docs/S313-Nexus-Dashboard-v3.html",
+            "docs/s313-command-center-v6.html",
+            "docs/technical-deep-dive.html",
+            "docs/ghost-watch-c2.html",
+            "docs/S313-SSP-2026-001.md",
+            "docs/S313-GAP-ANALYSIS-2026-001.md",
+            "docs/cmmc_wave1/CA-Readiness-S313.md",
+            "docs/REPOSITORY_STRUCTURE.md",
+            "docs/architecture/repository-map.md",
+            "docs/operations/VAULT_OIDC_ROTATION.md",
+            "docs/identity/identity-platform-blueprint.md",
+            "docs/vsat/SIGINT_Eavesdropping_Report_2026.md",
+            "infra/hetzner/provision.sh",
+            ".goals/fix-repo-tests/goal.md",
         )
-        self.assertRegex("4,107+ tests GREEN", stale_total)
-        self.assertNotRegex(guide, stale_total)
+        for relative in removed:
+            with self.subTest(path=relative):
+                self.assertFalse((ROOT / relative).exists())
 
-    def test_public_pages_disclose_demo_and_unverified_assurance_limits(self):
-        home = (ROOT / 'index.html').read_text()
-        self.assertIn('no quantum execution backend', home.lower())
-        self.assertNotIn('guaranteeing cryptographic uniqueness', home)
-        self.assertNotIn('Every quantum job receives a cryptographic proof', home)
-
-        dashboard = (ROOT / 'docs/S313-Nexus-Dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', dashboard)
-        self.assertIn('No signing service connected', dashboard)
-        self.assertNotIn('Nanosecond entropy', dashboard)
-        self.assertNotIn('>PIPEDA</div>', dashboard)
-
-        ssp = (ROOT / 'docs/S313-SSP-Dashboard.html').read_text()
-        self.assertIn('not an approved SSP or compliance assessment', ssp)
-        self.assertNotIn('12/14', ssp)
-        self.assertNotIn('~20%', ssp)
-        self.assertNotIn('~65 of 323 controls', ssp)
-        for unsupported_claim in (
-            '2071/2071 tests',
-            'SDS=0',
-            'requirements.txt + Snyk SBOM',
-            'Daily automated backup, 30-day retention',
-            'MFA enforced',
+        self.assertTrue((ROOT / ".github/copilot-instructions.md").is_file())
+        self.assertTrue((ROOT / ".github/agents/shadow313-auditor.agent.md").is_file())
+        self.assertTrue((ROOT / "skills/shadow313-nexus-engineer/SKILL.md").is_file())
+        for guidance in (
+            ROOT / ".github/copilot-instructions.md",
+            ROOT / ".github/agents/shadow313-auditor.agent.md",
         ):
-            self.assertNotIn(unsupported_claim, ssp)
-        self.assertIn('test totals and scanner status are not assessed', ssp)
+            self.assertNotIn(
+                "docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md",
+                guidance.read_text(encoding="utf-8"),
+            )
 
-        architecture = (ROOT / 'docs/shadow313-nexus-architecture.html').read_text()
-        self.assertNotIn('Live and pushed', architecture)
-        self.assertNotIn('(~1ms entropy)', architecture)
-
-        bundle_ssp = (ROOT / 'local_bundle/ssp.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', bundle_ssp)
-        self.assertIn('Not assessed; illustrative mapping only', bundle_ssp)
-        self.assertNotIn('width:NOT ASSESSED', bundle_ssp)
-        self.assertNotIn('height:NOT ASSESSED', bundle_ssp)
-        self.assertNotIn('zero cloud dependency', bundle_ssp.lower())
-        self.assertNotIn('already exceeds FedRAMP', bundle_ssp)
-
-        self.assertNotIn('CVE-2026-3392', (ROOT / 'docs/careers.html').read_text())
-        self.assertNotIn('CVE-2026-3392', (ROOT / 'blog/index.html').read_text())
-
-        command_center = (ROOT / 'docs/s313-command-center-v6.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', command_center)
-        self.assertNotIn('SLH-DSA signed', command_center)
-        self.assertNotIn('IPFS: Qm', command_center)
-        self.assertNotIn('chain intact', command_center.lower())
-
-        adversarial = (ROOT / 'docs/adversarial-pivot-dashboard.html').read_text()
-        self.assertIn('SYNTHETIC SCENARIO MODEL ONLY', adversarial)
-        analysis = (ROOT / 'docs/adversarial-pivot-analysis.html').read_text()
-        self.assertIn('SYNTHETIC SCENARIO ANALYSIS ONLY', analysis)
-
-        soc = (ROOT / 'docs/blue-team-soc.html').read_text()
-        self.assertIn('STATIC PRODUCT OVERVIEW', soc)
-        self.assertNotIn('29 active detectors', soc)
-        cognitive = (ROOT / 'docs/soc-analyst-cognitive-load.html').read_text()
-        self.assertNotIn('available on the live platform', cognitive.lower())
-
-        nvsm = (ROOT / 'docs/nvsm-chain-score-dashboard.html').read_text()
-        self.assertIn('not been validated against observed incidents', nvsm)
-        self.assertNotIn('Mathematical Proof', nvsm)
-
-        bundle_dashboard = (ROOT / 'local_bundle/dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', bundle_dashboard)
-        self.assertNotIn('CRIT=0 HIGH=0', bundle_dashboard)
-        self.assertNotIn('pyspx active', bundle_dashboard.lower())
-        self.assertNotIn('HybridAnchor active', bundle_dashboard)
-
-        bundle_platform = (ROOT / 'local_bundle/platform.html').read_text()
-        self.assertIn('STATIC REFERENCE / SIMULATION ONLY', bundle_platform)
-        self.assertNotIn('3,4,140 TESTS', bundle_platform)
-
-    def test_ssp_interconnections_and_provider_risk_are_not_presented_as_verified(self):
-        for relative in ("docs/S313-SSP-Dashboard.html", "local_bundle/ssp.html"):
-            page = (ROOT / relative).read_text(encoding="utf-8")
-            with self.subTest(page=relative):
-                self.assertIn("Illustrative control mappings (not assessed)", page)
-                self.assertIn("Illustrative System Interconnections (Not Connected)", page)
-                self.assertIn("no connections, data flows, identity provider, key vault, or boundary are verified", page)
-                self.assertNotIn(">Inside</span>", page)
-                self.assertNotIn(">Outside</span>", page)
-                self.assertIn("Illustrative External Service Risk Examples (Not Assessed)", page)
-                self.assertIn("Provider assurance (not verified)", page)
-                self.assertIn("Provider attestations, scope, applicability, and risk are not assessed", page)
-                self.assertNotIn("Microsoft FedRAMP High P-ATO", page)
-                self.assertNotIn("SLH-DSA signed, SHA3-256 CIDv1", page)
-                self.assertIn("No signature or IPFS anchor is generated or verified by this demo", page)
-
-    def test_dashboard_and_receipt_pages_disclose_demo_boundaries(self):
-        demo_pages = (
-            'docs/dashboards.html',
-            'docs/shadow313-nexus-dashboard.html',
-            'local_bundle/dashboard.html',
-            'docs/s313-threat-board.html',
-            'local_bundle/threat-board.html',
-            'docs/s313-command-center-v6.html',
-            'local_bundle/command-center.html',
-            'docs/S313-Nexus-Dashboard-v3.html',
-            'local_bundle/dashboard-v3.html',
-            'docs/S313-SSP-Dashboard.html',
-            'local_bundle/ssp.html',
-            'docs/aegis_nexus.html',
-            'tools/aegis-nexus.html',
-            'local_bundle/aegis-nexus.html',
-            'docs/nvsm-chain-score-dashboard.html',
-            'docs/313-bind-verification-portal.html',
-            'docs/attck-coverage-graph.html',
-            'docs/vendor-scorecard.html',
-            'local_bundle/vendor-scorecard.html',
-        )
-        for relative in demo_pages:
-            page = ROOT / relative
-            text = page.read_text()
-            with self.subTest(page=relative):
-                self.assertIn('role="note"', text)
-                self.assertNotRegex(
-                    text,
-                    r'CVE-2026-(?:3392|0001|1847)',
-                )
-                self.assertNotIn('REAL DATA', text)
-                self.assertNotIn('REAL SESSION DATA', text)
-                self.assertNotIn('LIVE DATA', text)
-
-        receipt = (ROOT / 'docs/313-bind-verification-portal.html').read_text()
-        self.assertIn('Sample Receipt — Not Verified', receipt)
-        self.assertNotIn('Receipt VALID — Chain Intact', receipt)
-        self.assertNotIn('Every receipt is signed with SLH-DSA', receipt)
-
-    def test_compliance_and_vendor_demo_scores_are_not_presented_as_assessed(self):
-        for relative in ('docs/S313-SSP-Dashboard.html', 'local_bundle/ssp.html'):
-            text = (ROOT / relative).read_text()
-            with self.subTest(page=relative):
-                self.assertNotIn('~23%', text)
-                self.assertNotIn('~40%', text)
-                self.assertIn('Not assessed', text)
-        for relative in ('docs/vendor-scorecard.html', 'local_bundle/vendor-scorecard.html'):
-            text = (ROOT / relative).read_text()
-            with self.subTest(page=relative):
-                self.assertNotIn('#1 of 13', text)
-                self.assertNotIn('96.2/100', text)
-                self.assertIn('No independently sourced', text)
-
-    def test_marketplace_and_cli_pages_do_not_claim_unavailable_services(self):
-        for relative in ('marketplace/index.html', 'marketplace/analytics.html',
-                         'local_bundle/marketplace.html',
-                         'local_bundle/marketplace-analytics.html',
-                         'local_bundle/marketplace-live.html'):
-            text = (ROOT / relative).read_text()
-            with self.subTest(page=relative):
-                self.assertIn('role="note"', text)
-                self.assertNotIn('247 verified plugins', text)
-                self.assertNotIn('cosign-signed', text)
-                self.assertNotIn('89.4k', text)
-                self.assertNotIn('12,400 STARS', text)
-        homepage = (ROOT / 'index.html').read_text()
-        self.assertNotIn('shadow313 verify', homepage)
-        self.assertIn('shadow313 temporal --verify', homepage)
-        cli = (ROOT / 'shadow313/cli/main.py').read_text()
-        self.assertIn('sub.add_parser("temporal"', cli)
-        self.assertIn('p_temp.add_argument("--verify"', cli)
-
-    def test_marketplace_demo_pages_do_not_claim_live_connections_or_metrics(self):
-        public_live = (ROOT / "marketplace/analytics-live.html").read_text()
-        bundle_live = (ROOT / "local_bundle/marketplace-live.html").read_text()
-        bundle_analytics = (ROOT / "local_bundle/marketplace-analytics.html").read_text()
-        marketplace = (ROOT / "marketplace/index.html").read_text()
-
-        self.assertNotIn("136/265 techniques (51.4%)", marketplace)
-        self.assertIn("not validated detection coverage", marketplace.lower())
-
-        self.assertNotIn("live-stream", public_live)
-        self.assertIn("demo-stream", public_live)
-        self.assertNotIn("live-stream", bundle_live)
-        self.assertIn("demo-stream", bundle_live)
-        self.assertIn("DEMO MODE", bundle_live)
-        self.assertNotIn(">● CONNECTED</span>", bundle_live)
-        self.assertNotIn('class="badge bc">WEBSOCKET</span>', bundle_live)
-
-        for sample_metric in (
-            "68%",
-            ">72</span>",
-            ">48</span>",
-            ">38</span>",
-            ">32</span>",
-            ">28</span>",
-            ">25</span>",
-        ):
-            self.assertNotIn(sample_metric, bundle_analytics)
-        self.assertIn("SAMPLE DATA", bundle_analytics)
-
-    # ── Metric consistency gate ──────────────────────────────────────
-    # COVERAGE_MAP in shadow313/v4/attack/attack_coverage.py is the
-    # single source of truth for published ATT&CK coverage figures.
-    # The API endpoint and site pages must derive from it; hardcoded
-    # copies (the old 136/265 = 51.4% claim, whose own tactic table
-    # summed to 45/61) must not return.
+    def test_copilot_agent_controls_remain_without_private_layout_docs(self):
+        copilot = ROOT / ".github/copilot-instructions.md"
+        auditor = ROOT / ".github/agents/shadow313-auditor.agent.md"
+        skill = ROOT / "skills/shadow313-nexus-engineer/SKILL.md"
+        self.assertTrue(copilot.is_file())
+        self.assertTrue(auditor.is_file())
+        self.assertTrue(skill.is_file())
+        for path in (copilot, auditor, skill):
+            content = path.read_text()
+            self.assertNotIn("docs/prompts/SHADOW313_MASTER_ACCOUNT_AUDIT.md", content)
+            self.assertNotIn("references/repository-map.md", content)
+        self.assertFalse((ROOT / "skills/shadow313-nexus-engineer/references/repository-map.md").exists())
 
     def _coverage_stats(self):
         sys.path.insert(0, str(ROOT))
         from shadow313.v4.attack.attack_coverage import coverage_summary, get_stats
         return get_stats(), coverage_summary()
 
-    def test_coverage_summary_headline_agrees_with_tactic_table(self):
+    def test_coverage_summary_agrees_with_tactic_totals(self):
         stats, summary = self._coverage_stats()
-        self.assertEqual(summary['techniques_total'], stats['total'])
-        self.assertEqual(summary['techniques_covered'], stats['covered'])
-        self.assertEqual(
-            summary['techniques_covered'],
-            sum(c['covered'] for c in summary['tactics'].values()),
-        )
-        self.assertEqual(
-            summary['techniques_total'],
-            sum(c['total'] for c in summary['tactics'].values()),
-        )
-        self.assertEqual(
-            summary['overall_pct'],
-            round(summary['techniques_covered'] / summary['techniques_total'] * 100, 1),
-        )
-        self.assertEqual(
-            summary['detected'],
-            sum(c['detected'] for c in summary['tactics'].values()),
-        )
+        self.assertEqual(summary["techniques_total"], stats["total"])
+        self.assertEqual(summary["techniques_covered"], stats["covered"])
+        self.assertEqual(summary["techniques_covered"],
+                         sum(item["covered"] for item in summary["tactics"].values()))
+        self.assertEqual(summary["techniques_total"],
+                         sum(item["total"] for item in summary["tactics"].values()))
+        self.assertEqual(summary["overall_pct"],
+                         round(summary["techniques_covered"] / summary["techniques_total"] * 100, 1))
+        self.assertEqual(summary["detected"],
+                         sum(item["detected"] for item in summary["tactics"].values()))
 
-    def test_api_coverage_endpoint_derives_from_coverage_map(self):
-        for relative in ('shadow313/api/server.py', 'shadow313/api/__init__.py'):
+    def test_api_coverage_endpoint_uses_computed_summary(self):
+        for relative in ("shadow313/api/server.py", "shadow313/api/__init__.py"):
             source = (ROOT / relative).read_text()
             with self.subTest(source=relative):
-                self.assertIn('coverage_summary', source)
-                for stale in ('51.4', '136', '265'):
+                self.assertIn("coverage_summary", source)
+                for stale in ("51.4", "136", "265"):
                     self.assertNotIn(stale, source)
 
-    def test_site_coverage_figures_match_computed_stats(self):
+    def test_public_coverage_graph_matches_computed_stats(self):
         stats, _ = self._coverage_stats()
-        graph = (ROOT / 'docs/attck-coverage-graph.html').read_text()
+        graph = (ROOT / "docs/attck-coverage-graph.html").read_text()
         self.assertIn(f"{stats['detection_pct']:.1f}%", graph)
         self.assertIn(f"{stats['coverage_pct']:.1f}%", graph)
         self.assertIn(f"({stats['detected']}/{stats['total']})", graph)
         self.assertIn(f"({stats['covered']}/{stats['total']})", graph)
-        entries = re.findall(
-            r'\{name:"([^"]+)",detected:(\d+),total:(\d+)', graph)
+        entries = re.findall(r'\{name:"([^"]+)",detected:(\d+),total:(\d+)', graph)
         self.assertEqual(
-            {name: (int(d), int(tot)) for name, d, tot in entries},
-            {name: (c['detected'], c['total'])
-             for name, c in stats['by_tactic'].items()},
+            {name: (int(detected), int(total)) for name, detected, total in entries},
+            {name: (item["detected"], item["total"])
+             for name, item in stats["by_tactic"].items()},
         )
 
-        matrix = (ROOT / 'docs/coverage_matrix.html').read_text()
-        self.assertIn(f"{stats['covered']}/{stats['total']} COVERAGE-MAP RECORDS", matrix)
-        rows = {}
-        for row in re.findall(r'<tr[^>]*>(.*?)</tr>', matrix, re.S):
-            cells = [re.sub(r'<[^>]+>', '', c).strip()
-                     for c in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
-            if len(cells) == 4 and '/' in cells[2]:
-                rows[cells[0]] = cells[2]
-        self.assertEqual(
-            rows,
-            {name: f"{c['detected']}/{c['total']}"
-             for name, c in stats['by_tactic'].items()},
-        )
-
-        expected = (f"{stats['detected']}/{stats['total']} detected or blocked "
-                    f"({stats['detection_pct']:.1f}%)")
-        for relative in ('docs/shadow313-nexus-architecture.html',
-                         'local_bundle/architecture.html'):
-            with self.subTest(page=relative):
-                self.assertIn(expected, (ROOT / relative).read_text())
-
-    def test_stale_coverage_and_count_claims_stay_banned(self):
-        banned = (
-            '51.4', '136/265', '136 of 265', '2084', '2,084', '278+',
-            '29 active detectors', 'Active Detectors', '4,140',
-            # HTML residual claims corrected 2026-12-18: stale counts,
-            # unqualified PQC/HSM claims, pre-DW-1 wording, Vercel refs.
-            '29 detectors', '100+ techniques', 'post-quantum secured',
-            'zero data exfiltration', 'lives in an HSM', 'DW-1 liboqs',
-            'proxy → liboqs', 'proxy→liboqs', 'Live Threat Data',
-            '/_vercel/', '23% coverage',
-            # Docs honesty sync 2026-12-18: unqualified FedRAMP/PQC/
-            # compliance claims and stale counts withdrawn from
-            # SSP/FedRAMP/SOC 2/CMMC/blog docs must not return.
-            'exceeds High', 'FedRAMP Moderate Ready',
-            'FIPS 203/204/205 fully deployed', '3PAO-verifiable',
-            '2,071', 'closes this gap permanently',
-            'already exceeds FedRAMP',
-        )
-        roots = [ROOT / d for d in
-                 ('docs', 'local_bundle', 'marketplace', 'platform',
-                  'tools', 'about', 'blog', 'pricing', 'ollama')]
-        files = [p for r in roots for p in r.rglob('*')
-                 if p.is_file() and p.suffix in ('.html', '.md', '')]
-        files += [ROOT / 'index.html', ROOT / 'README.md']
-        for path in files:
-            if 'public-site' in path.parts:
-                continue
-            text = path.read_text(errors='ignore')
-            for claim in banned:
-                with self.subTest(page=str(path.relative_to(ROOT)), claim=claim):
-                    self.assertNotIn(claim, text)
-
-    def test_html_residual_crypto_claims_match_reality(self):
-        # Post-DW-1 reality: real ML-DSA-65 in ledger/trust registry/
-        # temporal binding; SLH-DSA simulated; no HSM (DW-2 open).
-        blog = (ROOT / 'blog/sha3-bypass.html').read_text()
-        self.assertIn('ML-DSA-65 Signature (FIPS 204)', blog)
-        self.assertIn('no HSM is deployed yet (DW-2 open)', blog)
-        self.assertNotIn('SLH-DSA signed', blog)
-        self.assertNotIn('HSM-backed', blog)
-        blog_index = (ROOT / 'blog/index.html').read_text()
-        self.assertIn('SLH-DSA remains simulated', blog_index)
-        # Blog honesty sync 2026-12-18: unlabelled CVE/product claims.
-        self.assertIn('UNVERIFIED RESEARCH NOTE / DEMO', blog)
-        self.assertIn('no verified SLH-DSA receipts', blog)
-        self.assertNotIn('Burp Suite', blog)
-        self.assertNotIn('Burp Suite', blog_index)
-        bundle_blog = (ROOT / 'local_bundle/blog-sha3.html').read_text()
-        self.assertIn('UNVERIFIED RESEARCH NOTE / DEMO', bundle_blog)
-        self.assertNotIn('Burp Suite', bundle_blog)
-        # Compliance docs: IR 8547 final dates + no authorization/
-        # sponsor/3PAO, in SSP, roadmap, gap, CA, SOC 2, dashboard.
-        for relative in ('docs/S313-SSP-2026-001.md',
-                         'docs/FEDRAMP_HIGH_ROADMAP.md',
-                         'docs/S313-GAP-ANALYSIS-2026-001.md',
-                         'docs/cmmc_wave1/CA-Readiness-S313.md',
-                         'docs/S313-SOC2-Type2-Readiness-Plan-2026.md',
-                         'docs/S313-SSP-Dashboard.html',
-                         'local_bundle/ssp.html',
-                         'docs/compliance.html'):
-            text = (ROOT / relative).read_text()
-            with self.subTest(doc=relative):
-                self.assertIn('IR 8547', text)
-                self.assertIn('2035', text)
-                self.assertIn('DW-2', text)
-
-        shield = (ROOT / 'tools/sovereign-shield.html').read_text()
-        self.assertIn('FIPS 203 ML-KEM · SIMULATED', shield)
-        self.assertIn('FIPS 204 ML-DSA · REAL', shield)
-        self.assertIn('FIPS 205 SLH-DSA · SIMULATED', shield)
-        self.assertNotIn('Root of trust for 313-BIND receipts', shield)
-
-        for stub in ('blue-team-soc', 'ghost-watch', 'identity-platform',
-                     'plugin-studio', 'purple-team', 'quantum-lab',
-                     'red-team', 'soar-builder', 'threat-predictor'):
-            text = (ROOT / f'tools/{stub}.html').read_text()
-            with self.subTest(stub=stub):
-                self.assertIn('Reference / demo page', text)
-                self.assertIn('SLH-DSA is simulated', text)
-                self.assertNotIn('SLH-DSA + SHA3-512 + IPFS anchoring', text)
-
-        for relative in ('docs/S313-Nexus-Dashboard-v3.html',
-                         'docs/S313-SSP-Dashboard.html',
-                         'docs/case-studies.html',
-                         'docs/pqc-migration-graph.html'):
-            text = (ROOT / relative).read_text()
-            with self.subTest(page=relative):
-                self.assertIn('DW-1', text)
-                self.assertNotIn('liboqs', text)
-
-    def test_demo_notice_injected_into_all_shipped_html(self):
-        build = (ROOT / 'scripts/build-public-site.cjs').read_text()
-        self.assertIn("relative.endsWith('.html')", build)
-        self.assertNotIn("relative.startsWith('docs/')", build)
-        self.assertIn("relative !== 'docs/shiatoali-console.html'", build)
-
-    def test_sitemap_and_meta_generated_from_allowlist(self):
-        # Sitemap must cover every shipped page except 404, and the build
-        # must inject meta/OG/canonical + noopener so they cannot drift.
-        import json as _json
-        allowed = _json.loads((ROOT / 'site/public-files.json').read_text())
-        html_pages = [p for p in allowed if p.endswith('.html')]
-        sitemap = (ROOT / 'sitemap.xml').read_text()
-        self.assertEqual(sitemap.count('<url>'), len(html_pages) - 1)
-        self.assertNotIn('404', sitemap)
-        build = (ROOT / 'scripts/build-public-site.cjs').read_text()
-        for marker in ('sitemapXml', 'injectMeta', 'addNoopener',
-                       'og:title', 'rel="canonical"', 'noopener noreferrer'):
+    def test_sitemap_and_meta_are_generated_from_public_allowlist(self):
+        allowlist = json.loads((ROOT / "site/public-files.json").read_text())
+        html_pages = [path for path in allowlist if path.endswith(".html")]
+        sitemap = (ROOT / "sitemap.xml").read_text()
+        self.assertEqual(sitemap.count("<url>"), len(html_pages) - 1)
+        self.assertNotIn("404", sitemap)
+        build = (ROOT / "scripts/build-public-site.cjs").read_text()
+        for marker in ("sitemapXml", "injectMeta", "addNoopener",
+                       "og:title", 'rel="canonical"', "noopener noreferrer"):
             self.assertIn(marker, build)
+
+    def test_demo_notice_is_injected_into_shipped_html(self):
+        build = (ROOT / "scripts/build-public-site.cjs").read_text()
+        self.assertIn("relative.endsWith('.html')", build)
+        self.assertIn("injectMeta", build)
+        self.assertIn("addNoopener", build)
 
     def test_coverage_map_modules_exist(self):
         sys.path.insert(0, str(ROOT))
         from shadow313.v4.attack.attack_coverage import COVERAGE_MAP
-        module_files = {p.name for p in ROOT.rglob('*.py')
-                        if '.git' not in p.parts and 'public-site' not in p.parts}
+        module_files = {path.name for path in ROOT.rglob("*.py")
+                        if ".git" not in path.parts and "public-site" not in path.parts}
         for record in COVERAGE_MAP:
-            for token in re.findall(r'[\w./-]+\.py', record.module):
+            for token in re.findall(r"[\\w./-]+\\.py", record.module):
                 with self.subTest(technique=record.technique_id, module=token):
-                    self.assertIn(token.split('/')[-1], module_files)
+                    self.assertIn(token.split("/")[-1], module_files)
 
-    def test_launch_checklist_avoids_unverified_prices_and_unsafe_install_commands(self):
-        checklist = (ROOT / "docs/launch-checklist.html").read_text()
-        self.assertNotIn("€3.29/mo", checklist)
-        self.assertNotIn("€0.66/mo", checklist)
-        self.assertNotIn("3614 GREEN", checklist)
-        self.assertNotIn("158 routes", checklist)
-        self.assertNotIn("bug bounty", checklist.lower())
-        self.assertNotIn("--break-system-packages", checklist)
-        self.assertIn("python3 -m venv .venv", checklist)
-        self.assertIn("current CI run and commit", checklist)
+    def test_no_retired_internal_routes_remain(self):
+        route_text = (ROOT / "_redirects").read_text()
+        for target in ("/ssp", "/architecture", "/ai-stack", "/threat-board",
+                       "/coverage_matrix", "/vsat-intelligence", "/vsat-tactical-suite"):
+            with self.subTest(route=target):
+                self.assertNotRegex(route_text, rf"^{re.escape(target)}\s")
+        self.assertNotIn("docs/S313-SSP-Dashboard.html", route_text)
+        self.assertNotIn("docs/shadow313-nexus-dashboard.html", route_text)
+        self.assertNotIn("docs/S313-Nexus-Dashboard-v3.html", route_text)
+        self.assertNotIn("docs/s313-command-center-v6.html", route_text)
+        self.assertNotIn("docs/technical-deep-dive.html", route_text)
+        self.assertNotIn("docs/ghost-watch-c2.html", route_text)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

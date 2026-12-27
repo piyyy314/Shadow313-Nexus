@@ -72,16 +72,17 @@ def test_rotation_request_rejects_redirects_and_non_https():
         assert not _rotation_request_controls(mutated_block)[control]
 
 
-def test_vault_workflow_does_not_claim_to_rotate_arbitrary_api_keys():
-    documentation = (
-        ROOT / "docs/operations/VAULT_OIDC_ROTATION.md"
-    ).read_text(encoding="utf-8")
-    normalized = " ".join(documentation.split())
-    assert "does not claim to rotate arbitrary third-party API keys" in normalized
-    assert "provider-specific rotation integrations" in normalized
-    assert "consumer reload" in normalized
-    assert "bound_audiences" in normalized
-    assert "jwtGithubAudience" in normalized
+def test_vault_api_key_rotation_is_scoped_to_shadow313_owned_keys():
+    workflow = (ROOT / ".github/workflows/vault-secrets.yml").read_text(encoding="utf-8")
+    script = (ROOT / "scripts/rotate_vault_api_keys.py").read_text(encoding="utf-8")
+    rotation = (ROOT / "shadow313/quantum_platform/vault_rotation.py").read_text(encoding="utf-8")
+
+    assert "secret/data/shadow313/" in script
+    assert 'not re.fullmatch(r"[A-Za-z0-9._/-]+", path)' in script
+    assert "rotate_api_key_document(" in script
+    assert "token_urlsafe(48)" in rotation
+    assert "VAULT_API_KEYS_PATH" in workflow
+    assert "scripts/rotate_vault_api_keys.py" in workflow
 
 
 def test_shadow313_api_key_rotation_uses_vault_and_bounded_overlap():

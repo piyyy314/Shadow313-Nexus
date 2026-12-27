@@ -1,70 +1,91 @@
 #!/usr/bin/env python3
-"""
-Shadow313 NEXUS — vercel.json Route Guardian
-Backs up and restores vercel.json routes after rebase conflicts.
-
-Usage:
-  python3 scripts/route-guardian.py backup    # Save current routes
-  python3 scripts/route-guardian.py restore   # Restore from backup
-  python3 scripts/route-guardian.py verify    # Check route count
-  python3 scripts/route-guardian.py merge     # Merge backup into current
-"""
-import json, sys, shutil
+"""Read-only validator for the Cloudflare Pages route manifest and _redirects."""
+from __future__ import annotations
+import json
+import sys
 from pathlib import Path
-from datetime import datetime
 
-VERCEL = Path("vercel.json")
-BACKUP = Path(".route-backup.json")
-MIN_ROUTES = 140
+ROOT = Path(__file__).resolve().parents[1]
+ROUTES = ROOT / "site" / "routes.json"
+PUBLIC = ROOT / "site" / "public-files.json"
+RESTRICTED = ROOT / "site" / "restricted-files.json"
+REDIRECTS = ROOT / "_redirects"
+FUNCTION = ROOT / "functions" / "api" / "[[path]].js"
 
-def backup():
-    vj = json.loads(VERCEL.read_text())
-    routes = vj.get("rewrites", [])
-    backup_data = {
-        "timestamp": datetime.now().isoformat(),
-        "route_count": len(routes),
-        "rewrites": routes,
-    }
-    BACKUP.write_text(json.dumps(backup_data, indent=2))
-    print(f"✅ Backed up {len(routes)} routes to {BACKUP}")
 
-def restore():
-    if not BACKUP.exists():
-        print("❌ No backup found. Run: python3 scripts/route-guardian.py backup")
-        sys.exit(1)
-    backup_data = json.loads(BACKUP.read_text())
-    vj = json.loads(VERCEL.read_text())
-    vj["rewrites"] = backup_data["rewrites"]
-    VERCEL.write_text(json.dumps(vj, indent=2))
-    print(f"✅ Restored {len(backup_data['rewrites'])} routes from backup ({backup_data['timestamp']})")
+def verify() -> bool:
+    errors: list[str] = []
+    routes = json.loads(ROUTES.read_text(encoding="utf-8"))
+    public_paths = json.loads(PUBLIC.read_text(encoding="utf-8"))
+    restricted_paths = json.loads(RESTRICTED.read_text(encoding="utf-8"))
+    public = set(public_paths)
+    restricted = set(restricted_paths)
 
-def verify():
-    vj = json.loads(VERCEL.read_text())
-    count = len(vj.get("rewrites", []))
-    status = "✅ OK" if count >= MIN_ROUTES else f"❌ LOW (expected >={MIN_ROUTES})"
-    print(f"Routes: {count} {status}")
-    if BACKUP.exists():
-        backup_data = json.loads(BACKUP.read_text())
-        diff = count - backup_data["route_count"]
-        print(f"vs backup: {diff:+d} routes (backup has {backup_data['route_count']})")
-    return count >= MIN_ROUTES
+    if routes.get("provider") != "cloudflare-pages":
+        errors.append("site/routes.json must declare provider=cloudflare-pages")
+    overlap = public & restricted
+    if overlap:
+        errors.append(f"Restricted files are public: {sorted(overlap)}")
+    if len(public) != len(public_paths):
+        errors.append("site/public-files.json contains duplicate entries")
 
-def merge():
-    """Merge backup routes into current vercel.json without losing either set."""
-    if not BACKUP.exists():
-        print("❌ No backup found.")
-        sys.exit(1)
-    backup_data = json.loads(BACKUP.read_text())
-    vj = json.loads(VERCEL.read_text())
-    current_sources = {r["source"] for r in vj.get("rewrites", [])}
-    added = 0
-    for route in backup_data["rewrites"]:
-        if route["source"] not in current_sources:
-            vj["rewrites"].append(route)
-            added += 1
-    VERCEL.write_text(json.dumps(vj, indent=2))
-    print(f"✅ Merged: added {added} missing routes. Total: {len(vj['rewrites'])}")
+    sources: set[str] = set()
+    expected_redirects: dict[str, str] = {}
+    for rule in routes.get("rewrites", []):
+        source = rule.get("source", "")
+        destination = rule.get("destination", "")
+        if not source.startswith("/") or not destination.startswith("/"):
+            errors.append(f"Invalid route entry: {rule!r}")
+            continue
+        if source in sources:
+            errors.append(f"Duplicate route source: {source}")
+        sources.add(source)
+        relative = destination.lstrip("/")
+        expected_redirects[source] = destination
+        target = ROOT / relative
+        if not target.is_file():
+            errors.append(f"Missing route destination: {source} -> {destination}")
+        if relative not in public:
+            errors.append(f"Route destination is not public-allowlisted: {source} -> {destination}")
+
+    actual_redirects: dict[str, tuple[str, str]] = {}
+    for line in REDIRECTS.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        if len(parts) != 3:
+            errors.append(f"Malformed _redirects entry: {stripped}")
+            continue
+        source, destination, status = parts
+        actual_redirects[source] = (destination, status)
+        if status == "200":
+            relative = destination.lstrip("/")
+            if relative not in public or not (ROOT / relative).is_file():
+                errors.append(f"Invalid static redirect target: {source} -> {destination}")
+        elif status in ("301", "302"):
+            if destination == "/" and "index.html" not in public:
+                errors.append(f"Canonical redirect has no public homepage: {source}")
+        else:
+            errors.append(f"Unsupported _redirects status {status}: {stripped}")
+
+    for source, destination in expected_redirects.items():
+        if actual_redirects.get(source) != (destination, "200"):
+            errors.append(f"_redirects is out of sync with site/routes.json: {source}")
+
+    if not FUNCTION.is_file():
+        errors.append("Cloudflare Pages API function is missing: functions/api/[[path]].js")
+    if (ROOT / "vercel.json").exists() or (ROOT / "api" / "index.js").exists():
+        errors.append("Retired deployment artifacts are still present")
+
+    print(f"Cloudflare static routes: {len(sources)}")
+    print(f"Public allowlist entries: {len(public)}")
+    print(f"Cloudflare redirect rules: {len(actual_redirects)}")
+    print(f"Findings: {len(errors)}")
+    for error in errors:
+        print(f"ERROR: {error}")
+    return not errors
+
 
 if __name__ == "__main__":
-    cmd = sys.argv[1] if len(sys.argv) > 1 else "verify"
-    {"backup": backup, "restore": restore, "verify": verify, "merge": merge}.get(cmd, verify)()
+    sys.exit(0 if verify() else 1)

@@ -54,10 +54,6 @@
       "destination": "/docs/shadow313-nexus-architecture.html"
     },
     {
-      "source": "/ai-stack",
-      "destination": "/docs/shadow313-ai-stack-map.html"
-    },
-    {
       "source": "/threat-board",
       "destination": "/docs/s313-threat-board.html"
     },

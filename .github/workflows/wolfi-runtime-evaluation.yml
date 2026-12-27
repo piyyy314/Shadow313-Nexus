@@ -3,7 +3,6 @@ name: Wolfi Python 3.12 Runtime Evaluation
 
 on:
   pull_request:
-    branches: [master]
     paths:
       - "Dockerfile"
       - "Dockerfile.debian"

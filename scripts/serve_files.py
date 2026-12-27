@@ -36,7 +36,7 @@ HTML_INDEX = """<!DOCTYPE html>
 </head>
 <body>
 <h1>⬡ S313 NEXUS File Server</h1>
-<div class="sub">localhost:{port} · Shadow313 NEXUS v4.0.0 · Ottawa, ON, Canada</div>
+<div class="sub">localhost:{port} · Shadow313 NEXUS v4.0.0</div>
 <div class="file-list">
 {files}
 </div>

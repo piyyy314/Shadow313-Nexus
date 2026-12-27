@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const pages = [
   '313-bind-verification-portal', 'adversarial-pivot-dashboard',
-  'federated-mesh', 'launch-checklist', 'shadow313-ai-stack-map', 'vsat-tactical-suite',
+  'federated-mesh',
 ];
 for (const name of pages) {
   test(`${name}: clock initialization survives the shared header`, () => {

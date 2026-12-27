@@ -21,7 +21,7 @@ jobs:
 
   file-integrity:
     name: "File Integrity & Route Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -97,8 +97,8 @@ jobs:
                   errors.append(f"Missing Cloudflare Pages artifact: {path}")
 
           for legacy in ("vercel.json", "api/index.js"):
-              if legacy in allowlist:
-                  errors.append(f"Retired deployment artifact must not be public: {legacy}")
+              if legacy in allowlist or Path(legacy).exists():
+                  errors.append(f"Retired hosting artifact must be absent from repository and allowlist: {legacy}")
 
           print(f"Cloudflare Pages rewrites checked: {len(rewrites)}")
           if errors:
@@ -110,7 +110,7 @@ jobs:
 
   html-validation:
     name: "HTML File Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -145,7 +145,7 @@ jobs:
 
   python-validation:
     name: "Python Code & API Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -198,7 +198,7 @@ jobs:
 
   config-validation:
     name: "Config File Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -242,7 +242,7 @@ jobs:
 
   git-hygiene:
     name: "Git Hygiene Check"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -276,7 +276,7 @@ jobs:
 
   python-tests:
     name: "Python Test Suite"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [file-integrity, python-validation]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -293,7 +293,7 @@ jobs:
 
   shell-validation:
     name: "Shell Script Validation"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: file-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -330,7 +330,7 @@ jobs:
 
   validation-gate:
     name: "Validation Gate — All Checks Must Pass"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [file-integrity, html-validation, python-validation, config-validation, git-hygiene, python-tests, shell-validation, container-security-gate]
     if: always()
     steps:
@@ -362,7 +362,7 @@ jobs:
 
   repository-completeness-audit:
     name: Repository Completeness Audit (advisory)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

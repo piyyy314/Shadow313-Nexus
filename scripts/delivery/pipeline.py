@@ -41,6 +41,8 @@ DOCS_DIR    = REPO_ROOT / "docs"
 DIST_DIR    = REPO_ROOT / "dist"
 MANIFEST    = DIST_DIR / "manifest.json"
 RECEIPT_DIR = DIST_DIR / "receipts"
+PUBLIC_ALLOWLIST = REPO_ROOT / "site" / "public-files.json"
+RESTRICTED_FILES = REPO_ROOT / "site" / "restricted-files.json"
 
 DELIVERABLE_PATTERNS = [
     "*.html",
@@ -112,6 +114,59 @@ def scan_deliverables() -> list[dict]:
                 })
     # Sort: priority files first
     files.sort(key=lambda f: (not f["priority"], f["name"]))
+    return files
+
+
+def scan_public_deliverables() -> list[dict]:
+    """Scan only files explicitly approved for the public static site."""
+    root = REPO_ROOT.resolve()
+    if not PUBLIC_ALLOWLIST.is_file() or not RESTRICTED_FILES.is_file():
+        raise FileNotFoundError("Public and restricted file manifests are required")
+
+    public_paths = json.loads(PUBLIC_ALLOWLIST.read_text(encoding="utf-8"))
+    restricted_paths = json.loads(RESTRICTED_FILES.read_text(encoding="utf-8"))
+    if not isinstance(public_paths, list) or not isinstance(restricted_paths, list):
+        raise ValueError("Public/restricted manifests must be JSON arrays")
+    if any(not isinstance(item, str) or not item for item in public_paths + restricted_paths):
+        raise ValueError("Public/restricted manifests contain invalid path entries")
+
+    restricted = set(restricted_paths)
+    if len(set(public_paths)) != len(public_paths):
+        raise ValueError("Public allowlist contains duplicate paths")
+
+    files = []
+    for relative in public_paths:
+        rel_path = Path(relative)
+        if rel_path.is_absolute() or ".." in rel_path.parts or "\\" in relative:
+            raise ValueError(f"Unsafe public path: {relative}")
+        if relative in restricted:
+            raise ValueError(f"Restricted file is present in public allowlist: {relative}")
+
+        candidate = root / rel_path
+        if candidate.is_symlink():
+            raise ValueError(f"Symlinks are not allowed in public delivery: {relative}")
+        resolved = candidate.resolve()
+        try:
+            resolved.relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"Public path escapes repository root: {relative}") from exc
+        if not resolved.is_file():
+            raise FileNotFoundError(f"Public allowlist target is missing: {relative}")
+
+        content = resolved.read_bytes()
+        stat = resolved.stat()
+        files.append({
+            "name": resolved.name,
+            "path": relative,
+            "size": stat.st_size,
+            "size_kb": round(stat.st_size / 1024, 1),
+            "sha3_256": hashlib.sha3_256(content).hexdigest(),
+            "modified": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+            "priority": resolved.name in PRIORITY_FILES,
+            "type": resolved.suffix.lstrip("."),
+        })
+
+    files.sort(key=lambda item: (not item["priority"], item["path"]))
     return files
 
 # ── Manifest generation ───────────────────────────────────────────────────────

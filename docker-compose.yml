@@ -88,7 +88,7 @@ services:
     - SHADOW313_AI_ENDPOINT=${HOST_OLLAMA_URL:-http://host.docker.internal:11434}
     - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
-    - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
+    - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-${AI_GATEWAY_ENDPOINT:-}}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     - TELEGRAM_POLL_INTERVAL=${TELEGRAM_POLL_INTERVAL:-2}
     - SHADOW313_API_URL=http://shadow313-api:8313
@@ -205,7 +205,7 @@ services:
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
     - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
-    - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
+    - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-${AI_GATEWAY_ENDPOINT:-}}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     - SHADOW313_OUTPUT=rich
     depends_on:
@@ -255,7 +255,7 @@ services:
     - SHADOW313_AI_BACKEND=${SHADOW313_AI_BACKEND:-ollama}
     - SHADOW313_AI_MODEL=${SHADOW313_AI_MODEL:-matarmohamad313/shadow313-nexus}
     - AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY:-}
-    - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-https://ai-gateway.vercel.sh/v1}
+    - AI_GATEWAY_ENDPOINT=${AI_GATEWAY_ENDPOINT:-${AI_GATEWAY_ENDPOINT:-}}
     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     - SHADOW313_API_KEY=${SHADOW313_API_KEY:?SHADOW313_API_KEY must be set}
     - SHADOW313_ENV=production
@@ -335,7 +335,7 @@ services:
         openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
           -keyout /certs/shadow313.key \
           -out /certs/shadow313.crt \
-          -subj "/C=CA/ST=Ontario/L=Ottawa/O=Shadow313 NEXUS/CN=localhost" \
+          -subj "/C=CA/ST=Ontario/O=Shadow313 NEXUS/CN=localhost" \
           -addext "subjectAltName=DNS:localhost,DNS:shadow313.local,IP:127.0.0.1"
       fi
       chown 101:101 /certs/shadow313.crt /certs/shadow313.key
