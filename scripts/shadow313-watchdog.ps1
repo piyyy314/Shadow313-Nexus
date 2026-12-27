@@ -30,6 +30,11 @@ param(
 
 $ErrorActionPreference = "SilentlyContinue"
 
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+if ($env:SHADOW313_REPO_ROOT -and (Test-Path -LiteralPath $env:SHADOW313_REPO_ROOT)) {
+    $RepoRoot = (Resolve-Path -LiteralPath $env:SHADOW313_REPO_ROOT).Path
+}
+
 # ─────────────────────────────────────────────────────────────────
 # CONFIGURATION — Known-Good Baseline
 # ─────────────────────────────────────────────────────────────────
@@ -92,7 +97,10 @@ $BASELINE = @{
         "shadow313/api/server.py",
         "pyproject.toml",
         "requirements.txt",
-        "vercel.json",
+        "site/routes.json",
+        "_redirects",
+        "_headers",
+        "functions/api/[[path]].js",
         "docker-compose.yml",
         "Dockerfile",
         ".gitignore"
@@ -114,13 +122,14 @@ $BASELINE = @{
     MaxProfileSizeKB = 50
 
     # Repo path
-    RepoPath = "C:\Users\shiatoali\shadow313-nexus"
+    RepoPath = $RepoRoot
 }
 
 # ─────────────────────────────────────────────────────────────────
 # PATHS
 # ─────────────────────────────────────────────────────────────────
-$logDir     = "C:\Users\shiatoali\shadow313-nexus\logs"
+$logDir     = Join-Path $BASELINE.RepoPath "logs"
+New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 $logFile    = "$logDir\watchdog-$(Get-Date -Format 'yyyy-MM').log"
 $reportFile = "$logDir\watchdog-last-report.json"
 $taskName   = "Shadow313-Watchdog"
@@ -324,7 +333,7 @@ if (-not (Test-Path $PROFILE)) {
     Auto-Repair "Create minimal profile" {
         @"
 if (`$PWD.Path -match "System32") { Set-Location `$env:USERPROFILE }
-function s313 { Set-Location "C:\Users\shiatoali\shadow313-nexus" }
+function s313 { Set-Location "$($BASELINE.RepoPath)" }
 "@ | Set-Content $PROFILE -Encoding UTF8
     } | Out-Null
     Fixed "Created minimal profile (run shadow313-profile-audit-and-fix.ps1 for full setup)"
@@ -685,7 +694,7 @@ if (Test-Path "$($BASELINE.RepoPath)\.git") {
     # Check critical files
     $missingCount = 0
     foreach ($f in $BASELINE.RepoFiles) {
-        if (-not (Test-Path $f)) {
+        if (-not (Test-Path -LiteralPath $f)) {
             Warn "Critical file missing: $f"
             $missingCount++
         }
@@ -728,13 +737,14 @@ if ($baalbUser) {
     }
 }
 
-# Check shiatoali is in Administrators
-$shiaInAdmins = Get-LocalGroupMember -Group "Administrators" -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -match "shiatoali" }
-if ($shiaInAdmins) {
-    Pass "shiatoali is in Administrators group ✓"
+# Check the current account is in Administrators (portable across Windows profiles)
+$currentUserName = [regex]::Escape($env:USERNAME)
+$currentUserInAdmins = Get-LocalGroupMember -Group "Administrators" -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -match "(^|\\)$currentUserName$" }
+if ($currentUserInAdmins) {
+    Pass "$env:USERNAME is in Administrators group ✓"
 } else {
-    Fail "shiatoali NOT in Administrators group — this will break many operations"
+    Fail "$env:USERNAME is NOT in Administrators group — review required operations"
 }
 
 # Check Defender is on
