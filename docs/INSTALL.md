@@ -1,6 +1,6 @@
 # Shadow313 NEXUS — Install & Activation Guide
 **Version:** v4.0.0  
-**Quantum-Ready CLI · 313 Temporal Binding · Ghost-Watch Apex Tier**
+**Local-first security toolkit · optional quantum simulation · post-quantum signing research**
 
 ---
 
@@ -73,7 +73,7 @@ pip install -e ".[full,pqc]"
 This installs:
 - Shadow313 CLI (`shadow313` command)
 - The packaged V1–V4 Python modules and core runtime dependencies
-- The full optional runtime set and the `pyspx` post-quantum signature implementation
+- The full optional runtime set. `pyspx` is only used by the experimental SLH-DSA path; its presence does not make SLH-DSA the production signing algorithm.
 - Additional integrations can be installed with the declared extras in `pyproject.toml` (for example, `.[ai]`, `.[dashboard]`, `.[postgres]`, or `.[rag]`).
 
 ---
@@ -131,35 +131,17 @@ Commands:
 
 ---
 
-## 7. Verify PQC stack (optional)
+## 7. Verify post-quantum signing (optional)
+
+The current DW-1 signing path uses real ML-DSA-65 through `pqcrypto`. This is an implementation status, not a claim that the package is a FIPS-validated cryptographic module. SLH-DSA and ML-KEM remain simulated; HSM-backed key storage is not deployed, and IPFS anchoring is not active in production.
+
+Run the focused regression tests:
 
 ```bash
-python3 - << 'EOF'
-from shadow313.v4.temporal_binding.temporal_binding import TemporalBindingEngine, _sign_slh_dsa
-
-# Test SLH-DSA signing
-sig, algo, public_key = _sign_slh_dsa(b"shadow313 activation test")
-print(f"Signing algorithm: {algo}")
-print(f"Public key available: {bool(public_key)}")
-print(f"Signature length: {len(sig)//2} bytes")
-
-# Test 313-BIND receipt
-engine = TemporalBindingEngine()
-receipt = engine.bind({"activation": "test", "version": "4.0.0"})
-print(f"Receipt ID: {receipt.receipt_id}")
-print(f"Timestamp ends in 313: {receipt.timestamp % 1000 == 313}")
-print(f"PQC stack: ACTIVE")
-EOF
+python -m pytest tests/unit/quantum_platform/test_binding.py tests/unit/v4/test_dw1_ml_dsa.py -q
 ```
 
-**Expected output:**
-```
-Signing algorithm: SLH-DSA-SHAKE-128f (FIPS 205, pyspx pure-Python)
-Signature length: 17088 bytes
-Receipt ID: 313-v4-XXXXXXXX
-Timestamp ends in 313: True
-PQC stack: ACTIVE
-```
+Check the exact GitHub Actions run for the commit being released. Do not infer production readiness from a local import or simulator output.
 
 ---
 
@@ -202,9 +184,9 @@ shadow313
 | Feature | Install Command | Purpose |
 |---------|----------------|---------|
 | Quantum circuits | `pip install qiskit qiskit-aer` | Qiskit classifier |
-| C-accelerated PQC | `pip install pqcrypto` | Faster SLH-DSA (requires C build) |
-| Real ML-DSA-65 | `pip install liboqs-python` | DW-1 production upgrade |
-| HSM support | `pip install python-pkcs11` | DW-2 key storage |
+| ML-DSA-65 | `pip install pqcrypto` | Real DW-1 signing implementation used by the current signing path |
+
+| HSM adapter (future) | `pip install python-pkcs11` | Optional integration dependency; HSM-backed key storage is not deployed |
 | PDF reports | `pip install weasyprint` | PDF export |
 | ChromaDB RAG | `pip install chromadb` | Vector knowledge base |
 
@@ -216,10 +198,10 @@ shadow313
 |-------|-----|
 | `No module named 'shadow313'` | Run `pip install -e .` inside the project directory |
 | `No module named 'pytest'` | Run `pip install pytest pytest-asyncio` |
-| `pyspx not found` | Run `pip install pyspx` (pure-Python SLH-DSA fallback) |
+| `pyspx not found` | Only experimental SLH-DSA code paths are affected; ML-DSA-65 DW-1 tests use `pqcrypto`. |
 | `Posture: RED — pytest not importable` | Run `pip install pytest` |
 | `shadow313: command not found` | Activate venv: `source .venv/bin/activate` |
-| `HMAC-SHA256 (fallback)` in signing | Install pyspx: `pip install pyspx` |
+| Signing status reports `simulated` | Do not treat the HMAC-based development mode as a production signature; verify the ML-DSA-65 DW-1 path and its tests. |
 
 ---
 
@@ -232,8 +214,8 @@ shadow313/
 │   ├── crypto_store.py      ← AES-256-GCM + Argon2id
 │   ├── binding_sdk/         ← 313-BIND SDK (Binder313, BindReceipt)
 │   └── intelligence_graph.py
-├── v4/                      ← NEXUS v4 modules (103 total)
-│   ├── temporal_binding/    ← 313-BIND + SLH-DSA + IPFS anchoring
+├── v4/                      ← NEXUS v4 built-in modules (latest audit inventory: 54 across V1–V4; count definitions may differ)
+│   ├── temporal_binding/    ← 313-BIND receipts; ML-DSA-65 path; optional IPFS anchoring (not active in production)
 │   ├── ghost_watch/         ← ACTS/WE-FORGE + CADL + TARTARUS + VALKYRIE
 │   ├── aegis/               ← CADL engine + PE analyzer + DNS intercept
 │   ├── detection/           ← NEXUS ML + LIF + enforcement + zero-evasion
@@ -246,5 +228,5 @@ shadow313/
 
 ---
 
-*Shadow313 NEXUS v4 · Ottawa, ON, Canada · 2026 · All rights reserved*  
-*PQC: FIPS 203/204/205 · 313-BIND · Ghost-Watch Apex Tier · CMMC Level 2*
+*Shadow313 NEXUS v4 · 2026*  
+*PQC status: ML-DSA-65 implementation present; SLH-DSA and ML-KEM simulated; HSM integration pending. No FIPS validation or CMMC certification claim.*

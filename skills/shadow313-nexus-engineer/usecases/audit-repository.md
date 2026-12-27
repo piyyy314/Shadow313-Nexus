@@ -15,7 +15,7 @@ Establish a current, evidence-backed map of Shadow313 NEXUS and identify actiona
    - HTML pages, dashboards, shared assets, navigation, and data sources
    - tests, fixtures, scripts, and dependency manifests
    - GitHub Actions, security scanners, deployment workflows
-   - Vercel configuration and Cloudflare/DNS references
+   - Cloudflare Pages configuration, DNS records, and residual Vercel compatibility files; verify legacy files are excluded from the public build
 4. Search for duplicate or orphaned routes/handlers, TODO or placeholder paths, stale names/domains/versions, inconsistent environment-variable names, broken relative links, mismatched schemas, and dead code. Verify suspected issues at their definitions and call sites.
 5. Trace each user-visible feature end to end: UI/CLI entry -> route/registry -> handler/service -> data/provider -> error path -> test/documentation.
 6. For deployment concerns, distinguish checked-in configuration from live provider state. Query provider integrations only when available and authorized.

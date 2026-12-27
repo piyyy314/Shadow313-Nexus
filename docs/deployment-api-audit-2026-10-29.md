@@ -1,5 +1,7 @@
 # Deployment, homepage and API audit — 2026-10-29
 
+> **Historical record — superseded by the Cloudflare Pages migration (2026-12-22).** This file preserves the Vercel-era audit findings and decisions for traceability. Do not follow its Vercel DNS, deployment, token, or workflow instructions for current operations. The current deployment procedure is in `docs/S313-Deployment-Guide-shadow313dev.md`.
+
 ## Deployment integration update — 2026-11-23
 
 The Vercel project is connected to `piyyy314/Shadow313-Nexus`. Its latest observed

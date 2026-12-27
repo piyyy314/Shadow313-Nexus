@@ -1,6 +1,8 @@
 # ADR 0001: Hosting and deployment boundaries
 
-- **Status:** Accepted
+> Historical decision record. ADR 0002 supersedes the Vercel/Hetzner hosting clauses. Current static hosting is Cloudflare Pages; the Python backend remains unhosted. Retain this ADR for decision history, not as current deployment instructions.
+
+- **Status:** Superseded by ADR 0002 (2026-12-22)
 - **Date:** 2026-11-22
 - **Owners:** Shadow313 NEXUS maintainers
 

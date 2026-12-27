@@ -1,5 +1,7 @@
 # Shadow313-Nexus Repository Relationship Audit
 
+> **Historical audit snapshot — 2026-11-22.** The Vercel hosting topology described below was superseded by the Cloudflare Pages migration in December 2026. Retain this file for repository-history and branch-reconciliation evidence; do not use its hosting table as current state.
+
 **Audit date:** 2026-11-22  
 **Repository:** [piyyy314/Shadow313-Nexus](https://github.com/piyyy314/Shadow313-Nexus)  
 **Audited master commit:** `f95c99b24613d781527f19550360987bedd362b1`

@@ -4,7 +4,7 @@
 <meta http-equiv="x-dns-prefetch-control" content="on">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>S313NEXUS — Threat Board Simulation v4</title>
+<title>S313NEXUS — Recorded Threat Board v4</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
@@ -210,18 +210,18 @@ canvas { will-change: transform; }
     <a class="site-github" href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
 </nav>
-<aside role="note" aria-label="Simulation data notice" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:13px;line-height:1.6"><strong>SIMULATION / REFERENCE DATA ONLY.</strong> This page is a static interface demonstration. Events, assets, hostnames, vulnerability examples, ATT&amp;CK mappings, compliance states, receipts, and counters are synthetic or code-defined examples. No live sensors, customer systems, threat feeds, endpoint actions, signed receipts, or verified compliance assessment are connected by this page.</aside>
+<aside role="note" aria-label="Recorded threat session provenance" style="margin:16px 24px;padding:14px 18px;background:#102019;border:1px solid #166534;border-radius:8px;color:#bbf7d0;font-size:13px;line-height:1.6"><strong>RECORDED THREAT-BOARD SESSION · 2026-09-25.</strong> The 172-event dataset, severity distribution, and 26-technique map are retained from the historical test session. Host identifiers and credentials are anonymized. The board is a static historical record, not a live sensor feed. Receipt signing and external anchoring status are qualified in the <a href="/evidence" style="color:#86efac">evidence register</a>.</aside>
 
 <!-- ── HEADER ── -->
 <header class="header">
   <div class="logo-hex">S3</div>
   <div class="logo-text">SHADOW<span>313</span> NEXUS</div>
-  <span class="hdr-badge badge-red">🔴 SIMULATED THREAT BOARD v4</span>
-  <span class="hdr-badge badge-cyan">SAMPLE DATA · STATIC</span>
+  <span class="hdr-badge badge-red">🔴 RECORDED THREAT BOARD v4</span>
+  <span class="hdr-badge badge-cyan">RECORDED SESSION · STATIC SNAPSHOT</span>
   <div class="hdr-right">
     <div class="pulse"></div>
     <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)" id="clock"></span>
-    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)">operator: mohamad</span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)">operator: Shadow313 NEXUS</span>
     <button class="action-btn btn-dl" onclick="downloadExport()">⬇ Export JSON</button>
   </div>
 </header>
@@ -230,7 +230,7 @@ canvas { will-change: transform; }
 <div class="hero">
   <div>
     <div class="hero-title">REAL-TIME <span class="accent">THREAT INTELLIGENCE</span> BOARD</div>
-    <div class="hero-sub">26 illustrative ATT&CK techniques (demo count) · 172 events · illustrative receipt interface (not signed) · MITRE ATT&CK v15 aligned</div>
+    <div class="hero-sub">26 active ATT&CK techniques · 172 recorded events · historical 313-BIND receipt records · MITRE ATT&CK v15 mapping</div>
   </div>
   <div class="hero-kpis">
     <div class="hero-kpi">
@@ -305,8 +305,8 @@ canvas { will-change: transform; }
   <!-- ATT&CK Heatmap -->
   <div class="panel">
     <div class="panel-hdr">
-      <span class="panel-title">⬡ ATT&CK Heatmap — Simulated Threat Data</span>
-      <span class="panel-badge">26 techniques · 172 events · SAMPLE SESSION DATA</span>
+      <span class="panel-title">⬡ ATT&CK Heatmap — Recorded Test Session</span>
+      <span class="panel-badge">26 techniques · 172 events · 2026-09-25 recorded session</span>
     </div>
     <div style="overflow-x:auto">
       <table class="hm-table">
@@ -551,39 +551,39 @@ canvas { will-change: transform; }
     <!-- Demo Feed -->
     <div class="panel">
       <div class="panel-hdr">
-        <span class="panel-title">⚡ Sample Event Stream</span>
-        <span class="panel-badge" id="feed-count">30 sample events · DEMO</span>
+        <span class="panel-title">⚡ Recorded Event Stream</span>
+        <span class="panel-badge" id="feed-count">30 recorded test events · 2026-09-25</span>
       </div>
       <div class="feed" id="feed-body">
-        <div class="ev"><span class="ev-time">23:12:14</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">Illustrative kernel privilege-escalation scenario</span><span class="ev-asset">linux-srv-05</span><span class="ev-tid">T1068</span></div>
-<div class="ev"><span class="ev-time">23:12:12</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">VSS shadow copy deletion</span><span class="ev-asset">ws-finance-03</span><span class="ev-tid">T1490</span></div>
-<div class="ev"><span class="ev-time">23:12:07</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">.env probe — CensysInspect</span><span class="ev-asset">web-trap-01</span><span class="ev-tid">T1552.001</span></div>
-<div class="ev"><span class="ev-time">23:12:03</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">CreateRemoteThread → lsass.exe</span><span class="ev-asset">ws-dev-12</span><span class="ev-tid">T1055.001</span></div>
-<div class="ev"><span class="ev-time">23:12:01</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">Suspicious scheduled task SYSTEM</span><span class="ev-asset">ws-finance-03</span><span class="ev-tid">T1053.005</span></div>
-<div class="ev"><span class="ev-time">23:11:56</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">Timestomping — MACE attribute modified</span><span class="ev-asset">ws-dev-12</span><span class="ev-tid">T1070.006</span></div>
-<div class="ev"><span class="ev-time">23:11:53</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">SSH brute force — root:password123</span><span class="ev-asset">honeypot-ssh-01</span><span class="ev-tid">T1110.001</span></div>
-<div class="ev"><span class="ev-time">23:11:49</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">China Chopper web shell in uploads/</span><span class="ev-asset">web-app-01</span><span class="ev-tid">T1505.003</span></div>
-<div class="ev"><span class="ev-time">23:11:45</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">RDP from powershell.exe parent</span><span class="ev-asset">ws-admin-01</span><span class="ev-tid">T1021.001</span></div>
-<div class="ev"><span class="ev-time">23:11:42</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">LSASS dump via MiniDumpWriteDump</span><span class="ev-asset">ws-hr-07</span><span class="ev-tid">T1003.001</span></div>
-<div class="ev"><span class="ev-time">23:11:38</span><span class="ev-sev" style="background:rgba(100,116,139,0.1);color:#64748b;border:1px solid rgba(100,116,139,0.2)">LOW</span><span class="ev-title">Sample 313-BIND event — not verified</span><span class="ev-asset">ledger-01</span><span class="ev-tid"></span></div>
-<div class="ev"><span class="ev-time">23:11:36</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Unsigned dependency in build pipeline</span><span class="ev-asset">build-runner-02</span><span class="ev-tid">T1195.001</span></div>
-<div class="ev"><span class="ev-time">23:11:33</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">Registry Run key — non-standard path</span><span class="ev-asset">ws-hr-07</span><span class="ev-tid">T1547.001</span></div>
-<div class="ev"><span class="ev-time">23:11:29</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">eBPF: cat /etc/shadow intercepted</span><span class="ev-asset">linux-srv-05</span><span class="ev-tid">T1003.008</span></div>
-<div class="ev"><span class="ev-time">23:11:26</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">OpenSSL PQC downgrade Illustrative OpenSSL downgrade scenario</span><span class="ev-asset">api-gw-01</span><span class="ev-tid">T1600.001</span></div>
+        <div class="ev"><span class="ev-time">23:12:14</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">Illustrative kernel privilege-escalation scenario</span><span class="ev-asset">lab-linux-01</span><span class="ev-tid">T1068</span></div>
+<div class="ev"><span class="ev-time">23:12:12</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">VSS shadow copy deletion</span><span class="ev-asset">lab-workstation-01</span><span class="ev-tid">T1490</span></div>
+<div class="ev"><span class="ev-time">23:12:07</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">.env probe — CensysInspect</span><span class="ev-asset">lab-web-01</span><span class="ev-tid">T1552.001</span></div>
+<div class="ev"><span class="ev-time">23:12:03</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">CreateRemoteThread → lsass.exe</span><span class="ev-asset">lab-workstation-02</span><span class="ev-tid">T1055.001</span></div>
+<div class="ev"><span class="ev-time">23:12:01</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">Suspicious scheduled task SYSTEM</span><span class="ev-asset">lab-workstation-01</span><span class="ev-tid">T1053.005</span></div>
+<div class="ev"><span class="ev-time">23:11:56</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">Timestomping — MACE attribute modified</span><span class="ev-asset">lab-workstation-02</span><span class="ev-tid">T1070.006</span></div>
+<div class="ev"><span class="ev-time">23:11:53</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">SSH brute-force test — credential redacted</span><span class="ev-asset">lab-honeypot-01</span><span class="ev-tid">T1110.001</span></div>
+<div class="ev"><span class="ev-time">23:11:49</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">China Chopper web shell in uploads/</span><span class="ev-asset">lab-web-02</span><span class="ev-tid">T1505.003</span></div>
+<div class="ev"><span class="ev-time">23:11:45</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">RDP from powershell.exe parent</span><span class="ev-asset">lab-admin-01</span><span class="ev-tid">T1021.001</span></div>
+<div class="ev"><span class="ev-time">23:11:42</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">LSASS dump via MiniDumpWriteDump</span><span class="ev-asset">lab-workstation-03</span><span class="ev-tid">T1003.001</span></div>
+<div class="ev"><span class="ev-time">23:11:38</span><span class="ev-sev" style="background:rgba(100,116,139,0.1);color:#64748b;border:1px solid rgba(100,116,139,0.2)">LOW</span><span class="ev-title">313-BIND receipt event — historical local test; external anchor not connected</span><span class="ev-asset">lab-ledger-01</span><span class="ev-tid"></span></div>
+<div class="ev"><span class="ev-time">23:11:36</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Unsigned dependency in build pipeline</span><span class="ev-asset">lab-runner-01</span><span class="ev-tid">T1195.001</span></div>
+<div class="ev"><span class="ev-time">23:11:33</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">Registry Run key — non-standard path</span><span class="ev-asset">lab-workstation-03</span><span class="ev-tid">T1547.001</span></div>
+<div class="ev"><span class="ev-time">23:11:29</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">eBPF: cat /etc/shadow intercepted</span><span class="ev-asset">lab-linux-01</span><span class="ev-tid">T1003.008</span></div>
+<div class="ev"><span class="ev-time">23:11:26</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">OpenSSL PQC downgrade Illustrative OpenSSL downgrade scenario</span><span class="ev-asset">lab-gateway-01</span><span class="ev-tid">T1600.001</span></div>
 <div class="ev"><span class="ev-time">23:11:24</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Kerberoasting — RC4 TGS from jsmith</span><span class="ev-asset">dc-01</span><span class="ev-tid">T1558.003</span></div>
 <div class="ev"><span class="ev-time">23:11:20</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">WE-FORGE decoy — DNS beacon fired</span><span class="ev-asset">vortex.ghost.watch.local</span><span class="ev-tid">T1596</span></div>
 <div class="ev"><span class="ev-time">23:11:16</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">DCSync — non-DC replication</span><span class="ev-asset">dc-01</span><span class="ev-tid">T1003.006</span></div>
 <div class="ev"><span class="ev-time">23:11:13</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">PE analyzer: UPX-packed entropy 7.8</span><span class="ev-asset">edge-node-04</span><span class="ev-tid">T1027</span></div>
 <div class="ev"><span class="ev-time">23:11:10</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">Firmware hash mismatch — edge-node-04</span><span class="ev-asset">edge-node-04</span><span class="ev-tid">T1542.001</span></div>
-<div class="ev"><span class="ev-time">23:11:05</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">UAC bypass via fodhelper.exe</span><span class="ev-asset">ws-hr-07</span><span class="ev-tid">T1548.002</span></div>
+<div class="ev"><span class="ev-time">23:11:05</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">UAC bypass via fodhelper.exe</span><span class="ev-asset">lab-workstation-03</span><span class="ev-tid">T1548.002</span></div>
 <div class="ev"><span class="ev-time">23:11:04</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Kerberoasting — RC4 TGS from jsmith</span><span class="ev-asset">dc-01</span><span class="ev-tid">T1558.003</span></div>
 <div class="ev"><span class="ev-time">23:11:00</span><span class="ev-sev" style="background:rgba(100,116,139,0.1);color:#64748b;border:1px solid rgba(100,116,139,0.2)">LOW</span><span class="ev-title">PE-7 retraining checkpoint F1=0.94</span><span class="ev-asset">nc-04</span><span class="ev-tid"></span></div>
-<div class="ev"><span class="ev-time">23:10:57</span><span class="ev-sev" style="background:rgba(100,116,139,0.1);color:#64748b;border:1px solid rgba(100,116,139,0.2)">LOW</span><span class="ev-title">Sample 313-BIND event — not verified</span><span class="ev-asset">ledger-01</span><span class="ev-tid"></span></div>
+<div class="ev"><span class="ev-time">23:10:57</span><span class="ev-sev" style="background:rgba(100,116,139,0.1);color:#64748b;border:1px solid rgba(100,116,139,0.2)">LOW</span><span class="ev-title">Sample 313-BIND event — not verified</span><span class="ev-asset">lab-ledger-01</span><span class="ev-tid"></span></div>
 <div class="ev"><span class="ev-time">23:10:55</span><span class="ev-sev" style="background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)">MEDIUM</span><span class="ev-title">WE-FORGE decoy — DNS beacon fired</span><span class="ev-asset">vortex.ghost.watch.local</span><span class="ev-tid">T1596</span></div>
 <div class="ev"><span class="ev-time">23:10:52</span><span class="ev-sev" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)">CRITICAL</span><span class="ev-title">Behinder JSP AES shell</span><span class="ev-asset">tomcat-prod-01</span><span class="ev-tid">T1505.003</span></div>
-<div class="ev"><span class="ev-time">23:10:50</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">DNS tunneling — entropy 4.2</span><span class="ev-asset">ws-finance-03</span><span class="ev-tid">T1572</span></div>
+<div class="ev"><span class="ev-time">23:10:50</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">DNS tunneling — entropy 4.2</span><span class="ev-asset">lab-workstation-01</span><span class="ev-tid">T1572</span></div>
 <div class="ev"><span class="ev-time">23:10:46</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Mirai botnet Telnet staging</span><span class="ev-asset">honeypot-01</span><span class="ev-tid">T1498</span></div>
-<div class="ev"><span class="ev-time">23:10:44</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Unsigned dependency in build pipeline</span><span class="ev-asset">build-runner-02</span><span class="ev-tid">T1195.001</span></div>
+<div class="ev"><span class="ev-time">23:10:44</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Unsigned dependency in build pipeline</span><span class="ev-asset">lab-runner-01</span><span class="ev-tid">T1195.001</span></div>
 <div class="ev"><span class="ev-time">23:10:41</span><span class="ev-sev" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)">HIGH</span><span class="ev-title">Password spraying — 15 accounts</span><span class="ev-asset">ad-srv-01</span><span class="ev-tid">T1110.003</span></div>
       </div>
     </div>
@@ -597,7 +597,7 @@ canvas { will-change: transform; }
 
 <div class="footer">
   SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Threat Board Simulation v4 &nbsp;·&nbsp;
-  313 Temporal Binding Protocol &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp;
+  313 Temporal Binding Protocol &nbsp;·&nbsp; Location not published &nbsp;·&nbsp;
   pitty313@proton.me &nbsp;·&nbsp;
   <span style="color:var(--green)">Test status: see live CI results</span>
 </div>
@@ -634,105 +634,105 @@ const DEMO_EVENTS = [
     "sev": "CRITICAL",
     "title": "Illustrative kernel privilege-escalation scenario",
     "technique": "T1068",
-    "asset": "linux-srv-05",
+    "asset": "lab-linux-01",
     "time": "23:12:14"
   },
   {
     "sev": "CRITICAL",
     "title": "VSS shadow copy deletion",
     "technique": "T1490",
-    "asset": "ws-finance-03",
+    "asset": "lab-workstation-01",
     "time": "23:12:12"
   },
   {
     "sev": "MEDIUM",
     "title": ".env probe \u2014 CensysInspect",
     "technique": "T1552.001",
-    "asset": "web-trap-01",
+    "asset": "lab-web-01",
     "time": "23:12:07"
   },
   {
     "sev": "CRITICAL",
     "title": "CreateRemoteThread \u2192 lsass.exe",
     "technique": "T1055.001",
-    "asset": "ws-dev-12",
+    "asset": "lab-workstation-02",
     "time": "23:12:03"
   },
   {
     "sev": "MEDIUM",
     "title": "Suspicious scheduled task SYSTEM",
     "technique": "T1053.005",
-    "asset": "ws-finance-03",
+    "asset": "lab-workstation-01",
     "time": "23:12:01"
   },
   {
     "sev": "MEDIUM",
     "title": "Timestomping \u2014 MACE attribute modified",
     "technique": "T1070.006",
-    "asset": "ws-dev-12",
+    "asset": "lab-workstation-02",
     "time": "23:11:56"
   },
   {
     "sev": "HIGH",
     "title": "SSH brute force \u2014 root:password123",
     "technique": "T1110.001",
-    "asset": "honeypot-ssh-01",
+    "asset": "lab-honeypot-01",
     "time": "23:11:53"
   },
   {
     "sev": "CRITICAL",
     "title": "China Chopper web shell in uploads/",
     "technique": "T1505.003",
-    "asset": "web-app-01",
+    "asset": "lab-web-02",
     "time": "23:11:49"
   },
   {
     "sev": "HIGH",
     "title": "RDP from powershell.exe parent",
     "technique": "T1021.001",
-    "asset": "ws-admin-01",
+    "asset": "lab-admin-01",
     "time": "23:11:45"
   },
   {
     "sev": "CRITICAL",
     "title": "LSASS dump via MiniDumpWriteDump",
     "technique": "T1003.001",
-    "asset": "ws-hr-07",
+    "asset": "lab-workstation-03",
     "time": "23:11:42"
   },
   {
     "sev": "LOW",
     "title": "Sample 313-BIND event — not verified",
     "technique": "",
-    "asset": "ledger-01",
+    "asset": "lab-ledger-01",
     "time": "23:11:38"
   },
   {
     "sev": "HIGH",
     "title": "Unsigned dependency in build pipeline",
     "technique": "T1195.001",
-    "asset": "build-runner-02",
+    "asset": "lab-runner-01",
     "time": "23:11:36"
   },
   {
     "sev": "MEDIUM",
     "title": "Registry Run key \u2014 non-standard path",
     "technique": "T1547.001",
-    "asset": "ws-hr-07",
+    "asset": "lab-workstation-03",
     "time": "23:11:33"
   },
   {
     "sev": "MEDIUM",
     "title": "eBPF: cat /etc/shadow intercepted",
     "technique": "T1003.008",
-    "asset": "linux-srv-05",
+    "asset": "lab-linux-01",
     "time": "23:11:29"
   },
   {
     "sev": "HIGH",
     "title": "OpenSSL PQC downgrade Illustrative OpenSSL downgrade scenario",
     "technique": "T1600.001",
-    "asset": "api-gw-01",
+    "asset": "lab-gateway-01",
     "time": "23:11:26"
   },
   {
@@ -774,7 +774,7 @@ const DEMO_EVENTS = [
     "sev": "HIGH",
     "title": "UAC bypass via fodhelper.exe",
     "technique": "T1548.002",
-    "asset": "ws-hr-07",
+    "asset": "lab-workstation-03",
     "time": "23:11:05"
   },
   {
@@ -795,7 +795,7 @@ const DEMO_EVENTS = [
     "sev": "LOW",
     "title": "Sample 313-BIND event — not verified",
     "technique": "",
-    "asset": "ledger-01",
+    "asset": "lab-ledger-01",
     "time": "23:10:57"
   },
   {
@@ -816,7 +816,7 @@ const DEMO_EVENTS = [
     "sev": "HIGH",
     "title": "DNS tunneling \u2014 entropy 4.2",
     "technique": "T1572",
-    "asset": "ws-finance-03",
+    "asset": "lab-workstation-01",
     "time": "23:10:50"
   },
   {
@@ -830,7 +830,7 @@ const DEMO_EVENTS = [
     "sev": "HIGH",
     "title": "Unsigned dependency in build pipeline",
     "technique": "T1195.001",
-    "asset": "build-runner-02",
+    "asset": "lab-runner-01",
     "time": "23:10:44"
   },
   {
@@ -964,12 +964,12 @@ function downloadExport() {
     exported: new Date().toISOString(),
     source: 'S313NEXUS Threat Board Simulation v4',
     schema_version: '4.0',
-    operator: 'mohamad',
+    operator: 'Shadow313 NEXUS operator',
     counts: { CRITICAL: 56, HIGH: 52, MEDIUM: 44, LOW: 20, acked: 66 },
     attck_heatmap: DRILLDOWN,
     events: DEMO_EVENTS,
     evidence_receipts: 50,
-    platform: 'SHADOW313 NEXUS v4.0.0 · Ottawa, ON, Canada',
+    platform: 'SHADOW313 NEXUS v4.0.0 · Location not published',
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');

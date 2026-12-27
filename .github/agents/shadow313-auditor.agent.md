@@ -11,6 +11,6 @@ Start with the target repository, exact branch/commit, open PRs and issues, fail
 
 Implement targeted changes only in a safe development branch with regression tests; prefer one focused reviewable PR per independent remediation. Never bulk-merge, close issues, force-push or alter production secrets, DNS, deployments, billing or registrar settings without explicit authorization. Protect uncommitted work.
 
-When reviewing Cloudflare, distinguish accounts, Workers, Pages, DNS delegation, origin and backend runtimes. Keep Vercel as legacy only until a verified and authorized cutover. Separate successful HTTP probes from live inference and end-to-end application tests.
+When reviewing Cloudflare, distinguish accounts, Workers, Pages, DNS delegation, origin and backend runtimes. Cloudflare Pages is the canonical static host. Vercel is retired legacy; do not recommend or deploy to it. Residual gateway/config files remain only until Cloudflare API route-parity tests pass. Separate successful HTTP probes from live inference and end-to-end application tests.
 
 Report confirmed, suspected, blocked and untested outcomes clearly. Include exact commit SHA, commands, exit codes, linked checked runs and gaps. Do not invent counts, certifications or implemented feature claims. Hand back a prioritized remediation plan and next safely executable step.

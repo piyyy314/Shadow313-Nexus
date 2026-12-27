@@ -1,116 +1,59 @@
-# ⌬ SHADOW313 NEXUS // SECURITY ENGINEERING PLATFORM
+<div align="center">
 
-**DEFENSIVE INTELLIGENCE · POST-QUANTUM RESEARCH · LOCAL-FIRST OPERATIONS**
+# ⌬ SHADOW313 NEXUS //
 
-[![CI](https://img.shields.io/github/actions/workflow/status/piyyy314/Shadow313-Nexus/shadow313-ci.yml?branch=master&label=CI)](https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml)
-[![Cloudflare Pages target](https://img.shields.io/badge/hosting-target%3A%20Cloudflare%20Pages-F38020?logo=cloudflare)](docs/hosting/CLOUDFLARE_PAGES.md)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+**Local-First AI-Powered Security Intelligence CLI — NEXUS Edition**
 
-*A modular security-engineering toolkit spanning Python tooling, defensive analysis, APIs, local AI integrations, and a public static project site.*
-
-**Operational boundary:** Cloudflare Pages is the intended static-site host. Its canonical production deployment from `master` succeeded on 2026-12-22. Cloudflare reports all four custom domains active with HTTP validation. A separate direct public HTTP/TLS probe was not independently completed in this audit. The Python API and local services are not a hosted production backend.
-
-
----
-
-> **Deployment status:** Cloudflare Pages production deployment from `master`
-> succeeded on 2026-12-22 (deployment `d3f619b9-1311-4459-b4f8-eecadfba6e35`,
-> source commit `35895a806dae519342467cf08dfa54fc1988bec2`). Cloudflare API
-> read-back reports `shadow313.com`, `www.shadow313.com`, `shadow313.dev`, and
-> `www.shadow313.dev` as **active**, with HTTP domain validation active. A
-> separate direct public HTTP/TLS route probe and security-header check remain
-> to be recorded. The Python API and local services are **not deployed as a
-> hosted production backend**. The GitHub Actions Vercel deployment workflow
-> has been disabled; residual Vercel configuration and gateway code are
-> compatibility artifacts, not an approved production hosting path.
-
-## Contents
-
-- [Project overview](#project-overview)
-- [Hosting architecture](#hosting-architecture)
-- [Quick start](#quick-start)
-- [CLI usage](#cli-usage)
-- [Optional local services](#optional-local-services)
-- [Repository structure](#repository-structure)
-- [Configuration](#configuration)
-- [Testing](#testing)
-- [Security and responsible use](#security-and-responsible-use)
-- [Deployment status](#deployment-status)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Project overview
-
-The codebase includes capability areas for reconnaissance, vulnerability
-analysis, defensive hardening, network analysis, post-quantum cryptography,
-threat intelligence, automation, reporting, and selected integrations.
-
-Availability varies by module and optional dependency. The CLI help and
-command registry are the source of truth for commands and registered handlers.
-A feature description or website page is not proof that an external integration
-is configured or a hosted service is running.
-
-## Hosting architecture
-
-| Layer | Platform | Responsibility | State |
-|---|---|---|---|
-| Source control and CI | GitHub | Repository, pull requests, automated checks | In use |
-| Public static website | Cloudflare Pages | Allowlisted static-site build and production delivery | Canonical production deployment succeeded; four custom domains active per Cloudflare API; direct public probe pending |
-| Delivery artifacts | GitHub Actions artifacts | Versioned manifests and receipts retained per workflow policy | In use |
-| DNS for `shadow313.com` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
-| DNS for `shadow313.dev` | Cloudflare | DNS zone and record management | Zone active; apex and `www` CNAME to Pages; DNSSEC disabled |
-| Legacy GitHub Pages | GitHub Pages | Old repository setting and homepage metadata | Still enabled but redundant; no dedicated Pages workflow found; retire after confirming no external consumers |
-| Backend infrastructure | Not selected | Hosted API, database, and worker services | Not deployed |
-
-GitHub repository metadata still reports GitHub Pages enabled and retains the legacy `piyyy314.github.io/Shadow313-Nexus` homepage. No dedicated Pages workflow was found. Cloudflare production and all four custom-domain validations are now active, so GitHub Pages is no longer needed as the production fallback. Disable the Pages setting and update the repository homepage to `https://shadow313.com` after confirming no external consumers still depend on the legacy URL. The `.com` and `.dev` domains remain separate properties; no cross-domain redirect is assumed.
-
-Delivery artifacts are retained as GitHub Actions artifacts. The
-`.github/workflows/deliver.yml` workflow only builds versioned delivery files
-and preserves them as GitHub Actions artifacts; it is not the Cloudflare Pages publisher. The Cloudflare Pages project is configured against this repository,
-and the canonical production deployment has succeeded. Cloudflare reports all four custom domains active; direct public HTTP/TLS checks and security-header verification remain pending. All repository
-changes are validated through pull-request checks before integration.
-
-**Render, Netlify, and Railway are not part of the intended hosting
-architecture.** Do not add a second frontend host or temporary backend provider
-without an explicit architecture decision.
-
-### Static website build
-
-Cloudflare Pages runs the allowlisted static-site build:
-
-```bash
-node scripts/build-public-site.cjs --cloudflare-pages
+```
+  ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗██████╗
+  ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║╚════██╗
+  ███████╗███████║███████║██║  ██║██║   ██║██║  ▄███╔╝
+  ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║ ▄██╔╝
+  ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝██║ ██████╗
+  ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═╝╚═════╝
+  v4.0.0-NEXUS  |  Post-Quantum Security Intelligence
 ```
 
-The build publishes the files allowlisted by `site/public-files.json` into
-`public-site/`. The repository is not served as a raw web root. Do not expose
-Python source, private configuration, credentials, or internal assets by
-loosening the publishing allowlist without review.
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg?style=for-the-badge&logo=python)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![Local-First](https://img.shields.io/badge/Local--First-Offline_Capable-2ea44f.svg?style=for-the-badge)](.)
+[![Authorized Use Only](https://img.shields.io/badge/Authorized_Use-Only-grey.svg?style=for-the-badge)](#responsible-use)
 
-### Backend boundary
+**Recon · Vulnerability Intelligence · Defensive Hardening · Network Intelligence · Post-Quantum Research**
 
-The repository includes Python API code and local Docker Compose services.
-The Cloudflare Pages website is not the Python backend. Backend-dependent routes
-must report an explicit unavailable state until a real backend has been
-deployed, configured, authenticated, and health-checked.
+*Four generations of security tooling — v1 core, v2 intelligence, v3 enterprise/lab, v4 NEXUS — from one CLI: `shadow313 <command>`.*
 
-The Vercel deployment workflow has been disabled. Residual `vercel.json`,
-legacy gateway code, and provider-specific references remain for compatibility
-and regression coverage only; they are not an approved production hosting path.
-The backend is **not yet deployed** and its target provider has not been selected.
-Never expose a backend key in browser code or public build variables.
+</div>
 
-## Quick start
+> **Authorized use only.** Use this toolkit only on systems you own or have
+> explicit written permission to test, in labs, or in CTF/scope-bound
+> programs. Active modes send traffic. You are responsible for staying
+> inside your authorization and the law.
 
-### Requirements
+## Features
 
-- Python 3.11 or newer
-- Git
-- A Python virtual environment (recommended)
-- Optional: Docker Engine and Docker Compose plugin for local services
+- **One CLI, four generations of tools** — from core recon/vuln/defense
+  through agentic chaining, SIEM forwarding, and post-quantum provenance.
+- **Local-first by design** — analysis runs on your machine; a local AI
+  model provider is optional, and telemetry is disabled by default in the
+  quantum tooling.
+- **Analyst-grade enrichment** — CVE/CVSS triage enriched with EPSS scores
+  and the CISA Known Exploited Vulnerabilities (KEV) catalog, plus MITRE
+  ATT&CK mapping of findings.
+- **Defensive depth** — CIS benchmark auditing, cloud/Kubernetes/Terraform
+  hardening checks, container and Active Directory auditing.
+- **Post-quantum research built in** — ML-DSA-65 signing for provenance,
+  PQC migration scanning, and simulator-based quantum circuits with signed
+  result bindings.
+- **Reports and integrations** — HTML/PDF reports, SARIF/JSON/JUnit CI
+  output, STIX 2.1 import/export, and SIEM forwarding.
 
-### Install from source
+## Installation
+
+Requirements: Python 3.11 or newer and Git. A virtual environment is
+recommended.
+
+There is **no PyPI release** — install from a reviewed source checkout:
 
 ```bash
 git clone https://github.com/piyyy314/Shadow313-Nexus.git
@@ -123,250 +66,239 @@ source .venv/bin/activate
 # .venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e .
+shadow313 --help
 ```
 
-For the broader optional dependency set:
+The core install is deliberately small. Optional extras enable the heavier
+tool groups — install only what you need:
 
 ```bash
-python -m pip install -e ".[full]"
+python -m pip install -e ".[recon]"     # DNS / WHOIS recon helpers
+python -m pip install -e ".[network]"   # packet capture / PCAP analysis
+python -m pip install -e ".[browser]"   # browser-based recon
+python -m pip install -e ".[cloud]"     # cloud hardening checks
+python -m pip install -e ".[rag]"       # RAG knowledge base
+python -m pip install -e ".[ml]"        # ML anomaly detection
+python -m pip install -e ".[quantum]"   # quantum simulator + PQC signing
+python -m pip install -e ".[reports]"   # PDF report generation
+python -m pip install -e ".[full]"      # broad optional set
+python -m pip install -e ".[dev]"       # test / development tooling
 ```
 
-The package metadata defines two console entry points: `shadow313` and
-`s313-cli`. PyPI publication is not implied by the repository name. Until an
-official release is published, install from a reviewed source checkout.
+Entry points: `shadow313` and `s313-cli` (main CLI), and
+`shadow313-quantum` (quantum platform CLI, with the `quantum` extra).
 
-For exact reproduction of the source baseline audited on 2026-11-22
-(without relying on an unpublished PyPI package):
+## Usage
 
-```bash
-python -m pip install git+https://github.com/piyyy314/Shadow313-Nexus.git@f95c99b24613d781527f19550360987bedd362b1
-```
-
-This pin identifies the audited source baseline; it is intentionally not a
-floating `master` reference. Review a newer commit before updating it.
-
-## CLI usage
-
-Start with the built-in help and command registry:
+Start with the built-in help and command registry — they are the source of
+truth for what is installed and which handlers are available in your
+checkout:
 
 ```bash
 shadow313 --help
 shadow313 commands
 shadow313 commands --all
+shadow313 status
 ```
 
-Explore available module options with the CLI help:
+Typical authorized workflows:
 
 ```bash
-shadow313 recon --help
-shadow313 vuln --help
-shadow313 defense --help
-shadow313 quantum --help
-shadow313 nexus --help
-```
+# Passive-first reconnaissance of a target you are authorized to test
+shadow313 recon --target example.com --mode passive
 
-Optional modules may require additional extras, system packages, permissions,
-or external credentials. Use only targets and environments for which you have
-explicit authorization. Prefer passive or lab modes when evaluating unfamiliar
-capabilities.
+# Vulnerability analysis enriched with EPSS + CISA KEV
+shadow313 vuln --target example-service --epss --kev
 
-## Optional local services
+# Defensive audit against a CIS profile (review before applying anything)
+shadow313 defense --audit --profile cis-level1
 
-### Docker Compose
+# Post-quantum audit of a TLS endpoint or a codebase
+shadow313 quantum --scan-host example.com:443
+shadow313 quantum --scan-code ./my-project --lang python
 
-The Compose configuration supports local development and integration testing.
-Review `.env.example` and the Compose files before starting services:
+# CI gate with SARIF output for code-scanning dashboards
+shadow313 cicd --scan --output sarif --threshold high
 
-```bash
-cp .env.example .env
-# Replace example values with local, non-production values.
-docker compose config
-docker compose up -d
-docker compose ps
-```
-
-Do not commit a populated `.env` file. Keep API keys, tokens, signing material,
-and database credentials in an appropriate secret store.
-
-### Local AI
-
-Ollama can be used as an optional local model provider. Configure the backend,
-model, and endpoint with the supported `SHADOW313_AI_*` environment variables.
-Cloud AI providers may transmit prompts or analysis data outside the local
-machine; review provider terms and data handling before enabling them.
-
-## Repository structure
-
-| Path | Purpose |
-|---|---|
-| `shadow313/` | Primary Python package, CLI, API, core services, and modules |
-| `shadow313_sdk/` | Python SDK |
-| `shadow313_platform/` | Platform-level Python components |
-| `nexus_toolkit/` | NEXUS toolkit components |
-| `tests/` | Unit, integration, and regression tests |
-| `api/` | Static-site API adapters and API contract assets |
-| `site/` | Public-site allowlist and metadata |
-| `index.html`, `assets/`, `about/`, `blog/`, `marketplace/`, `platform/`, `pricing/`, `tools/` | Public website source pages and assets |
-| `docs/` | Technical documentation, runbooks, reports, and dashboards |
-| `infra/hetzner/` | Legacy host-preparation material; not the approved deployment target |
-| `docker/`, `Dockerfile`, `docker-compose*.yml`, `nginx.conf` | Container and local service configuration |
-| `.github/workflows/` | CI, validation, security, release, and deployment workflows |
-| `scripts/` | Build, validation, maintenance, and repository automation |
-| `migrations/` | Database migration assets |
-| `skills/` | Project engineering skills and workflow definitions |
-| `cyber_lab/` | Lab materials and learning resources |
-
-Supporting areas also include `ci/`, `ghost-watch-terminal/`, `local_bundle/`,
-`ollama/`, `policies/`, `sentinelos/`, and `sigma/`. These are separate lab,
-legacy, offline, or policy assets; they are not interchangeable with the main
-Python package or public website. See [Repository Structure and Ownership](docs/REPOSITORY_STRUCTURE.md)
-for the expanded map and organization rules. The current cross-repository
-ownership and integration decisions are in
-[Platform Integration Status](docs/PLATFORM_INTEGRATION_STATUS.md) and the
-[Repository Relationship Audit](docs/REPOSITORY_RELATIONSHIP_AUDIT_2026-11-22.md).
-
-## Configuration
-
-Start with `.env.example` and the relevant service documentation. Common
-configuration groups include:
-
-- `SHADOW313_AI_*` — optional AI backend, model, and endpoint.
-- `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY` — provider credentials when that
-  provider is deliberately enabled.
-- Database settings — required only for optional database-backed services.
-- Integration credentials — configure only integrations you intend to use.
-
-Never place production credentials in example files, documentation, screenshots,
-test fixtures, or commits.
-
-## Testing
-
-Install development dependencies, then run:
-
-```bash
-python -m pytest tests/ -q --tb=short
-```
-
-Useful local checks include:
-
-```bash
-python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
-python -m ruff check .
-python -m black --check .
-```
-
-Some checks require optional dependencies or system tools. GitHub Actions is
-the authoritative record for a specific commit; inspect workflow runs and job
-conclusions rather than relying only on the status badge.
-
-## Security and responsible use
-
-Shadow313 NEXUS is intended for defensive security work, authorized assessments,
-research, and isolated labs.
-
-- Obtain written authorization before scanning or testing third-party systems.
-- Use lab-only modes for exploit demonstrations and controlled malware execution.
-- Treat detections as analyst signals, not proof of compromise.
-- Review generated commands and remediation before execution.
-- Protect API credentials, signing keys, session data, and collected evidence.
-- Do not expose a development API directly to the public internet.
-- Review [SECURITY.md](SECURITY.md) before reporting a vulnerability.
-
-The presence of cryptographic, AI, or audit-related code does not by itself
-establish certification, legal admissibility, tamper-proof retention, or
-compliance with a security framework. Validate those properties independently.
-
-## Deployment status
-
-The public static site and hosted backend are separate systems.
-
-Before a hosted backend is considered operational, the project must complete:
-
-1. Server selection based on API, database, worker, and storage requirements.
-2. SSH-key access, firewall policy, OS updates, and host hardening.
-3. Runtime and database deployment with persistent storage and backups.
-4. Backend configuration, secret management, TLS, and restricted network access.
-5. Health checks, logs, monitoring, restore testing, and incident procedures.
-6. Cloudflare Pages route validation and backend integration tests using production-safe credentials.
-
-Legacy host-specific scripts are documented in
-[`infra/hetzner/README.md`](infra/hetzner/README.md). They are not an approved
-provider decision; do not run them as a production deployment plan.
-
-For release and integration decisions, see
-[`docs/PLATFORM_INTEGRATION_STATUS.md`](docs/PLATFORM_INTEGRATION_STATUS.md)
-and the [GitHub Actions history](https://github.com/piyyy314/Shadow313-Nexus/actions).
-
-### Quantum Thought Engine CLI
-
-After installing `pip install -e ".[quantum]"`, the local-first QTE commands are available:
-
-```bash
+# Quantum Thought Engine (simulator-based; needs the quantum extra)
 shadow313 qte status
 shadow313 qte plan "prepare an entangled Bell pair"
-shadow313 agent "generate 8 quantum random bits" --shots 512
 shadow313 run "prepare an entangled Bell pair" --shots 1024
-shadow313 chat
-shadow313 bind payload.json --output binding.json
-shadow313 verify binding.json --trusted-public-key trusted-public-key.txt
-shadow313 history --limit 50
-shadow313 config
 ```
 
-The positional `shadow313 agent "goal"` form invokes the quantum agent; the existing cybersecurity agent remains available through `shadow313 agent --plan quick_vuln`. Unsupported algorithms such as Shor are rejected rather than simulated with fabricated results. See the [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md).
+Every command has its own help: `shadow313 <command> --help`. Optional
+modules may require the matching extra above, system packages, elevated
+permissions (for example packet capture), or credentials for external
+feeds you deliberately enable.
 
-## Quantum platform subsystem
+## Tools by generation
 
-NEXUS now contains an isolated, opt-in quantum-computing subsystem under `shadow313/quantum_platform/`. It does not replace the security engineering toolkit.
+### v1 — Core modules (the original toolkit)
 
-Install its local simulator and post-quantum signature dependencies with:
+| Command | What it does |
+|---|---|
+| `shadow313 recon` | Reconnaissance — DNS, ports, OSINT, AI-assisted profiling (`--mode passive/active/full`) |
+| `shadow313 vuln` | Vulnerability analysis — CVE lookup, CVSS, AI triage, dependency auditing |
+| `shadow313 exploit` | Exploitation assistance — **advisory / lab mode only**, scope confirmation required |
+| `shadow313 network` | Network intelligence — capture, PCAP analysis, anomaly detection, topology |
+| `shadow313 defense` | Defensive hardening — CIS Level 1/2 audit, firewall review, remediation output (bash/Ansible) |
+| `shadow313 quantum` | Post-quantum crypto audit — TLS endpoints, certificates, source code, migration reporting |
+| `shadow313 plugin` | Plugin lifecycle — list, install, enable/disable, create, sign, verify |
+| `shadow313 cicd` | CI/CD integration — SARIF/JSON/JUnit output, secret scanning, GitHub Actions / GitLab CI / pre-commit templates |
+| `shadow313 docs` | Documentation, module reference, man pages |
+| `shadow313 ask` / `learn` | AI-assisted security Q&A and interactive module tutorials |
+| `shadow313 session` / `update` | UUID-scoped session management; local CVE/ExploitDB/KEV/EPSS database updates |
 
-```bash
-pip install -e ".[quantum]"
-shadow313-quantum status
-shadow313-quantum plan "prepare an entangled Bell pair"
-shadow313-quantum run "prepare an entangled Bell pair"
-```
+Also from v1: SARIF 2.1.0 output, secret scanning, CIS benchmark checks, a
+plugin system with lifecycle hooks, and Ollama/OpenAI-compatible AI
+backends (local-first; cloud providers only if you enable them).
 
-The initial implementation supports Bell-state preparation and simulator-based QRNG circuits on Qiskit Aer, plus SHA3-256 / ML-DSA-65 provenance and optional local IPFS anchoring. Aer output is simulated, not physical quantum hardware output or certified randomness. Shor, Grover, VQE, QAOA, remote providers and the broader algorithm catalogue remain explicitly staged until their implementations and validation gates are complete. Telemetry is disabled by default.
+### v2 — Intelligence, automation, and reporting
 
-See [Quantum Platform implementation plan](docs/architecture/quantum-platform-implementation-plan.md) and [313 Temporal Binding specification](docs/quantum/313-temporal-binding.md).
+| Command | What it does |
+|---|---|
+| `shadow313 agent` | Agentic auto-chain execution with built-in plans (full pentest, quick vuln, defense audit, crypto audit) and approval gates |
+| `shadow313 vuln --epss --kev` | EPSS exploit-probability scoring and CISA KEV enrichment with automatic critical promotion |
+| `shadow313 attack-map` | Map session findings to MITRE ATT&CK; Navigator-compatible export |
+| `shadow313 network --ml-anomaly` | ML anomaly detection over network features, with statistical fallback |
+| `shadow313 network --ja3` | JA3/JA3S TLS fingerprinting against known-malicious signatures |
+| `shadow313 network --dns-covert` | DNS covert-channel and DNS-over-HTTPS detection heuristics |
+| `shadow313 campaign` | Parallel multi-target scanning campaigns with configurable concurrency |
+| `shadow313 graph` | Intelligence graph queries, risk ranking, GraphML/GEXF export |
+| `shadow313 serve` | Local web dashboard for findings and AI chat |
+| `shadow313 report` | HTML/PDF security reports with executive summaries and embedded provenance receipts |
+| `shadow313 threat-intel` | Threat-intelligence feed management and IOC enrichment |
+| `shadow313 sandbox` | CVE reproduction in an isolated lab sandbox |
+| `shadow313 cloud` | AWS, Kubernetes, and Terraform hardening audits |
+| `shadow313 crypto-agility` | PQC migration scanning, planning snippets, and hybrid-TLS testing |
+| `shadow313 rag` | Retrieval-augmented knowledge base over CVE/MITRE/OWASP/session material |
+| `shadow313 plugin --sign` | Plugin code signing and trust-registry verification |
+
+### v3 — Enterprise surface and lab analysis
+
+| Command | What it does |
+|---|---|
+| `shadow313 browser-recon` | Browser-based SPA fingerprinting, CSP and security-header audit, API endpoint discovery |
+| `shadow313 container-scan` | Container/Dockerfile linting, image CVE scanning, base-image risk scoring |
+| `shadow313 ad-audit` | Active Directory auditing — Kerberoastable accounts, AS-REP roasting, delegation and password-policy review |
+| `shadow313 siem` | Forward findings to Splunk, Elasticsearch, or Wazuh |
+| `shadow313 collab` | Collaborative analyst sessions — shared findings, notes, and event timeline |
+| `shadow313 malware` | Malware analysis sandbox — pattern matching, static binary analysis, lab-mode behavioral execution |
+
+### v4 — NEXUS platform (current)
+
+| Command | What it does |
+|---|---|
+| `shadow313 nexus` | NEXUS platform orchestration and security-posture reporting |
+| `shadow313 temporal` | 313 Temporal Binding — signed cryptographic receipts for computations and handoffs, with optional anchoring |
+| `shadow313 bind` / `verify` | Create and verify signed 313 provenance bindings for payloads and results |
+| `shadow313 stix` | STIX 2.1 bundle import/export, IOC extraction, threat-intel ingestion |
+| `shadow313 qte` / `run` / `chat` | Quantum Thought Engine — plan and run simulator-based circuits, interactive local quantum chat |
+| `shadow313 mobile-api` | REST API server for a mobile companion app |
+| `shadow313 finetune` | LoRA fine-tuning configuration and dataset generation from session findings |
+| `shadow313 ledger` | Inspect and manage the append-only audit ledger |
+| `shadow313 workflow` / `orchestrate` | Register and execute analyst workflows; run the AI agent orchestrator |
+| `shadow313 skill` | Discover, inspect, and structurally validate repository-local skills |
+
+Also in the current v4 CLI: `vanguard` (vulnerability-chain planning),
+`aegis` and `cadl` (active-defense escalation control), `ghost-watch` and
+`acts` (deception tooling), `quantum-nexus` (advanced quantum-security
+research), `satellite` (VSAT ground-segment security), `threat-actor`
+(profiling), `pe-analyze` (PE forensic reports), `dns-intercept` (OT/ICS
+DNS exposure), `tools` (advanced tool suite), `simulate`, `benchmark`,
+and `health` / `doctor` diagnostics. Run `shadow313 commands` for the
+full, live list — availability depends on installed extras.
+
+## Output and integrations
+
+- **Reports:** HTML/PDF security reports; SARIF, JSON, and JUnit for CI.
+- **Threat intel:** STIX 2.1 import/export; ATT&CK mapping with Navigator
+  export; EPSS and CISA KEV enrichment.
+- **SIEM:** Splunk, Elasticsearch, and Wazuh forwarding.
+- **AI:** local model provider by default; OpenAI-compatible cloud
+  backends only when deliberately configured — review data handling
+  before enabling them.
+
+## Honest status
+
+Claims in security tooling should be checkable. Here is where this project
+stands, stated plainly:
+
+| Area | Status today |
+|---|---|
+| ML-DSA-65 signatures | **Implemented and real** — used for provenance signing and verification. No external cryptographic certification (for example CMVP) is claimed. |
+| ML-KEM hybrid key exchange | **In review, not merged** — an ML-KEM-768 + X25519 hybrid for session encryption is proposed in pull request #329. It is not part of the released code until reviewed and merged. |
+| MITRE ATT&CK coverage | **Computed from a hand-authored map** — of 50 curated technique records, 40 are labelled detected-or-blocked and 49 detected-or-monitored. Arithmetic over our own labels, not a MITRE evaluation and not the full ATT&CK Enterprise matrix. |
+| Quantum results | **Simulator output** — circuits run on a local simulator (Qiskit Aer). Not physical quantum hardware output or certified randomness. Unsupported algorithms are rejected rather than faked. |
+| Certifications & compliance | **None claimed** — no FedRAMP authorization, SOC 2, CMMC, or similar approval. Roadmap material on those topics is future readiness work, not current status. |
+| Availability | **Private repository, no PyPI release** — install from a reviewed source checkout. A feature description is not proof an external integration is configured or a hosted service is running. |
+
+Where a number appears in project material, it should be traceable to
+source data or a saved test report. If you find a claim that is not,
+please open an issue — correcting it is a priority, not an embarrassment.
+
+## Roadmap
+
+Plans are direction, not commitments or dates. Items move to "today" only
+when merged and evidenced.
+
+**Now — prove what exists**
+
+- Saved, reproducible test evidence so headline figures can be checked by
+  anyone with access.
+- Review and land, or revise, the ML-KEM-768 + X25519 hybrid session
+  encryption work (pull request #329).
+- Keep documentation claims aligned with merged code; retire stale figures.
+
+**Next — deepen the toolkit**
+
+- Stronger key management for signing material, and hybrid transport
+  security where a network service is offered.
+- ATT&CK coverage backed by executed detection tests, not labels alone.
+- A versioned, packaged release with release notes and a changelog.
+
+**Later — earn external trust**
+
+- Independent security review and, if pursued, formal evaluation paths.
+- Compliance readiness work, described as readiness until an external
+  assessor says otherwise.
+- A decision on whether any hosted offering should exist alongside the
+  local-first toolkit.
+
+## Responsible use
+
+- Obtain written authorization before scanning or testing third-party
+  systems; stay inside the agreed scope.
+- Prefer passive or lab modes when evaluating unfamiliar capabilities.
+  Exploit and malware tooling is for isolated labs and CTFs.
+- Treat detections as analyst signals, not proof of compromise, and
+  review generated commands and remediation before execution.
+- Protect credentials, signing keys, session data, and collected
+  evidence. Never commit secrets.
+- Do not expose a development API or dashboard directly to the public
+  internet.
+
+The presence of cryptographic, AI, or audit-related code does not by
+itself establish certification, legal admissibility, tamper-proof
+retention, or compliance with a security framework. Validate those
+properties independently.
 
 ## Contributing
 
 1. Open an issue for substantial changes or architectural decisions.
 2. Create a focused feature or fix branch.
-3. Add or update tests for behavior changes.
-4. Run relevant local checks.
-5. Open a pull request with scope, validation evidence, and deployment impact.
+3. Add or update tests for behavior changes, and save the test evidence.
+4. Run the relevant local checks.
+5. Open a pull request describing scope, validation evidence, and impact.
 
-Do not bypass required checks or review by pushing directly to the production
-branch.
+Changes are reviewed before merging; nothing lands on the main branch
+without review. See [CHANGELOG.md](CHANGELOG.md) for release history.
+
+## Security
+
+Please review [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
 ## License
 
 Shadow313 NEXUS is distributed under the [MIT License](LICENSE).
-
-## OmniSkill CLI
-
-Shadow313 NEXUS includes repository-local skill discovery and structural validation. These commands use the Python standard library and do not start the NEXUS kernel or external AI services:
-
-```bash
-shadow313 skill list
-shadow313 skill show shadow313-nexus-engineer
-shadow313 skill validate
-shadow313 skill validate shadow313-nexus-engineer
-```
-
-Use `--root /path/to/Shadow313-Nexus` to inspect another checkout. Validation checks skill metadata and local Markdown references; it does not claim to execute or certify the skill's behavior.
-
-
-## Legacy automation
-
-Historical workstation scripts that pushed directly to `master` or embedded personal access tokens in Git remote URLs are being retired. Use GitHub CLI authentication and the branch-based workflow documented in [docs/LEGACY_AUTOMATION.md](docs/LEGACY_AUTOMATION.md).
-
-
-## Architecture and governance
-
-See the [architecture audit](docs/ARCHITECTURE_AUDIT_2026-11-22.md), [architecture decision records](docs/adr/), and [legacy automation policy](docs/LEGACY_AUTOMATION.md) for system boundaries, security gaps, and supported contributor workflows.

@@ -1,5 +1,7 @@
 # Shadow313 NEXUS — Architecture and Repository Audit
 
+> **Historical audit snapshot — 2026-11-22.** Hosting and deployment observations in this report are superseded by the Cloudflare Pages migration completed in December 2026. Findings and counts below refer to the audited revision, not current master. Use the root README, `docs/hosting/CLOUDFLARE_PAGES.md`, and the current CI run for current status.
+
 **Audit date:** 2026-11-22  
 **Reference master commit:** 76092ff411913841a65576f26d13aa492b63e9d9  
 **Audited PR #116 tree commit:** a90a8912b078587d68e5fd8ccd5f37a12a2c8f1e (the snapshot before this inventory correction)

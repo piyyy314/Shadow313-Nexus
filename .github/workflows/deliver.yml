@@ -1,6 +1,6 @@
 # Shadow313 NEXUS — Automated Delivery Pipeline
 # Publishes the versioned dist/ delivery portal and preserves exact records as CI artifacts.
-# Generated delivery metadata must not be pushed back to master: Vercel requires verified Git commits.
+# Generated delivery metadata stays in CI artifacts; pushing it back would create recursive commits.
 
 name: Delivery Pipeline
 
