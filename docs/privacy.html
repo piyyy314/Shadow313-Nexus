@@ -1,52 +1,22 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy — Shadow313 NEXUS</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-:root{--green:#22c55e;--amber:#f59e0b;--cyan:#06b6d4;--red:#ef4444;--bg:#000;--bg2:#080808;--border:rgba(34,197,94,0.15);--border2:rgba(30,41,59,0.5);--text:#e2e8f0;--muted:#64748b;}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
-.dl-banner{background:rgba(34,197,94,0.12);border-bottom:1px solid rgba(34,197,94,0.3);padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-.dl-banner-text{font-size:12px;color:var(--green);font-family:'JetBrains Mono',monospace;}
-.dl-btn{display:inline-flex;align-items:center;gap:6px;background:var(--green);color:#000;border:none;border-radius:6px;padding:8px 18px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
-.nav{background:rgba(0,0,0,0.97);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;padding:0 24px;gap:14px;position:sticky;top:0;z-index:100;}
-.nav-hex{width:28px;height:28px;background:var(--green);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:9px;font-family:'JetBrains Mono',monospace;}
-.nav-brand{font-size:14px;font-weight:800;}.nav-brand span{color:var(--green);}
-.nav-cta{margin-left:auto;background:var(--green);color:#000;font-weight:700;padding:6px 16px;border-radius:6px;font-size:12px;text-decoration:none;}
-.hero{padding:60px 24px 40px;text-align:center;border-bottom:1px solid var(--border);}
-.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);border-radius:20px;padding:4px 14px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--green);margin-bottom:20px;}
-.hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;margin-bottom:12px;}.hero h1 span{color:var(--green);}
-.hero p{font-size:15px;color:var(--muted);max-width:560px;margin:0 auto;}
-.main{max-width:960px;margin:0 auto;padding:48px 24px;}
-.section{margin-bottom:40px;}
-.section h2{font-size:18px;font-weight:700;color:var(--green);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid rgba(34,197,94,0.15);}
-.section h3{font-size:14px;font-weight:700;color:var(--text);margin:16px 0 8px;}
-.section p,.section li{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:6px;}
-.section ul{padding-left:18px;}
-.panel{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:24px;margin-bottom:14px;}
-.panel p,.panel li{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:6px;}
-.panel ul{padding-left:18px;}
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
-.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
-.badge{display:inline-block;font-size:10px;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:4px;font-weight:700;}
-.badge-green{background:rgba(34,197,94,0.1);color:var(--green);border:1px solid rgba(34,197,94,0.25);}
-.badge-cyan{background:rgba(6,182,212,0.1);color:var(--cyan);border:1px solid rgba(6,182,212,0.25);}
-.badge-amber{background:rgba(245,158,11,0.1);color:var(--amber);border:1px solid rgba(245,158,11,0.25);}
-.badge-red{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.25);}
-table{width:100%;border-collapse:collapse;font-size:13px;}
-th{text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-family:'JetBrains Mono',monospace;border-bottom:1px solid var(--border2);}
-td{padding:10px 12px;border-bottom:1px solid rgba(30,41,59,0.3);color:var(--muted);}
-td:first-child{color:var(--text);font-weight:600;}
-tr:last-child td{border-bottom:none;}
-.footer{text-align:center;padding:28px 24px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace;margin-top:48px;}
-code{font-family:'JetBrains Mono',monospace;background:rgba(34,197,94,0.08);color:var(--green);padding:2px 6px;border-radius:4px;font-size:12px;}
-@media(max-width:700px){.grid-2,.grid-3{grid-template-columns:1fr;}}
-</style>
+<meta name="description" content="How the Shadow313 NEXUS static website, local CLI, and optional integrations handle information.">
 <link rel="stylesheet" href="/assets/site-nav.css">
 <link rel="stylesheet" href="/assets/site-theme.css">
+<style>
+main{max-width:980px;margin:auto;padding:48px 24px 72px}
+h1{font-size:clamp(2rem,5vw,3rem);margin:0 0 10px}
+h2{margin:30px 0 10px;font-size:1.25rem}
+p,li{line-height:1.75;color:var(--text-muted)}
+ul{padding-left:22px;margin:10px 0}
+.panel{border:1px solid var(--border);border-radius:12px;padding:20px;margin:14px 0}
+.notice{border-left:3px solid var(--accent);padding:14px 18px;background:var(--surface);border-radius:8px;margin:20px 0}
+small{color:var(--text-muted)}
+</style>
 </head>
 <body class="site-page">
 <!-- Shared navigation: edit assets/site-nav.html.template, then run scripts/render-site-nav.py. -->
@@ -63,88 +33,55 @@ code{font-family:'JetBrains Mono',monospace;background:rgba(34,197,94,0.08);colo
     <a class="site-github" href="https://github.com/piyyy314/Shadow313-Nexus" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
 </nav>
+<main>
+  <p><small>Privacy information · Canada · Last updated 22 December 2026</small></p>
+  <h1>Privacy Policy</h1>
+  <p>This notice describes the current Shadow313 NEXUS public website, local command-line software, and optional integrations. It is a factual project notice, not legal advice, an independent privacy audit, or a certification of compliance.</p>
+  <div class="notice"><strong>Important:</strong> The public website is hosted on Cloudflare Pages. The contact form is not connected to a submission service. Use the direct email address below; do not send passwords, API keys, private keys, or sensitive incident evidence by email.</div>
 
-<div role="note" style="margin:16px 24px;padding:14px 18px;background:#251b0b;border:1px solid #a16207;border-radius:8px;color:#fde68a;font-size:12px">This is project privacy information, not a legal opinion or independent privacy audit. Do not interpret it as a guarantee that no personal information is processed or as a PIPEDA compliance certification. Actual data handling depends on deployment, enabled integrations, logs, and third-party providers.</div><div class="hero">
-  <div class="hero-badge">Privacy information · Ottawa, ON</div>
-  <h1>Privacy <span>Policy</span></h1>
-  <p>Shadow313 NEXUS is designed from the ground up to be local-first and privacy-preserving. We collect zero PII from CLI users.</p>
-</div>
-<div class="main">
-
-<div class="section">
-  <p style="font-size:14px;color:var(--muted);margin-bottom:8px"><strong style="color:var(--text)">Last updated:</strong> October 2026 &nbsp;·&nbsp; <strong style="color:var(--text)">Jurisdiction:</strong> Ottawa, ON, Canada (PIPEDA)</p>
-  <h2>What We Collect</h2>
-  <div class="grid-2">
-    <div class="panel">
-      <h3>CLI Tool — Zero Collection</h3>
-      <p>The Shadow313 CLI collects <strong style="color:var(--green)">nothing</strong>. All processing is local:</p>
-      <ul>
-        <li>No telemetry or usage analytics</li>
-        <li>No crash reports sent externally</li>
-        <li>No API keys or credentials transmitted</li>
-        <li>All AI inference runs locally via Ollama</li>
-        <li>313-BIND receipts are stored locally only</li>
-        <li>IPFS anchoring is opt-in and uses public data only</li>
-      </ul>
-    </div>
-    <div class="panel">
-      <h3>Web Properties — Minimal</h3>
-      <p>Our websites (shadow313.dev, shadow313.com) may collect:</p>
-      <ul>
-        <li>Standard web server access logs (IP, timestamp, path) — retained 30 days</li>
-        <li>Contact form submissions (name, email, message) — used only to respond</li>
-        <li>No tracking cookies or advertising pixels</li>
-        <li>No third-party analytics (no Google Analytics, no Mixpanel)</li>
-        <li>No fingerprinting or behavioral tracking</li>
-      </ul>
-    </div>
-  </div>
-</div>
-<div class="section">
-  <h2>Third-Party Services</h2>
+  <h2>1. Public website</h2>
   <div class="panel">
-    <table>
-      <thead><tr><th>Service</th><th>Purpose</th><th>Data Shared</th></tr></thead>
-      <tbody>
-        <tr><td>Vercel</td><td>Web hosting</td><td>Access logs only</td></tr>
-        <tr><td>GitHub</td><td>Source code hosting</td><td>Public repo data</td></tr>
-        <tr><td>IPFS (optional)</td><td>313-BIND anchoring</td><td>Public receipt hashes only</td></tr>
-        <tr><td>Ollama</td><td>Model registry</td><td>Model download only</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-<div class="section">
-  <h2>Your Rights (PIPEDA)</h2>
-  <div class="panel">
-    <p>Under Canada's Personal Information Protection and Electronic Documents Act (PIPEDA), you have the right to:</p>
     <ul>
-      <li><strong>Access</strong> — Request a copy of any personal information we hold about you</li>
-      <li><strong>Correction</strong> — Request correction of inaccurate information</li>
-      <li><strong>Withdrawal</strong> — Withdraw consent for processing at any time</li>
-      <li><strong>Complaint</strong> — File a complaint with the Office of the Privacy Commissioner of Canada</li>
+      <li>The public site is primarily static content delivered through Cloudflare Pages.</li>
+      <li>Cloudflare may process network and request metadata (such as IP address, request time, URL, and security signals) to deliver and protect the site. Cloudflare's own terms and privacy documentation govern its processing and retention. Shadow313 does not claim a fixed retention period for Cloudflare edge logs.</li>
+      <li>The website does not currently provide account registration or a working contact-form submission endpoint. The visible contact form is informational only; messages are not submitted or stored by the site.</li>
+      <li>Pages may load third-party presentation assets such as fonts or libraries. Those providers may receive ordinary connection metadata when a browser requests their assets.</li>
+      <li>This notice does not make a blanket no-tracking or no-telemetry guarantee. Review browser network requests and the exact deployment configuration if you need a complete third-party data-flow inventory.</li>
     </ul>
-    <p style="margin-top:12px">To exercise these rights, contact: <code>pitty313@proton.me</code></p>
   </div>
-</div>
-<div class="section">
-  <h2>Data Retention</h2>
-  <div class="panel">
-    <table>
-      <thead><tr><th>Data Type</th><th>Retention Period</th><th>Deletion Method</th></tr></thead>
-      <tbody>
-        <tr><td>Web server access logs</td><td>30 days</td><td>Automatic rotation</td></tr>
-        <tr><td>Contact form submissions</td><td>Until resolved + 90 days</td><td>Manual deletion on request</td></tr>
-        <tr><td>CLI session data</td><td>Local only — your control</td><td>Delete ~/.shadow313/sessions/</td></tr>
-        <tr><td>313-BIND receipts</td><td>Local only — your control</td><td>Delete ~/.shadow313/receipts/</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
 
-</div>
-<div class="footer">Shadow313 NEXUS · Ottawa, ON, Canada · pitty313@proton.me · MIT License · no compliance certification claimed</div>
-<script>function downloadPage(){const h=document.documentElement.outerHTML;const b=new Blob([h],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=location.pathname.split('/').pop()||'page.html';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);}</script>
+  <h2>2. Local CLI and optional integrations</h2>
+  <div class="panel">
+    <ul>
+      <li>Core CLI operations are designed to run locally. Local configuration, session data, logs, and evidence files remain on the machine unless the operator exports or transmits them.</li>
+      <li>The CLI and its optional integrations have different data flows. Do not assume every command is offline: inspect the exact telemetry, AI-provider, threat-feed, and storage settings used by your installation before processing sensitive information.</li>
+      <li>Local Ollama inference can remain on the local machine. OpenAI-compatible gateways, hosted model providers, threat-intelligence feeds, IPFS, and other remote integrations may process data outside the machine.</li>
+      <li>Before enabling an integration, review its provider, endpoint, privacy terms, and the exact data being sent. Do not submit secrets or personal information unless you have a lawful basis and have configured the service to protect it.</li>
+    </ul>
+  </div>
+
+  <h2>3. API and backend status</h2>
+  <div class="panel">
+    <p>The repository implementation defines the Cloudflare Pages Function as a fail-closed, static-only API gateway: its health and status handlers report that no production FastAPI backend is connected, and recognized backend-dependent routes return an unavailable response. This describes the checked-in implementation, not independently verified live behavior. Direct public HTTP/TLS route and response-header checks for the deployed domains remain pending. If a separate backend is configured in a future deployment, that service and its hosting provider may process request bodies, authentication metadata, and operational logs according to the deployment configuration.</p>
+  </div>
+
+  <h2>4. Third-party providers</h2>
+  <p>Relevant providers may include Cloudflare (website delivery and DNS), GitHub (source hosting and CI), email providers used by correspondents, and optional AI, model, threat-intelligence, or IPFS services selected by the operator. Each provider controls its own systems, terms, and retention. This project does not control third-party retention policies.</p>
+
+  <h2>5. Retention and user control</h2>
+  <ul>
+    <li>Static website content does not create a Shadow313 user account or a contact-form record.</li>
+    <li>Messages sent to the contact email are handled by the recipient's email provider and mailbox; retention depends on mailbox settings and manual handling.</li>
+    <li>CLI records and local evidence files are stored on the operator's machine and can be removed by that operator, subject to backups and filesystem behavior.</li>
+    <li>Third-party providers may retain request and security logs under their own policies.</li>
+  </ul>
+
+  <h2>6. Requests and contact</h2>
+  <p>For a privacy question or a request concerning information sent directly to the project, contact <a href="mailto:pitty313@proton.me">pitty313@proton.me</a>. Do not include credentials or confidential security evidence in the initial message.</p>
+
+  <h2>7. Legal and compliance note</h2>
+  <p>Nothing on this page represents that Shadow313 NEXUS has been independently assessed or certified as PIPEDA-compliant, SOC 2-compliant, FedRAMP-authorized, or otherwise certified. Applicability and obligations depend on the operator, deployment, and data processed. Obtain qualified legal advice for a specific compliance determination.</p>
+</main>
+<footer class="site-footer">Shadow313 NEXUS · <a href="mailto:pitty313@proton.me">pitty313@proton.me</a> · <a href="/terms">Terms</a> · <a href="/pricing">Licensing</a> · MIT License</footer>
 </body>
 </html>
-

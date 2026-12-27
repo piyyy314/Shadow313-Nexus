@@ -20,11 +20,7 @@
   </div>
 </nav>
 <aside role="note" style="padding:16px 24px;background:#0b1329;color:#e2e8f0;border-bottom:1px solid #334155;">
-<strong>Hosting notice:</strong> The website is static, while the Python security API runs as a separate service.
-The Vercel gateway forwards approved <code>/api/*</code> requests when its server-side backend URL and API key are configured.
-Without that connection, backend-dependent requests return HTTP 503 and no scan results are fabricated. For local development, run the Python API at <code>http://localhost:8313</code>.
-Authentication, method, and route errors retain their appropriate HTTP error statuses.
-Never put your API key in public browser code.
+<strong>Hosting notice:</strong> The public website is a static Cloudflare Pages site. Its Pages Function at <code>functions/api/[[path]].js</code> is currently a fail-closed, static-only gateway: <code>GET /api/health</code> reports <code>backend_connected: false</code>, <code>GET /api/status</code> reports <code>static-site-only</code>, and known backend routes return HTTP 503. The current function does not proxy requests to a FastAPI service. For local development, run the Python API at <code>http://localhost:8313</code>. Direct public HTTP/TLS route and response-header verification remains pending. This notice describes source-level behavior, not a completed public deployment test. Never put an API key in public browser code.
 </aside>
 
 
@@ -47,7 +43,12 @@ Never put your API key in public browser code.
 <a class="sidebar-link" href="/platform/quantum">Quantum Module</a>
 </div><div class="docs-content" style="flex:1;padding:40px;max-width:800px">
 <h1 style="font-size:28px;font-weight:800;margin-bottom:8px">API Reference</h1>
-<p style="color:var(--muted);margin-bottom:28px">Shadow313 NEXUS FastAPI REST endpoints.</p>
+<p style="color:var(--muted);margin-bottom:28px">Local FastAPI REST endpoints. These describe the Python service when run locally or deployed separately; they are not evidence that the public Cloudflare Pages gateway is connected to it.</p>
+<section style="margin:0 0 22px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:18px">
+<h2 style="font-size:15px;margin-bottom:8px">Public Cloudflare Pages gateway</h2>
+<p style="font-size:11px;color:var(--muted);line-height:1.7"><code>GET /api/health</code> and <code>GET /api/status</code> are served by the Pages Function. The function currently has no upstream FastAPI proxy. This describes implemented source behavior; direct public HTTP/TLS verification of the custom domains and response headers remains a separate deployment check. Known backend routes return <code>503 static-site-only</code>; unsupported paths outside the gateway's route patterns return <code>404</code>; wrong methods return <code>405</code>. Any path matching the ShiatoAli wildcard route is forwarded to the static-only handler and returns <code>503</code>, even when the local ShiatoAli service has no matching route. Do not expect remote scans, chat, or ShiatoAli ingestion to work through the public domain until a separately hosted backend and authenticated proxy are implemented and verified.</p>
+</section>
+<h2 style="font-size:16px;margin:0 0 10px">Local FastAPI service</h2>
 <div style="display:flex;flex-direction:column;gap:12px">
 <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:14px">
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
@@ -100,7 +101,7 @@ Never put your API key in public browser code.
 </div>
 </div><section style="margin-top:24px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:18px">
 <h2 style="font-size:15px;margin-bottom:8px">ShiatoAli SOC API</h2>
-<p style="font-size:11px;color:var(--muted);line-height:1.7">Authenticated event ingestion, defensive alerts, and analyst case management are available under <code>/api/shiatoali/*</code>. See the <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/master/docs/shiatoali-soc.md" style="color:var(--green)">ShiatoAli service guide</a> and the machine-readable <a href="/docs/openapi.yaml" style="color:var(--green)">OpenAPI schema</a> for the complete contract.</p>
+<p style="font-size:11px;color:var(--muted);line-height:1.7">The local FastAPI service implements authenticated event ingestion, defensive alerts, and analyst case management under <code>/api/shiatoali/*</code>. In the checked-in source, the public Pages gateway returns 503 for these backend routes because no production FastAPI origin is connected; live deployment behavior still requires independent public verification. See the <a href="https://github.com/piyyy314/Shadow313-Nexus/blob/master/docs/shiatoali-soc.md" style="color:var(--green)">ShiatoAli service guide</a> and the machine-readable <a href="/docs/openapi.yaml" style="color:var(--green)">OpenAPI schema</a> for the complete contract.</p>
 </section>
 </div></div>
 <footer class="footer">SHADOW313 NEXUS v4.0.0 &nbsp;·&nbsp; Ottawa, ON, Canada &nbsp;·&nbsp; pitty313@proton.me &nbsp;·&nbsp; <a href="https://github.com/piyyy314/Shadow313-Nexus" style="color:var(--green)">github.com/piyyy314/Shadow313-Nexus</a> &nbsp;·&nbsp; MIT License</footer>
