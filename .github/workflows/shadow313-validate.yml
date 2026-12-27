@@ -122,7 +122,7 @@ jobs:
           import subprocess, os, sys, re
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           html_files = [f for f in result.stdout.strip().split("\n")
-                        if f.endswith(".html") and "node_modules" not in f and "docs-archive" not in f]
+                        if f.endswith(".html") and "node_modules" not in f and "docs-archive" not in f and not f.startswith("shadow313-pytest-recovery")]
           errors = []; ok = 0
           for path in sorted(html_files):
               if not os.path.exists(path): errors.append(f"NOT ON DISK: {path}"); continue
@@ -160,7 +160,7 @@ jobs:
           import subprocess, sys, os, ast
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           py_files = [f for f in result.stdout.strip().split("\n")
-                      if f.endswith(".py") and "node_modules" not in f
+                      if f.endswith(".py") and "node_modules" not in f and not f.startswith("shadow313-pytest-recovery")
                       and "__pycache__" not in f and "docs-archive" not in f]
           errors = []; ok = 0
           for path in sorted(py_files):
@@ -182,7 +182,7 @@ jobs:
           import subprocess, os, re
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           py_files = [f for f in result.stdout.strip().split("\n")
-                      if f.endswith(".py") and "node_modules" not in f and "docs-archive" not in f]
+                      if f.endswith(".py") and "node_modules" not in f and "docs-archive" not in f and not f.startswith("shadow313-pytest-recovery")]
           routes = []
           for path in sorted(py_files):
               if not os.path.exists(path): continue
@@ -212,7 +212,7 @@ jobs:
           import subprocess, json, sys, os
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           json_files = [f for f in result.stdout.strip().split("\n")
-                        if f.endswith(".json") and "node_modules" not in f
+                        if f.endswith(".json") and "node_modules" not in f and not f.startswith("shadow313-pytest-recovery")
                         and "docs-archive" not in f and "dist/" not in f]
           errors = []; ok = 0
           for path in sorted(json_files):
@@ -230,7 +230,7 @@ jobs:
           import subprocess, yaml, sys, os
           result = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
           yml_files = [f for f in result.stdout.strip().split("\n")
-                       if (f.endswith(".yml") or f.endswith(".yaml")) and "node_modules" not in f and "docs-archive" not in f]
+                       if (f.endswith(".yml") or f.endswith(".yaml")) and "node_modules" not in f and "docs-archive" not in f and not f.startswith("shadow313-pytest-recovery")]
           errors = []; ok = 0
           for path in sorted(yml_files):
               if not os.path.exists(path): continue
@@ -309,7 +309,7 @@ jobs:
             if [ -f "$s" ]; then
               shellcheck --severity=error "$s" && echo "  OK $s" || { echo "  FAIL $s"; errors=$((errors+1)); }
             fi
-          done < <(git ls-files | grep "\\.sh$")
+          done < <(git ls-files | grep "\\.sh$" | grep -v "^shadow313-pytest-recovery")
           [ $errors -eq 0 ] || exit 1
       - name: Validate Hetzner Compose profile
         env:

@@ -325,21 +325,6 @@ def _handle_update(update: dict) -> None:
                 "<i>Unsigned demo receipt; not a cryptographic signature or trusted timestamp.</i>",
             )
         except Exception as exc:
-            _send_command_reply(chat_id, f"Detection unavailable: <code>{html.escape(str(exc))}</code>")
-    elif command == "/bind":
-        if not argument:
-            _send_command_reply(chat_id, "Usage: /bind &lt;text to bind&gt;")
-            return
-        try:
-            session_id = CHAT_SESSIONS.get(str(chat_id))
-            receipt = _api_post(
-                "api/bind/create",
-                {
-                    "payload": {"source": "telegram", "text": argument[:4000]},
-                    "metadata": {"session_id": session_id} if session_id else {"source": "telegram"},
-                },
-            )
-            disclaimer = "UNSIGNED DEMO RECEIPT; not a cryptographic signature."
             _send_command_reply(
                 chat_id,
                 f"Receipt creation failed: <code>{html.escape(str(exc))}</code>",

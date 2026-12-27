@@ -9,16 +9,14 @@
 // public; all other allowlisted routes require X-API-Key client authentication.
 
 const BACKEND_ROUTES = [
-  ["GET", /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events)$/],
-  ["GET", /^\/api\/bind\/[^/]+$/],
-  ["GET", /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
-  ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
-  ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
-  ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
-  ["POST", /^\/api\/shiatoali\/(events|cases)$/],
-  ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  ['GET', /^\/api\/(modules|attck\/coverage|bind|audit|audit\/chain|stream|events|events\/stats|docs|openapi\.json)$/],
+  ['GET', /^\/api\/bind\/(?!create$)[^/]+$/],
+  ['GET', /^\/api\/mobile\/(status|alerts|findings|sessions)$/],
+  ['POST', /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat|events)$/],
+  ['GET', /^\/api\/shiatoali\/(health|events|alerts|cases(?:\/[^/]+)?)$/],
+  ['POST', /^\/api\/shiatoali\/(events|cases)$/],
+  ['PATCH', /^\/api\/shiatoali\/cases\/[^/]+$/],
 ];
-
 const MAX_REQUEST_BYTES = 1_048_576;
 const MAX_RESPONSE_BYTES = 2_097_152;
 const UPSTREAM_TIMEOUT_MS = 15_000;
@@ -33,6 +31,7 @@ function response(status, body, headers = {}, requestMethod = "GET") {
   const outputHeaders = new Headers({
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     ...headers,
   });

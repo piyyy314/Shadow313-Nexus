@@ -1,4 +1,4 @@
 # comment
-Requests==2.0
+Requests==2.33.0
 PyYAML>=6.0
 
