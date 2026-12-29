@@ -2,16 +2,27 @@
 
 import json
 from io import StringIO
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 from xml.etree import ElementTree
 
 import pytest
 
-from shadow313.modules.cicd.cicd_module import CICDModule
+import shadow313.modules.cicd.cicd_module as cicd_module
+from shadow313.modules.cicd.cicd_module import (
+    GITHUB_ACTIONS_WORKFLOW as HARDENED_GITHUB_ACTIONS_WORKFLOW,
+)
+from shadow313.modules.cicd.cicd_module import (
+    GITLAB_CI_TEMPLATE as HARDENED_GITLAB_CI_TEMPLATE,
+)
+from shadow313.modules.cicd.cicd_module import (
+    CICDModule,
+)
 from shadow313.modules.cicd.junit_builder import build_junit_xml
 from shadow313.modules.cicd.sarif_builder import SARIFBuilder
-from shadow313.modules.cicd.secret_scanner import SecretScanner, _shannon_entropy
+from shadow313.modules.cicd.secret_scanner import _shannon_entropy
+from shadow313.modules.cicd.strict_secret_scanner import SecretScanner
 
 
 @pytest.fixture
@@ -65,10 +76,9 @@ def test_diff_ignores_removed_and_context_lines_and_redacts_keys():
     assert "************" in hits[0]["content"]
 
 
-def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
+def test_directory_skips_ignored_files_and_scans_size_boundary(tmp_path):
     content = "AKIA" + "A" * 16
     (tmp_path / "at_limit.txt").write_text(content)
-    (tmp_path / "too_large.txt").write_text(content + " ")
     (tmp_path / "image.PNG").write_text(content)
     hidden = tmp_path / "node_modules"
     hidden.mkdir()
@@ -77,11 +87,27 @@ def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
     assert [f["file"] for f in hits] == [str(tmp_path / "at_limit.txt")]
 
 
-def test_unreadable_file_and_absent_directory_are_safe(tmp_path, monkeypatch):
+def test_directory_rejects_oversized_eligible_files(tmp_path):
+    path = tmp_path / "too_large.txt"
+    path.write_text("AKIA" + "A" * 16 + " ")
+    with pytest.raises(RuntimeError, match="oversized file"):
+        SecretScanner().scan_directory(str(tmp_path), max_file_size=20)
+
+
+def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch):
     path = tmp_path / "gone.txt"
     monkeypatch.setattr(type(path), "read_text", Mock(side_effect=PermissionError))
-    assert SecretScanner()._scan_file(path) == []
-    assert SecretScanner().scan_directory(str(tmp_path / "absent")) == []
+    with pytest.raises(RuntimeError, match="Secret scan could not read"):
+        SecretScanner()._scan_file(path)
+    with pytest.raises(FileNotFoundError, match="Secret scan directory is unavailable"):
+        SecretScanner().scan_directory(str(tmp_path / "absent"))
+
+
+def test_secret_scan_rejects_a_file_as_the_scan_root(tmp_path):
+    path = tmp_path / "source.py"
+    path.write_text("print('safe')\n")
+    with pytest.raises(NotADirectoryError, match="not a directory"):
+        SecretScanner().scan_directory(str(path))
 
 
 def test_entropy_detects_one_alert_per_added_line():
@@ -215,6 +241,7 @@ def test_pipeline_writes_sarif_before_blocking_and_reads_stdin(cicd, tmp_path, m
     assert result["ruleId"] == "SECRET-AWS-KEY"
     assert key not in result["message"]["text"]
 
+
 def test_dependency_scan_fails_closed_when_scanner_module_is_unavailable(cicd, tmp_path):
     (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
     cicd.kernel.get_module = Mock(return_value=None)
@@ -239,6 +266,191 @@ def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
     scanner.run.return_value = {"status": "success"}
     cicd.kernel.get_module = Mock(return_value=scanner)
 
-    with pytest.raises(RuntimeError, match="invalid result"):
+    with pytest.raises(RuntimeError, match="omitted dep_audit results"):
         cicd._run_vuln_scan(str(tmp_path))
 
+
+def test_stdin_read_failure_is_not_converted_to_empty_diff(cicd, monkeypatch):
+    class BrokenStdin:
+        def read(self):
+            raise OSError("stdin unavailable")
+
+    monkeypatch.setattr("sys.stdin", BrokenStdin())
+    with pytest.raises(OSError, match="stdin unavailable"):
+        cicd.run(scan_secrets="-", scan_diff="-", quiet=True)
+
+
+def test_package_exports_the_hardened_runtime():
+    from shadow313.modules.cicd import CICDModule as ExportedCICDModule
+    from shadow313.modules.cicd import SecretScanner as ExportedSecretScanner
+    from shadow313.modules.cicd.cicd_module import CICDModule as HardenedCICDModule
+    from shadow313.modules.cicd.strict_secret_scanner import SecretScanner as HardenedSecretScanner
+
+    assert ExportedCICDModule is HardenedCICDModule
+    assert ExportedSecretScanner is HardenedSecretScanner
+    assert HardenedSecretScanner is SecretScanner
+
+
+def test_generated_templates_do_not_mask_security_scan_failures():
+    templates = (
+        HARDENED_GITHUB_ACTIONS_WORKFLOW,
+        HARDENED_GITLAB_CI_TEMPLATE,
+    )
+    assert all("|| true" not in template for template in templates)
+    assert "set -o pipefail" in HARDENED_GITHUB_ACTIONS_WORKFLOW
+    assert "set -euo pipefail" in cicd_module.PRE_COMMIT_HOOK
+
+
+def test_active_cicd_sarif_identity_matches_nexus_v4(cicd):
+    report = cicd._build_sarif([])
+    driver = report["runs"][0]["tool"]["driver"]
+    assert driver["version"] == "4.0.0"
+    assert driver["informationUri"] == "https://github.com/piyyy314/Shadow313-Nexus"
+
+
+def test_secret_scan_runtime_propagates_file_read_errors(cicd, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "shadow313.modules.cicd.strict_secret_scanner.SecretScanner.scan_directory",
+        Mock(side_effect=RuntimeError("incomplete secret scan")),
+    )
+    with pytest.raises(RuntimeError, match="incomplete secret scan"):
+        cicd.run(scan_secrets=str(tmp_path), quiet=True)
+
+
+def test_dependency_scan_uses_dep_audit_results(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
+    scanner = Mock()
+    scanner.run.return_value = {
+        "findings": [],
+        "dep_audit": [
+            {
+                "cve": "CVE-2026-0001",
+                "package": "example-package",
+                "severity": "HIGH",
+                "cvss_v3": 8.1,
+            }
+        ],
+    }
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    findings = cicd._run_vuln_scan(str(tmp_path))
+
+    assert len(findings) == 1
+    assert findings[0]["cve"] == "CVE-2026-0001"
+    assert findings[0]["severity"] == "high"
+    assert findings[0]["source"].endswith("requirements.txt")
+    with pytest.raises(SystemExit) as exc:
+        cicd.run(scan=True, scan_path=str(tmp_path), threshold="high", quiet=True)
+    assert exc.value.code == 1
+
+
+def test_dependency_scan_discovers_all_supported_manifest_types(cicd, tmp_path):
+    manifest_names = (
+        "requirements.txt",
+        "package.json",
+        "go.mod",
+        "Gemfile.lock",
+        "Cargo.toml",
+    )
+    for name in manifest_names:
+        (tmp_path / name).write_text("placeholder\n")
+    scanner = Mock()
+    scanner.run.return_value = {"dep_audit": []}
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    assert cicd._run_vuln_scan(str(tmp_path)) == []
+    scanned = {Path(call.kwargs["audit_deps"]).name for call in scanner.run.call_args_list}
+    assert scanned == set(manifest_names)
+
+
+def test_dependency_scan_rejects_error_records(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0\n")
+    scanner = Mock()
+    scanner.run.return_value = {"dep_audit": [{"error": "malformed manifest"}]}
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    with pytest.raises(RuntimeError, match="Dependency audit failed"):
+        cicd._run_vuln_scan(str(tmp_path))
+
+
+def test_secret_scan_rejects_invalid_utf8(tmp_path):
+    path = tmp_path / "invalid.py"
+    path.write_bytes(b"\xff\xfe\xfa")
+    with pytest.raises(RuntimeError, match="Secret scan could not read"):
+        SecretScanner().scan_file(str(path))
+
+
+def test_secret_scan_rejects_symlinked_files(tmp_path):
+    target = tmp_path / "target.py"
+    target.write_text("print('safe')\n")
+    link = tmp_path / "linked.py"
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked file"):
+        SecretScanner().scan_directory(str(tmp_path))
+
+
+@pytest.mark.parametrize("extension", [".lock", ".svg", ".min.js", ".min.css", ".map"])
+def test_secret_scan_includes_text_bearing_extensions(tmp_path, extension):
+    path = tmp_path / f"credential{extension}"
+    path.write_text("AKIA" + "A" * 16)
+    findings = SecretScanner().scan_directory(str(tmp_path))
+    assert any(finding["rule_id"] == "SECRET-AWS-KEY" for finding in findings)
+
+
+def test_dependency_scan_normalizes_cvss_none_to_info(cicd, tmp_path):
+    (tmp_path / "requirements.txt").write_text("example-package==1.0.0")
+    scanner = Mock()
+    scanner.run.return_value = {
+        "dep_audit": [{"cve": "CVE-2026-0002", "severity": "NONE", "cvss_v3": 0.0}]
+    }
+    cicd.kernel.get_module = Mock(return_value=scanner)
+
+    findings = cicd._run_vuln_scan(str(tmp_path))
+
+    assert findings[0]["severity"] == "info"
+
+
+def test_secret_scan_rejects_symlinked_directories(tmp_path):
+    target = tmp_path / "outside"
+    target.mkdir()
+    linked = tmp_path / "linked"
+    try:
+        linked.symlink_to(target, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked directory"):
+        SecretScanner().scan_directory(str(tmp_path))
+
+
+def test_missing_diff_file_does_not_become_a_clean_literal(cicd, tmp_path):
+    missing = tmp_path / "missing.patch"
+    with pytest.raises(FileNotFoundError, match="diff file does not exist"):
+        cicd.run(scan_secrets=str(tmp_path), scan_diff=str(missing), quiet=True)
+
+
+def test_dependency_scan_rejects_symlinked_manifest(cicd, tmp_path):
+    target = tmp_path / "target-package.json"
+    target.write_text('{"dependencies": {}}')
+    link = tmp_path / "package.json"
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked manifest"):
+        cicd._run_vuln_scan(str(tmp_path))
+
+
+def test_dependency_scan_rejects_symlinked_directories(cicd, tmp_path):
+    target = tmp_path / "external"
+    target.mkdir()
+    (target / "package.json").write_text('{"dependencies": {}}')
+    linked = tmp_path / "linked"
+    try:
+        linked.symlink_to(target, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+    with pytest.raises(RuntimeError, match="symlinked directory"):
+        cicd._run_vuln_scan(str(tmp_path))
