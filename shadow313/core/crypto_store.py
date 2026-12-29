@@ -18,7 +18,10 @@ Key resolution hierarchy:
   4. Auto-generated key (stored in keychain if available)
 """
 import json
+import logging
 import os
+import stat
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -26,6 +29,7 @@ from typing import Optional
 _KEY_FILE = Path("~/.shadow313/session.key").expanduser()
 _KEYRING_SERVICE = "shadow313"
 _KEYRING_USERNAME = "session_key"
+logger = logging.getLogger("shadow313.crypto")
 
 
 class KeyManager:
@@ -58,32 +62,61 @@ class KeyManager:
     def _from_keychain(self) -> Optional[bytes]:
         try:
             import keyring
+        except ImportError:
+            return None
+
+        try:
             val = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
-            if val:
-                key = bytes.fromhex(val)
-                if len(key) != 32:
-                    raise ValueError("Keychain session key has an invalid length")
-                return key
-        except Exception as _e:
-            import logging
-            logging.getLogger("shadow313.crypto").debug(f"Keychain unavailable: {_e}")
-        return None
+        except keyring.errors.KeyringError as exc:
+            logger.warning("Keychain lookup unavailable (%s)", type(exc).__name__)
+            return None
+
+        if not val:
+            return None
+        try:
+            key = bytes.fromhex(val)
+        except ValueError as exc:
+            raise RuntimeError("Stored keychain session key is malformed") from exc
+        if len(key) != 32:
+            raise RuntimeError("Keychain session key has an invalid length")
+        return key
 
     def _from_key_file(self) -> Optional[bytes]:
-        if self._key_file.exists():
-            try:
-                data = self._key_file.read_bytes()
-            except OSError as exc:
-                raise RuntimeError("Existing session key file cannot be read") from exc
-            if len(data) != 32:
-                raise RuntimeError(
-                    "Existing session key file has an invalid length; refusing key replacement"
-                )
+        parent = self._key_file.parent
+        if parent.is_symlink():
+            raise RuntimeError("Session key directory must not be a symlink")
+        if not parent.exists():
+            return None
+        if not parent.is_dir():
+            raise RuntimeError("Session key parent must be a directory")
+        if self._key_file.is_symlink():
+            raise RuntimeError("Session key file must not be a symlink")
+
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            descriptor = os.open(self._key_file, flags)
+        except FileNotFoundError:
+            return None
+        except OSError as exc:
+            raise RuntimeError("Existing session key file cannot be opened safely") from exc
+
+        with os.fdopen(descriptor, "rb") as key_file:
+            metadata = os.fstat(key_file.fileno())
+            if not stat.S_ISREG(metadata.st_mode):
+                raise RuntimeError("Session key must be a regular file")
             if os.name == "posix":
-                self._key_file.parent.chmod(0o700)
-                self._key_file.chmod(0o600)
-            return data
-        return None
+                if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+                    raise RuntimeError("Session key file must be owned by the current user")
+                os.fchmod(key_file.fileno(), 0o600)
+            data = key_file.read(33)
+
+        if len(data) != 32:
+            raise RuntimeError(
+                "Existing session key file has an invalid length; refusing key replacement"
+            )
+        if os.name == "posix":
+            parent.chmod(0o700)
+        return data
 
     def _from_passphrase(self, passphrase: str) -> bytes:
         """Derive a 256-bit key with Argon2id; no weaker KDF fallback is permitted."""
@@ -123,20 +156,48 @@ class KeyManager:
     def _store_key(self, key: bytes) -> None:
         try:
             import keyring
-            keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key.hex())
-            return
-        except Exception as _e:
-            import logging
-            logging.getLogger("shadow313.crypto").debug(f"Keychain store failed: {_e}")
+        except ImportError:
+            keyring = None
+
+        if keyring is not None:
+            try:
+                keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key.hex())
+                return
+            except keyring.errors.KeyringError as exc:
+                logger.warning("Keychain store unavailable (%s); using protected key file", type(exc).__name__)
+
+        temporary_path = None
         try:
-            self._key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            parent = self._key_file.parent
+            if parent.is_symlink():
+                raise RuntimeError("Session key directory must not be a symlink")
+            parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if not parent.is_dir() or parent.is_symlink():
+                raise RuntimeError("Session key parent must be a real directory")
             if os.name == "posix":
-                self._key_file.parent.chmod(0o700)
-            self._key_file.write_bytes(key)
+                parent.chmod(0o700)
+            if self._key_file.is_symlink():
+                raise RuntimeError("Session key file must not be a symlink")
+
+            descriptor, temporary_name = tempfile.mkstemp(
+                prefix=".session-key-", dir=parent
+            )
+            temporary_path = Path(temporary_name)
+            if os.name == "posix":
+                os.fchmod(descriptor, 0o600)
+            with os.fdopen(descriptor, "wb") as key_stream:
+                key_stream.write(key)
+                key_stream.flush()
+                os.fsync(key_stream.fileno())
+            os.replace(temporary_path, self._key_file)
+            temporary_path = None
             if os.name == "posix":
                 self._key_file.chmod(0o600)
         except OSError as exc:
             raise RuntimeError("Unable to persist the session encryption key securely") from exc
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
     def rotate_key(self) -> bytes:
         """Generate and store a new key, invalidating the old one."""
