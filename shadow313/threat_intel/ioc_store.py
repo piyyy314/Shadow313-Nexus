@@ -129,25 +129,33 @@ class IOCStore:
         limit: int = 100,
     ) -> list[ThreatIndicator]:
         """Search IOCs with optional filters."""
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 1000
+        ):
+            raise ValueError("limit must be an integer between 1 and 1000")
+
+        query = "SELECT * FROM iocs WHERE 1=1"
+        params = []
+        if ioc_type:
+            query += " AND ioc_type=?"
+            params.append(ioc_type)
+        if actor:
+            query += " AND actor LIKE ?"
+            params.append(f"%{actor}%")
+        if severity:
+            query += " AND severity=?"
+            params.append(severity)
+        query += " ORDER BY confidence DESC LIMIT ?"
+        params.append(limit)
         try:
             conn = self._connect()
-            query = "SELECT * FROM iocs WHERE 1=1"
-            params = []
-            if ioc_type:
-                query += " AND ioc_type=?"
-                params.append(ioc_type)
-            if actor:
-                query += " AND actor LIKE ?"
-                params.append(f"%{actor}%")
-            if severity:
-                query += " AND severity=?"
-                params.append(severity)
-            query += f" ORDER BY confidence DESC LIMIT {limit}"
             rows = conn.execute(query, params).fetchall()
             return [self._row_to_indicator(r) for r in rows]
-        except Exception as exc:
-            logger.debug("IOC search failed: %s", exc)
-            return []
+        except (sqlite3.Error, OSError, ValueError, TypeError) as exc:
+            logger.warning("IOC search failed (%s)", type(exc).__name__)
+            raise RuntimeError("IOC search failed; results are unavailable") from exc
 
     def _row_to_indicator(self, row) -> ThreatIndicator:
         return ThreatIndicator(

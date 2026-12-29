@@ -906,3 +906,32 @@ class TestShadow313Bridge:
         detection = engine.detect(entry)
         result = bridge.route_detection(detection)
         assert result.detection_id == "BRIDGE-001"
+
+class TestIOCSearchSecurity:
+    def test_search_limit_is_validated_and_parameterized(self, tmp_path):
+        from shadow313.threat_intel.ioc_store import IOCStore
+        from shadow313.threat_intel.ti_feed import ThreatIndicator
+
+        store = IOCStore(db_path=str(tmp_path / "ioc.sqlite3"))
+        assert store.add(ThreatIndicator("ip", "192.0.2.10", "unit-test", 0.9, "HIGH"))
+        results = store.search(ioc_type="ip", limit=1)
+        assert len(results) == 1
+        for unsafe in ("1; DROP TABLE iocs", "1 OR 1=1", 0, 1001, True):
+            with pytest.raises(ValueError, match="limit must be an integer"):
+                store.search(limit=unsafe)
+        assert store.count() == 1
+        store.close()
+
+    def test_search_database_error_is_not_reported_as_no_results(
+        self, tmp_path, monkeypatch
+    ):
+        import sqlite3
+        from shadow313.threat_intel.ioc_store import IOCStore
+
+        store = IOCStore(db_path=str(tmp_path / "ioc.sqlite3"))
+        def fail_connect():
+            raise sqlite3.OperationalError("database unavailable")
+        monkeypatch.setattr(store, "_connect", fail_connect)
+        with pytest.raises(RuntimeError, match="results are unavailable"):
+            store.search(ioc_type="ip")
+        store.close()
