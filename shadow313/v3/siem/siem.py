@@ -15,6 +15,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 from urllib import request as urlreq
+from urllib.error import HTTPError, URLError
 
 from shadow313.core.safe_http import validate_http_url
 
@@ -68,9 +69,37 @@ class SplunkHECSender:
                 req, timeout=30
             ) as resp:  # nosec B310 - configured SIEM endpoint validated above
                 body = json.loads(resp.read())
-                return {"sent": len(events), "response": body}
-        except Exception as exc:
-            return {"sent": 0, "error": str(exc)}
+                # HEC can report an application-level rejection (code != 0)
+                # inside an HTTP 2xx response; only code == 0 confirms
+                # acceptance. Anything else must not count as sent.
+                if not isinstance(body, dict) or body.get("code") != 0:
+                    return {
+                        "sent": 0,
+                        "total": len(events),
+                        "failed": len(events),
+                        "status": "failed",
+                        "error": (
+                            "hec_rejected"
+                            if isinstance(body, dict) and "code" in body
+                            else "invalid_hec_response"
+                        ),
+                        "response": body if isinstance(body, dict) else None,
+                    }
+                return {
+                    "sent": len(events),
+                    "total": len(events),
+                    "failed": 0,
+                    "status": "complete",
+                    "response": body,
+                }
+        except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            return {
+                "sent": 0,
+                "total": len(events),
+                "failed": len(events),
+                "status": "failed",
+                "error_type": type(exc).__name__,
+            }
 
 
 # ── Elasticsearch ─────────────────────────────────────────────────────────────
@@ -111,10 +140,44 @@ class ElasticsearchSender:
         try:
             with urlreq.urlopen(req, timeout=30) as resp:
                 body = json.loads(resp.read())
-                errors = body.get("errors", False)
-                return {"sent": len(events), "errors": errors}
-        except Exception as exc:
-            return {"sent": 0, "error": str(exc)}
+                if not isinstance(body, dict):
+                    body = {}
+                items = body.get("items")
+                if not isinstance(items, list) or len(items) != len(events):
+                    return {
+                        "sent": 0,
+                        "total": len(events),
+                        "failed": len(events),
+                        "status": "failed",
+                        "error": "invalid_bulk_response",
+                    }
+                sent = sum(
+                    1
+                    for item in items
+                    if isinstance(item, dict)
+                    and any(
+                        isinstance(operation, dict)
+                        and isinstance(operation.get("status"), int)
+                        and 200 <= operation["status"] < 300
+                        for operation in item.values()
+                    )
+                )
+                failed = len(events) - sent
+                return {
+                    "sent": sent,
+                    "total": len(events),
+                    "failed": failed,
+                    "errors": bool(body.get("errors")) or failed > 0,
+                    "status": "complete" if failed == 0 else "partial" if sent else "failed",
+                }
+        except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            return {
+                "sent": 0,
+                "total": len(events),
+                "failed": len(events),
+                "status": "failed",
+                "error_type": type(exc).__name__,
+            }
 
 
 # ── Wazuh ─────────────────────────────────────────────────────────────────────
@@ -128,6 +191,7 @@ class WazuhSender:
         self._username = username
         self._password = password
         self._token = ""
+        self._auth_error_type = ""
 
     def _authenticate(self) -> bool:
         import base64
@@ -146,16 +210,28 @@ class WazuhSender:
                 data = json.loads(resp.read())
                 self._token = data.get("data", {}).get("token", "")
                 return bool(self._token)
-        except Exception:
+        except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            self._auth_error_type = type(exc).__name__
             return False
 
     def send(self, events: list[dict]) -> dict:
+        if not events:
+            return {"sent": 0, "total": 0, "failed": 0, "status": "complete"}
         if not self._token and not self._authenticate():
-            return {"sent": 0, "error": "Authentication failed"}
+            return {
+                "sent": 0,
+                "total": len(events),
+                "failed": len(events),
+                "status": "failed",
+                "error": "authentication_failed",
+                "error_type": self._auth_error_type or "missing_token",
+            }
+
+        validate_http_url(self._url, allow_private=True)
         sent = 0
-        for event in events:
+        errors = []
+        for index, event in enumerate(events):
             payload = json.dumps(event, default=str).encode()
-            validate_http_url(self._url, allow_private=True)
             req = urlreq.Request(
                 f"{self._url}/events",
                 data=payload,
@@ -168,9 +244,17 @@ class WazuhSender:
             try:
                 with urlreq.urlopen(req, timeout=10):
                     sent += 1
-            except Exception:
-                pass
-        return {"sent": sent, "total": len(events)}
+            except (HTTPError, URLError, TimeoutError, OSError) as exc:
+                errors.append({"index": index, "error_type": type(exc).__name__})
+
+        failed = len(errors)
+        return {
+            "sent": sent,
+            "total": len(events),
+            "failed": failed,
+            "errors": errors,
+            "status": "complete" if failed == 0 else "partial" if sent else "failed",
+        }
 
 
 # ── SIEM Router ───────────────────────────────────────────────────────────────
