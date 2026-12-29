@@ -36,6 +36,7 @@ class DependencyAuditor:
         parser_method = self.PARSERS.get(p.name)
         if not parser_method:
             return [{"error": f"Unsupported file: {p.name}"}]
+        self._reject_external_overrides(p)
         packages = getattr(self, parser_method)(p.read_text(encoding="utf-8"))
         findings = []
         for pkg, ver in packages.items():
@@ -46,6 +47,75 @@ class DependencyAuditor:
                 h["dep_source"] = p.name
                 findings.append(h)
         return sorted(findings, key=lambda x: x.get("cvss_v3", 0), reverse=True)
+
+    @staticmethod
+    def _reject_external_overrides(path: Path) -> None:
+        """Fail closed on overrides living outside the audited manifest.
+
+        Go applies ``replace`` directives from an applicable ``go.work``
+        in the module directory or a parent; Cargo applies ``[patch]`` /
+        ``[replace]`` from the workspace-root ``Cargo.toml`` and
+        ``[patch]`` / ``paths`` from applicable ``.cargo/config.toml``
+        (or legacy ``config``) files in parent directories. Auditing
+        only the named manifest would silently miss the substituted
+        source, so any such override refuses the audit.
+        """
+        resolved = path.resolve()
+        if path.name == "go.mod":
+            for directory in (resolved.parent, *resolved.parent.parents):
+                work = directory / "go.work"
+                if not work.is_file():
+                    continue
+                in_replace_block = False
+                for raw in work.read_text(encoding="utf-8").splitlines():
+                    line = raw.split("//", 1)[0].strip()
+                    if in_replace_block:
+                        if line == ")":
+                            in_replace_block = False
+                        elif line:
+                            raise ValueError(
+                                "go.work replace directives are not audited; "
+                                "refusing an incomplete inventory"
+                            )
+                    elif line == "replace (":
+                        in_replace_block = True
+                    elif line.startswith("replace "):
+                        raise ValueError(
+                            "go.work replace directives are not audited; "
+                            "refusing an incomplete inventory"
+                        )
+                # The nearest go.work is the applicable workspace file.
+                break
+        elif path.name == "Cargo.toml":
+            for directory in resolved.parent.parents:
+                root_manifest = directory / "Cargo.toml"
+                if root_manifest.is_file():
+                    data = tomllib.loads(root_manifest.read_text(encoding="utf-8"))
+                    if isinstance(data, dict) and isinstance(data.get("workspace"), dict):
+                        for section in ("patch", "replace"):
+                            overrides = data.get(section, {})
+                            if not isinstance(overrides, dict):
+                                raise ValueError(
+                                    f"workspace-root Cargo.toml [{section}] must be a table"
+                                )
+                            if overrides:
+                                raise ValueError(
+                                    f"workspace-root Cargo.toml [{section}] overrides "
+                                    "are not audited; refusing an incomplete inventory"
+                                )
+            for directory in (resolved.parent, *resolved.parent.parents):
+                for name in ("config.toml", "config"):
+                    config = directory / ".cargo" / name
+                    if not config.is_file():
+                        continue
+                    data = tomllib.loads(config.read_text(encoding="utf-8"))
+                    if not isinstance(data, dict):
+                        raise ValueError(".cargo config must contain a TOML table")
+                    if data.get("patch") or data.get("paths"):
+                        raise ValueError(
+                            ".cargo config patch/paths overrides are not audited; "
+                            "refusing an incomplete inventory"
+                        )
 
     def _parse_requirements(self, text: str) -> dict[str, str]:
         """Parse supported pip requirement lines and reject unhandled directives."""
@@ -162,6 +232,9 @@ class DependencyAuditor:
                         raise ValueError(f"Malformed go.mod replace target: {side}")
                     if len(tokens) == 2 and not tokens[1].startswith("v"):
                         raise ValueError(f"Malformed go.mod replace version: {side}")
+                raise ValueError(
+                    "go.mod replace directives are not audited; refusing an incomplete inventory"
+                )
             elif directive == "retract":
                 if not re.fullmatch(
                     r"(?:v[0-9][A-Za-z0-9.+-]*|\[\s*v[0-9][A-Za-z0-9.+-]*\s*,\s*v[0-9][A-Za-z0-9.+-]*\s*\])",
@@ -307,6 +380,15 @@ class DependencyAuditor:
         data = tomllib.loads(text)
         if not isinstance(data, dict):
             raise ValueError("Cargo.toml must contain a TOML table")
+        for override_section in ("patch", "replace"):
+            overrides = data.get(override_section, {})
+            if not isinstance(overrides, dict):
+                raise ValueError(f"Cargo.toml [{override_section}] must be a table")
+            if overrides:
+                raise ValueError(
+                    f"Cargo.toml [{override_section}] overrides are not audited; "
+                    "refusing an incomplete inventory"
+                )
 
         packages: dict[str, str] = {}
         dependency_sections = ("dependencies", "dev-dependencies", "build-dependencies")
