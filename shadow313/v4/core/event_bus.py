@@ -86,9 +86,12 @@ class EventBus:
 
     async def _dispatch(self, event: Event) -> None:
         """Dispatch an event to all subscribers."""
-        handlers = self._subscribers.get(event.topic, [])
-        # Also check wildcard subscribers
-        handlers += self._subscribers.get("*", [])
+        # Build a fresh dispatch list. Mutating the registered topic list here
+        # would permanently append wildcard handlers and invoke them repeatedly.
+        handlers = [
+            *self._subscribers.get(event.topic, []),
+            *self._subscribers.get("*", []),
+        ]
 
         for handler in handlers:
             try:
@@ -98,23 +101,35 @@ class EventBus:
                     handler(event)
             except Exception as exc:
                 self._error_count += 1
-                logger.warning("Handler %s failed for topic %s: %s",
-                               handler.__name__, event.topic, exc)
+                handler_name = getattr(handler, "__name__", type(handler).__name__)
+                logger.warning(
+                    "Handler %s failed for topic %s (%s)",
+                    handler_name,
+                    event.topic,
+                    type(exc).__name__,
+                )
 
     async def run(self) -> None:
         """Run the event bus dispatch loop."""
         self._running = True
         logger.info("Event bus started")
         while self._running:
+            event = None
+            dequeued = False
             try:
                 event = await asyncio.wait_for(self._queue.get(), timeout=1.0)
+                dequeued = True
                 await self._dispatch(event)
-                self._queue.task_done()
             except asyncio.TimeoutError:
                 continue
             except Exception as exc:
-                logger.warning("Event bus dispatch error: %s", exc)
+                logger.warning("Event bus dispatch failed (%s)", type(exc).__name__)
                 self._error_count += 1
+            finally:
+                # Every dequeued item must release its unfinished-task count,
+                # even when dispatch fails or the worker is cancelled.
+                if dequeued:
+                    self._queue.task_done()
 
     def stop(self) -> None:
         """Stop the event bus."""
