@@ -62,7 +62,7 @@ def test_diff_ignores_removed_and_context_lines_and_redacts_keys():
     assert hits[0]["file"] == "config.py"
     assert hits[0]["line"] == 5
     assert key not in hits[0]["content"]
-    assert "************" in hits[0]["content"]
+    assert "[REDACTED_AWS_KEY]" in hits[0]["content"]
 
 
 def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
@@ -77,11 +77,30 @@ def test_directory_skips_ignored_and_oversized_files_at_size_boundary(tmp_path):
     assert [f["file"] for f in hits] == [str(tmp_path / "at_limit.txt")]
 
 
-def test_unreadable_file_and_absent_directory_are_safe(tmp_path, monkeypatch):
+def test_unreadable_file_and_absent_directory_fail_closed(tmp_path, monkeypatch):
     path = tmp_path / "gone.txt"
     monkeypatch.setattr(type(path), "read_text", Mock(side_effect=PermissionError))
-    assert SecretScanner()._scan_file(path) == []
-    assert SecretScanner().scan_directory(str(tmp_path / "absent")) == []
+    file_findings = SecretScanner()._scan_file(path)
+    assert len(file_findings) == 1
+    assert file_findings[0]["rule_id"] == "SECRET-SCAN-READ-ERROR"
+    assert file_findings[0]["severity"] == "critical"
+    assert file_findings[0]["error"] == "PermissionError"
+    assert file_findings[0]["content"] == ""
+
+    root_findings = SecretScanner().scan_directory(str(tmp_path / "absent"))
+    assert len(root_findings) == 1
+    assert root_findings[0]["rule_id"] == "SECRET-SCAN-PATH-ERROR"
+    assert root_findings[0]["severity"] == "critical"
+
+
+def test_secret_scan_rejects_file_as_scan_root(tmp_path):
+    path = tmp_path / "not-a-directory.txt"
+    path.write_text("no secrets here")
+    findings = SecretScanner().scan_directory(str(path))
+    assert len(findings) == 1
+    assert findings[0]["rule_id"] == "SECRET-SCAN-PATH-ERROR"
+    assert findings[0]["error"] == "NotADirectoryError"
+    assert findings[0]["severity"] == "critical"
 
 
 def test_entropy_detects_one_alert_per_added_line():
@@ -242,3 +261,153 @@ def test_dependency_scan_rejects_malformed_scanner_results(cicd, tmp_path):
     with pytest.raises(RuntimeError, match="invalid result"):
         cicd._run_vuln_scan(str(tmp_path))
 
+
+
+def test_secret_scan_propagates_nested_directory_traversal_errors(tmp_path, monkeypatch):
+    import os
+    from pathlib import Path
+
+    from shadow313.modules.cicd import secret_scanner
+
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    original_scandir = os.scandir
+
+    def failing_scandir(path):
+        if Path(path) == nested:
+            raise PermissionError("directory access denied")
+        return original_scandir(path)
+
+    monkeypatch.setattr(secret_scanner.os, "scandir", failing_scandir)
+    findings = SecretScanner().scan_directory(str(tmp_path))
+    errors = [item for item in findings if item["rule_id"] == "SECRET-SCAN-TRAVERSAL-ERROR"]
+    assert len(errors) == 1
+    assert errors[0]["severity"] == "critical"
+    assert errors[0]["error"] == "PermissionError"
+    assert "directory access denied" not in json.dumps(errors)
+
+
+def test_secret_scan_does_not_follow_symlink_files_or_directories(tmp_path):
+    import os
+
+    outside = tmp_path.parent / f"{tmp_path.name}-outside"
+    outside.mkdir()
+    secret = outside / "credential.txt"
+    secret.write_text("AKIA" + "A" * 16)
+    root = tmp_path / "scan"
+    root.mkdir()
+    try:
+        (root / "linked-file.txt").symlink_to(secret)
+        (root / "linked-dir").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not permitted on this platform")
+
+    assert SecretScanner().scan_directory(str(root)) == []
+
+
+def test_secret_scan_ignores_compound_minified_extensions(tmp_path):
+    path = tmp_path / "bundle.min.js"
+    path.write_text("AKIA" + "A" * 16)
+    assert SecretScanner().scan_directory(str(tmp_path)) == []
+
+
+def test_secret_report_redaction_covers_all_supported_credential_families():
+    samples = [
+        "aws_secret_access_key=" + "A" * 40,
+        "ghp_" + "A" * 36,
+        "github_pat_" + "A" * 82,
+        "xoxb-" + "A" * 20,
+        "AIza" + "A" * 35,
+        "sk_live_" + "A" * 24,
+        "SG." + "A" * 22 + "." + "B" * 43,
+        "eyJ" + "A" * 20 + "." + "B" * 20 + "." + "C" * 20,
+        "api_key=" + "A" * 24,
+        "db_password='sensitive-password-value'",
+        "password='another-sensitive-value'",
+        "-----BEGIN PRIVATE KEY-----",
+        "a" * 64,
+    ]
+    for secret in samples:
+        redacted = SecretScanner._redact(secret)
+        assert secret not in redacted
+        assert "REDACTED" in redacted or "************" in redacted
+
+
+def test_secret_snippet_redacts_full_value_before_truncation(tmp_path):
+    key = "AKIA" + "A" * 16
+    line = ("x" * 110) + key
+    path = tmp_path / "late-secret.txt"
+    path.write_text(line + "\n")
+    findings = SecretScanner().scan_directory(str(tmp_path))
+    assert len(findings) == 1
+    assert key not in findings[0]["content"]
+    assert "[REDACTED_AWS_KEY]" in findings[0]["content"]
+
+
+def test_file_scan_redacts_high_entropy_candidate_values(tmp_path):
+    candidate = "aB3dE5gH7jK9mN2pQ4rS6tV8xY0zA1cD3fG5hJ7kL9"
+    path = tmp_path / "high-entropy.txt"
+    path.write_text(candidate + "\n")
+    hits = [
+        finding for finding in SecretScanner().scan_directory(str(tmp_path))
+        if finding["rule_id"] == "SECRET-HIGH-ENTROPY"
+    ]
+    assert hits
+    assert candidate not in hits[0]["content"]
+    assert hits[0]["content"] == "[REDACTED: high-entropy value]"
+
+
+def test_cicd_dependency_scan_consumes_dep_audit_results(tmp_path, cicd):
+    manifest = tmp_path / "requirements.txt"
+    manifest.write_text("example-package==1.2.3\n")
+
+    class VulnerabilityModule:
+        def run(self, **kwargs):
+            assert kwargs["audit_deps"] == str(manifest)
+            return {
+                "dep_audit": [
+                    {"cve": "CVE-2026-0001", "package": "example-package", "severity": "high"}
+                ]
+            }
+
+    cicd.kernel.get_module = lambda name: VulnerabilityModule() if name == "vuln" else None
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert len(findings) == 1
+    assert findings[0]["cve"] == "CVE-2026-0001"
+    assert findings[0]["source"] == str(manifest)
+
+
+def test_cicd_dependency_scan_missing_module_fails_closed(tmp_path, cicd):
+    (tmp_path / "requirements.txt").write_text("example-package==1.2.3\n")
+    cicd.kernel.get_module = lambda name: None
+
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert len(findings) == 1
+    assert findings[0]["rule_id"] == "DEPENDENCY-SCAN-UNAVAILABLE"
+    assert findings[0]["severity"] == "critical"
+
+
+def test_cicd_dependency_scan_error_record_fails_closed(tmp_path, cicd):
+    (tmp_path / "requirements.txt").write_text("example-package==1.2.3\n")
+
+    class VulnerabilityModule:
+        def run(self, **kwargs):
+            return {"dep_audit": [{"error": "unsupported or malformed manifest"}]}
+
+    cicd.kernel.get_module = lambda name: VulnerabilityModule() if name == "vuln" else None
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert findings[0]["rule_id"] == "DEPENDENCY-SCAN-ERROR"
+    assert findings[0]["severity"] == "critical"
+
+
+def test_cicd_dependency_scan_exception_fails_closed(tmp_path, cicd):
+    (tmp_path / "requirements.txt").write_text("example-package==1.2.3\n")
+
+    class VulnerabilityModule:
+        def run(self, **kwargs):
+            raise RuntimeError("simulated dependency audit failure")
+
+    cicd.kernel.get_module = lambda name: VulnerabilityModule() if name == "vuln" else None
+    findings = cicd._run_vuln_scan(str(tmp_path))
+    assert findings[0]["rule_id"] == "DEPENDENCY-SCAN-ERROR"
+    assert findings[0]["severity"] == "critical"
