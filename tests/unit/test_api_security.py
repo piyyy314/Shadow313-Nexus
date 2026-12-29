@@ -132,3 +132,99 @@ def test_313_bind_routes_still_require_api_key(monkeypatch):
     ]
 
     assert [response.status_code for response in responses] == [401, 401, 401]
+
+
+def test_detect_webshell_failure_does_not_expose_raw_exception(monkeypatch):
+    from fastapi.testclient import TestClient
+    from shadow313.v4.detection.webshell_detector import WebShellDetector
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+
+    def fail(self, event):
+        raise RuntimeError("private path /srv/secret/config.yml")
+
+    monkeypatch.setattr(WebShellDetector, "score_event", fail)
+    client = TestClient(create_app(api_key="test-api-key"))
+    response = client.post(
+        "/api/detect",
+        headers={"X-API-Key": "test-api-key"},
+        json={"event": {"type": "test"}, "detectors": ["webshell"]},
+    )
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]["results"]["webshell"]
+    assert detail == {
+        "error": "detector_execution_failed",
+        "error_type": "RuntimeError",
+    }
+    assert "/srv/secret/config.yml" not in response.text
+
+
+def test_detect_lolbin_failure_does_not_expose_raw_exception(monkeypatch):
+    from fastapi.testclient import TestClient
+    from shadow313.v4.detection.lolbin_detector import LOLBinDetector
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+
+    def fail(self, event):
+        raise RuntimeError("provider token leaked in exception")
+
+    monkeypatch.setattr(LOLBinDetector, "analyze_event", fail)
+    client = TestClient(create_app(api_key="test-api-key"))
+    response = client.post(
+        "/api/detect",
+        headers={"X-API-Key": "test-api-key"},
+        json={"event": {"type": "test"}, "detectors": ["lolbin"]},
+    )
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]["results"]["lolbin"]
+    assert detail == {
+        "error": "detector_execution_failed",
+        "error_type": "RuntimeError",
+    }
+    assert "provider token leaked" not in response.text
+
+
+
+def test_production_never_exposes_openapi_even_with_local_dev_optin(monkeypatch):
+    monkeypatch.setenv("SHADOW313_ENV", "production")
+    monkeypatch.setenv("SHADOW313_API_KEY", "p" * 48)
+    monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
+
+    app = create_app()
+
+    assert app.docs_url is None
+    assert app.redoc_url is None
+    assert app.openapi_url is None
+
+
+def test_development_openapi_requires_explicit_optin_and_api_key(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("SHADOW313_ENV", "development")
+    monkeypatch.delenv("SHADOW313_API_KEY", raising=False)
+    monkeypatch.delenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", raising=False)
+
+    disabled_app = create_app(api_key="test-key")
+    disabled_paths = {route.path for route in disabled_app.routes}
+    assert "/api/docs" not in disabled_paths
+    assert "/api/openapi.json" not in disabled_paths
+    assert disabled_app.docs_url is None
+    assert disabled_app.openapi_url is None
+
+    monkeypatch.setenv("SHADOW313_ALLOW_INSECURE_LOCAL_DEV", "1")
+    app = create_app(api_key="test-key")
+    paths = {route.path for route in app.routes}
+    assert {"/api/docs", "/api/redoc", "/api/openapi.json"} <= paths
+    # FastAPI's built-in unauthenticated docs remain disabled; these are
+    # explicit routes protected by the same configured API-key dependency.
+    assert app.docs_url is None
+    assert app.redoc_url is None
+    assert app.openapi_url is None
+
+    client = TestClient(app)
+    assert client.get("/api/openapi.json").status_code == 401
+    response = client.get("/api/openapi.json", headers={"X-API-Key": "test-key"})
+    assert response.status_code == 200
+    assert response.json()["info"]["title"] == "Shadow313 NEXUS API"
