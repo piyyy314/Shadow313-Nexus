@@ -23,6 +23,13 @@ test('default public build contains the Cloudflare Pages allowlist and excludes 
   }
 });
 
+test('SSP controls matrix exposes the sample status and a useful empty state', () => {
+  const html = fs.readFileSync(path.join(root, 'docs', 'S313-SSP-Dashboard.html'), 'utf8');
+  assert.match(html, /<option value="Example">Example \/ not assessed<\/option>/);
+  assert.match(html, /if \(!data\.length\)/);
+  assert.match(html, /No controls match the selected search, family, and status filters/);
+});
+
 test('Cloudflare Pages output omits the ignored /docs/ redirect loop', () => {
   build({cloudflarePages: true});
   const redirects = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
