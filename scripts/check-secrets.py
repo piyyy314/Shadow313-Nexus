@@ -43,7 +43,8 @@ def is_dynamic_reference(value):
             (
                 r"(?:\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}"
                 r"|\$\{[A-Za-z_][A-Za-z0-9_]*\}"
-                r"|\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\))"
+                r"|\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\)"
+                r"|\$\(python\s+-c\s+['\"]import\s+secrets;\s*print\(secrets\.token_urlsafe\(\d+\)\)['\"]\))"
             ),
             value,
         )
@@ -60,8 +61,11 @@ def violations(path, content, fixtures):
         if Path(path).suffix.lower() in {".yaml", ".yml"}:
             assignments.extend(YAML_ASSIGNMENT_RE.finditer(line))
         literal_assignments = [
-            item for item in assignments
+            item
+            for item in assignments
             if not is_dynamic_reference(item.group("value").strip().strip("\\\"'"))
+            and re.sub(r"[^a-z0-9]", "", item.group("key").lower())
+            != re.sub(r"[^a-z0-9]", "", item.group("value").lower())
         ]
         matches.extend(literal_assignments)
         for match in matches:
