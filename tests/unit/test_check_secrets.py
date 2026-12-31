@@ -67,14 +67,15 @@ class SecretScannerTests(unittest.TestCase):
         self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [1])
 
     def test_detects_unquoted_dotenv_and_yaml_credentials(self):
-        for content in (
-            "client_secret=synthetic-test-value",
-            "client_secret: synthetic-test-value",
-            '"client_secret": "synthetic-test-value"',
-        ):
-            with self.subTest(content=content):
+        cases = (
+            (".env.test", "client_secret=synthetic-test-value"),
+            ("config/settings.yml", "client_secret: synthetic-test-value"),
+            ("config/settings.json", '"client_secret": "synthetic-test-value"'),
+        )
+        for path, content in cases:
+            with self.subTest(path=path, content=content):
                 self.assertEqual(
-                    list(check_secrets.violations("config/settings.yml", content, {})),
+                    list(check_secrets.violations(path, content, {})),
                     [1],
                 )
 
