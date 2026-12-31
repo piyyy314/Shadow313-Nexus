@@ -25,3 +25,7 @@ Do not overwrite these archival files when updating the current dashboards. Curr
 A second archive set preserves **35 HTML files verbatim** from parent revision `b6145ac8df49ee4d4670fffa45b55fada06624e5`, immediately before commit `29c46307` ("fix(site): correct residual HTML crypto and metric claims"). The source set includes the main dashboards, APT simulation, PQC migration graph, threat board, homepage, tool pages, and the corresponding local_bundle copies.
 
 Browse the [35-file pre-correction snapshot set](pre-2026-12-18/). These copies preserve the original text and embedded values for comparison. They are not current implementation claims and should not be copied back into live pages without reconciling them against source code, test artifacts, and the December 18 corrections.
+
+## Curated public archive pages
+
+Five December 17, 2026 pre-correction snapshots are also published through the reviewed static-site allowlist and linked from [the HTML archive index](index.html): SSP Dashboard, NEXUS Dashboard v3, APT Simulation, NEXUS Dashboard, and the SHA-3 article. The full 35-file pre-correction set remains preserved in the repository under `pre-2026-12-18/`; only these five selected pages are published as direct archive URLs.
