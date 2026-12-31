@@ -27,7 +27,7 @@ class SecretScannerTests(unittest.TestCase):
         )
 
     def test_detects_json_quoted_credential_key(self):
-        content = '{" + '"client_secret"' + ": " + repr("dummy-client-secret-value") + "}"
+        content = "{" + '"client_secret": ' + repr("dummy-client-secret-value") + "}"
         self.assertEqual(
             list(check_secrets.violations("config/settings.json", content, {})),
             [1],
