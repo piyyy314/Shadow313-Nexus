@@ -165,3 +165,29 @@ def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
     state.files = [copied]
     scan_text(state)
     assert len([finding for finding in state.findings if finding.category == "secrets"]) == 1
+
+
+def test_secret_audit_accepts_exact_runtime_generated_values():
+    from scripts.repository_completeness_audit import is_secret_candidate
+
+    assert not is_secret_candidate("workflow.yml", "API_KEY", "$(openssl rand -hex 32)")
+
+
+def test_secret_audit_ignores_shell_comments_and_multiline_message_examples(tmp_path):
+    key = "HETZNER" + "_API_TOKEN"
+    comment = "# export " + key + "=" + repr("placeholder-token")
+    first_line = '[[ -z "$' + "{" + key + ":-}" + '" ]] && err "Set ' + key + " first:"
+    second_line = "  export " + key + "=" + repr("placeholder-token") + '"'
+    findings = _secret_findings(
+        tmp_path,
+        "infra/hetzner/create_vps.sh",
+        "\n".join([comment, first_line, second_line]),
+    )
+    assert findings == []
+
+    active = _secret_findings(
+        tmp_path,
+        "infra/hetzner/active.sh",
+        "export " + key + "=" + repr("fixture-secret-value"),
+    )
+    assert len(active) == 1
