@@ -116,6 +116,29 @@ class TestAIEngineConfig:
         assert engine.gateway_id == "shadow313"
         assert engine._cloudflare_gateway is True
 
+    def test_gateway_model_environment_overrides_local_config(self, monkeypatch):
+        monkeypatch.setenv("AI_GATEWAY_MODEL", "openai/gpt-5.5")
+        monkeypatch.setenv(
+            "AI_GATEWAY_ENDPOINT",
+            "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1",
+        )
+        engine = AIEngine({
+            "backend": "gateway",
+            "model": "matarmohamad313/shadow313-nexus",
+            "endpoint": "http://ollama:11434",
+        })
+
+        assert engine.model == "openai/gpt-5.5"
+        assert engine.endpoint.endswith("/ai/v1")
+
+    def test_gateway_rejects_retired_vercel_endpoint(self, monkeypatch):
+        monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
+        with pytest.raises(ValueError, match="Vercel AI Gateway is retired"):
+            AIEngine({
+                "backend": "gateway",
+                "endpoint": "https://ai-gateway.vercel.sh/v1",
+            })
+
     def test_cloudflare_default_gateway_does_not_require_gateway_id(self, monkeypatch):
         import json
         from shadow313.core import ai_engine
