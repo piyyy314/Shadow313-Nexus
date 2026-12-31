@@ -70,7 +70,7 @@ def test_auth_hint_regex_is_compiled():
 def _secret_findings(tmp_path, relative_path: str, line: str):
     target = tmp_path / relative_path
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(line + "\\n", encoding="utf-8")
+    target.write_text(line + "\n", encoding="utf-8")
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
     state.files = [target]
     scan_text(state)
@@ -143,14 +143,14 @@ def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
 
     approved = tmp_path / "tests" / "fixtures" / "settings.py"
     approved.parent.mkdir(parents=True)
-    approved.write_text(line + "\\n", encoding="utf-8")
+    approved.write_text(line + "\n", encoding="utf-8")
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
     state.files = [approved]
     scan_text(state)
     assert not [finding for finding in state.findings if finding.category == "secrets"]
 
     copied = tmp_path / "tests" / "other.py"
-    copied.write_text(line + "\\n", encoding="utf-8")
+    copied.write_text(line + "\n", encoding="utf-8")
     state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
     state.files = [copied]
     scan_text(state)
