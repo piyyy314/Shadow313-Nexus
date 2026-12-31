@@ -39,9 +39,49 @@ jobs:
           python -m pip install -e ".[dev]" -q
 
       - name: Byte-compile & completeness audit (0 FAIL required)
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
         run: |
+          set -euo pipefail
           python -m compileall -q shadow313 shadow313_sdk shadow313_platform nexus_toolkit
-          python scripts/repository_completeness_audit.py
+          audit_status=0
+          python scripts/repository_completeness_audit.py || audit_status=$?
+          if [ "$audit_status" -gt 1 ]; then
+            echo "::error::Completeness audit failed or could not complete (exit $audit_status)."
+            exit "$audit_status"
+          fi
+          test -s audit-results/repository-audit.json
+          test -s audit-results/remediation-report.md
+          export AUDIT_STATUS="$audit_status"
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report_path = Path("audit-results/repository-audit.json")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          metadata = report.get("metadata", {})
+          summary = report.get("summary", {})
+          expected = os.environ["EXPECTED_COMMIT"]
+          actual = metadata.get("git_commit")
+          fail_count = summary.get("severity_counts", {}).get("FAIL", 0)
+          status = summary.get("status")
+          audit_status = int(os.environ["AUDIT_STATUS"])
+          if actual != expected:
+              print(f"::error::Audit commit mismatch: expected {expected}, got {actual!r}.")
+              sys.exit(1)
+          if not isinstance(fail_count, int) or fail_count != 0:
+              print(f"::error::Audit contains {fail_count!r} FAIL findings.")
+              sys.exit(1)
+          if status not in {"PASS", "WARNING"}:
+              print(f"::error::Unexpected audit status: {status!r}.")
+              sys.exit(1)
+          if (status == "PASS") != (audit_status == 0):
+              print("::error::Audit process exit status does not match its report status.")
+              sys.exit(1)
+          print(f"Verified fresh {status} audit for commit {actual}; FAIL findings: 0.")
+          PY
 
       - name: Execute 4-Scenario Deterministic Mission Evaluation Suite
         run: |
@@ -66,7 +106,7 @@ jobs:
       - name: Build & smoke-test isolated wheel
         run: |
           python -m build
-          twine check dist/*
+          twine check dist/*.whl dist/*.tar.gz
 
       - name: Archive commit-bound release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

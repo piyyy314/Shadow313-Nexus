@@ -217,8 +217,14 @@ jobs:
           errors = []; ok = 0
           for path in sorted(json_files):
               if not os.path.exists(path): continue
-              try: json.load(open(path)); ok += 1; print(f"  OK {path}")
-              except json.JSONDecodeError as e: errors.append(f"{path}: {e}"); print(f"  FAIL {path}: {e}")
+              try:
+                  with open(path, encoding="utf-8") as stream:
+                      json.load(stream)
+                  ok += 1
+                  print(f"  OK {path}")
+              except (json.JSONDecodeError, UnicodeDecodeError) as e:
+                  errors.append(f"{path}: {e}")
+                  print(f"  FAIL {path}: {e}")
           if errors: sys.exit(1)
           print(f"JSON: {ok} files valid.")
           PYEOF
@@ -309,7 +315,7 @@ jobs:
             if [ -f "$s" ]; then
               shellcheck --severity=error "$s" && echo "  OK $s" || { echo "  FAIL $s"; errors=$((errors+1)); }
             fi
-          done < <(git ls-files | grep "\\.sh$")
+          done < <(git ls-files | grep "\\.sh$" || true)
           [ $errors -eq 0 ] || exit 1
       - name: Validate Hetzner Compose profile
         env:
