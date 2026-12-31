@@ -67,12 +67,14 @@ def test_fetch_events_skips_processed_and_old_alerts(monkeypatch):
     monkeypatch.setattr(
         bot.urllib.request,
         "urlopen",
-        lambda request, timeout: FakeResponse({
-            "items": [
-                {"alert_id": "already-sent", "created_at": created_at},
-                {"alert_id": "too-old", "created_at": "2020-01-01T00:00:00+00:00"},
-            ]
-        }),
+        lambda request, timeout: FakeResponse(
+            {
+                "items": [
+                    {"alert_id": "already-sent", "created_at": created_at},
+                    {"alert_id": "too-old", "created_at": "2020-01-01T00:00:00+00:00"},
+                ]
+            }
+        ),
     )
 
     cutoff = datetime(2021, 1, 1, tzinfo=timezone.utc).timestamp()
@@ -131,8 +133,7 @@ def test_fetch_events_paginates_backlog_and_orders_alerts(monkeypatch):
         offsets.append(offset)
         if offset == 0:
             alerts = [
-                {"alert_id": f"alert-{index:03}", "created_at": created_at}
-                for index in range(500)
+                {"alert_id": f"alert-{index:03}", "created_at": created_at} for index in range(500)
             ]
         else:
             alerts = [{"alert_id": "alert-500", "created_at": created_at}]
@@ -276,9 +277,15 @@ def test_bot_commands_fetch_alerts_and_escape_response(monkeypatch):
     monkeypatch.setenv("SHADOW313_API_KEY", "test-key")
     replies = []
     monkeypatch.setattr(bot, "_send_command_reply", lambda chat_id, text: replies.append(text))
-    monkeypatch.setattr(bot, "_api_get", lambda path, params: {
-        "items": [{"severity": "high", "title": "<script>", "host": "srv", "technique": "T1110"}]
-    })
+    monkeypatch.setattr(
+        bot,
+        "_api_get",
+        lambda path, params: {
+            "items": [
+                {"severity": "high", "title": "<script>", "host": "srv", "technique": "T1110"}
+            ]
+        },
+    )
 
     bot._handle_update({"message": {"chat": {"id": 42}, "text": "/alerts 3"}})
 
@@ -300,9 +307,8 @@ def test_bot_commands_validate_record_limit(monkeypatch):
 def test_bind_command_has_one_handler_and_clear_failure_message():
     source = inspect.getsource(bot._handle_update)
     assert source.count('elif command == "/bind":') == 1
-    bind_block = (
-        source.split('elif command == "/bind":', 1)[1]
-        .split('elif command == "/ask":', 1)[0]
-    )
+    bind_block = source.split('elif command == "/bind":', 1)[1].split('elif command == "/ask":', 1)[
+        0
+    ]
     assert "Receipt creation failed:" in bind_block
     assert "Detection unavailable:" not in bind_block
