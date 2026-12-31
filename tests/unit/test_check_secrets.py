@@ -66,6 +66,18 @@ class SecretScannerTests(unittest.TestCase):
         line = "PRIVATE_KEY = " + repr("private_key")
         self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [1])
 
+    def test_detects_short_nonempty_credential_values(self):
+        for path, content in (
+            ("config/settings.json", '"client_secret": "short"'),
+            (".env.test", "API_KEY=short"),
+            ("config/settings.yml", "client_secret: short"),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(
+                    list(check_secrets.violations(path, content, {})),
+                    [1],
+                )
+
     def test_detects_unquoted_dotenv_and_yaml_credentials(self):
         cases = (
             (".env.test", "client_secret=synthetic-test-value"),
