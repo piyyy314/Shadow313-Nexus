@@ -94,6 +94,7 @@ def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
     )
     assert len(findings) == 1
 
+
 def test_secret_audit_allows_exact_enum_identifier_labels(tmp_path):
     for key, value in (("API_KEY", "API_KEY"), ("PRIVATE_KEY", "PRIVATE_KEY")):
         findings = _secret_findings(
@@ -140,6 +141,7 @@ def test_placeholder_looking_credential_is_still_a_finding(tmp_path):
         line,
     )
     assert len(findings) == 1
+
 
 def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
     line = "api_key = " + repr("synthetic-fixture-value")
