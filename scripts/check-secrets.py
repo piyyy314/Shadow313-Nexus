@@ -60,12 +60,9 @@ def violations(path, content, fixtures):
 
 
 def read_tracked_text(path):
-    try:
-        raw = path.read_bytes()
-    except OSError:
-        return None
-    if b"\0" in raw:
-        return None
+    # Decode with replacement but retain all readable bytes. In particular, a
+    # NUL byte must not exempt the rest of a tracked file from secret scanning.
+    raw = path.read_bytes()
     return raw.decode("utf-8", errors="replace")
 
 
@@ -85,8 +82,12 @@ def main():
         candidate = root / path
         if candidate.is_symlink() or not candidate.is_file():
             continue
-        content = read_tracked_text(candidate)
-        if content is None:
+        try:
+            content = read_tracked_text(candidate)
+        except OSError as exc:
+            # An unreadable tracked file makes the scan incomplete and must fail closed.
+            print(f"ERROR: unable to read tracked file {path}: {type(exc).__name__}")
+            errors += 1
             continue
         for line in violations(path, content, fixtures):
             print(f"FAIL: possible secret at {path}:{line} (value withheld)")
