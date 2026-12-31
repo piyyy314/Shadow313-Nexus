@@ -11,8 +11,12 @@ import re
 import subprocess
 from pathlib import Path
 
+CREDENTIAL_KEY = r"[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)"
 SECRET_ASSIGNMENT_RE = re.compile(
-    r"""(?i)\b[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)\b\s*[:=]\s*['"](?P<value>[^'"\r\n]{8,})['"]"""
+    rf"""(?i)["']?(?P<key>{CREDENTIAL_KEY})["']?\s*[:=]\s*(?P<quote>["'])(?P<value>[^'"\r\n]{{8,}})(?P=quote)"""
+)
+DOTENV_ASSIGNMENT_RE = re.compile(
+    rf"""(?i)^\s*(?P<key>{CREDENTIAL_KEY})\s*=\s*(?P<value>[^\s#'"\;]{{8,}})\s*(?:#.*)?$"""
 )
 
 PATTERNS = [
@@ -39,9 +43,10 @@ def violations(path, content, fixtures):
     allowed = fixtures.get(path, [])
     for index, line in enumerate(content.splitlines()):
         matches = [re.search(pattern, line) for pattern in PATTERNS]
-        assignment = SECRET_ASSIGNMENT_RE.search(line)
-        if assignment and not is_dynamic_reference(assignment.group("value")):
-            matches.append(assignment)
+        assignments = list(SECRET_ASSIGNMENT_RE.finditer(line))
+        assignments.extend(DOTENV_ASSIGNMENT_RE.finditer(line))
+        if any(not is_dynamic_reference(item.group("value")) for item in assignments):
+            matches.append(assignments[0])
         for match in matches:
             if match is None:
                 continue
