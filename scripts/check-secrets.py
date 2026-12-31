@@ -40,7 +40,11 @@ def is_dynamic_reference(value):
     # must not exempt a literal suffix from credential detection.
     return bool(
         re.fullmatch(
-            r"(?:\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\))",
+            (
+                r"(?:\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}"
+                r"|\$\{[A-Za-z_][A-Za-z0-9_]*\}"
+                r"|\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\))"
+            ),
             value,
         )
     )
