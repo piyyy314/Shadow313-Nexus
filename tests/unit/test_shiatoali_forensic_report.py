@@ -143,9 +143,7 @@ def test_forensic_report_api_is_authenticated_and_audited(tmp_path, monkeypatch)
 
     audited_case = store.get_case(case["case_id"])
     exports = [
-        item
-        for item in audited_case["activity"]
-        if item["action"] == "forensic_report_exported"
+        item for item in audited_case["activity"] if item["action"] == "forensic_report_exported"
     ]
     assert len(exports) == 2
     assert html_digest in exports[0]["details"]
@@ -195,9 +193,7 @@ def test_evidence_manifest_api_is_authenticated_and_audited(tmp_path, monkeypatc
 
     audited_case = store.get_case(case["case_id"])
     exports = [
-        item
-        for item in audited_case["activity"]
-        if item["action"] == "evidence_manifest_exported"
+        item for item in audited_case["activity"] if item["action"] == "evidence_manifest_exported"
     ]
     assert len(exports) == 1
     assert body["manifest_sha256"] in exports[0]["details"]
