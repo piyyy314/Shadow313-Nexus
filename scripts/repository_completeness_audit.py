@@ -535,18 +535,23 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append(
                     {"path": rp, "line": idx, "text": line.strip()[:250]}
                 )
-            sm = SECRET_RE.search(line)
+            assignments = list(SECRET_RE.finditer(line))
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
-            if sm and not approved_fixture and is_secret_candidate(rp, sm.group(1), sm.group(2)):
+            unapproved = [
+                item for item in assignments
+                if is_secret_candidate(rp, item.group(1), item.group(2))
+            ]
+            if unapproved and not approved_fixture:
+                keys = ", ".join(sorted({item.group(1) for item in unapproved}))
                 add_finding(
                     state,
                     "FAIL",
                     "secrets",
-                    f"Possible hard-coded secret assigned to {sm.group(1)}",
+                    f"Possible hard-coded secret assigned to {keys}",
                     rp,
                     idx,
-                    f"{sm.group(1)}=<redacted>",
+                    "credential assignment(s)=<redacted>",
                     "Remove it, rotate if real, and use environment or secret-manager injection.",
                 )
         if rp.startswith(".github/workflows/") and FAIL_OPEN_RE.search(text):
