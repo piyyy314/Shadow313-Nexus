@@ -348,14 +348,17 @@ class TestAIEngineConfig:
             return FakeResponse()
 
         monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
-        engine = AIEngine({
-            "backend": "gateway",
-            "endpoint": "https://gateway.example/v1",
-            "gateway_api_key": "gateway-secret",
-        })
+        engine = AIEngine(
+            {
+                "backend": "gateway",
+                "endpoint": "https://gateway.example/v1",
+                "gateway_api_key": "gateway-secret",
+            }
+        )
 
         assert engine._openai_chat("system", "hello") == "ok"
         assert seen["authorization"] == "Bearer gateway-secret"
+
 
 def test_cloud_backends_select_their_provider_default_endpoint(monkeypatch):
     monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example/v1")
