@@ -227,7 +227,6 @@ class AIEngine:
             # Cloudflare's REST API auto-creates/routes third-party models
             # through the default gateway when the header is omitted. Workers
             # AI models require an explicit gateway ID.
-            if (
                 self._cloudflare_gateway
                 and self.model.startswith("@cf/")
                 and not self.gateway_id
