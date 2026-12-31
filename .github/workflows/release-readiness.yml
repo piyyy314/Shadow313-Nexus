@@ -52,6 +52,7 @@ jobs:
           fi
           test -s audit-results/repository-audit.json
           test -s audit-results/remediation-report.md
+          export AUDIT_STATUS="$audit_status"
           python - <<'PY'
           import json
           import os
@@ -66,6 +67,7 @@ jobs:
           actual = metadata.get("git_commit")
           fail_count = summary.get("severity_counts", {}).get("FAIL", 0)
           status = summary.get("status")
+          audit_status = int(os.environ["AUDIT_STATUS"])
           if actual != expected:
               print(f"::error::Audit commit mismatch: expected {expected}, got {actual!r}.")
               sys.exit(1)
