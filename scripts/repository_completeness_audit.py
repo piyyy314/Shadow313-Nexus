@@ -168,8 +168,12 @@ def read_text(path: Path) -> str:
 
 def is_secret_candidate(path: str, key: str, value: str) -> bool:
     """Ignore synthetic test values and identifier labels; retain real credential checks."""
-    # Values are never exempted by shape, prefix, length, or location.
-    # Only an exact reviewed path-and-line fingerprint may approve a fixture.
+    # Exact enum labels are identifiers, not credentials. All other non-empty
+    # values remain candidates and require exact path/line approval if synthetic.
+    normalized_key = re.sub(r"[^a-z0-9]", "", key.lower())
+    normalized_value = re.sub(r"[^a-z0-9]", "", value.lower())
+    if normalized_key and normalized_value == normalized_key:
+        return False
     return bool(value.strip())
 
 
