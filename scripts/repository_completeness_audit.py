@@ -921,6 +921,29 @@ def main() -> int:
         print(
             f"Modules: {summary['module_count']} | API routes: {summary['route_count']} | CLI: {summary['cli_surface_count']}"
         )
+        blocking = sorted(
+            (finding for finding in state.findings if finding.severity == "FAIL"),
+            key=lambda finding: (
+                finding.category,
+                finding.path or "",
+                finding.line or 0,
+                finding.id,
+            ),
+        )
+        if blocking:
+            print("Blocking findings (evidence values omitted from console output):")
+            for finding in blocking:
+                location = (
+                    f"{finding.path}:{finding.line}"
+                    if finding.path and finding.line
+                    else finding.path or "repository"
+                )
+                print(
+                    f"- [{finding.id}] {finding.category} {location}: "
+                    f"{finding.message}"
+                )
+                if finding.remediation:
+                    print(f"  Remediation: {finding.remediation}")
         print(f"Reports: {out}")
     if summary["status"] == "FAIL":
         return 2
