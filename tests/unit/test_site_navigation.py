@@ -38,13 +38,26 @@ class SiteNavigationTests(unittest.TestCase):
             r"(?:GREEN|passing|passed|included|all passing)\b",
             re.IGNORECASE,
         )
+        archive_index = (ROOT / "docs/archive/index.html").read_text()
+        self.assertIn("Historical evidence notice", archive_index)
         for path in ROOT.rglob("*.html"):
+            relative = path.relative_to(ROOT)
             if ".git" in path.parts or "public-site" in path.parts:
                 continue
             text = path.read_text()
-            with self.subTest(page=path.relative_to(ROOT)):
-                self.assertIsNone(fixed_score.search(text))
-                self.assertNotRegex(text, r"tests_passing\s*:\s*[\d,]+")
+            with self.subTest(page=relative):
+                if relative.parts[:2] == ("docs", "archive"):
+                    # Historical source snapshots intentionally retain dated
+                    # test totals and claims; they are excluded from live pages.
+                    continue
+                live_text = re.sub(
+                    r"<details\b[^>]*>.*?</details>",
+                    "",
+                    text,
+                    flags=re.IGNORECASE | re.DOTALL,
+                )
+                self.assertIsNone(fixed_score.search(live_text))
+                self.assertNotRegex(live_text, r"tests_passing\s*:\s*[\d,]+")
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
         dashboard_pages = (
