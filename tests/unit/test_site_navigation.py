@@ -215,9 +215,22 @@ class SiteNavigationTests(unittest.TestCase):
 
         ssp = (ROOT / 'docs/S313-SSP-Dashboard.html').read_text()
         self.assertIn('not an approved SSP or compliance assessment', ssp)
-        self.assertNotIn('12/14', ssp)
-        self.assertNotIn('~20%', ssp)
-        self.assertNotIn('~65 of 323 controls', ssp)
+        historical_sections = re.findall(
+            r"<details\\b[^>]*>.*?</details>", ssp, flags=re.IGNORECASE | re.DOTALL
+        )
+        historical_text = "\\n".join(historical_sections)
+        live_ssp = re.sub(
+            r"<details\\b[^>]*>.*?</details>",
+            "",
+            ssp,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        self.assertIn('12/14', historical_text)
+        self.assertIn('historical dashboard snapshot', historical_text.lower())
+        self.assertIn('not current CI results', historical_text)
+        self.assertNotIn('12/14', live_ssp)
+        self.assertNotIn('~20%', live_ssp)
+        self.assertNotIn('~65 of 323 controls', live_ssp)
         for unsupported_claim in (
             '2071/2071 tests',
             'SDS=0',
