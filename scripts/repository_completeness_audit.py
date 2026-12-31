@@ -174,10 +174,7 @@ def is_secret_candidate(path: str, key: str, value: str) -> bool:
     normalized_value = re.sub(r"[^a-z0-9]", "", value.lower())
     if normalized_key and normalized_value == normalized_key:
         return False
-    if re.fullmatch(
-        r"\\$\\(python\\s+-c\\s+['\"]import\\s+secrets;\\s*print\\(secrets\\.token_urlsafe\\(\\d+\\)\\)['\"]\\)",
-        value.strip(),
-    ):
+    if re.fullmatch(r"\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\)", value.strip()):
         return False
     return bool(value.strip())
 
@@ -251,6 +248,26 @@ def literal_string(node: ast.AST | None) -> str:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     return "<dynamic>"
+
+
+def _shell_quote_state(
+    line: str, initial_quote: str | None = None, position: int | None = None
+) -> str | None:
+    quote = initial_quote
+    escaped = False
+    for character in line[:position]:
+        if escaped:
+            escaped = False
+            continue
+        if character == "\\" and quote != "'":
+            escaped = True
+            continue
+        if quote:
+            if character == quote:
+                quote = None
+        elif character in {"'", '"'}:
+            quote = character
+    return quote
 
 
 def route_has_auth_hint(
@@ -517,6 +534,7 @@ def scan_text(state: AuditState) -> None:
             continue
         rp = rel(path, state.root)
         text = read_text(path)
+        shell_quote_state = None
         for idx, line in enumerate(text.splitlines(), 1):
             m = MARKER_RE.search(line)
             if m:
@@ -544,7 +562,22 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append(
                     {"path": rp, "line": idx, "text": line.strip()[:250]}
                 )
-            assignments = list(SECRET_RE.finditer(line))
+            if rp.endswith(".sh"):
+                if shell_quote_state is None and line.lstrip().startswith("#"):
+                    assignments = []
+                else:
+                    assignments = [
+                        match
+                        for match in SECRET_RE.finditer(line)
+                        if _shell_quote_state(line, shell_quote_state, match.start()) is None
+                    ]
+                    shell_quote_state = _shell_quote_state(line, shell_quote_state)
+            else:
+                assignments = (
+                    []
+                    if line.lstrip().startswith("#")
+                    else list(SECRET_RE.finditer(line))
+                )
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
             unapproved = [
