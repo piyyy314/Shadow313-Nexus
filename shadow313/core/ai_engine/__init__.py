@@ -101,7 +101,10 @@ class AIEngine:
             )
         raw_endpoint = configured_endpoint.rstrip("/")
         self.endpoint: str = self._validate_endpoint(raw_endpoint)
-        if self.backend == "gateway" and urlsplit(self.endpoint).hostname == "ai-gateway.vercel.sh":
+        if (
+            self.backend == "gateway"
+            and urlsplit(self.endpoint).hostname == "ai-gateway.vercel.sh"
+        ):
             raise ValueError(
                 "Vercel AI Gateway is retired for this project; configure Cloudflare AI Gateway"
             )
@@ -111,24 +114,26 @@ class AIEngine:
                 or config.get("gateway_api_key", "")
                 or os.environ.get("AI_GATEWAY_API_KEY", "")
             )
-            self.gateway_id = str(
-                config.get("gateway_id", "")
-                or os.environ.get("CF_AI_GATEWAY_ID", "")
-                or os.environ.get("AI_GATEWAY_ID", "")
-                or ("default" if self._cloudflare_gateway else "")
-            ).strip()
             endpoint_parts = urlsplit(self.endpoint)
             self._cloudflare_gateway = (
                 endpoint_parts.hostname == "api.cloudflare.com"
                 and "/accounts/" in endpoint_parts.path
                 and "/ai/v1" in endpoint_parts.path
             )
+            self.gateway_id = str(
+                config.get("gateway_id", "")
+                or os.environ.get("CF_AI_GATEWAY_ID", "")
+                or os.environ.get("AI_GATEWAY_ID", "")
+                or ("default" if self._cloudflare_gateway else "")
+            ).strip()
             if self._cloudflare_gateway and self.model == "mistral:7b":
                 raise ValueError(
                     "Set ai.model to a Cloudflare model ID (provider/model or @cf/...)"
                 )
         elif self.backend == "openai":
-            self._api_key = config.get("openai_api_key", "") or os.environ.get("OPENAI_API_KEY", "")
+            self._api_key = config.get("openai_api_key", "") or os.environ.get(
+                "OPENAI_API_KEY", ""
+            )
             self.gateway_id = ""
             self._cloudflare_gateway = False
         else:
