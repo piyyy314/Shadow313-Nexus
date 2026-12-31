@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -77,11 +78,14 @@ def build_evidence_manifest(
     timestamp = generated_at or datetime.now(UTC).isoformat()
     try:
         parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-    except (AttributeError, ValueError) as exc:
-        raise ValueError("generated_at must be an ISO-8601 timestamp") from exc
+    except (AttributeError, OverflowError, ValueError) as exc:
+        raise ValueError("generated_at must be a representable ISO-8601 timestamp") from exc
     if parsed.tzinfo is None:
         raise ValueError("generated_at must include a timezone")
-    timestamp = parsed.astimezone(UTC).isoformat()
+    try:
+        timestamp = parsed.astimezone(UTC).isoformat()
+    except OverflowError as exc:
+        raise ValueError("generated_at is outside the supported UTC range") from exc
 
     records: list[tuple[str, str, dict[str, Any]]] = []
     seen: set[tuple[str, str]] = set()
@@ -125,8 +129,8 @@ def build_evidence_manifest(
         entries,
     )
     manifest["integrity_semantics"] = (
-        "SHA-256 integrity checks only; this manifest is not digitally signed "
-        "and does not independently authenticate its creator or source system."
+        "SHA-256 integrity checks only; this unsigned manifest does not "
+        "independently authenticate its creator or source system."
     )
     return manifest
 
@@ -152,6 +156,14 @@ def verify_evidence_manifest(
         errors.append("invalid generated_at")
     if not isinstance(entries, list) or len(entries) > MAX_EVIDENCE_RECORDS:
         errors.append("invalid or oversized entries list")
+    if errors:
+        return {"valid": False, "errors": errors}
+    evidence_count = manifest.get("evidence_count")
+    manifest_hash = manifest.get("manifest_sha256")
+    if type(evidence_count) is not int or evidence_count != len(entries):
+        errors.append("evidence_count does not match entries")
+    if not isinstance(manifest_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_hash):
+        errors.append("manifest_sha256 must be a lowercase SHA-256 digest")
     if errors:
         return {"valid": False, "errors": errors}
 
@@ -198,8 +210,6 @@ def verify_evidence_manifest(
             }
         )
 
-    if manifest.get("evidence_count") != len(entries):
-        errors.append("evidence_count does not match entries")
     try:
         parsed = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
@@ -213,8 +223,8 @@ def verify_evidence_manifest(
         )
         if manifest.get("manifest_sha256") != expected_manifest_hash:
             errors.append("manifest SHA-256 mismatch")
-    except (AttributeError, TypeError, ValueError):
-        errors.append("generated_at is not a valid timezone-aware ISO-8601 timestamp")
+    except (AttributeError, OverflowError, TypeError, ValueError):
+        errors.append("generated_at is not a valid representable timezone-aware ISO-8601 timestamp")
 
     signature_fields = (
         manifest.get("signature_algorithm"),
@@ -266,7 +276,6 @@ def verify_evidence_manifest(
     }
 
 
-
 def _signature_payload(manifest: dict[str, Any]) -> bytes:
     """Bind the Ed25519 signature to the complete evidence-manifest identity."""
     return _canonical_json(
@@ -316,7 +325,9 @@ def sign_evidence_manifest(
     signed["signature_algorithm"] = "Ed25519"
     signed["signing_public_key"] = base64.b64encode(public_key).decode("ascii")
     signed["signing_key_id"] = key_id or hashlib.sha256(public_key).hexdigest()[:24]
-    signed["signature"] = base64.b64encode(signer.sign(_signature_payload(signed))).decode(
-        "ascii"
+    signed["integrity_semantics"] = (
+        "SHA-256 integrity checks plus an Ed25519 signature; callers must "
+        "separately trust or pin the signing public key and source system."
     )
+    signed["signature"] = base64.b64encode(signer.sign(_signature_payload(signed))).decode("ascii")
     return signed
