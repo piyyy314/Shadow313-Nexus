@@ -247,8 +247,8 @@ function drawTopo(t){
   ctx.fillStyle=s.color;ctx.fillText(s.name,tx(30),ty(66));
 }
 function animateTopo(){if(animPaused)return;drawTopo(animTime);animTime+=0.04;if(animTime<=22.0){animFrame=requestAnimationFrame(animateTopo);}else{drawTopo(22.0);}}
-function toggleAnim(){animPaused=!animPaused;document.getElementById('anim-btn').textContent=animPaused?'&#9654; Play':'&#9646;&#9646; Pause';if(!animPaused)animateTopo();}
-function resetAnim(){if(animFrame)cancelAnimationFrame(animFrame);animTime=10.0;animPaused=false;document.getElementById('anim-btn').textContent='&#9646;&#9646; Pause';animateTopo();}
+function toggleAnim(){animPaused=!animPaused;document.getElementById('anim-btn').textContent=animPaused?'▶ Play':'⏸ Pause';if(!animPaused)animateTopo();}
+function resetAnim(){if(animFrame)cancelAnimationFrame(animFrame);animTime=10.0;animPaused=false;document.getElementById('anim-btn').textContent='⏸ Pause';animateTopo();}
 function buildDivTable(){
   const thead=document.getElementById('div-thead');const tbody=document.getElementById('div-tbody');
   thead.innerHTML='<th>Strategy</th>'+CHECKPOINTS.map(t=>`<th>T+${t.toFixed(0)}h</th>`).join('')+'<th>Loss</th><th>Delay</th>';
