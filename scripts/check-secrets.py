@@ -64,8 +64,6 @@ def violations(path, content, fixtures):
             item
             for item in assignments
             if not is_dynamic_reference(item.group("value").strip().strip("\\\"'"))
-            and re.sub(r"[^a-z0-9]", "", item.group("key").lower())
-            != re.sub(r"[^a-z0-9]", "", item.group("value").lower())
         ]
         matches.extend(literal_assignments)
         for match in matches:
