@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from copy import deepcopy
 
+import pytest
+
 from shadow313.v4.shiatoali.evidence_manifest import (
     build_evidence_manifest,
     sign_evidence_manifest,
@@ -201,6 +203,41 @@ def test_ed25519_signature_verifies_and_trusted_key_is_enforced():
         trusted_public_key=other_key,
         require_signature=True,
     )["valid"] is False
+
+
+def test_verifier_rejects_missing_signed_metadata_without_raising():
+    manifest = build_evidence_manifest(
+        {"case_id": "case-missing-metadata"},
+        [sample_event()],
+        [],
+        generated_at="2026-12-26T10:05:00Z",
+    )
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    private_key = Ed25519PrivateKey.generate()
+    raw_private = private_key.private_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PrivateFormat.Raw,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    signed = sign_evidence_manifest(manifest, raw_private)
+    for field in ("evidence_count", "manifest_sha256"):
+        altered = deepcopy(signed)
+        altered.pop(field)
+        result = verify_evidence_manifest(altered, require_signature=True)
+        assert result["valid"] is False
+        assert result["errors"]
+
+
+def test_timestamp_outside_utc_range_is_rejected():
+    with pytest.raises(ValueError, match="representable"):
+        build_evidence_manifest(
+            {"case_id": "case-overflow"},
+            [],
+            [],
+            generated_at="0001-01-01T00:00:00+01:00",
+        )
 
 
 def test_unsigned_manifest_fails_when_signature_is_required():
