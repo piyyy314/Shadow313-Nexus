@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reviewable public-output boundary. Never copy repository archives or source trees.
+// Reviewable public-output boundary. Only explicitly reviewed archive HTML is published; never copy repository archives or source trees wholesale.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
