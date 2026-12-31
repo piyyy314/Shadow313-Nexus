@@ -284,9 +284,11 @@ class TestAIEngineConfig:
                 return None
 
             def read(self):
-                return json.dumps({
-                    "choices": [{"message": {"content": "cloudflare response"}}],
-                }).encode()
+                return json.dumps(
+                    {
+                        "choices": [{"message": {"content": "cloudflare response"}}],
+                    }
+                ).encode()
 
         def fake_urlopen(req, timeout):
             seen["url"] = req.full_url
@@ -335,9 +337,11 @@ class TestAIEngineConfig:
                 return None
 
             def read(self):
-                return json.dumps({
-                    "choices": [{"message": {"content": "ok"}}],
-                }).encode()
+                return json.dumps(
+                    {
+                        "choices": [{"message": {"content": "ok"}}],
+                    }
+                ).encode()
 
         def fake_urlopen(req, timeout):
             seen["authorization"] = req.get_header("Authorization")
