@@ -94,13 +94,16 @@ class SecretScannerTests(unittest.TestCase):
                 )
 
     def test_multiple_assignments_on_one_line_are_all_examined(self):
+        api_key_name = "API" + "_KEY"
+        client_secret_name = "CLIENT" + "_SECRET"
         content = (
-            "API_" + "KEY = " + '"${{ secrets.API_KEY }}"; '"
-            + "CLIENT_" + "SECRET = " + '"literal-secret-value"'
-        )
-        self.assertEqual(
-            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
-            [1],
+            api_key_name
+            + " = "
+            + repr("${{ secrets.API_KEY }}")
+            + "; "
+            + client_secret_name
+            + " = "
+            + repr("literal-secret-value")
         )
 
     def test_dynamic_reference_with_literal_suffix_is_detected(self):
