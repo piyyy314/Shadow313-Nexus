@@ -29,7 +29,7 @@ Set these as Cloudflare Pages server-side secrets/variables for the Pages Functi
 
 The Pages Function authenticates the client, enforces route/method and body-size limits, then forwards only the backend credential to FastAPI. The browser never receives the backend credential or the Cloudflare AI Gateway token.
 
-The FastAPI runtime must separately receive `AI_GATEWAY_ENDPOINT`, `AI_GATEWAY_API_KEY`, and a supported model. `AI_GATEWAY_ID` is optional for third-party models routed through `default`, but required for Workers AI models. Configuring the Pages secrets alone does not configure model inference.
+The FastAPI runtime must separately set `SHADOW313_AI_BACKEND=gateway` and receive `AI_GATEWAY_ENDPOINT`, `AI_GATEWAY_API_KEY`, and a supported `AI_GATEWAY_MODEL` (or `SHADOW313_AI_MODEL`). `AI_GATEWAY_ID` is optional for third-party models routed through `default`, but required for Workers AI models. Configuring the Pages secrets alone does not configure model inference.
 
 ## Health and failure semantics
 
