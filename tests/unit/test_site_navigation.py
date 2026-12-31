@@ -216,11 +216,11 @@ class SiteNavigationTests(unittest.TestCase):
         ssp = (ROOT / 'docs/S313-SSP-Dashboard.html').read_text()
         self.assertIn('not an approved SSP or compliance assessment', ssp)
         historical_sections = re.findall(
-            r"<details\\b[^>]*>.*?</details>", ssp, flags=re.IGNORECASE | re.DOTALL
+            r"<details\b[^>]*>.*?</details>", ssp, flags=re.IGNORECASE | re.DOTALL
         )
-        historical_text = "\\n".join(historical_sections)
+        historical_text = "\n".join(historical_sections)
         live_ssp = re.sub(
-            r"<details\\b[^>]*>.*?</details>",
+            r"<details\b[^>]*>.*?</details>",
             "",
             ssp,
             flags=re.IGNORECASE | re.DOTALL,
