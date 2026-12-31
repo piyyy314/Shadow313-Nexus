@@ -30,6 +30,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
 .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
 .kpi .num{font-size:32px;font-weight:700;line-height:1}
+.kpi .num.kpi-long-label{font-size:clamp(16px,1.5vw,20px);line-height:1.25;max-width:100%;overflow-wrap:anywhere}
 .kpi .lbl{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
 .kpi .sub{font-size:10px;color:var(--muted);margin-top:2px}
 .green{color:var(--green)} .red{color:var(--red)} .amber{color:var(--amber)} .cyan{color:var(--cyan)} .purple{color:var(--purple)}
@@ -40,6 +41,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 table{width:100%;border-collapse:collapse;font-size:12px}
 .table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 #ctrl-table{min-width:760px}
+#ctrl-status{min-width:160px}
 th{background:var(--surface2);color:var(--muted);text-align:left;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
 td{padding:7px 10px;border-bottom:1px solid rgba(26,46,26,.5);vertical-align:top}
 tr:hover td{background:rgba(34,197,94,.03)}
@@ -147,7 +149,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="kpi"><div class="num amber">Not assessed</div><div class="lbl">NIST 800-53 mapping</div><div class="sub">Not assessed</div></div>
 <div class="kpi"><div class="num amber">Not assessed</div><div class="lbl">CMMC L2 mapping</div><div class="sub">Not assessed</div></div>
 <div class="kpi"><div class="num cyan">NOT ASSESSED</div><div class="lbl">FIPS 199 category</div><div class="sub">No categorization evidence</div></div>
-<div class="kpi"><div class="num purple">FIPS 205 · not implemented</div><div class="lbl">Signature Standard</div><div class="sub">Not implemented by this demo</div></div>
+<div class="kpi"><div class="num purple kpi-long-label">FIPS 205 · not implemented</div><div class="lbl">Signature Standard</div><div class="sub">Not implemented by this demo</div></div>
 <div class="kpi"><div class="num green">✅</div><div class="lbl">Privacy compliance not assessed</div><div class="sub">No privacy audit evidence</div></div>
 </div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
