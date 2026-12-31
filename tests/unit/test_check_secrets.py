@@ -38,9 +38,16 @@ class SecretScannerTests(unittest.TestCase):
             [],
         )
 
-    def test_identifier_label_is_not_treated_as_credential(self):
+    def test_literal_identifier_label_is_not_exempted_from_credential_scan(self):
         line = "PRIVATE_KEY = " + repr("private_key")
-        self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [])
+        self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [1])
+
+    def test_dynamic_reference_with_literal_suffix_is_detected(self):
+        content = 'SHADOW313_API_KEY = "${{ secrets.SHADOW313_API_KEY }}-suffix"'
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [1],
+        )
 
     def test_fixture_exception_is_exact_path_and_line_fingerprint(self):
         line = "api_key = " + repr("synthetic-fixture-value")
