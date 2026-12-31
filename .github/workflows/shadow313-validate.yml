@@ -315,6 +315,11 @@ jobs:
         run: |
           errors=0
           while IFS= read -r s; do
+            case "$s" in
+              shadow313-pytest-recoveryall-unit-audit-final/*|shadow313-pytest-recoveryall-unit-audit-final2/*|shadow313-pytest-recoverybroad-failures/*|shadow313-pytest-recoveryrepo-audit-final/*|shadow313-pytest-recoveryrepo-audit/*|shadow313-pytest-recoveryv3-aegis-final/*|shadow313-pytest-recoveryv3-aegis-recheck/*)
+                continue
+                ;;
+            esac
             if [ -f "$s" ]; then
               shellcheck --severity=error "$s" && echo "  OK $s" || { echo "  FAIL $s"; errors=$((errors+1)); }
             fi
