@@ -101,10 +101,7 @@ class AIEngine:
             )
         raw_endpoint = configured_endpoint.rstrip("/")
         self.endpoint: str = self._validate_endpoint(raw_endpoint)
-        if (
-            self.backend == "gateway"
-            and urlsplit(self.endpoint).hostname == "ai-gateway.vercel.sh"
-        ):
+        if self.backend == "gateway" and urlsplit(self.endpoint).hostname == "ai-gateway.vercel.sh":
             raise ValueError(
                 "Vercel AI Gateway is retired for this project; configure Cloudflare AI Gateway"
             )
@@ -131,9 +128,7 @@ class AIEngine:
                     "Set ai.model to a Cloudflare model ID (provider/model or @cf/...)"
                 )
         elif self.backend == "openai":
-            self._api_key = config.get("openai_api_key", "") or os.environ.get(
-                "OPENAI_API_KEY", ""
-            )
+            self._api_key = config.get("openai_api_key", "") or os.environ.get("OPENAI_API_KEY", "")
             self.gateway_id = ""
             self._cloudflare_gateway = False
         else:
@@ -256,11 +251,7 @@ class AIEngine:
             # Cloudflare's REST API auto-creates/routes third-party models
             # through the default gateway when the header is omitted. Workers
             # AI models require an explicit gateway ID.
-            if (
-                self._cloudflare_gateway
-                and self.model.startswith("@cf/")
-                and not self.gateway_id
-            ):
+            if self._cloudflare_gateway and self.model.startswith("@cf/") and not self.gateway_id:
                 return False
         try:
             if self.backend == "ollama":
@@ -269,9 +260,7 @@ class AIEngine:
                     return True
             # For openai-compatible, just check the key is set
             return bool(self._api_key) and (
-                self.backend != "gateway"
-                or not self._cloudflare_gateway
-                or bool(self.gateway_id)
+                self.backend != "gateway" or not self._cloudflare_gateway or bool(self.gateway_id)
             )
         except Exception:
             return False
