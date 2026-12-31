@@ -77,6 +77,11 @@ VERSION_RE = re.compile(r"(?<!\d)(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)(?
 SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
 )
+DYNAMIC_SECRET_RE = re.compile(
+    r"(?:\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}"
+    r"|\$\{[A-Za-z_][A-Za-z0-9_]*\}"
+    r"|\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\))"
+)
 FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(
     r"\b(?:Depends|Security)\s*\(|@require_auth\b|\bcurrent_user\b|\bget_current_user\b", re.I
@@ -167,19 +172,42 @@ def read_text(path: Path) -> str:
 
 
 def is_secret_candidate(path: str, key: str, value: str) -> bool:
-    """Ignore synthetic test values and identifier labels; retain real credential checks."""
-    # Exact enum labels are identifiers, not credentials. All other non-empty
-    # values remain candidates and require exact path/line approval if synthetic.
+    """Ignore exact runtime references and identifier labels; retain literal credentials."""
     normalized_key = re.sub(r"[^a-z0-9]", "", key.lower())
     normalized_value = re.sub(r"[^a-z0-9]", "", value.lower())
     if normalized_key and normalized_value == normalized_key:
         return False
-    if re.fullmatch(
-        r"\\$\\(python\\s+-c\\s+['\"]import\\s+secrets;\\s*print\\(secrets\\.token_urlsafe\\(\\d+\\)\\)['\"]\\)",
-        value.strip(),
-    ):
+    if DYNAMIC_SECRET_RE.fullmatch(value.strip()):
         return False
     return bool(value.strip())
+
+
+def _inside_shell_quote(line: str, position: int) -> bool:
+    quote = None
+    escaped = False
+    for character in line[:position]:
+        if escaped:
+            escaped = False
+            continue
+        if character == "\\":
+            escaped = True
+            continue
+        if quote:
+            if character == quote:
+                quote = None
+        elif character in {"'", '"'}:
+            quote = character
+    return quote is not None
+
+
+def secret_assignment_matches(path: str, line: str) -> list[re.Match[str]]:
+    """Find active assignments, not comments or assignment examples inside shell messages."""
+    if line.lstrip().startswith("#"):
+        return []
+    matches = list(SECRET_RE.finditer(line))
+    if path.endswith(".sh"):
+        matches = [match for match in matches if not _inside_shell_quote(line, match.start())]
+    return matches
 
 
 def add_finding(
@@ -544,7 +572,7 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append(
                     {"path": rp, "line": idx, "text": line.strip()[:250]}
                 )
-            assignments = list(SECRET_RE.finditer(line))
+            assignments = secret_assignment_matches(rp, line)
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
             unapproved = [
