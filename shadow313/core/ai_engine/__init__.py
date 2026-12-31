@@ -9,6 +9,7 @@ import os
 import socket
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 
 class AIEngine:
@@ -17,7 +18,7 @@ class AIEngine:
     Backends:
       - "ollama"   → http://localhost:11434  (local, default)
       - "openai"   → OpenAI-compatible REST API
-      - "gateway"  → Vercel AI Gateway or a configured OpenAI-compatible gateway
+      - "gateway"  → Cloudflare AI Gateway or an explicitly configured OpenAI-compatible gateway
       - "disabled" → returns stub messages (offline / CI mode)
     """
 
@@ -62,9 +63,7 @@ class AIEngine:
             raise ValueError("AI endpoint must be a string")
         local_defaults = {"http://localhost:11434", "http://ollama:11434"}
         if self.backend == "gateway":
-            endpoint_default = os.environ.get(
-                "AI_GATEWAY_ENDPOINT", "https://ai-gateway.vercel.sh/v1"
-            )
+            endpoint_default = os.environ.get("AI_GATEWAY_ENDPOINT", "").strip()
         elif self.backend == "openai":
             endpoint_default = "https://api.openai.com/v1"
         else:
@@ -74,16 +73,37 @@ class AIEngine:
             and configured_endpoint.rstrip("/") in local_defaults
         ):
             configured_endpoint = endpoint_default
+        if self.backend == "gateway" and not configured_endpoint:
+            raise ValueError(
+                "AI_GATEWAY_ENDPOINT must be configured; the gateway has no implicit provider"
+            )
         raw_endpoint = configured_endpoint.rstrip("/")
         self.endpoint: str = self._validate_endpoint(raw_endpoint)
         if self.backend == "gateway":
             self._api_key = config.get("gateway_api_key", "") or os.environ.get(
                 "AI_GATEWAY_API_KEY", ""
             )
+            self.gateway_id = str(
+                config.get("gateway_id", "") or os.environ.get("AI_GATEWAY_ID", "")
+            ).strip()
+            endpoint_parts = urlsplit(self.endpoint)
+            self._cloudflare_gateway = (
+                endpoint_parts.hostname == "api.cloudflare.com"
+                and "/accounts/" in endpoint_parts.path
+                and "/ai/v1" in endpoint_parts.path
+            )
+            if self._cloudflare_gateway and self.model == "mistral:7b":
+                raise ValueError(
+                    "Set ai.model to a Cloudflare AI Gateway model ID (provider/model or @cf/...)"
+                )
         elif self.backend == "openai":
             self._api_key = config.get("openai_api_key", "") or os.environ.get("OPENAI_API_KEY", "")
+            self.gateway_id = ""
+            self._cloudflare_gateway = False
         else:
             self._api_key = ""
+            self.gateway_id = ""
+            self._cloudflare_gateway = False
 
     def _validate_endpoint(self, endpoint: str) -> str:
         """Validate an administrator-configured HTTP(S) AI endpoint."""
@@ -194,6 +214,11 @@ class AIEngine:
         """Check local Ollama connectivity or cloud-provider credential configuration."""
         if self.backend == "disabled":
             return False
+        if self.backend == "gateway":
+            if not self._api_key:
+                return False
+            if self._cloudflare_gateway and not self.gateway_id:
+                return False
         try:
             if self.backend == "ollama":
                 req = urllib.request.Request(f"{self.endpoint}/api/tags", method="GET")
@@ -309,17 +334,21 @@ class AIEngine:
             "max_tokens": self.ctx_win,
         }
         body = json.dumps(payload).encode()
+        endpoint_path = urlsplit(self.endpoint).path.rstrip("/")
+        if endpoint_path.endswith(("/v1", "/openai")):
+            request_url = f"{self.endpoint}/chat/completions"
+        else:
+            request_url = f"{self.endpoint}/v1/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self._api_key}",
+        }
+        if self.backend == "gateway" and self._cloudflare_gateway:
+            headers["cf-aig-gateway-id"] = self.gateway_id
         req = urllib.request.Request(
-            (
-                f"{self.endpoint}/chat/completions"
-                if self.endpoint.endswith("/v1")
-                else f"{self.endpoint}/v1/chat/completions"
-            ),
+            request_url,
             data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self._api_key}",
-            },
+            headers=headers,
             method="POST",
         )
         try:
