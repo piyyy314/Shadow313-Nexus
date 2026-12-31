@@ -33,17 +33,21 @@ def test_fetch_events_reads_authenticated_shiatoali_alerts(monkeypatch):
         seen["url"] = request.full_url
         seen["headers"] = {key.lower(): value for key, value in request.headers.items()}
         seen["timeout"] = timeout
-        return FakeResponse({
-            "items": [{
-                "alert_id": "alert-123",
-                "title": "Repeated authentication failures",
-                "severity": "high",
-                "risk_score": 80,
-                "technique": "T1110",
-                "created_at": created_at,
-                "host": "server-01",
-            }]
-        })
+        return FakeResponse(
+            {
+                "items": [
+                    {
+                        "alert_id": "alert-123",
+                        "title": "Repeated authentication failures",
+                        "severity": "high",
+                        "risk_score": 80,
+                        "technique": "T1110",
+                        "created_at": created_at,
+                        "host": "server-01",
+                    }
+                ]
+            }
+        )
 
     monkeypatch.setattr(bot.urllib.request, "urlopen", fake_urlopen)
     events = bot._fetch_events(0)
