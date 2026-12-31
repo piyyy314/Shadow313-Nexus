@@ -1,6 +1,6 @@
 # Historical HTML snapshots
 
-These files preserve earlier Shadow313 NEXUS HTML dashboards and research pages verbatim from their recorded Git revisions. They are archival source snapshots, not current operational status reports.
+These files preserve the original Shadow313 NEXUS dashboard and research content, including historical figures, from the recorded Git revisions. Contact email links have been normalized to the current project address; historical narratives and sample data remain intact. They are archival source snapshots, not current operational status reports.
 
 | Archive | Source revision | Preserved historical content |
 |---|---|---|
