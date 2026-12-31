@@ -23,23 +23,16 @@ PATTERNS = [
     r"-----BEGIN OPENSSH " + r"PRIVATE KEY-----",
 ]
 
-NON_SECRET_LABELS = {
-    "access_token",
-    "api_key",
-    "client_secret",
-    "jwt_secret",
-    "password",
-    "passwd",
-    "private_key",
-    "refresh_token",
-    "secret",
-    "token",
-}
-
-
 def is_dynamic_reference(value):
     value = value.strip()
-    return value.startswith(("$(", "${", "{{"))
+    # Accept only a complete provider/environment reference. Prefix matches
+    # must not exempt a literal suffix from credential detection.
+    return bool(
+        re.fullmatch(
+            r"(?:\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$\([^\r\n]*\))",
+            value,
+        )
+    )
 
 
 def violations(path, content, fixtures):
@@ -48,8 +41,7 @@ def violations(path, content, fixtures):
         matches = [re.search(pattern, line) for pattern in PATTERNS]
         assignment = SECRET_ASSIGNMENT_RE.search(line)
         if assignment and not is_dynamic_reference(assignment.group("value")):
-            if assignment.group("value").strip().lower() not in NON_SECRET_LABELS:
-                matches.append(assignment)
+            matches.append(assignment)
         for match in matches:
             if match is None:
                 continue
