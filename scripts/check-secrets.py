@@ -34,7 +34,6 @@ PATTERNS = [
     r"-----BEGIN OPENSSH " + r"PRIVATE KEY-----",
 ]
 
-
 def is_dynamic_reference(value):
     value = value.strip()
     # Accept only a complete provider/environment reference. Prefix matches
