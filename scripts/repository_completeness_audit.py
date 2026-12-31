@@ -208,7 +208,7 @@ def secret_assignment_matches(
     """Find active assignments, not comments or examples inside multiline shell messages."""
     is_shell = path.endswith(".sh")
     if quote_state is None and line.lstrip().startswith("#"):
-        return [], _shell_quote_state(line, quote_state) if is_shell else None
+        return [], quote_state
     if not is_shell:
         return list(SECRET_RE.finditer(line)), quote_state
     matches = [
