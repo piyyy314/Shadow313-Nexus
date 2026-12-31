@@ -298,7 +298,11 @@ test('Cloudflare Pages gateway uses the explicit route allowlist', () => {
   const cf = fs.readFileSync(
     path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
   const routes = source => source.split('\n')
-    .filter(line => /^\s*\["(?:GET|POST|PATCH)", \/\^\\/api\\//.test(line))
+    .filter(line =>
+      line.includes('["GET", /^') ||
+      line.includes('["POST", /^') ||
+      line.includes('["PATCH", /^')
+    )
     .map(line => line.slice(line.indexOf('/^'), line.indexOf('$/') + 2));
   assert.deepEqual(routes(cf), [
     '/^\\/api\\/(modules|attck\\/coverage|bind|audit|audit\\/chain|stream|events)$/',
