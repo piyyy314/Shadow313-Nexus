@@ -49,6 +49,20 @@ class SecretScannerTests(unittest.TestCase):
             [1],
         )
 
+    def test_known_openssl_random_generator_is_dynamic(self):
+        content = 'SHADOW313_API_KEY="$(openssl rand -hex 32)"'
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [],
+        )
+
+    def test_arbitrary_shell_substitution_is_not_exempted(self):
+        content = 'SHADOW313_API_KEY="$(echo hardcoded-secret-value)"'
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [1],
+        )
+
     def test_fixture_exception_is_exact_path_and_line_fingerprint(self):
         line = "api_key = " + repr("synthetic-fixture-value")
         digest = hashlib.sha256(line.encode()).hexdigest()
