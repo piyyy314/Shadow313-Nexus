@@ -124,6 +124,48 @@ class TestAIEngineConfig:
         })
         assert engine.endpoint == "https://gateway.example/v1"
 
+    def test_cloudflare_gateway_sends_account_api_request_and_gateway_id(self, monkeypatch):
+        import json
+        from shadow313.core import ai_engine
+
+        monkeypatch.setenv(
+            "AI_GATEWAY_ENDPOINT",
+            "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1",
+        )
+        monkeypatch.setenv("AI_GATEWAY_ID", "shadow313")
+        seen = {}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def read(self):
+                return json.dumps({
+                    "choices": [{"message": {"content": "cloudflare response"}}],
+                }).encode()
+
+        def fake_urlopen(req, timeout):
+            seen["url"] = req.full_url
+            seen["authorization"] = req.get_header("Authorization")
+            seen["gateway_id"] = req.get_header("Cf-aig-gateway-id")
+            return FakeResponse()
+
+        monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
+        engine = AIEngine({
+            "backend": "gateway",
+            "model": "provider/model-name",
+            "gateway_api_key": "cloudflare-api-token",
+        })
+
+        assert engine._openai_chat("system", "hello") == "cloudflare response"
+        assert seen["url"].endswith("/ai/v1/chat/completions")
+        assert seen["authorization"] == "Bearer cloudflare-api-token"
+        assert seen["gateway_id"] == "shadow313"
+        assert engine.is_available() is True
+
     def test_gateway_key_does_not_fall_back_to_openai_key(self, monkeypatch):
         monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
         monkeypatch.delenv("AI_GATEWAY_API_KEY", raising=False)
