@@ -62,36 +62,44 @@ class SiteNavigationTests(unittest.TestCase):
 
     def test_dashboard_export_scripts_are_valid_javascript(self):
         dashboard_pages = (
-            ROOT / 'local_bundle/dashboard.html',
-            ROOT / 'local_bundle/command-center.html',
-            ROOT / 'docs/shiatoali-console.html',
+            ROOT / "local_bundle/dashboard.html",
+            ROOT / "local_bundle/command-center.html",
+            ROOT / "docs/shiatoali-console.html",
         )
-        script_pattern = re.compile(r'<script\b([^>]*)>(.*?)</script\s*>', re.I | re.S)
+        script_pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.I | re.S)
         for path in dashboard_pages:
             scripts = [
-                code for attrs, code in script_pattern.findall(path.read_text())
+                code
+                for attrs, code in script_pattern.findall(path.read_text())
                 if code.strip() and not re.search(r'type=["\']application/json', attrs, re.I)
             ]
             self.assertTrue(scripts, path)
             for index, code in enumerate(scripts):
                 result = subprocess.run(
-                    ['node', '--check', '-'], input=code, capture_output=True, text=True,
+                    ["node", "--check", "-"],
+                    input=code,
+                    capture_output=True,
+                    text=True,
                 )
-                self.assertEqual(result.returncode, 0, f'{path}:{index}: {result.stderr}')
+                self.assertEqual(result.returncode, 0, f"{path}:{index}: {result.stderr}")
 
     def test_shiatoali_console_uses_authenticated_api_without_persisting_key(self):
-        path = ROOT / 'docs/shiatoali-console.html'
+        path = ROOT / "docs/shiatoali-console.html"
         text = path.read_text()
-        for endpoint in ('/api/shiatoali/health', '/api/shiatoali/events',
-                         '/api/shiatoali/alerts', '/api/shiatoali/cases'):
+        for endpoint in (
+            "/api/shiatoali/health",
+            "/api/shiatoali/events",
+            "/api/shiatoali/alerts",
+            "/api/shiatoali/cases",
+        ):
             with self.subTest(endpoint=endpoint):
                 self.assertIn(endpoint, text)
         self.assertIn('"X-API-Key":apiKey', text)
         self.assertIn('credentials:"omit"', text)
         self.assertIn("Required: the static website does not host the SOC backend.", text)
         self.assertNotIn('$("apiBase").value=window.location.origin', text)
-        self.assertNotIn('localStorage', text)
-        self.assertNotIn('sessionStorage', text)
+        self.assertNotIn("localStorage", text)
+        self.assertNotIn("sessionStorage", text)
 
     def test_one_shared_primary_nav_without_injected_menus(self):
         for path in pages():
@@ -100,98 +108,121 @@ class SiteNavigationTests(unittest.TestCase):
                 page = Page(text)
                 self.assertEqual(page.primary, 1)
                 # Embedded downloadable HTML in script strings is not page markup.
-                visible = text.split('<script', 1)[0] if path.name == 'shadow313-file-portal.html' else text
+                visible = (
+                    text.split("<script", 1)[0]
+                    if path.name == "shadow313-file-portal.html"
+                    else text
+                )
                 self.assertNotIn('id="s313-nav"', visible)
                 self.assertNotIn('id="nav-clock"', visible)
 
     def test_docs_and_dashboard_directory_are_separate(self):
-        docs = (ROOT / 'docs/index.html').read_text()
-        self.assertIn('<h1>Documentation</h1>', docs)
+        docs = (ROOT / "docs/index.html").read_text()
+        self.assertIn("<h1>Documentation</h1>", docs)
         links = Page(docs).links
-        for route in ('/docs/install', '/docs/quickstart', '/docs/api', '/docs/modules', '/dashboards'):
+        for route in (
+            "/docs/install",
+            "/docs/quickstart",
+            "/docs/api",
+            "/docs/modules",
+            "/dashboards",
+        ):
             self.assertIn(route, links)
-        self.assertNotIn('LIVE DASHBOARDS', docs)
-        self.assertIn('BROWSER-SIDE DASHBOARD DEMONSTRATIONS', (ROOT / 'docs/dashboards.html').read_text())
+        self.assertNotIn("LIVE DASHBOARDS", docs)
+        self.assertIn(
+            "BROWSER-SIDE DASHBOARD DEMONSTRATIONS", (ROOT / "docs/dashboards.html").read_text()
+        )
 
     def test_internal_navigation_targets_exist(self):
-        config = json.loads((ROOT / 'vercel.json').read_text())
-        routes = {r['source']: r['destination'] for r in config['rewrites']
-                  if ':' not in r['source'] and not r.get('has')}
-        for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
+        config = json.loads((ROOT / "vercel.json").read_text())
+        routes = {
+            r["source"]: r["destination"]
+            for r in config["rewrites"]
+            if ":" not in r["source"] and not r.get("has")
+        }
+        for path in pages() + [ROOT / "index.html", ROOT / "sentinelos/index.html"]:
             for href in Page(path.read_text()).links:
                 url = urlsplit(href)
-                if url.scheme or url.netloc or href.startswith('#'):
+                if url.scheme or url.netloc or href.startswith("#"):
                     continue
-                target = urlsplit(urljoin('/' + str(path.relative_to(ROOT)), href)).path
-                normalized = target.rstrip('/') or '/'
-                dest = ROOT / routes.get(normalized, normalized).lstrip('/')
+                target = urlsplit(urljoin("/" + str(path.relative_to(ROOT)), href)).path
+                normalized = target.rstrip("/") or "/"
+                dest = ROOT / routes.get(normalized, normalized).lstrip("/")
                 with self.subTest(page=path.name, link=href):
-                    self.assertTrue(dest.is_file() or (dest / 'index.html').is_file(), target)
+                    self.assertTrue(dest.is_file() or (dest / "index.html").is_file(), target)
 
     def test_local_bundle_internal_links_resolve_offline(self):
-        bundle = ROOT / 'local_bundle'
-        for path in bundle.glob('*.html'):
+        bundle = ROOT / "local_bundle"
+        for path in bundle.glob("*.html"):
             for href in Page(path.read_text()).links:
                 url = urlsplit(href)
-                if url.scheme or url.netloc or href.startswith('#'):
+                if url.scheme or url.netloc or href.startswith("#"):
                     continue
-                target = (bundle / url.path.lstrip('/')) if url.path.startswith('/') else path.parent / url.path
+                target = (
+                    (bundle / url.path.lstrip("/"))
+                    if url.path.startswith("/")
+                    else path.parent / url.path
+                )
                 with self.subTest(page=path.name, link=href):
                     self.assertTrue(target.is_file(), href)
 
     def test_links_do_not_send_visitors_to_github_pages(self):
-        for path in pages() + [ROOT / 'index.html', ROOT / 'sentinelos/index.html']:
+        for path in pages() + [ROOT / "index.html", ROOT / "sentinelos/index.html"]:
             for href in Page(path.read_text()).links:
-                self.assertNotEqual(urlsplit(href).hostname, 'piyyy314.github.io')
+                self.assertNotEqual(urlsplit(href).hostname, "piyyy314.github.io")
 
     def test_portal_download_payload_is_data_not_nested_page_markup(self):
-        text = (ROOT / 'docs/shadow313-file-portal.html').read_text()
-        payload = re.search(r'<script id="download-files" type="application/json">(.*?)</script>', text, re.S)
+        text = (ROOT / "docs/shadow313-file-portal.html").read_text()
+        payload = re.search(
+            r'<script id="download-files" type="application/json">(.*?)</script>', text, re.S
+        )
         self.assertIsNotNone(payload)
-        self.assertNotIn('<', payload[1])
+        self.assertNotIn("<", payload[1])
         files = json.loads(payload[1])
         self.assertEqual(len(files), 11)
         for filename, content in files.items():
-            self.assertEqual(content, (ROOT / 'docs' / filename).read_text())
+            self.assertEqual(content, (ROOT / "docs" / filename).read_text())
 
     def test_navigation_template_is_current(self):
-        result = subprocess.run([sys.executable, str(ROOT / 'scripts/render-site-nav.py'), '--check'],
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/render-site-nav.py"), "--check"],
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_sentinelos_router_only_intercepts_app_tabs(self):
-        text = (ROOT / 'sentinelos/js/app.js').read_text()
+        text = (ROOT / "sentinelos/js/app.js").read_text()
         self.assertIn("querySelectorAll('.nav-item[data-view]')", text)
 
     def test_both_docs_paths_have_explicit_routes(self):
-        routes = json.loads((ROOT / 'vercel.json').read_text())['rewrites']
-        for source in ('/docs', '/docs/'):
-            self.assertIn({'source': source, 'destination': '/docs/index.html'}, routes)
+        routes = json.loads((ROOT / "vercel.json").read_text())["rewrites"]
+        for source in ("/docs", "/docs/"):
+            self.assertIn({"source": source, "destination": "/docs/index.html"}, routes)
         self.assertIn(
-            {'source': '/tools/recon', 'destination': '/docs/recon.html'},
+            {"source": "/tools/recon", "destination": "/docs/recon.html"},
             routes,
         )
 
     def test_shared_css_is_scoped_and_mobile_navigation_is_available(self):
-        css = (ROOT / 'assets/site-nav.css').read_text()
-        self.assertIn('#site-nav', css)
-        self.assertIn('flex-wrap: wrap', css)
-        self.assertNotIn('display: none', css)
-
+        css = (ROOT / "assets/site-nav.css").read_text()
+        self.assertIn("#site-nav", css)
+        self.assertIn("flex-wrap: wrap", css)
+        self.assertNotIn("display: none", css)
 
     def test_install_guides_use_current_reproducible_setup(self):
-        expected = 'python -m pytest tests/ -q --tb=short'
+        expected = "python -m pytest tests/ -q --tb=short"
         for relative in (
-            'README.md',
-            'CONTRIBUTING.md',
-            'docs/install.html',
-            'local_bundle/docs-install.html',
+            "README.md",
+            "CONTRIBUTING.md",
+            "docs/install.html",
+            "local_bundle/docs-install.html",
         ):
             content = (ROOT / relative).read_text()
             with self.subTest(guide=relative):
                 self.assertIn(expected, content)
-                self.assertNotIn('--ignore=tests/integration', content)
-        guide = (ROOT / 'CONTRIBUTING.md').read_text()
+                self.assertNotIn("--ignore=tests/integration", content)
+        guide = (ROOT / "CONTRIBUTING.md").read_text()
         self.assertIn('python -m pip install -e ".[dev]"', guide)
         stale_total = re.compile(
             r"\b\d[\d,]*(?:\s*/\s*[\d,]*)?\s*\+?\s*"
@@ -202,19 +233,19 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotRegex(guide, stale_total)
 
     def test_public_pages_disclose_demo_and_unverified_assurance_limits(self):
-        home = (ROOT / 'index.html').read_text()
-        self.assertIn('no quantum execution backend', home.lower())
-        self.assertNotIn('guaranteeing cryptographic uniqueness', home)
-        self.assertNotIn('Every quantum job receives a cryptographic proof', home)
+        home = (ROOT / "index.html").read_text()
+        self.assertIn("no quantum execution backend", home.lower())
+        self.assertNotIn("guaranteeing cryptographic uniqueness", home)
+        self.assertNotIn("Every quantum job receives a cryptographic proof", home)
 
-        dashboard = (ROOT / 'docs/S313-Nexus-Dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', dashboard)
-        self.assertIn('No signing service connected', dashboard)
-        self.assertNotIn('Nanosecond entropy', dashboard)
-        self.assertNotIn('>PIPEDA</div>', dashboard)
+        dashboard = (ROOT / "docs/S313-Nexus-Dashboard-v3.html").read_text()
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", dashboard)
+        self.assertIn("No signing service connected", dashboard)
+        self.assertNotIn("Nanosecond entropy", dashboard)
+        self.assertNotIn(">PIPEDA</div>", dashboard)
 
-        ssp = (ROOT / 'docs/S313-SSP-Dashboard.html').read_text()
-        self.assertIn('not an approved SSP or compliance assessment', ssp)
+        ssp = (ROOT / "docs/S313-SSP-Dashboard.html").read_text()
+        self.assertIn("not an approved SSP or compliance assessment", ssp)
         historical_sections = re.findall(
             r"<details\b[^>]*>.*?</details>", ssp, flags=re.IGNORECASE | re.DOTALL
         )
@@ -225,67 +256,67 @@ class SiteNavigationTests(unittest.TestCase):
             ssp,
             flags=re.IGNORECASE | re.DOTALL,
         )
-        self.assertIn('12/14', historical_text)
-        self.assertIn('historical dashboard snapshot', historical_text.lower())
-        self.assertIn('not current CI results', historical_text)
-        self.assertNotIn('12/14', live_ssp)
-        self.assertNotIn('~20%', live_ssp)
-        self.assertNotIn('~65 of 323 controls', live_ssp)
+        self.assertIn("12/14", historical_text)
+        self.assertIn("historical dashboard snapshot", historical_text.lower())
+        self.assertIn("not current CI results", historical_text)
+        self.assertNotIn("12/14", live_ssp)
+        self.assertNotIn("~20%", live_ssp)
+        self.assertNotIn("~65 of 323 controls", live_ssp)
         for unsupported_claim in (
-            '2071/2071 tests',
-            'SDS=0',
-            'requirements.txt + Snyk SBOM',
-            'Daily automated backup, 30-day retention',
-            'MFA enforced',
+            "2071/2071 tests",
+            "SDS=0",
+            "requirements.txt + Snyk SBOM",
+            "Daily automated backup, 30-day retention",
+            "MFA enforced",
         ):
             self.assertNotIn(unsupported_claim, ssp)
-        self.assertIn('test totals and scanner status are not assessed', ssp)
+        self.assertIn("test totals and scanner status are not assessed", ssp)
 
-        architecture = (ROOT / 'docs/shadow313-nexus-architecture.html').read_text()
-        self.assertNotIn('Live and pushed', architecture)
-        self.assertNotIn('(~1ms entropy)', architecture)
+        architecture = (ROOT / "docs/shadow313-nexus-architecture.html").read_text()
+        self.assertNotIn("Live and pushed", architecture)
+        self.assertNotIn("(~1ms entropy)", architecture)
 
-        bundle_ssp = (ROOT / 'local_bundle/ssp.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', bundle_ssp)
-        self.assertIn('Not assessed; illustrative mapping only', bundle_ssp)
-        self.assertNotIn('width:NOT ASSESSED', bundle_ssp)
-        self.assertNotIn('height:NOT ASSESSED', bundle_ssp)
-        self.assertNotIn('zero cloud dependency', bundle_ssp.lower())
-        self.assertNotIn('already exceeds FedRAMP', bundle_ssp)
+        bundle_ssp = (ROOT / "local_bundle/ssp.html").read_text()
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", bundle_ssp)
+        self.assertIn("Not assessed; illustrative mapping only", bundle_ssp)
+        self.assertNotIn("width:NOT ASSESSED", bundle_ssp)
+        self.assertNotIn("height:NOT ASSESSED", bundle_ssp)
+        self.assertNotIn("zero cloud dependency", bundle_ssp.lower())
+        self.assertNotIn("already exceeds FedRAMP", bundle_ssp)
 
-        self.assertNotIn('CVE-2026-3392', (ROOT / 'docs/careers.html').read_text())
-        self.assertNotIn('CVE-2026-3392', (ROOT / 'blog/index.html').read_text())
+        self.assertNotIn("CVE-2026-3392", (ROOT / "docs/careers.html").read_text())
+        self.assertNotIn("CVE-2026-3392", (ROOT / "blog/index.html").read_text())
 
-        command_center = (ROOT / 'docs/s313-command-center-v6.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', command_center)
-        self.assertNotIn('SLH-DSA signed', command_center)
-        self.assertNotIn('IPFS: Qm', command_center)
-        self.assertNotIn('chain intact', command_center.lower())
+        command_center = (ROOT / "docs/s313-command-center-v6.html").read_text()
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", command_center)
+        self.assertNotIn("SLH-DSA signed", command_center)
+        self.assertNotIn("IPFS: Qm", command_center)
+        self.assertNotIn("chain intact", command_center.lower())
 
-        adversarial = (ROOT / 'docs/adversarial-pivot-dashboard.html').read_text()
-        self.assertIn('SYNTHETIC SCENARIO MODEL ONLY', adversarial)
-        analysis = (ROOT / 'docs/adversarial-pivot-analysis.html').read_text()
-        self.assertIn('SYNTHETIC SCENARIO ANALYSIS ONLY', analysis)
+        adversarial = (ROOT / "docs/adversarial-pivot-dashboard.html").read_text()
+        self.assertIn("SYNTHETIC SCENARIO MODEL ONLY", adversarial)
+        analysis = (ROOT / "docs/adversarial-pivot-analysis.html").read_text()
+        self.assertIn("SYNTHETIC SCENARIO ANALYSIS ONLY", analysis)
 
-        soc = (ROOT / 'docs/blue-team-soc.html').read_text()
-        self.assertIn('STATIC PRODUCT OVERVIEW', soc)
-        self.assertNotIn('29 active detectors', soc)
-        cognitive = (ROOT / 'docs/soc-analyst-cognitive-load.html').read_text()
-        self.assertNotIn('available on the live platform', cognitive.lower())
+        soc = (ROOT / "docs/blue-team-soc.html").read_text()
+        self.assertIn("STATIC PRODUCT OVERVIEW", soc)
+        self.assertNotIn("29 active detectors", soc)
+        cognitive = (ROOT / "docs/soc-analyst-cognitive-load.html").read_text()
+        self.assertNotIn("available on the live platform", cognitive.lower())
 
-        nvsm = (ROOT / 'docs/nvsm-chain-score-dashboard.html').read_text()
-        self.assertIn('not been validated against observed incidents', nvsm)
-        self.assertNotIn('Mathematical Proof', nvsm)
+        nvsm = (ROOT / "docs/nvsm-chain-score-dashboard.html").read_text()
+        self.assertIn("not been validated against observed incidents", nvsm)
+        self.assertNotIn("Mathematical Proof", nvsm)
 
-        bundle_dashboard = (ROOT / 'local_bundle/dashboard-v3.html').read_text()
-        self.assertIn('SIMULATION / REFERENCE DATA ONLY', bundle_dashboard)
-        self.assertNotIn('CRIT=0 HIGH=0', bundle_dashboard)
-        self.assertNotIn('pyspx active', bundle_dashboard.lower())
-        self.assertNotIn('HybridAnchor active', bundle_dashboard)
+        bundle_dashboard = (ROOT / "local_bundle/dashboard-v3.html").read_text()
+        self.assertIn("SIMULATION / REFERENCE DATA ONLY", bundle_dashboard)
+        self.assertNotIn("CRIT=0 HIGH=0", bundle_dashboard)
+        self.assertNotIn("pyspx active", bundle_dashboard.lower())
+        self.assertNotIn("HybridAnchor active", bundle_dashboard)
 
-        bundle_platform = (ROOT / 'local_bundle/platform.html').read_text()
-        self.assertIn('STATIC REFERENCE / SIMULATION ONLY', bundle_platform)
-        self.assertNotIn('3,4,140 TESTS', bundle_platform)
+        bundle_platform = (ROOT / "local_bundle/platform.html").read_text()
+        self.assertIn("STATIC REFERENCE / SIMULATION ONLY", bundle_platform)
+        self.assertNotIn("3,4,140 TESTS", bundle_platform)
 
     def test_ssp_interconnections_and_provider_risk_are_not_presented_as_verified(self):
         for relative in ("docs/S313-SSP-Dashboard.html", "local_bundle/ssp.html"):
@@ -293,37 +324,44 @@ class SiteNavigationTests(unittest.TestCase):
             with self.subTest(page=relative):
                 self.assertIn("Illustrative control mappings (not assessed)", page)
                 self.assertIn("Illustrative System Interconnections (Not Connected)", page)
-                self.assertIn("no connections, data flows, identity provider, key vault, or boundary are verified", page)
+                self.assertIn(
+                    "no connections, data flows, identity provider, key vault, or boundary are verified",
+                    page,
+                )
                 self.assertNotIn(">Inside</span>", page)
                 self.assertNotIn(">Outside</span>", page)
                 self.assertIn("Illustrative External Service Risk Examples (Not Assessed)", page)
                 self.assertIn("Provider assurance (not verified)", page)
-                self.assertIn("Provider attestations, scope, applicability, and risk are not assessed", page)
+                self.assertIn(
+                    "Provider attestations, scope, applicability, and risk are not assessed", page
+                )
                 self.assertNotIn("Microsoft FedRAMP High P-ATO", page)
                 self.assertNotIn("SLH-DSA signed, SHA3-256 CIDv1", page)
-                self.assertIn("No signature or IPFS anchor is generated or verified by this demo", page)
+                self.assertIn(
+                    "No signature or IPFS anchor is generated or verified by this demo", page
+                )
 
     def test_dashboard_and_receipt_pages_disclose_demo_boundaries(self):
         demo_pages = (
-            'docs/dashboards.html',
-            'docs/shadow313-nexus-dashboard.html',
-            'local_bundle/dashboard.html',
-            'docs/s313-threat-board.html',
-            'local_bundle/threat-board.html',
-            'docs/s313-command-center-v6.html',
-            'local_bundle/command-center.html',
-            'docs/S313-Nexus-Dashboard-v3.html',
-            'local_bundle/dashboard-v3.html',
-            'docs/S313-SSP-Dashboard.html',
-            'local_bundle/ssp.html',
-            'docs/aegis_nexus.html',
-            'tools/aegis-nexus.html',
-            'local_bundle/aegis-nexus.html',
-            'docs/nvsm-chain-score-dashboard.html',
-            'docs/313-bind-verification-portal.html',
-            'docs/attck-coverage-graph.html',
-            'docs/vendor-scorecard.html',
-            'local_bundle/vendor-scorecard.html',
+            "docs/dashboards.html",
+            "docs/shadow313-nexus-dashboard.html",
+            "local_bundle/dashboard.html",
+            "docs/s313-threat-board.html",
+            "local_bundle/threat-board.html",
+            "docs/s313-command-center-v6.html",
+            "local_bundle/command-center.html",
+            "docs/S313-Nexus-Dashboard-v3.html",
+            "local_bundle/dashboard-v3.html",
+            "docs/S313-SSP-Dashboard.html",
+            "local_bundle/ssp.html",
+            "docs/aegis_nexus.html",
+            "tools/aegis-nexus.html",
+            "local_bundle/aegis-nexus.html",
+            "docs/nvsm-chain-score-dashboard.html",
+            "docs/313-bind-verification-portal.html",
+            "docs/attck-coverage-graph.html",
+            "docs/vendor-scorecard.html",
+            "local_bundle/vendor-scorecard.html",
         )
         for relative in demo_pages:
             page = ROOT / relative
@@ -332,47 +370,50 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertIn('role="note"', text)
                 self.assertNotRegex(
                     text,
-                    r'CVE-2026-(?:3392|0001|1847)',
+                    r"CVE-2026-(?:3392|0001|1847)",
                 )
-                self.assertNotIn('REAL DATA', text)
-                self.assertNotIn('REAL SESSION DATA', text)
-                self.assertNotIn('LIVE DATA', text)
+                self.assertNotIn("REAL DATA", text)
+                self.assertNotIn("REAL SESSION DATA", text)
+                self.assertNotIn("LIVE DATA", text)
 
-        receipt = (ROOT / 'docs/313-bind-verification-portal.html').read_text()
-        self.assertIn('Sample Receipt — Not Verified', receipt)
-        self.assertNotIn('Receipt VALID — Chain Intact', receipt)
-        self.assertNotIn('Every receipt is signed with SLH-DSA', receipt)
+        receipt = (ROOT / "docs/313-bind-verification-portal.html").read_text()
+        self.assertIn("Sample Receipt — Not Verified", receipt)
+        self.assertNotIn("Receipt VALID — Chain Intact", receipt)
+        self.assertNotIn("Every receipt is signed with SLH-DSA", receipt)
 
     def test_compliance_and_vendor_demo_scores_are_not_presented_as_assessed(self):
-        for relative in ('docs/S313-SSP-Dashboard.html', 'local_bundle/ssp.html'):
+        for relative in ("docs/S313-SSP-Dashboard.html", "local_bundle/ssp.html"):
             text = (ROOT / relative).read_text()
             with self.subTest(page=relative):
-                self.assertNotIn('~23%', text)
-                self.assertNotIn('~40%', text)
-                self.assertIn('Not assessed', text)
-        for relative in ('docs/vendor-scorecard.html', 'local_bundle/vendor-scorecard.html'):
+                self.assertNotIn("~23%", text)
+                self.assertNotIn("~40%", text)
+                self.assertIn("Not assessed", text)
+        for relative in ("docs/vendor-scorecard.html", "local_bundle/vendor-scorecard.html"):
             text = (ROOT / relative).read_text()
             with self.subTest(page=relative):
-                self.assertNotIn('#1 of 13', text)
-                self.assertNotIn('96.2/100', text)
-                self.assertIn('No independently sourced', text)
+                self.assertNotIn("#1 of 13", text)
+                self.assertNotIn("96.2/100", text)
+                self.assertIn("No independently sourced", text)
 
     def test_marketplace_and_cli_pages_do_not_claim_unavailable_services(self):
-        for relative in ('marketplace/index.html', 'marketplace/analytics.html',
-                         'local_bundle/marketplace.html',
-                         'local_bundle/marketplace-analytics.html',
-                         'local_bundle/marketplace-live.html'):
+        for relative in (
+            "marketplace/index.html",
+            "marketplace/analytics.html",
+            "local_bundle/marketplace.html",
+            "local_bundle/marketplace-analytics.html",
+            "local_bundle/marketplace-live.html",
+        ):
             text = (ROOT / relative).read_text()
             with self.subTest(page=relative):
                 self.assertIn('role="note"', text)
-                self.assertNotIn('247 verified plugins', text)
-                self.assertNotIn('cosign-signed', text)
-                self.assertNotIn('89.4k', text)
-                self.assertNotIn('12,400 STARS', text)
-        homepage = (ROOT / 'index.html').read_text()
-        self.assertNotIn('shadow313 verify', homepage)
-        self.assertIn('shadow313 temporal --verify', homepage)
-        cli = (ROOT / 'shadow313/cli/main.py').read_text()
+                self.assertNotIn("247 verified plugins", text)
+                self.assertNotIn("cosign-signed", text)
+                self.assertNotIn("89.4k", text)
+                self.assertNotIn("12,400 STARS", text)
+        homepage = (ROOT / "index.html").read_text()
+        self.assertNotIn("shadow313 verify", homepage)
+        self.assertIn("shadow313 temporal --verify", homepage)
+        cli = (ROOT / "shadow313/cli/main.py").read_text()
         self.assertIn('sub.add_parser("temporal"', cli)
         self.assertIn('p_temp.add_argument("--verify"', cli)
 
