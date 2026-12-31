@@ -70,6 +70,7 @@ class AIEngine:
             gateway_id_env = (
                 os.environ.get("CF_AI_GATEWAY_ID", "")
                 or os.environ.get("AI_GATEWAY_ID", "")
+                or "default"
             ).strip()
             cloudflare_endpoint = (
                 f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
@@ -110,6 +111,7 @@ class AIEngine:
                 config.get("gateway_id", "")
                 or os.environ.get("CF_AI_GATEWAY_ID", "")
                 or os.environ.get("AI_GATEWAY_ID", "")
+                or ("default" if self._cloudflare_gateway else "")
             ).strip()
             endpoint_parts = urlsplit(self.endpoint)
             self._cloudflare_gateway = (
@@ -117,10 +119,6 @@ class AIEngine:
                 and "/accounts/" in endpoint_parts.path
                 and "/ai/v1" in endpoint_parts.path
             )
-            if self._cloudflare_gateway and not self.gateway_id:
-                raise ValueError(
-                    "CF_AI_GATEWAY_ID is required for Cloudflare AI Gateway requests"
-                )
             if self._cloudflare_gateway and self.model == "mistral:7b":
                 raise ValueError(
                     "Set ai.model to a Cloudflare model ID (provider/model or @cf/...)"
