@@ -77,136 +77,6 @@ def _secret_findings(tmp_path, relative_path: str, line: str):
     return [finding for finding in state.findings if finding.category == "secrets"]
 
 
-def test_secret_audit_recognizes_exact_runtime_generated_values():
-    from scripts.repository_completeness_audit import is_secret_candidate
-
-    assert not is_secret_candidate("workflow.yml", "API_KEY", "$(openssl rand -hex 32)")
-    assert not is_secret_candidate("workflow.yml", "API_KEY", "${{ secrets.API_KEY }}")
-    assert not is_secret_candidate("workflow.yml", "API_KEY", "${API_KEY}")
-
-
-def test_secret_audit_ignores_shell_comments_and_multiline_message_examples():
-    from scripts.repository_completeness_audit import secret_assignment_matches
-
-    comment = "# export " + "HETZNER_API_TOKEN=" + repr("placeholder-token")
-    first_line = (
-        '[[ -z "$' + '{HETZNER_API_TOKEN:-}" ]] && err "Set HETZNER_API_TOKEN first:'
-    )
-    second_line = (
-        "  export "
-        + "HETZNER_API_TOKEN="
-        + repr("placeholder-token")
-        + '"'
-    )
-    active = "export " + "HETZNER_API_TOKEN=" + repr("fixture-secret-value")
-
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", comment) == ([], None)
-    first_matches, quote_state = secret_assignment_matches(
-        "infra/hetzner/create_vps.sh", first_line
-    )
-    second_matches, quote_state = secret_assignment_matches(
-        "infra/hetzner/create_vps.sh", second_line, quote_state
-    )
-    active_matches, _ = secret_assignment_matches("infra/hetzner/create_vps.sh", active)
-
-    assert first_matches == []
-    assert second_matches == []
-    assert active_matches
-
-
-def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
-    findings = _secret_findings(
-        tmp_path,
-        "scripts/generated_config.py",
-        'api_key = "ci_liveCredentialValue2026"',
-    )
-    assert len(findings) == 1
-
-
-def test_secret_audit_allows_exact_enum_identifier_labels(tmp_path):
-    for key, value in (("API_KEY", "API_KEY"), ("PRIVATE_KEY", "PRIVATE_KEY")):
-        findings = _secret_findings(
-            tmp_path,
-            "shadow313_sdk/models.py",
-            f'{key} = "{value}"',
-        )
-        assert findings == []
-
-
-def test_secret_audit_does_not_exempt_your_prefixed_credentials(tmp_path):
-    value = "your" + "-credential-value-2026"
-    findings = _secret_findings(
-        tmp_path,
-        "config/settings.py",
-        "api_key = " + repr(value),
-    )
-    assert len(findings) == 1
-
-
-def test_secret_audit_does_not_exempt_short_tokens(tmp_path):
-    findings = _secret_findings(
-        tmp_path,
-        "config/settings.py",
-        'token = "test-token-1234"  # Deliberately low-entropy, non-credential fixture.',
-    )
-    assert len(findings) == 1
-
-
-def test_generator_on_same_line_does_not_exempt_literal_secret(tmp_path):
-    findings = _secret_findings(
-        tmp_path,
-        "config/settings.py",
-        'password = "literal-credential-value"; nonce = secrets.token_hex(32)',
-    )
-    assert len(findings) == 1
-
-
-def test_placeholder_looking_credential_is_still_a_finding(tmp_path):
-    line = "api_key = " + repr("placeholder")
-    findings = _secret_findings(
-        tmp_path,
-        "tests/fixtures/settings.py",
-        line,
-    )
-    assert len(findings) == 1
-
-
-def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
-    line = "api_key = " + repr("synthetic-fixture-value")
-    digest = hashlib.sha256(line.encode("utf-8")).hexdigest()
-    approvals = tmp_path / "scripts" / "secret-fixtures.json"
-    approvals.parent.mkdir(parents=True)
-    approvals.write_text(
-        json.dumps({"tests/fixtures/settings.py": [digest]}),
-        encoding="utf-8",
-    )
-
-    approved = tmp_path / "tests" / "fixtures" / "settings.py"
-    approved.parent.mkdir(parents=True)
-    approved.write_text(line + "\n", encoding="utf-8")
-    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
-    state.files = [approved]
-    scan_text(state)
-    assert not [finding for finding in state.findings if finding.category == "secrets"]
-
-    copied = tmp_path / "tests" / "other.py"
-    copied.write_text(line + "\n", encoding="utf-8")
-    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
-    state.files = [copied]
-    scan_text(state)
-    assert len([finding for finding in state.findings if finding.category == "secrets"]) == 1
- + '{HETZNER_API_TOKEN:-}" ]] && err "Set HETZNER_API_TOKEN first: export '
-        + "HETZNER_API_TOKEN="
-        + repr("placeholder-token")
-        + '"'
-    )
-    active = "export " + "HETZNER_API_TOKEN=" + repr("fixture-secret-value")
-
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", comment) == []
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", message) == []
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", active)
-
-
 def test_secret_audit_does_not_exempt_test_directory_credentials(tmp_path):
     findings = _secret_findings(
         tmp_path,
@@ -224,7 +94,6 @@ def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
     )
     assert len(findings) == 1
 
-
 def test_secret_audit_allows_exact_enum_identifier_labels(tmp_path):
     for key, value in (("API_KEY", "API_KEY"), ("PRIVATE_KEY", "PRIVATE_KEY")):
         findings = _secret_findings(
@@ -271,7 +140,6 @@ def test_placeholder_looking_credential_is_still_a_finding(tmp_path):
         line,
     )
     assert len(findings) == 1
-
 
 def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
     line = "api_key = " + repr("synthetic-fixture-value")
