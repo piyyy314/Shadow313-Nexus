@@ -105,6 +105,10 @@ class SecretScannerTests(unittest.TestCase):
             + " = "
             + repr("literal-secret-value")
         )
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [1],
+        )
 
     def test_dynamic_reference_with_literal_suffix_is_detected(self):
         content = "SHADOW313_API_KEY = " + repr("${{ secrets.SHADOW313_API_KEY }}-suffix")
