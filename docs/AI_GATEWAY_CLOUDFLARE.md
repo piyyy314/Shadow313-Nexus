@@ -13,7 +13,7 @@ Set these values in the environment of the machine/container running FastAPI. Do
 | `AI_GATEWAY_ENDPOINT` | `https://api.cloudflare.com/client/v4/accounts/<account_id>/ai/v1` |
 | `AI_GATEWAY_ID` | Optional for third-party models using the automatically created `default` gateway. Required for Workers AI models whose IDs begin with `@cf/`; use `default` or an existing gateway ID. |
 | `AI_GATEWAY_API_KEY` | Cloudflare API token. For the REST API, use a token with `Workers AI: Read`; a gateway-scoped `AI Gateway Run` token must name its gateway with `AI_GATEWAY_ID`. |
-| `AI_GATEWAY_MODEL` | Optional model override used when the config still has the local default. `SHADOW313_AI_MODEL` or `shadow313.ai.model` can also select the model. Use `provider/model` for third-party models or `@cf/...` for Workers AI. |
+| `AI_GATEWAY_MODEL` | Optional model override; when set, it takes precedence over `SHADOW313_AI_MODEL` and `shadow313.ai.model`. Use `provider/model` for third-party models or `@cf/...` for Workers AI. |
 
 The selected model is sent in the OpenAI-compatible chat-completions request. The previous local Ollama default `mistral:7b` is not silently treated as a Cloudflare model; set `AI_GATEWAY_MODEL`, `SHADOW313_AI_MODEL`, or `shadow313.ai.model` to a supported model.
 
