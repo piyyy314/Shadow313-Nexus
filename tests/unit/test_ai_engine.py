@@ -139,7 +139,7 @@ class TestAIEngineConfig:
                 "endpoint": "https://ai-gateway.vercel.sh/v1",
             })
 
-    def test_cloudflare_gateway_requires_gateway_id(self, monkeypatch):
+    def test_cloudflare_gateway_defaults_to_default_gateway(self, monkeypatch):
         monkeypatch.setenv(
             "AI_GATEWAY_ENDPOINT",
             "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1",
@@ -147,8 +147,9 @@ class TestAIEngineConfig:
         monkeypatch.delenv("AI_GATEWAY_ID", raising=False)
         monkeypatch.delenv("CF_AI_GATEWAY_ID", raising=False)
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "cloudflare-api-token")
-        with pytest.raises(ValueError, match="CF_AI_GATEWAY_ID is required"):
-            AIEngine({"backend": "gateway", "model": "openai/provider-model"})
+        engine = AIEngine({"backend": "gateway", "model": "openai/provider-model"})
+        assert engine.gateway_id == "default"
+        assert engine.is_available() is True
 
     def test_cloudflare_gateway_endpoint_is_derived_from_account_and_gateway(self, monkeypatch):
         monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
@@ -200,19 +201,21 @@ class TestAIEngineConfig:
         assert seen["authorization"] == "Bearer cloudflare-api-token"
         assert seen["gateway_id"] == "shadow313"
 
-    def test_cloudflare_workers_ai_requires_gateway_id(self, monkeypatch):
+    def test_cloudflare_workers_ai_defaults_to_gateway_id(self, monkeypatch):
         monkeypatch.setenv(
             "AI_GATEWAY_ENDPOINT",
             "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1",
         )
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "cloudflare-api-token")
         monkeypatch.delenv("AI_GATEWAY_ID", raising=False)
+        monkeypatch.delenv("CF_AI_GATEWAY_ID", raising=False)
         engine = AIEngine({
             "backend": "gateway",
             "model": "@cf/meta/llama-3.1-8b-instruct",
         })
 
-        assert engine.is_available() is False
+        assert engine.gateway_id == "default"
+        assert engine.is_available() is True
 
     def test_cloudflare_workers_ai_is_available_with_gateway_id(self, monkeypatch):
         monkeypatch.setenv(
