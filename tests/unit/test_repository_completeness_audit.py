@@ -94,6 +94,16 @@ def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
     )
     assert len(findings) == 1
 
+def test_secret_audit_allows_exact_enum_identifier_labels(tmp_path):
+    for key, value in (("API_KEY", "API_KEY"), ("PRIVATE_KEY", "PRIVATE_KEY")):
+        findings = _secret_findings(
+            tmp_path,
+            "shadow313_sdk/models.py",
+            f'{key} = "{value}"',
+        )
+        assert findings == []
+
+
 def test_secret_audit_does_not_exempt_your_prefixed_credentials(tmp_path):
     value = "your" + "-credential-value-2026"
     findings = _secret_findings(
