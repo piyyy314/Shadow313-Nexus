@@ -174,6 +174,11 @@ def is_secret_candidate(path: str, key: str, value: str) -> bool:
     normalized_value = re.sub(r"[^a-z0-9]", "", value.lower())
     if normalized_key and normalized_value == normalized_key:
         return False
+    if re.fullmatch(
+        r"\\$\\(python\\s+-c\\s+['\"]import\\s+secrets;\\s*print\\(secrets\\.token_urlsafe\\(\\d+\\)\\)['\"]\\)",
+        value.strip(),
+    ):
+        return False
     return bool(value.strip())
 
 
