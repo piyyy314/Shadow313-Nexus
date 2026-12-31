@@ -238,9 +238,8 @@ def verify_evidence_manifest(
     if not signature_present:
         if require_signature or trusted_public_key is not None:
             errors.append("a trusted Ed25519 signature is required")
-    elif (
-        manifest.get("signature_algorithm") != "Ed25519"
-        or not all(isinstance(value, str) and value for value in signature_fields)
+    elif manifest.get("signature_algorithm") != "Ed25519" or not all(
+        isinstance(value, str) and value for value in signature_fields
     ):
         errors.append("signature metadata is incomplete or unsupported")
     else:
