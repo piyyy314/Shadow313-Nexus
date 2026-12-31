@@ -228,14 +228,15 @@ Publishing a new model and verifying upstream license terms remains your decisio
 
 ## 7. AI Gateway and email are not automatically connected
 
-Local Ollama does not require Vercel AI Gateway. For explicitly chosen hosted
+Local Ollama does not require Cloudflare AI Gateway. For explicitly chosen hosted
 Gateway requests, use protected environment settings on the machine where the
 CLI runs:
 
 - `SHADOW313_AI_BACKEND=gateway`
-- `SHADOW313_AI_ENDPOINT=https://ai-gateway.vercel.sh/v1`
-- `SHADOW313_AI_MODEL=<supported provider/model ID>`
-- `AI_GATEWAY_API_KEY=<enter privately, never commit>`
+- `AI_GATEWAY_ENDPOINT=https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1`
+- `AI_GATEWAY_MODEL=<provider/model ID or @cf/...>`
+- `AI_GATEWAY_ID=default` (optional for third-party models; required for Workers AI)
+- `AI_GATEWAY_API_KEY=<Cloudflare API token; enter privately, never commit>`
 
 The CLI now joins `/v1` correctly. No real billable model call was made here.
 The public static site's `/api/chat` adapter returns an explicit unavailable status;
