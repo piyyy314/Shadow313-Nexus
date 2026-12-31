@@ -12,7 +12,7 @@ These files preserve the original Shadow313 NEXUS dashboard and research content
 
 ## Historical interpretation
 
-- The 4,107 test count from the October 20 dashboard and 4,140 count from the October 28 dashboard are separate dated snapshots, not current CI results.
+- The October 28 NEXUS Dashboard v3 reported 2,071 tests; the SSP Dashboard reported 4,140 tests; and the October 20 dashboard reported 4,107 tests. These are separate dated dashboard snapshots, not current CI results.
 - The October 28 SSP snapshot reported 12/14 CRQC items closed, SLH-DSA deployed, ML-KEM-1024 active, IPFS-anchored receipts, and a FedRAMP Moderate category. Those were historical dashboard assertions, not independently validated evidence.
 - The later December 18 verification corrected the current implementation status: ML-DSA-65 is implemented for ledger/trust-registry signing only; SLH-DSA receipts remain unverified/simulated; ML-KEM key establishment is not implemented; HSM custody remains open; and FedRAMP/CMMC are not assessed.
 - The APT simulation's 44-second average is derived from eight synthetic event timings; it is not a production MTTD benchmark.
