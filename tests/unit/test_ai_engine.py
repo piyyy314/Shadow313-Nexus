@@ -139,16 +139,40 @@ class TestAIEngineConfig:
                 "endpoint": "https://ai-gateway.vercel.sh/v1",
             })
 
-    def test_cloudflare_default_gateway_does_not_require_gateway_id(self, monkeypatch):
-        import json
-        from shadow313.core import ai_engine
-
+    def test_cloudflare_gateway_requires_gateway_id(self, monkeypatch):
         monkeypatch.setenv(
             "AI_GATEWAY_ENDPOINT",
             "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1",
         )
         monkeypatch.delenv("AI_GATEWAY_ID", raising=False)
+        monkeypatch.delenv("CF_AI_GATEWAY_ID", raising=False)
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "cloudflare-api-token")
+        with pytest.raises(ValueError, match="CF_AI_GATEWAY_ID is required"):
+            AIEngine({"backend": "gateway", "model": "openai/provider-model"})
+
+    def test_cloudflare_gateway_endpoint_is_derived_from_account_and_gateway(self, monkeypatch):
+        monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.delenv("CF_AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.setenv("CF_ACCOUNT_ID", "account-id")
+        monkeypatch.setenv("CF_AI_GATEWAY_ID", "shadow313")
+        monkeypatch.setenv("CF_AI_GATEWAY_API_TOKEN", "cloudflare-api-token")
+        engine = AIEngine({"backend": "gateway", "model": "openai/provider-model"})
+        assert engine.endpoint == (
+            "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1"
+        )
+        assert engine.gateway_id == "shadow313"
+        assert engine._api_key == "cloudflare-api-token"
+        assert engine.is_available() is True
+
+    def test_cloudflare_gateway_uses_canonical_environment_variables(self, monkeypatch):
+        import json
+        from shadow313.core import ai_engine
+
+        monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.delenv("CF_AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.setenv("CF_ACCOUNT_ID", "account-id")
+        monkeypatch.setenv("CF_AI_GATEWAY_ID", "shadow313")
+        monkeypatch.setenv("CF_AI_GATEWAY_API_TOKEN", "cloudflare-api-token")
         seen = {}
 
         class FakeResponse:
@@ -160,7 +184,7 @@ class TestAIEngineConfig:
 
             def read(self):
                 return json.dumps({
-                    "choices": [{"message": {"content": "default gateway response"}}],
+                    "choices": [{"message": {"content": "cloudflare response"}}],
                 }).encode()
 
         def fake_urlopen(req, timeout):
@@ -170,16 +194,11 @@ class TestAIEngineConfig:
             return FakeResponse()
 
         monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
-        engine = AIEngine({
-            "backend": "gateway",
-            "model": "openai/provider-model",
-        })
-
-        assert engine.is_available() is True
-        assert engine._openai_chat("system", "hello") == "default gateway response"
-        assert seen["authorization"] == "Bearer cloudflare-api-token"
-        assert seen["gateway_id"] is None
+        engine = AIEngine({"backend": "gateway", "model": "openai/provider-model"})
+        assert engine._openai_chat("system", "hello") == "cloudflare response"
         assert seen["url"].endswith("/ai/v1/chat/completions")
+        assert seen["authorization"] == "Bearer cloudflare-api-token"
+        assert seen["gateway_id"] == "shadow313"
 
     def test_cloudflare_workers_ai_requires_gateway_id(self, monkeypatch):
         monkeypatch.setenv(
