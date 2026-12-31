@@ -32,7 +32,7 @@ jobs:
 
       - name: Generate ephemeral production API key
         run: |
-          API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          API_KEY="$(openssl rand -hex 32)"
           echo "::add-mask::$API_KEY"
           echo "SHADOW313_API_KEY=$API_KEY" >> "$GITHUB_ENV"
 
