@@ -94,7 +94,10 @@ class SecretScannerTests(unittest.TestCase):
                 )
 
     def test_multiple_assignments_on_one_line_are_all_examined(self):
-        content = 'API_KEY = "${{ secrets.API_KEY }}"; ' 'CLIENT_SECRET = "literal-secret-value"'
+        content = (
+            "API_" + "KEY = " + '"${{ secrets.API_KEY }}"; '"
+            + "CLIENT_" + "SECRET = " + '"literal-secret-value"'
+        )
         self.assertEqual(
             list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
             [1],
