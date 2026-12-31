@@ -91,7 +91,7 @@ def test_secret_audit_ignores_shell_comments_and_message_examples():
     comment = "# export " + "HETZNER_API_TOKEN=" + repr("placeholder-token")
     message = (
         '[[ -z "$' + '{HETZNER_API_TOKEN:-}'
-        + ' ]] && err "Set HETZNER_API_TOKEN first: export '
+        + '" ]] && err "Set HETZNER_API_TOKEN first: export '
         + "HETZNER_API_TOKEN="
         + repr("placeholder-token")
         + '"'
