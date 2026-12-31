@@ -85,22 +85,33 @@ def test_secret_audit_recognizes_exact_runtime_generated_values():
     assert not is_secret_candidate("workflow.yml", "API_KEY", "${API_KEY}")
 
 
-def test_secret_audit_ignores_shell_comments_and_message_examples():
+def test_secret_audit_ignores_shell_comments_and_multiline_message_examples():
     from scripts.repository_completeness_audit import secret_assignment_matches
 
     comment = "# export " + "HETZNER_API_TOKEN=" + repr("placeholder-token")
-    message = (
-        '[[ -z "$' + '{HETZNER_API_TOKEN:-}'
-        + '" ]] && err "Set HETZNER_API_TOKEN first: export '
+    first_line = (
+        '[[ -z "$' + '{HETZNER_API_TOKEN:-}" ]] && err "Set HETZNER_API_TOKEN first:'
+    )
+    second_line = (
+        "  export "
         + "HETZNER_API_TOKEN="
         + repr("placeholder-token")
         + '"'
     )
     active = "export " + "HETZNER_API_TOKEN=" + repr("fixture-secret-value")
 
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", comment) == []
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", message) == []
-    assert secret_assignment_matches("infra/hetzner/create_vps.sh", active)
+    assert secret_assignment_matches("infra/hetzner/create_vps.sh", comment) == ([], None)
+    first_matches, quote_state = secret_assignment_matches(
+        "infra/hetzner/create_vps.sh", first_line
+    )
+    second_matches, quote_state = secret_assignment_matches(
+        "infra/hetzner/create_vps.sh", second_line, quote_state
+    )
+    active_matches, _ = secret_assignment_matches("infra/hetzner/create_vps.sh", active)
+
+    assert first_matches == []
+    assert second_matches == []
+    assert active_matches
 
 
 def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
