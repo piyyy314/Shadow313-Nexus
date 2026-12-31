@@ -543,7 +543,10 @@ class SiteNavigationTests(unittest.TestCase):
         ]
         files += [ROOT / "index.html", ROOT / "README.md"]
         for path in files:
-            if "public-site" in path.parts:
+            relative_parts = path.relative_to(ROOT).parts
+            # Historical source archives intentionally retain the original
+            # claims and legacy links; active HTML remains subject to this ban.
+            if "public-site" in relative_parts or "archive" in relative_parts:
                 continue
             text = path.read_text(errors="ignore")
             for claim in banned:
