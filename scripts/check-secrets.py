@@ -16,14 +16,14 @@ CREDENTIAL_KEY = (
     r"ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)"
 )
 SECRET_ASSIGNMENT_RE = re.compile(
-    rf"""(?i)(?<![A-Z0-9_])["']?(?P<key>{CREDENTIAL_KEY})["']?\s*[:=]\s*(?P<quote>["'])(?P<value>[^'"\r\n]{{8,}})(?P=quote)"""
+    rf"""(?i)(?<![A-Z0-9_])["']?(?P<key>{CREDENTIAL_KEY})["']?\s*[:=]\s*(?P<quote>["'])(?P<value>[^'"\r\n]+)(?P=quote)"""
 )
 DOTENV_ASSIGNMENT_RE = re.compile(
-    rf"""(?i)^\s*(?P<key>{CREDENTIAL_KEY})\s*=\s*(?P<value>[^\s#'"\;]{{8,}})\s*(?:#.*)?$"""
+    rf"""(?i)^\s*(?P<key>{CREDENTIAL_KEY})\s*=\s*(?P<value>[^\s#'"\;]+)\s*(?:#.*)?$"""
 )
 
 YAML_ASSIGNMENT_RE = re.compile(
-    rf"""(?i)^\s*["']?(?P<key>{CREDENTIAL_KEY})["']?\s*:\s*(?P<value>[^\s#'"]{{8,}})\s*(?:#.*)?$"""
+    rf"""(?i)^\s*["']?(?P<key>{CREDENTIAL_KEY})["']?\s*:\s*(?P<value>[^\s#'"]+)\s*(?:#.*)?$"""
 )
 
 PATTERNS = [
