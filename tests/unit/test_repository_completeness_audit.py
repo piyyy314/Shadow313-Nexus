@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import ast
+import hashlib
+import json
 
 from scripts.repository_completeness_audit import (
     AUTH_HINT_RE,
@@ -127,3 +129,28 @@ def test_exact_placeholder_secret_remains_exempt(tmp_path):
         'api_key = "placeholder"',
     )
     assert findings == []
+
+def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
+    line = "api_key = " + repr("synthetic-fixture-value")
+    digest = hashlib.sha256(line.encode("utf-8")).hexdigest()
+    approvals = tmp_path / "scripts" / "secret-fixtures.json"
+    approvals.parent.mkdir(parents=True)
+    approvals.write_text(
+        json.dumps({"tests/fixtures/settings.py": [digest]}),
+        encoding="utf-8",
+    )
+
+    approved = tmp_path / "tests" / "fixtures" / "settings.py"
+    approved.parent.mkdir(parents=True)
+    approved.write_text(line + "\\n", encoding="utf-8")
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [approved]
+    scan_text(state)
+    assert not [finding for finding in state.findings if finding.category == "secrets"]
+
+    copied = tmp_path / "tests" / "other.py"
+    copied.write_text(line + "\\n", encoding="utf-8")
+    state = AuditState(root=tmp_path, out=tmp_path / "audit-results")
+    state.files = [copied]
+    scan_text(state)
+    assert len([finding for finding in state.findings if finding.category == "secrets"]) == 1
