@@ -1,6 +1,0 @@
-name: safe-plugin
-version: 1.0.0
-hooks:
-  - recon.post
-entry: ../outside.py
-requires: []
