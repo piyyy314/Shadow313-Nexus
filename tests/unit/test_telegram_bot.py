@@ -1,5 +1,6 @@
 """Telegram bot integration tests for ShiatoAli alerts and shared AI backends."""
 
+import inspect
 import json
 from datetime import datetime, timezone
 
@@ -294,3 +295,11 @@ def test_bot_commands_validate_record_limit(monkeypatch):
     bot._handle_update({"message": {"chat": {"id": 42}, "text": "/events 11"}})
 
     assert "Usage" in replies[0]
+
+
+def test_bind_command_has_one_handler_and_clear_failure_message():
+    source = inspect.getsource(bot._handle_update)
+    assert source.count('elif command == "/bind":') == 1
+    bind_block = source.split('elif command == "/bind":', 1)[1].split('elif command == "/ask":', 1)[0]
+    assert "Receipt creation failed:" in bind_block
+    assert "Detection unavailable:" not in bind_block
