@@ -574,9 +574,7 @@ def scan_text(state: AuditState) -> None:
                     shell_quote_state = _shell_quote_state(line, shell_quote_state)
             else:
                 assignments = (
-                    []
-                    if line.lstrip().startswith("#")
-                    else list(SECRET_RE.finditer(line))
+                    [] if line.lstrip().startswith("#") else list(SECRET_RE.finditer(line))
                 )
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
@@ -971,10 +969,7 @@ def main() -> int:
                     if finding.path and finding.line
                     else finding.path or "repository"
                 )
-                print(
-                    f"- [{finding.id}] {finding.category} {location}: "
-                    f"{finding.message}"
-                )
+                print(f"- [{finding.id}] {finding.category} {location}: " f"{finding.message}")
                 if finding.remediation:
                     print(f"  Remediation: {finding.remediation}")
         print(f"Reports: {out}")
