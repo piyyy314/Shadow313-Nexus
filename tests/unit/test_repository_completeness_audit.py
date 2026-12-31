@@ -122,13 +122,14 @@ def test_generator_on_same_line_does_not_exempt_literal_secret(tmp_path):
     assert len(findings) == 1
 
 
-def test_exact_placeholder_secret_remains_exempt(tmp_path):
+def test_placeholder_looking_credential_is_still_a_finding(tmp_path):
+    line = "api_key = " + repr("placeholder")
     findings = _secret_findings(
         tmp_path,
         "tests/fixtures/settings.py",
-        'api_key = "placeholder"',
+        line,
     )
-    assert findings == []
+    assert len(findings) == 1
 
 def test_audit_accepts_only_exact_path_and_line_fingerprints(tmp_path):
     line = "api_key = " + repr("synthetic-fixture-value")
