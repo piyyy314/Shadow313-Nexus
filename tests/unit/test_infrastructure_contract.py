@@ -34,9 +34,12 @@ def test_compose_manages_nginx_tls_volume_and_permissions():
     assert "nginx_ssl:" in compose
 
 
-def test_compose_passes_gateway_endpoint_to_ai_services():
+def test_compose_passes_cloudflare_gateway_settings_without_legacy_defaults():
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert compose.count("AI_GATEWAY_ENDPOINT=") >= 2
+    assert compose.count("AI_GATEWAY_ID=") >= 2
+    assert compose.count("AI_GATEWAY_MODEL=") >= 2
+    assert "ai-gateway.vercel.sh" not in compose
 
 
 
