@@ -174,19 +174,8 @@ def is_secret_candidate(path: str, key: str, value: str) -> bool:
     value = value.strip()
     if PLACEHOLDER_SECRET_RE.fullmatch(value):
         return False
-    # Test paths are not trusted exemptions: real credentials can be committed there.
-    # Generated values are handled at the matched assignment in scan_text below.
-    if value.upper() in {
-        "API_KEY",
-        "PRIVATE_KEY",
-        "PASSWORD",
-        "TOKEN",
-        "CERT",
-        "HIGH_ENTROPY",
-        "UNKNOWN",
-    }:
-        return False
-    # Prefixes and token length do not prove that a value is synthetic.
+    # Labels and short-looking values are not globally exempt. Only an exact,
+    # reviewed path-and-line fingerprint may approve a synthetic fixture.
     return True
 
 
@@ -478,6 +467,27 @@ def scan_structure(state: AuditState, source_roots: tuple[str, ...]) -> None:
 
 
 def scan_text(state: AuditState) -> None:
+    fixture_path = state.root / "scripts" / "secret-fixtures.json"
+    try:
+        fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+        if not isinstance(fixtures, dict) or any(
+            not isinstance(path, str)
+            or not isinstance(digests, list)
+            or any(not isinstance(digest, str) for digest in digests)
+            for path, digests in fixtures.items()
+        ):
+            raise ValueError("secret fixture approvals must be a path-to-digest mapping")
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        fixtures = {}
+        add_finding(
+            state,
+            "FAIL",
+            "secrets-config",
+            f"Reviewed secret fixture approvals unavailable: {type(exc).__name__}",
+            "scripts/secret-fixtures.json",
+            remediation="Restore and validate the reviewed path-and-line fingerprint file.",
+        )
+
     text_exts = {
         ".py",
         ".md",
@@ -526,12 +536,9 @@ def scan_text(state: AuditState) -> None:
                     {"path": rp, "line": idx, "text": line.strip()[:250]}
                 )
             sm = SECRET_RE.search(line)
-            generated_value = re.search(
-                r"^(?:secrets\.(?:token_urlsafe|token_hex|token_bytes)|openssl\s+rand)\s*\(",
-                sm.group(2) if sm else "",
-                re.I,
-            )
-            if sm and not generated_value and is_secret_candidate(rp, sm.group(1), sm.group(2)):
+            fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
+            approved_fixture = fingerprint in fixtures.get(rp, [])
+            if sm and not approved_fixture and is_secret_candidate(rp, sm.group(1), sm.group(2)):
                 add_finding(
                     state,
                     "FAIL",
