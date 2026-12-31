@@ -67,21 +67,21 @@ class SecretScannerTests(unittest.TestCase):
         self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [1])
 
     def test_dynamic_reference_with_literal_suffix_is_detected(self):
-        content = 'SHADOW313_API_KEY = "${{ secrets.SHADOW313_API_KEY }}-suffix"'
+        content = "SHADOW313_API_KEY = " + repr("${{ secrets.SHADOW313_API_KEY }}-suffix")
         self.assertEqual(
             list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
             [1],
         )
 
     def test_known_openssl_random_generator_is_dynamic(self):
-        content = 'SHADOW313_API_KEY="$(openssl rand -hex 32)"'
+        content = "SHADOW313_API_KEY=" + repr("$(openssl rand -hex 32)")
         self.assertEqual(
             list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
             [],
         )
 
     def test_arbitrary_shell_substitution_is_not_exempted(self):
-        content = 'SHADOW313_API_KEY="$(echo hardcoded-secret-value)"'
+        content = "SHADOW313_API_KEY=" + repr("$(echo hardcoded-secret-value)")
         self.assertEqual(
             list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
             [1],
