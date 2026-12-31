@@ -300,6 +300,9 @@ def test_bot_commands_validate_record_limit(monkeypatch):
 def test_bind_command_has_one_handler_and_clear_failure_message():
     source = inspect.getsource(bot._handle_update)
     assert source.count('elif command == "/bind":') == 1
-    bind_block = source.split('elif command == "/bind":', 1)[1].split('elif command == "/ask":', 1)[0]
+    bind_block = (
+        source.split('elif command == "/bind":', 1)[1]
+        .split('elif command == "/ask":', 1)[0]
+    )
     assert "Receipt creation failed:" in bind_block
     assert "Detection unavailable:" not in bind_block
