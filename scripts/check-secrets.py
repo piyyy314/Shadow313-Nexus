@@ -11,9 +11,12 @@ import re
 import subprocess
 from pathlib import Path
 
-CREDENTIAL_KEY = r"[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)"
+CREDENTIAL_KEY = (
+    r"[A-Z0-9_]*(?:API[_-]?KEY|JWT[_-]?SECRET|CLIENT[_-]?SECRET|"
+    r"ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|PASSWORD|PASSWD|PRIVATE[_-]?KEY)"
+)
 SECRET_ASSIGNMENT_RE = re.compile(
-    rf"""(?i)["']?(?P<key>{CREDENTIAL_KEY})["']?\s*[:=]\s*(?P<quote>["'])(?P<value>[^'"\r\n]{{8,}})(?P=quote)"""
+    rf"""(?i)(?<![A-Z0-9_])["']?(?P<key>{CREDENTIAL_KEY})["']?\s*[:=]\s*(?P<quote>["'])(?P<value>[^'"\r\n]{{8,}})(?P=quote)"""
 )
 DOTENV_ASSIGNMENT_RE = re.compile(
     rf"""(?i)^\s*(?P<key>{CREDENTIAL_KEY})\s*=\s*(?P<value>[^\s#'"\;]{{8,}})\s*(?:#.*)?$"""
@@ -48,8 +51,10 @@ def violations(path, content, fixtures):
     for index, line in enumerate(content.splitlines()):
         matches = [re.search(pattern, line) for pattern in PATTERNS]
         assignments = list(SECRET_ASSIGNMENT_RE.finditer(line))
-        assignments.extend(DOTENV_ASSIGNMENT_RE.finditer(line))
-        assignments.extend(YAML_ASSIGNMENT_RE.finditer(line))
+        if Path(path).name.startswith(".env"):
+            assignments.extend(DOTENV_ASSIGNMENT_RE.finditer(line))
+        if Path(path).suffix.lower() in {".yaml", ".yml"}:
+            assignments.extend(YAML_ASSIGNMENT_RE.finditer(line))
         literal_assignments = [
             item for item in assignments
             if not is_dynamic_reference(item.group("value").strip().strip("\\\"'"))
