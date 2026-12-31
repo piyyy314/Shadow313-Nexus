@@ -55,12 +55,15 @@ class SecretScannerTests(unittest.TestCase):
             [1],
         )
 
-    def test_binary_tracked_file_is_skipped_without_path_exemption(self):
-        with self.subTest("binary content"):
-            target = self.enterContext(__import__("tempfile").TemporaryDirectory())
-            binary = Path(target) / "binary.dat"
-            binary.write_bytes(b"\x00\xffbinary")
-            self.assertIsNone(check_secrets.read_tracked_text(binary))
+    def test_nul_byte_does_not_hide_ascii_credential(self):
+        target = self.enterContext(__import__("tempfile").TemporaryDirectory())
+        binary = Path(target) / "binary.dat"
+        binary.write_bytes(b"\x00access_token = 'dummy-access-token-value'")
+        content = check_secrets.read_tracked_text(binary)
+        self.assertEqual(
+            list(check_secrets.violations("binary.dat", content, {})),
+            [1],
+        )
 
     def test_scanner_does_not_match_its_own_rule_definitions(self):
         self.assertEqual(
