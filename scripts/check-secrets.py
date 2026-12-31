@@ -23,7 +23,7 @@ DOTENV_ASSIGNMENT_RE = re.compile(
 )
 
 YAML_ASSIGNMENT_RE = re.compile(
-    rf"""(?i)^\\s*["']?(?P<key>{CREDENTIAL_KEY})["']?\\s*:\\s*(?P<value>[^\\s#'"]{{8,}})\\s*(?:#.*)?$"""
+    rf"""(?i)^\s*["']?(?P<key>{CREDENTIAL_KEY})["']?\s*:\s*(?P<value>[^\s#'"]{{8,}})\s*(?:#.*)?$"""
 )
 
 PATTERNS = [
