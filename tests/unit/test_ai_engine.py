@@ -95,6 +95,8 @@ class TestAIEngineConfig:
 
     def test_gateway_requires_explicit_endpoint(self, monkeypatch):
         monkeypatch.delenv("AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.delenv("CF_AI_GATEWAY_ENDPOINT", raising=False)
+        monkeypatch.delenv("CF_ACCOUNT_ID", raising=False)
         with pytest.raises(ValueError, match="AI_GATEWAY_ENDPOINT must be configured"):
             AIEngine({
                 "backend": "gateway",
