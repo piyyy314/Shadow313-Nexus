@@ -966,10 +966,7 @@ def main() -> int:
                     if finding.path and finding.line
                     else finding.path or "repository"
                 )
-                print(
-                    f"- [{finding.id}] {finding.category} {location}: "
-                    f"{finding.message}"
-                )
+                print(f"- [{finding.id}] {finding.category} {location}: " f"{finding.message}")
                 if finding.remediation:
                     print(f"  Remediation: {finding.remediation}")
         print(f"Reports: {out}")
