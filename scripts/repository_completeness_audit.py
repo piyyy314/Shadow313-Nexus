@@ -182,14 +182,16 @@ def is_secret_candidate(path: str, key: str, value: str) -> bool:
     return bool(value.strip())
 
 
-def _inside_shell_quote(line: str, position: int) -> bool:
-    quote = None
+def _shell_quote_state(
+    line: str, initial_quote: str | None = None, position: int | None = None
+) -> str | None:
+    quote = initial_quote
     escaped = False
     for character in line[:position]:
         if escaped:
             escaped = False
             continue
-        if character == "\\":
+        if character == "\\" and quote != "'":
             escaped = True
             continue
         if quote:
@@ -197,17 +199,24 @@ def _inside_shell_quote(line: str, position: int) -> bool:
                 quote = None
         elif character in {"'", '"'}:
             quote = character
-    return quote is not None
+    return quote
 
 
-def secret_assignment_matches(path: str, line: str) -> list[re.Match[str]]:
-    """Find active assignments, not comments or assignment examples inside shell messages."""
-    if line.lstrip().startswith("#"):
-        return []
-    matches = list(SECRET_RE.finditer(line))
-    if path.endswith(".sh"):
-        matches = [match for match in matches if not _inside_shell_quote(line, match.start())]
-    return matches
+def secret_assignment_matches(
+    path: str, line: str, quote_state: str | None = None
+) -> tuple[list[re.Match[str]], str | None]:
+    """Find active assignments, not comments or examples inside multiline shell messages."""
+    is_shell = path.endswith(".sh")
+    if quote_state is None and line.lstrip().startswith("#"):
+        return [], _shell_quote_state(line, quote_state) if is_shell else None
+    if not is_shell:
+        return list(SECRET_RE.finditer(line)), quote_state
+    matches = [
+        match
+        for match in SECRET_RE.finditer(line)
+        if _shell_quote_state(line, quote_state, match.start()) is None
+    ]
+    return matches, _shell_quote_state(line, quote_state)
 
 
 def add_finding(
@@ -545,6 +554,7 @@ def scan_text(state: AuditState) -> None:
             continue
         rp = rel(path, state.root)
         text = read_text(path)
+        shell_quote_state = None
         for idx, line in enumerate(text.splitlines(), 1):
             m = MARKER_RE.search(line)
             if m:
@@ -572,7 +582,9 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append(
                     {"path": rp, "line": idx, "text": line.strip()[:250]}
                 )
-            assignments = secret_assignment_matches(rp, line)
+            assignments, shell_quote_state = secret_assignment_matches(
+                rp, line, shell_quote_state if rp.endswith(".sh") else None
+            )
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
             unapproved = [
