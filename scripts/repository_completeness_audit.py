@@ -77,11 +77,6 @@ VERSION_RE = re.compile(r"(?<!\d)(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)(?
 SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
 )
-DYNAMIC_SECRET_RE = re.compile(
-    r"(?:\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}"
-    r"|\$\{[A-Za-z_][A-Za-z0-9_]*\}"
-    r"|\$\(openssl\s+rand(?:\s+-hex)?\s+\d+\))"
-)
 FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(
     r"\b(?:Depends|Security)\s*\(|@require_auth\b|\bcurrent_user\b|\bget_current_user\b", re.I
@@ -172,51 +167,19 @@ def read_text(path: Path) -> str:
 
 
 def is_secret_candidate(path: str, key: str, value: str) -> bool:
-    """Ignore exact runtime references and identifier labels; retain literal credentials."""
+    """Ignore synthetic test values and identifier labels; retain real credential checks."""
+    # Exact enum labels are identifiers, not credentials. All other non-empty
+    # values remain candidates and require exact path/line approval if synthetic.
     normalized_key = re.sub(r"[^a-z0-9]", "", key.lower())
     normalized_value = re.sub(r"[^a-z0-9]", "", value.lower())
     if normalized_key and normalized_value == normalized_key:
         return False
-    if DYNAMIC_SECRET_RE.fullmatch(value.strip()):
+    if re.fullmatch(
+        r"\\$\\(python\\s+-c\\s+['\"]import\\s+secrets;\\s*print\\(secrets\\.token_urlsafe\\(\\d+\\)\\)['\"]\\)",
+        value.strip(),
+    ):
         return False
     return bool(value.strip())
-
-
-def _shell_quote_state(
-    line: str, initial_quote: str | None = None, position: int | None = None
-) -> str | None:
-    quote = initial_quote
-    escaped = False
-    for character in line[:position]:
-        if escaped:
-            escaped = False
-            continue
-        if character == "\\" and quote != "'":
-            escaped = True
-            continue
-        if quote:
-            if character == quote:
-                quote = None
-        elif character in {"'", '"'}:
-            quote = character
-    return quote
-
-
-def secret_assignment_matches(
-    path: str, line: str, quote_state: str | None = None
-) -> tuple[list[re.Match[str]], str | None]:
-    """Find active assignments, not comments or examples inside multiline shell messages."""
-    is_shell = path.endswith(".sh")
-    if quote_state is None and line.lstrip().startswith("#"):
-        return [], quote_state
-    if not is_shell:
-        return list(SECRET_RE.finditer(line)), quote_state
-    matches = [
-        match
-        for match in SECRET_RE.finditer(line)
-        if _shell_quote_state(line, quote_state, match.start()) is None
-    ]
-    return matches, _shell_quote_state(line, quote_state)
 
 
 def add_finding(
@@ -554,7 +517,6 @@ def scan_text(state: AuditState) -> None:
             continue
         rp = rel(path, state.root)
         text = read_text(path)
-        shell_quote_state = None
         for idx, line in enumerate(text.splitlines(), 1):
             m = MARKER_RE.search(line)
             if m:
@@ -582,9 +544,7 @@ def scan_text(state: AuditState) -> None:
                 state.versions[vm.group(1)].append(
                     {"path": rp, "line": idx, "text": line.strip()[:250]}
                 )
-            assignments, shell_quote_state = secret_assignment_matches(
-                rp, line, shell_quote_state if rp.endswith(".sh") else None
-            )
+            assignments = list(SECRET_RE.finditer(line))
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
             unapproved = [
@@ -978,7 +938,10 @@ def main() -> int:
                     if finding.path and finding.line
                     else finding.path or "repository"
                 )
-                print(f"- [{finding.id}] {finding.category} {location}: " f"{finding.message}")
+                print(
+                    f"- [{finding.id}] {finding.category} {location}: "
+                    f"{finding.message}"
+                )
                 if finding.remediation:
                     print(f"  Remediation: {finding.remediation}")
         print(f"Reports: {out}")
