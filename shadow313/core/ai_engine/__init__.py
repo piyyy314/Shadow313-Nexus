@@ -46,7 +46,9 @@ class AIEngine:
         self.backend: str = str(config.get("backend", "ollama")).strip().lower()
         configured_model = config.get("model", "mistral:7b")
         if self.backend == "gateway":
-            configured_model = os.environ.get("AI_GATEWAY_MODEL", configured_model).strip() or configured_model
+            gateway_model = os.environ.get("AI_GATEWAY_MODEL", "").strip()
+            if gateway_model:
+                configured_model = gateway_model
         self.model: str = str(configured_model).strip()
         if not self.model:
             raise ValueError("AI model must be a non-empty string")
