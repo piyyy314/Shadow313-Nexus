@@ -297,11 +297,13 @@ class TestAIEngineConfig:
             return FakeResponse()
 
         monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
-        engine = AIEngine({
-            "backend": "gateway",
-            "model": "provider/model-name",
-            "gateway_api_key": "cloudflare-api-token",
-        })
+        engine = AIEngine(
+            {
+                "backend": "gateway",
+                "model": "provider/model-name",
+                "gateway_api_key": "cloudflare-api-token",
+            }
+        )
 
         assert engine._openai_chat("system", "hello") == "cloudflare response"
         assert seen["url"].endswith("/ai/v1/chat/completions")
