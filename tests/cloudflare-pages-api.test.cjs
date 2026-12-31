@@ -181,6 +181,62 @@ test("backend responses larger than two MiB are rejected", async () => {
   }
 });
 
+test("forensic report HTML/PDF routes are proxied with integrity and attachment headers", async () => {
+  const originalFetch = globalThis.fetch;
+  let target;
+  globalThis.fetch = async (url, options) => {
+    target = { url: String(url), options };
+    return new Response("<html>forensic report</html>", {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="shadow313-forensic-report.html"',
+        "X-Shadow313-Manifest-SHA256": "a".repeat(64),
+        "X-Shadow313-Report-SHA256": "b".repeat(64),
+        "X-Shadow313-Audit-Status": "recorded",
+      },
+    });
+  };
+  try {
+    const response = await invoke("/api/shiatoali/cases/case-123/forensic-report?format=html", {
+      headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(target.url, "https://api.shadow313.example/api/shiatoali/cases/case-123/forensic-report?format=html");
+    assert.equal(target.options.headers.get("X-API-Key"), ENV.SHADOW313_BACKEND_API_KEY);
+    assert.match(response.headers.get("Content-Type"), /^text\/html/);
+    assert.match(response.headers.get("Content-Disposition"), /shadow313-forensic-report\.html/);
+    assert.equal(response.headers.get("X-Shadow313-Manifest-SHA256"), "a".repeat(64));
+    assert.equal(response.headers.get("X-Shadow313-Report-SHA256"), "b".repeat(64));
+    assert.equal(response.headers.get("X-Shadow313-Audit-Status"), "recorded");
+    assert.match(await response.text(), /forensic report/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("evidence manifest route is admitted as a protected JSON endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  let target;
+  globalThis.fetch = async (url) => {
+    target = String(url);
+    return new Response(JSON.stringify({ manifest_sha256: "a".repeat(64) }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    const response = await invoke("/api/shiatoali/cases/case-123/evidence-manifest", {
+      headers: { "X-API-Key": ENV.SHADOW313_CLIENT_API_KEY },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(target, "https://api.shadow313.example/api/shiatoali/cases/case-123/evidence-manifest");
+    assert.equal((await response.json()).manifest_sha256, "a".repeat(64));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("unimplemented ShiatoAli paths are not admitted by the proxy allowlist", async () => {
   const response = await invoke("/api/shiatoali/internal/admin");
   assert.equal(response.status, 404);
