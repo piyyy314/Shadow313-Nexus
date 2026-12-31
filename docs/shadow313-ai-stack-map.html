@@ -515,6 +515,34 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 
 </div>
 
+<section class="layer" id="ai-gateway-runtime">
+  <div class="layer-header" style="background:rgba(6,182,212,.10);border-bottom:1px solid rgba(6,182,212,.25);color:var(--cyan)">
+    <span>↗</span> BACKEND AI INFERENCE — CLOUDFLARE AI GATEWAY
+  </div>
+  <div class="layer-body">
+    <div class="layer-grid cols-3">
+      <div class="comp">
+        <div class="comp-title">1 · Cloudflare Pages Function</div>
+        <div class="comp-desc">Authenticates the client key, enforces route and body limits, and forwards only the separate backend credential to FastAPI.</div>
+      </div>
+      <div class="comp">
+        <div class="comp-title">2 · Shadow313 FastAPI</div>
+        <div class="comp-desc">The protected <code>POST /api/chat</code> route loads server-side AI configuration and calls the shared AIEngine. The browser never receives the Cloudflare token.</div>
+      </div>
+      <div class="comp">
+        <div class="comp-title">3 · Cloudflare AI Gateway REST</div>
+        <div class="comp-desc">Account-scoped <code>/ai/v1/chat/completions</code> endpoint. Sends Bearer authorization and <code>cf-aig-gateway-id</code>; model may be a supported <code>provider/model</code> or <code>@cf/...</code> Workers AI model.</div>
+      </div>
+    </div>
+    <div class="comp" style="margin-top:12px">
+      <div class="comp-title">Server-only runtime configuration</div>
+      <div class="comp-desc"><code>SHADOW313_AI_BACKEND=gateway</code> · <code>CF_ACCOUNT_ID</code> · <code>CF_AI_GATEWAY_ID</code> · <code>CF_AI_GATEWAY_API_TOKEN</code> · <code>CF_AI_GATEWAY_MODEL</code>. Optional <code>CF_AI_GATEWAY_ENDPOINT</code> overrides the account-derived REST URL. Legacy <code>AI_GATEWAY_*</code> names remain compatibility aliases.</div>
+      <div class="comp-desc" style="margin-top:8px;color:var(--amber)">Configuration and mocked integration tests do not prove a live provider connection. <code>GET /api/health</code> verifies the API service boundary; only a successful authenticated <code>POST /api/chat</code> verifies model inference.</div>
+    </div>
+    <p style="margin-top:12px;font-size:11px;color:var(--muted)">Security boundary: client key → Pages Function → backend API key → FastAPI → Cloudflare AI Gateway token. Never put backend or gateway credentials in HTML, JavaScript, or the public Pages bundle.</p>
+  </div>
+</section>
+
 <div class="footer">
   Shadow313 NEXUS v4.0.0 · Architecture Map · Ottawa, ON, Canada · pitty313@proton.me · 313-BIND Active
 </div>
