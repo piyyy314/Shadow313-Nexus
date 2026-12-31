@@ -220,7 +220,14 @@ class AIEngine:
         if self.backend == "gateway":
             if not self._api_key:
                 return False
-            if self._cloudflare_gateway and not self.gateway_id:
+            # Cloudflare's REST API auto-creates/routes third-party models
+            # through the default gateway when the header is omitted. Workers
+            # AI models require an explicit gateway ID.
+            if (
+                self._cloudflare_gateway
+                and self.model.startswith("@cf/")
+                and not self.gateway_id
+            ):
                 return False
         try:
             if self.backend == "ollama":
@@ -346,7 +353,7 @@ class AIEngine:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._api_key}",
         }
-        if self.backend == "gateway" and self._cloudflare_gateway:
+        if self.backend == "gateway" and self._cloudflare_gateway and self.gateway_id:
             headers["cf-aig-gateway-id"] = self.gateway_id
         req = urllib.request.Request(
             request_url,
