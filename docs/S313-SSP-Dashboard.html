@@ -210,8 +210,9 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <option>IA</option><option>IR</option><option>RA</option><option>SC</option><option>SI</option>
 </select>
 <select id="ctrl-status" onchange="filterControls()">
-<option value="">All Status</option>
-<option>Implemented</option><option>Exceeds</option><option>Planned</option><option>Not Implemented</option>
+<option value="">All Statuses</option>
+<option value="Example">Example / not assessed</option>
+<option value="Implemented">Implemented</option><option value="Exceeds">Exceeds</option><option value="Planned">Planned</option><option value="Not Implemented">Not Implemented</option>
 </select>
 </div>
 <div class="card" style="padding:0;overflow:visible">
@@ -467,6 +468,10 @@ const controls = [
 
 function renderControls(data) {
   const tbody = document.getElementById('ctrl-body');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="5" role="status" style="padding:18px;text-align:center;color:var(--muted)">No controls match the selected search, family, and status filters.</td></tr>';
+    return;
+  }
   tbody.innerHTML = data.map(c => {
     const sc = c.status === 'Exceeds' ? 'status-pass' :
                c.status === 'Implemented' ? 'status-pass' :
