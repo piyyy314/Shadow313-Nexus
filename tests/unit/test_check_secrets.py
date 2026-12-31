@@ -42,8 +42,10 @@ class SecretScannerTests(unittest.TestCase):
 
     def test_checks_all_assignments_on_a_line(self):
         content = (
-            "PRIVATE_KEY = " + repr("private_key")
-            + "; client_secret = " + repr("dummy-client-secret-value")
+            "PRIVATE_KEY = "
+            + repr("private_key")
+            + "; client_secret = "
+            + repr("dummy-client-secret-value")
         )
         self.assertEqual(
             list(check_secrets.violations("config/settings.py", content, {})),
@@ -92,10 +94,7 @@ class SecretScannerTests(unittest.TestCase):
                 )
 
     def test_multiple_assignments_on_one_line_are_all_examined(self):
-        content = (
-            'API_KEY = "${{ secrets.API_KEY }}"; '
-            'CLIENT_SECRET = "literal-secret-value"'
-        )
+        content = 'API_KEY = "${{ secrets.API_KEY }}"; ' 'CLIENT_SECRET = "literal-secret-value"'
         self.assertEqual(
             list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
             [1],
