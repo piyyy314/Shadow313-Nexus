@@ -41,7 +41,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 table{width:100%;border-collapse:collapse;font-size:12px}
 .table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 #ctrl-table{min-width:760px}
-#ctrl-status{width:190px;min-width:190px;max-width:100%;flex:0 0 190px}
+#ctrl-status{width:230px!important;min-width:230px!important;max-width:100%;flex:0 0 230px!important;box-sizing:border-box}
 th{background:var(--surface2);color:var(--muted);text-align:left;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
 td{padding:7px 10px;border-bottom:1px solid rgba(26,46,26,.5);vertical-align:top}
 tr:hover td{background:rgba(34,197,94,.03)}
@@ -148,7 +148,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="kpi"><div class="num green">Not assessed</div><div class="lbl">CRQC workstream sample</div><div class="sub">2 planned DW-1/DW-2</div></div>
 <div class="kpi"><div class="num amber">Not assessed</div><div class="lbl">NIST 800-53 mapping</div><div class="sub">Not assessed</div></div>
 <div class="kpi"><div class="num amber">Not assessed</div><div class="lbl">CMMC L2 mapping</div><div class="sub">Not assessed</div></div>
-<div class="kpi"><div class="num cyan">NOT ASSESSED</div><div class="lbl">FIPS 199 category</div><div class="sub">No categorization evidence</div></div>
+<div class="kpi"><div class="num cyan kpi-long-label">NOT ASSESSED</div><div class="lbl">FIPS 199 category</div><div class="sub">No categorization evidence</div></div>
 <div class="kpi"><div class="num purple kpi-long-label">FIPS 205 · not implemented</div><div class="lbl">Signature Standard</div><div class="sub">Not implemented by this demo</div></div>
 <div class="kpi"><div class="num green">✅</div><div class="lbl">Privacy compliance not assessed</div><div class="sub">No privacy audit evidence</div></div>
 </div>
