@@ -82,6 +82,12 @@ def main() -> int:
             errors.append(f"MISSING HTML FILE: {source_file.relative_to(ROOT)}")
             continue
         source = source_file.relative_to(ROOT).as_posix()
+        archive_prefix = "docs/archive/original-html-before-2026-12-18-honesty-sync/"
+        if source.startswith(archive_prefix) and source != archive_prefix + "index.html":
+            # Immutable historical source snapshots keep their original relative
+            # navigation, which belongs to the source-site layout. Audit the
+            # archive index and every active page; do not rewrite the originals.
+            continue
         source_page = page(source)
         if source_page is None:
             errors.append(f"UNREADABLE HTML: {source}")
