@@ -66,6 +66,28 @@ class SecretScannerTests(unittest.TestCase):
         line = "PRIVATE_KEY = " + repr("private_key")
         self.assertEqual(list(check_secrets.violations("shadow313_sdk/models.py", line, {})), [1])
 
+    def test_detects_unquoted_dotenv_and_yaml_credentials(self):
+        for content in (
+            "client_secret=synthetic-test-value",
+            "client_secret: synthetic-test-value",
+            '"client_secret": "synthetic-test-value"',
+        ):
+            with self.subTest(content=content):
+                self.assertEqual(
+                    list(check_secrets.violations("config/settings.yml", content, {})),
+                    [1],
+                )
+
+    def test_multiple_assignments_on_one_line_are_all_examined(self):
+        content = (
+            'API_KEY = "${{ secrets.API_KEY }}"; '
+            'CLIENT_SECRET = "literal-secret-value"'
+        )
+        self.assertEqual(
+            list(check_secrets.violations(".github/workflows/ci.yml", content, {})),
+            [1],
+        )
+
     def test_dynamic_reference_with_literal_suffix_is_detected(self):
         content = "SHADOW313_API_KEY = " + repr("${{ secrets.SHADOW313_API_KEY }}-suffix")
         self.assertEqual(
