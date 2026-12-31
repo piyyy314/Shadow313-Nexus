@@ -298,7 +298,7 @@ test('Cloudflare Pages gateway uses the explicit route allowlist', () => {
   const cf = fs.readFileSync(
     path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
   const routes = source => source.split('\n')
-    .filter(line => line.includes('/^\\/api\\/'))
+    .filter(line => /^\s*\["(?:GET|POST|PATCH)", \/\^\\/api\\//.test(line))
     .map(line => line.slice(line.indexOf('/^'), line.indexOf('$/') + 2));
   assert.deepEqual(routes(cf), [
     '/^\\/api\\/(modules|attck\\/coverage|bind|audit|audit\\/chain|stream|events)$/',
@@ -307,6 +307,8 @@ test('Cloudflare Pages gateway uses the explicit route allowlist', () => {
     '/^\\/api\\/(detect|webshell\\/scan|bind\\/create|mobile\\/scan|scan\\/recon|scan\\/vuln|chat)$/',
     '/^\\/api\\/shiatoali\\/(health|events|alerts|cases)$/',
     '/^\\/api\\/shiatoali\\/cases\\/[^/]+$/',
+    '/^\\/api\\/shiatoali\\/cases\\/[^/]+\\/evidence-manifest$/',
+    '/^\\/api\\/shiatoali\\/cases\\/[^/]+\\/forensic-report$/',
     '/^\\/api\\/shiatoali\\/(events|cases)$/',
     '/^\\/api\\/shiatoali\\/cases\\/[^/]+$/',
   ]);
