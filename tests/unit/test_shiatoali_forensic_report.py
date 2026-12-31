@@ -149,6 +149,7 @@ def test_forensic_report_api_is_authenticated_and_audited(tmp_path, monkeypatch)
     assert html_digest in exports[0]["details"]
     assert pdf_digest in exports[1]["details"]
 
+
 def test_evidence_manifest_api_is_authenticated_and_audited(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
