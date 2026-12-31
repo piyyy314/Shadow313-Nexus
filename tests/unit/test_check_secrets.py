@@ -26,6 +26,30 @@ class SecretScannerTests(unittest.TestCase):
             [2],
         )
 
+    def test_detects_json_quoted_credential_key(self):
+        content = '{" + '"client_secret"' + ": " + repr("dummy-client-secret-value") + "}"
+        self.assertEqual(
+            list(check_secrets.violations("config/settings.json", content, {})),
+            [1],
+        )
+
+    def test_detects_unquoted_dotenv_credential(self):
+        content = "CLIENT_SECRET=" + "dummy-client-secret-value"
+        self.assertEqual(
+            list(check_secrets.violations(".env", content, {})),
+            [1],
+        )
+
+    def test_checks_all_assignments_on_a_line(self):
+        content = (
+            "PRIVATE_KEY = " + repr("private_key")
+            + "; client_secret = " + repr("dummy-client-secret-value")
+        )
+        self.assertEqual(
+            list(check_secrets.violations("config/settings.py", content, {})),
+            [1],
+        )
+
     def test_detects_token_in_generated_tracked_tree(self):
         content = "access_token = " + repr("dummy-access-token-value")
         path = "shadow313-pytest-recovery-fixture/config.py"
