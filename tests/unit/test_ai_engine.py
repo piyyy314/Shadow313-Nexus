@@ -1,5 +1,4 @@
 """Unit tests — shadow313.core.ai_engine v4"""
-
 import pytest
 from shadow313.core.ai_engine import AIEngine
 
@@ -189,12 +188,10 @@ class TestAIEngineConfig:
         )
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "cloudflare-api-token")
         monkeypatch.delenv("AI_GATEWAY_ID", raising=False)
-        engine = AIEngine(
-            {
-                "backend": "gateway",
-                "model": "@cf/meta/llama-3.1-8b-instruct",
-            }
-        )
+        engine = AIEngine({
+            "backend": "gateway",
+            "model": "@cf/meta/llama-3.1-8b-instruct",
+        })
 
         assert engine.is_available() is False
 
@@ -205,23 +202,19 @@ class TestAIEngineConfig:
         )
         monkeypatch.setenv("AI_GATEWAY_API_KEY", "cloudflare-api-token")
         monkeypatch.setenv("AI_GATEWAY_ID", "default")
-        engine = AIEngine(
-            {
-                "backend": "gateway",
-                "model": "@cf/meta/llama-3.1-8b-instruct",
-            }
-        )
+        engine = AIEngine({
+            "backend": "gateway",
+            "model": "@cf/meta/llama-3.1-8b-instruct",
+        })
 
         assert engine.is_available() is True
 
     def test_gateway_endpoint_can_be_overridden_by_environment(self, monkeypatch):
         monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example/v1")
-        engine = AIEngine(
-            {
-                "backend": "gateway",
-                "endpoint": "http://ollama:11434",
-            }
-        )
+        engine = AIEngine({
+            "backend": "gateway",
+            "endpoint": "http://ollama:11434",
+        })
         assert engine.endpoint == "https://gateway.example/v1"
 
     def test_cloudflare_gateway_sends_account_api_request_and_gateway_id(self, monkeypatch):
@@ -323,11 +316,10 @@ def test_cloud_backends_select_their_provider_default_endpoint(monkeypatch):
 
 def test_cloud_backend_replaces_compose_local_ollama_default(monkeypatch):
     monkeypatch.setenv("AI_GATEWAY_ENDPOINT", "https://gateway.example/v1")
-    gateway = AIEngine(
-        {
-            "backend": "gateway",
-            "endpoint": "http://ollama:11434",
-        }
-    )
+    gateway = AIEngine({
+        "backend": "gateway",
+        "endpoint": "http://ollama:11434",
+    })
 
     assert gateway.endpoint == "https://gateway.example/v1"
+
