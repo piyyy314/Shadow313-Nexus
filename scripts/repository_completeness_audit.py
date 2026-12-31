@@ -322,9 +322,7 @@ def scan_ast(state: AuditState, source_roots: tuple[str, ...]) -> None:
                                     vals = [literal_string(x).upper() for x in kw.value.elts]
                                     method = ",".join(vals) or "ROUTE"
                         auth = route_has_auth_hint(node, source_lines)
-                        path_parts = [
-                            part for part in route_path.strip("/").split("/") if part
-                        ]
+                        path_parts = [part for part in route_path.strip("/").split("/") if part]
                         tokens = [
                             node.name,
                             route_path.strip("/").replace("/", "_"),
@@ -550,7 +548,8 @@ def scan_text(state: AuditState) -> None:
             fingerprint = hashlib.sha256(line.encode("utf-8")).hexdigest()
             approved_fixture = fingerprint in fixtures.get(rp, [])
             unapproved = [
-                item for item in assignments
+                item
+                for item in assignments
                 if is_secret_candidate(rp, item.group(1), item.group(2))
             ]
             if unapproved and not approved_fixture:
