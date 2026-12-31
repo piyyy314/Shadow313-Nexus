@@ -19,3 +19,9 @@ These files preserve the original Shadow313 NEXUS dashboard and research content
 - The article's 0.2199 ms figure is an illustrative hash-chain recomputation timing, not a mean-time-to-detect measurement or a verified product vulnerability.
 
 Do not overwrite these archival files when updating the current dashboards. Current pages should link to this archive and state their evidence date/status separately.
+
+## Pre-December 18 source set
+
+A second archive set preserves **35 HTML files verbatim** from parent revision `b6145ac8df49ee4d4670fffa45b55fada06624e5`, immediately before commit `29c46307` ("fix(site): correct residual HTML crypto and metric claims"). The source set includes the main dashboards, APT simulation, PQC migration graph, threat board, homepage, tool pages, and the corresponding local_bundle copies.
+
+Browse the [35-file pre-correction snapshot set](pre-2026-12-18/). These copies preserve the original text and embedded values for comparison. They are not current implementation claims and should not be copied back into live pages without reconciling them against source code, test artifacts, and the December 18 corrections.
