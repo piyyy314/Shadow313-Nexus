@@ -92,6 +92,15 @@ def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
     )
     assert len(findings) == 1
 
+def test_secret_audit_does_not_exempt_your_prefixed_credentials(tmp_path):
+    value = "your" + "-credential-value-2026"
+    findings = _secret_findings(
+        tmp_path,
+        "config/settings.py",
+        "api_key = " + repr(value),
+    )
+    assert len(findings) == 1
+
 
 def test_secret_audit_does_not_exempt_short_tokens(tmp_path):
     findings = _secret_findings(
