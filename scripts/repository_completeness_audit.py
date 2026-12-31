@@ -78,7 +78,7 @@ SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
 )
 PLACEHOLDER_SECRET_RE = re.compile(
-    r"(?i)^(changeme|example|placeholder|replace[_-]?me|your[_-]?.*|test|dummy|none|null|\*+)$"
+    r"(?i)^(changeme|example|placeholder|replace[_-]?me|test|dummy|none|null|\*+)$"
 )
 FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(
