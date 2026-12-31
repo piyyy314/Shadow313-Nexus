@@ -82,9 +82,8 @@ def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(monkeypat
     assert response.status_code == 503
     assert response.json()["detail"] == "AI backend is disabled"
 
-def test_chat_endpoint_routes_real_ai_engine_through_cloudflare(
-    monkeypatch, tmp_path
-):
+
+def test_chat_endpoint_routes_real_ai_engine_through_cloudflare(monkeypatch, tmp_path):
     monkeypatch.setattr(Config, "CONFIG_PATH", tmp_path / "config.yaml")
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "gateway")
     monkeypatch.setenv("SHADOW313_AI_MODEL", "local-model-should-be-overridden")
@@ -103,9 +102,7 @@ def test_chat_endpoint_routes_real_ai_engine_through_cloudflare(
         captured["authorization"] = request.get_header("Authorization")
         captured["gateway_id"] = request.get_header("Cf-aig-gateway-id")
         captured["payload"] = json.loads(request.data)
-        return BytesIO(
-            b'{"choices":[{"message":{"content":"Cloudflare routed response"}}]}'
-        )
+        return BytesIO(b'{"choices":[{"message":{"content":"Cloudflare routed response"}}]}')
 
     monkeypatch.setattr(ai_engine.urllib.request, "urlopen", fake_urlopen)
     tmp_path.chmod(0o700)
