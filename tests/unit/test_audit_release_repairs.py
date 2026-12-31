@@ -15,12 +15,7 @@ def binder():
 
 
 def test_delivery_forces_tracking_of_ignored_artifacts():
-    workflow = (
-        Path(__file__).resolve().parents[2]
-        / ".github"
-        / "workflows"
-        / "deliver.yml"
-    )
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deliver.yml"
     content = workflow.read_text()
     assert "delivery-records-${{ github.run_id }}" in content
     assert "retention-days: 30" in content
