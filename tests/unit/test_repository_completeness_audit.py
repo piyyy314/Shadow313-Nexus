@@ -90,12 +90,17 @@ def test_secret_audit_ignores_shell_comments_and_message_examples():
 
     comment = "# export " + "HETZNER_API_TOKEN=" + repr("placeholder-token")
     message = (
-        '[[ -z "    findings = _secret_findings(
-        tmp_path,
-        "tests/fixtures/settings.py",
-        'database_password = "prod-db-password-2026"',
+        '[[ -z "$' + '{HETZNER_API_TOKEN:-}'
+        + ' ]] && err "Set HETZNER_API_TOKEN first: export '
+        + "HETZNER_API_TOKEN="
+        + repr("placeholder-token")
+        + '"'
     )
-    assert len(findings) == 1
+    active = "export " + "HETZNER_API_TOKEN=" + repr("fixture-secret-value")
+
+    assert secret_assignment_matches("infra/hetzner/create_vps.sh", comment) == []
+    assert secret_assignment_matches("infra/hetzner/create_vps.sh", message) == []
+    assert secret_assignment_matches("infra/hetzner/create_vps.sh", active)
 
 
 def test_secret_audit_does_not_exempt_ci_prefixed_credentials(tmp_path):
