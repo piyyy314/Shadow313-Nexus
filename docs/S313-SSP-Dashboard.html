@@ -30,6 +30,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
 .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
 .kpi .num{font-size:32px;font-weight:700;line-height:1}
+.kpi .num.kpi-long-label{font-size:clamp(16px,1.5vw,20px);line-height:1.25;max-width:100%;overflow-wrap:anywhere}
 .kpi .lbl{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
 .kpi .sub{font-size:10px;color:var(--muted);margin-top:2px}
 .green{color:var(--green)} .red{color:var(--red)} .amber{color:var(--amber)} .cyan{color:var(--cyan)} .purple{color:var(--purple)}
@@ -38,6 +39,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .card h3{font-size:13px;color:var(--green);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
 /* Table */
 table{width:100%;border-collapse:collapse;font-size:12px}
+.table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#ctrl-table{min-width:760px}
+#ctrl-status{width:320px!important;min-width:280px!important;flex:1 1 320px!important;box-sizing:border-box;padding-right:30px}@media(max-width:480px){#ctrl-status{width:100%!important;min-width:0!important;flex:1 1 100%!important}}
 th{background:var(--surface2);color:var(--muted);text-align:left;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
 td{padding:7px 10px;border-bottom:1px solid rgba(26,46,26,.5);vertical-align:top}
 tr:hover td{background:rgba(34,197,94,.03)}
@@ -141,13 +145,14 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <div class="kpi-row">
 <div class="kpi"><div class="num green">CI</div><div class="lbl">CI workflow link</div><div class="sub"><a href="https://github.com/piyyy314/Shadow313-Nexus/actions/workflows/shadow313-ci.yml">View CI results</a></div></div>
 <div class="kpi"><div class="num green">Not assessed</div><div class="lbl">Illustrative posture</div><div class="sub">Not assessed</div></div>
-<div class="kpi"><div class="num green">Not assessed</div><div class="lbl">CRQC workstream sample</div><div class="sub">2 planned DW-1/DW-2</div></div>
+<div class="kpi"><div class="num green">Not assessed</div><div class="lbl">CRQC workstream sample</div><div class="sub">DW-1 scoped ledger/trust-registry signing; DW-2 HSM custody open</div></div>
 <div class="kpi"><div class="num amber">Not assessed</div><div class="lbl">NIST 800-53 mapping</div><div class="sub">Not assessed</div></div>
 <div class="kpi"><div class="num amber">Not assessed</div><div class="lbl">CMMC L2 mapping</div><div class="sub">Not assessed</div></div>
-<div class="kpi"><div class="num cyan">NOT ASSESSED</div><div class="lbl">FIPS 199 category</div><div class="sub">No categorization evidence</div></div>
-<div class="kpi"><div class="num purple">FIPS 205 · not implemented</div><div class="lbl">Signature Standard</div><div class="sub">Not implemented by this demo</div></div>
+<div class="kpi"><div class="num cyan kpi-long-label">NOT ASSESSED</div><div class="lbl">FIPS 199 category</div><div class="sub">No categorization evidence</div></div>
+<div class="kpi"><div class="num purple kpi-long-label" style="display:block;width:100%;min-height:38px;font-size:14px;line-height:1.25;white-space:normal;overflow:visible;overflow-wrap:anywhere">FIPS 205<br><span style="display:block;font-size:12px">not implemented</span></div><div class="lbl">Signature Standard</div><div class="sub">Not implemented by this demo</div></div>
 <div class="kpi"><div class="num green">✅</div><div class="lbl">Privacy compliance not assessed</div><div class="sub">No privacy audit evidence</div></div>
 </div>
+<details class="card" style="margin:0 0 16px"><summary style="cursor:pointer;font-weight:700;color:var(--cyan)">Historical dashboard snapshot — October 28, 2026 (original wording and reported values)</summary><p style="margin:12px 0;font-size:12px;color:var(--muted);line-height:1.7">The original October 28 dashboard is preserved in the <a href="/docs/archive/S313-SSP-Dashboard-2026-10-28.html">October 28 archive</a>; the immediately pre-correction version is preserved in the <a href="/docs/archive/S313-SSP-Dashboard-pre-2026-12-18.html">December 17 snapshot</a>. It reported 4,140 tests GREEN, 12/14 CRQC items closed, SLH-DSA deployed, ML-KEM-1024 active, IPFS-anchored receipts, and a FIPS 199 Moderate category/FedRAMP Moderate posture. These are historical dashboard assertions, not current CI results or independently validated authorization evidence. The October 20 dashboard separately reported 4,107 tests.</p><p style="margin:0 0 12px;font-size:12px;color:var(--muted);line-height:1.7">The December 18 verification corrected the current implementation record: ML-DSA-65 signing is implemented only for ledger/trust-registry entries; SLH-DSA receipts remain simulated/unverified; ML-KEM key establishment is not implemented; HSM custody remains open; and FedRAMP/CMMC are not assessed.</p></details>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
 <div class="card">
 <h3>System Description</h3>
@@ -180,7 +185,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
   │  ILLUSTRATIVE REFERENCE BOUNDARY — NOT DEPLOYED                                                  │
   │                                                                         │
   │  ┌──────────────┐    ┌──────────────┐    ┌──────────────────────────┐  │
-  │  │ Vercel Edge  │    │ Azure AD B2C │    │ Azure Key Vault (FIPS    │  │
+  │  │ Cloudflare Pages │    │ Azure AD B2C │    │ Azure Key Vault (FIPS    │  │
   │  │ (CDN + API)  │◄──►│ (OIDC Auth)  │◄──►│ 140-2 HSM)              │  │
   │  └──────────────┘    └──────────────┘    └──────────────────────────┘  │
   │          │                                                              │
@@ -205,15 +210,18 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <option>IA</option><option>IR</option><option>RA</option><option>SC</option><option>SI</option>
 </select>
 <select id="ctrl-status" onchange="filterControls()">
-<option value="">All Status</option>
-<option>Implemented</option><option>Exceeds</option><option>Planned</option><option>Not Implemented</option>
+<option value="">All Statuses</option>
+<option value="Example">Example / not assessed</option>
+<option value="Implemented">Implemented</option><option value="Exceeds">Exceeds</option><option value="Planned">Planned</option><option value="Not Implemented">Not Implemented</option>
 </select>
 </div>
-<div class="card" style="padding:0;overflow:hidden">
+<div class="card" style="padding:0;overflow:visible">
+<div class="table-scroll" role="region" aria-label="Controls matrix" tabindex="0">
 <table id="ctrl-table">
 <thead><tr><th>Control</th><th>Title</th><th>Implementation</th><th>Status</th><th>Notes</th></tr></thead>
 <tbody id="ctrl-body"></tbody>
 </table>
+</div>
 </div>
 </div>
 <!-- POA&M -->
@@ -232,7 +240,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <tr><td><span class="sev-high">P2</span></td><td>SA-1, SA-9</td><td>External system service agreements; SA policy</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>MA-1, MA-2, MA-4</td><td>Maintenance policy + controlled maintenance procedures</td><td>Q1 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>MP-1 through MP-7</td><td>Media protection policy + sanitization procedures</td><td>Q1 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
-<tr><td><span class="sev-high">P2</span></td><td>SR-1, SR-2, SR-3</td><td>Supply chain risk plan (Vercel, Azure, pyspx, IPFS)</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
+<tr><td><span class="sev-high">P2</span></td><td>SR-1, SR-2, SR-3</td><td>Supply chain risk plan (Cloudflare Pages, Azure, pyspx, IPFS)</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>CP-1, CP-2, CP-4</td><td>Contingency plan document + test (BCP/DR)</td><td>Q1 2027</td><td>Medium</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-high">P2</span></td><td>DW-2: HSM key storage</td><td>HSM custody (DW-2 open; currently OS-keychain-wrapped keys)</td><td>Q1 2027</td><td>High</td><td><span class="status-planned">Planned</span></td></tr>
 <tr><td><span class="sev-medium">P3</span></td><td>AU-1, AU-4–AU-8, AU-12</td><td>Audit policy + log management enhancements</td><td>Q2 2027</td><td>Low</td><td><span class="status-planned">Planned</span></td></tr>
@@ -304,7 +312,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <!-- CRYPTOGRAPHY -->
 <div class="section" id="crypto">
 <div class="card">
-<h3>Cryptographic Component Inventory (PQC standards (implementation not assessed))</h3>
+<h3>Cryptographic Component Inventory (PQC: scoped ML-DSA-65 ledger/trust-registry signing; other claims not assessed)</h3>
 <table>
 <thead><tr><th>ID</th><th>Algorithm</th><th>Standard</th><th>Purpose</th><th>Key Size</th><th>Quantum Safe</th><th>HNDL Window</th><th>Status</th></tr></thead>
 <tbody>
@@ -348,7 +356,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 </div>
 <div class="ic-row"><div class="ic-sys">Azure AD B2C</div><div class="ic-flow">Auth tokens (inbound) — OIDC federation</div><div class="ic-ctrl">TLS 1.3, OIDC, MFA, rotating refresh tokens</div><div><span class="sev-medium">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">Azure Key Vault</div><div class="ic-flow">Secrets (inbound) — Managed Identity</div><div class="ic-ctrl">FIPS 140-2 HSM, Managed Identity, RBAC</div><div><span class="sev-medium">Not assessed</span></div></div>
-<div class="ic-row"><div class="ic-sys">Vercel CDN</div><div class="ic-flow">Static assets (outbound) — CDN delivery</div><div class="ic-ctrl">TLS 1.3, CSP headers, no security data</div><div><span class="sev-medium">Not assessed</span></div></div>
+<div class="ic-row"><div class="ic-sys">Cloudflare Pages</div><div class="ic-flow">Static assets (outbound) — CDN delivery</div><div class="ic-ctrl">TLS 1.3, CSP headers, no security data</div><div><span class="sev-medium">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">OpenAI API</div><div class="ic-flow">Chat queries (outbound) — AI inference only</div><div class="ic-ctrl">TLS 1.3, no security data transmitted</div><div><span class="sev-medium">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">IPFS integration concept</div><div class="ic-flow">Optional IPFS integration concept — not connected</div><div class="ic-ctrl">No signature or IPFS anchor is generated or verified by this demo</div><div><span class="sev-low">Not assessed</span></div></div>
 <div class="ic-row"><div class="ic-sys">Hugging Face</div><div class="ic-flow">Detection target only — not used by platform</div><div class="ic-ctrl">N/A — detection target, no data flow</div><div><span class="sev-medium">Not assessed</span></div></div>
@@ -361,7 +369,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <tbody>
 <tr><td>Azure AD B2C</td><td>Auth tokens only</td><td>Not verified for this deployment</td><td><span class="sev-medium">Not assessed</span></td></tr>
 <tr><td>Azure Key Vault</td><td>Secrets (FIPS HSM)</td><td>Not verified for this deployment</td><td><span class="sev-medium">Not assessed</span></td></tr>
-<tr><td>Vercel</td><td>Static assets only</td><td>Not verified for this deployment</td><td><span class="sev-medium">Not assessed</span></td></tr>
+<tr><td>Cloudflare Pages</td><td>Static assets and Pages Functions</td><td>Not verified for this deployment</td><td><span class="sev-medium">Not assessed</span></td></tr>
 <tr><td>OpenAI API</td><td>Chat queries (no security data)</td><td>Not verified for this deployment</td><td><span class="sev-medium">Not assessed</span></td></tr>
 <tr><td>IPFS</td><td>Public data only (receipts)</td><td>Not verified for this deployment</td><td><span class="sev-medium">Not assessed</span></td></tr>
 <tr><td>pyspx (library)</td><td>Cryptographic operations</td><td>Dependency provenance not assessed</td><td><span class="sev-medium">Not assessed</span></td></tr>
@@ -392,7 +400,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 <tr><td><strong>MP — Media Protection</strong></td><td>MP-1 through MP-7</td><td><span class="sev-high">High</span></td><td>No media sanitization controls</td></tr>
 <tr><td><strong>PS — Personnel Security</strong></td><td>PS-1 through PS-8</td><td><span class="sev-high">High</span></td><td>No screening, no access agreements</td></tr>
 <tr><td><strong>SR — Supply Chain Risk</strong></td><td>SR-1, SR-2, SR-3, SR-5</td><td><span class="sev-medium">Medium</span></td><td>New Rev 5 family — entirely undocumented</td></tr>
-<tr><td><strong>SA — System Acquisition</strong></td><td>SA-1, SA-9, SA-11</td><td><span class="sev-medium">Medium</span></td><td>SA-11 in POA&amp;M SA-9 critical for Vercel/Azure</td></tr>
+<tr><td><strong>SA — System Acquisition</strong></td><td>SA-1, SA-9, SA-11</td><td><span class="sev-medium">Medium</span></td><td>SA-11 in POA&amp;M SA-9 critical for Cloudflare/Azure</td></tr>
 <tr><td><strong>PE — Physical &amp; Env.</strong></td><td>PE-1, PE-6</td><td><span class="sev-low">Low</span></td><td>Cloud-inherited — document inheritance</td></tr>
 </tbody>
 </table>
@@ -460,6 +468,10 @@ const controls = [
 
 function renderControls(data) {
   const tbody = document.getElementById('ctrl-body');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="5" role="status" style="padding:18px;text-align:center;color:var(--muted)">No controls match the selected search, family, and status filters.</td></tr>';
+    return;
+  }
   tbody.innerHTML = data.map(c => {
     const sc = c.status === 'Exceeds' ? 'status-pass' :
                c.status === 'Implemented' ? 'status-pass' :
@@ -497,5 +509,10 @@ renderControls(controls);
 <a href="/terms" style="color:#475569;text-decoration:none;">Terms</a> &nbsp;·&nbsp;
 MIT License &nbsp;·&nbsp; <span style="color:#22c55e;">Test status: see live CI results</span> &nbsp;·&nbsp; <span style="color:#a78bfa;">PQC standards (implementation not assessed)</span>
 </footer>
+<section id="original-html-archive" aria-labelledby="original-html-archive-title" style="max-width:1100px;margin:32px auto;padding:18px 22px;border:1px solid rgba(34,197,94,.28);border-radius:10px;background:#07110b;color:#e2e8f0;font:14px/1.6 system-ui,sans-serif">
+<h2 id="original-html-archive-title" style="margin:0 0 8px;font-size:17px">Original writings and historical data archive</h2>
+<p style="margin:0 0 10px;color:#a7b8ad">The verbatim pre-correction HTML versions are preserved for historical comparison, including their original narratives, metric labels, and embedded data. Archived figures are historical source material, not current verified measurements.</p>
+<a href="/docs/archive/original-html-before-2026-12-18-honesty-sync/index.html" style="color:#4ade80;font-weight:700">Open the 35 original HTML snapshots →</a>
+</section>
 </body>
 </html>

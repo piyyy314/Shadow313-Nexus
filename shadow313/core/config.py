@@ -27,6 +27,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "model": "mistral:7b",
             "endpoint": "http://localhost:11434",
             "openai_api_key": "",
+            "gateway_api_key": "",
+            "gateway_id": "",
             "context_window": 8192,
             "timeout": 120,
         },

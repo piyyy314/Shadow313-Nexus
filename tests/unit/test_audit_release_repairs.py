@@ -15,12 +15,7 @@ def binder():
 
 
 def test_delivery_forces_tracking_of_ignored_artifacts():
-    workflow = (
-        Path(__file__).resolve().parents[2]
-        / ".github"
-        / "workflows"
-        / "deliver.yml"
-    )
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deliver.yml"
     content = workflow.read_text()
     assert "delivery-records-${{ github.run_id }}" in content
     assert "retention-days: 30" in content
@@ -158,20 +153,16 @@ def test_audit_numeric_validation_and_remote_auth(monkeypatch):
     assert remote.get("/api/audit/chain").status_code in (401, 503)
 
 
-@pytest.mark.parametrize(
-    "endpoint", ["https://ai-gateway.vercel.sh", "https://ai-gateway.vercel.sh/v1"]
-)
+@pytest.mark.parametrize("endpoint", ["https://gateway.example", "https://gateway.example/v1"])
 def test_gateway_url_and_key_without_network(monkeypatch, endpoint):
     from shadow313.core.ai_engine import AIEngine
 
     monkeypatch.setenv("AI_GATEWAY_API_KEY", "fixture")
     engine = AIEngine({"backend": "gateway", "endpoint": endpoint})
-    with patch(
-        "urllib.request.urlopen", side_effect=OSError("intercepted")
-    ) as send:
+    with patch("urllib.request.urlopen", side_effect=OSError("intercepted")) as send:
         engine.chat("test")
     req = send.call_args.args[0]
-    assert req.full_url == "https://ai-gateway.vercel.sh/v1/chat/completions"
+    assert req.full_url == "https://gateway.example/v1/chat/completions"
     assert req.headers["Authorization"] == "Bearer fixture"
 
 

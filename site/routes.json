@@ -360,7 +360,7 @@
     },
     {
       "source": "/mttd-analysis",
-      "destination": "/docs/race-condition-ids-comparison.html"
+      "destination": "/docs/s313-apt-simulation.html"
     },
     {
       "source": "/blackcat-lateral",

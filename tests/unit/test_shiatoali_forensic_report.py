@@ -143,10 +143,58 @@ def test_forensic_report_api_is_authenticated_and_audited(tmp_path, monkeypatch)
 
     audited_case = store.get_case(case["case_id"])
     exports = [
-        item
-        for item in audited_case["activity"]
-        if item["action"] == "forensic_report_exported"
+        item for item in audited_case["activity"] if item["action"] == "forensic_report_exported"
     ]
     assert len(exports) == 2
     assert html_digest in exports[0]["details"]
     assert pdf_digest in exports[1]["details"]
+
+
+def test_evidence_manifest_api_is_authenticated_and_audited(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from shadow313.api.server import create_app
+    from shadow313.v4.shiatoali.service import EventInput, ShiatoAliStore
+
+    database = tmp_path / "evidence-manifest.sqlite3"
+    monkeypatch.setenv("SHIAATOALI_DB_PATH", str(database))
+    store = ShiatoAliStore(database)
+    ingested = store.ingest(
+        EventInput(
+            source="windows",
+            host="manifest-endpoint",
+            event_type="process_creation",
+            message="powershell.exe -EncodedCommand AAAA",
+            severity="high",
+            timestamp="2026-12-26T10:00:00+00:00",
+            event_id="evidence-manifest-event",
+        )
+    )
+    case = store.create_case(
+        title="Evidence manifest API test",
+        alert_id=ingested["alerts_created"][0]["alert_id"],
+        created_by="test-analyst",
+    )
+    client = TestClient(create_app(api_key="evidence-manifest-test-key"))
+    endpoint = f"/api/shiatoali/cases/{case['case_id']}/evidence-manifest"
+
+    denied = client.get(endpoint)
+    assert denied.status_code == 401
+
+    response = client.get(
+        endpoint,
+        headers={"x-api-key": "evidence-manifest-test-key"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["case_id"] == case["case_id"]
+    assert body["evidence_count"] >= 1
+    assert len(body["manifest_sha256"]) == 64
+    assert body["audit"]["audit_status"] == "recorded"
+
+    audited_case = store.get_case(case["case_id"])
+    exports = [
+        item for item in audited_case["activity"] if item["action"] == "evidence_manifest_exported"
+    ]
+    assert len(exports) == 1
+    assert body["manifest_sha256"] in exports[0]["details"]

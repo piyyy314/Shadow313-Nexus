@@ -23,6 +23,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 .finding-title{font-size:12px;font-weight:700;color:#22c55e;margin-bottom:4px;}
 .finding-body{font-size:10px;color:var(--muted);line-height:1.6;}
 .data-table{width:100%;border-collapse:collapse;font-size:11px;}
+.data-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
 .data-table th{text-align:left;padding:8px 12px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--border);}
 .data-table td{padding:8px 12px;border-bottom:1px solid rgba(30,41,59,0.3);}
 .data-table tr:last-child td{border-bottom:none;}
@@ -68,7 +69,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 
 <div class="panel">
   <div class="panel-hdr"><span class="panel-title" style="color:#22c55e;">Data Table</span></div>
-  <table class="data-table"><thead><tr><th>Scenario</th><th>Entry</th><th>Delay</th><th>Comp.</th><th>Loss</th><th>vs Hard.</th><th>Effective?</th></tr></thead><tbody><tr><td>TW-01</td><td>Canary SWIFT Admin Account</td><td>Honeytoken</td><td>0.5h</td><td>$500</td><td>72%</td><td>95</td></tr><tr><td>TW-10</td><td>Out-of-Schedule Credential Sync</td><td>Behavioral</td><td>0.5h</td><td>$400</td><td>92%</td><td>94</td></tr><tr><td>TW-07</td><td>Canary Database Credential</td><td>Honeytoken</td><td>1.0h</td><td>$800</td><td>88%</td><td>93</td></tr><tr><td>TW-03</td><td>Cross-Institution Login Velocity</td><td>Behavioral</td><td>1.0h</td><td>$2,000</td><td>85%</td><td>92</td></tr><tr><td>TW-12</td><td>Simultaneous Multi-Inst Login</td><td>Behavioral</td><td>1.5h</td><td>$2,500</td><td>95%</td><td>96</td></tr><tr><td>TW-05</td><td>New Source IP for SWIFT Admin</td><td>Behavioral</td><td>2.0h</td><td>$1,500</td><td>90%</td><td>89</td></tr><tr><td>TW-15</td><td>New Beneficiary Account Alert</td><td>Behavioral</td><td>2.0h</td><td>$3,000</td><td>88%</td><td>78</td></tr></tbody></table>
+  <div class="data-table-scroll" role="region" aria-label="Analysis data table" tabindex="0"><table class="data-table"><thead><tr><th>Scenario</th><th>Entry</th><th>Delay</th><th>Comp.</th><th>Loss</th><th>vs Hard.</th><th>Effective?</th></tr></thead><tbody><tr><td>TW-01</td><td>Canary SWIFT Admin Account</td><td>Honeytoken</td><td>0.5h</td><td>$500</td><td>72%</td><td>95</td></tr><tr><td>TW-10</td><td>Out-of-Schedule Credential Sync</td><td>Behavioral</td><td>0.5h</td><td>$400</td><td>92%</td><td>94</td></tr><tr><td>TW-07</td><td>Canary Database Credential</td><td>Honeytoken</td><td>1.0h</td><td>$800</td><td>88%</td><td>93</td></tr><tr><td>TW-03</td><td>Cross-Institution Login Velocity</td><td>Behavioral</td><td>1.0h</td><td>$2,000</td><td>85%</td><td>92</td></tr><tr><td>TW-12</td><td>Simultaneous Multi-Inst Login</td><td>Behavioral</td><td>1.5h</td><td>$2,500</td><td>95%</td><td>96</td></tr><tr><td>TW-05</td><td>New Source IP for SWIFT Admin</td><td>Behavioral</td><td>2.0h</td><td>$1,500</td><td>90%</td><td>89</td></tr><tr><td>TW-15</td><td>New Beneficiary Account Alert</td><td>Behavioral</td><td>2.0h</td><td>$3,000</td><td>88%</td><td>78</td></tr></tbody></table></div>
 </div>
 
 </div>

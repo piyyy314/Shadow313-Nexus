@@ -15,6 +15,8 @@ const BACKEND_ROUTES = [
   ["POST", /^\/api\/(detect|webshell\/scan|bind\/create|mobile\/scan|scan\/recon|scan\/vuln|chat)$/],
   ["GET", /^\/api\/shiatoali\/(health|events|alerts|cases)$/],
   ["GET", /^\/api\/shiatoali\/cases\/[^/]+$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/evidence-manifest$/],
+  ["GET", /^\/api\/shiatoali\/cases\/[^/]+\/forensic-report$/],
   ["POST", /^\/api\/shiatoali\/(events|cases)$/],
   ["PATCH", /^\/api\/shiatoali\/cases\/[^/]+$/],
 ];
@@ -33,6 +35,7 @@ function response(status, body, headers = {}, requestMethod = "GET") {
   const outputHeaders = new Headers({
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     ...headers,
   });
@@ -297,7 +300,11 @@ export async function onRequest({ request, env }) {
     }
 
     const contentType = upstream.headers.get("content-type") || "application/json";
-    if (!/^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|$)/i.test(contentType)) {
+    const isForensicReport = /^\/api\/shiatoali\/cases\/[^/]+\/forensic-report$/.test(path);
+    const isJson = /^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|$)/i.test(contentType);
+    const isForensicAttachment = isForensicReport &&
+      /^(?:text\/html|application\/pdf)(?:\s*;|$)/i.test(contentType);
+    if (!isJson && !isForensicAttachment) {
       return json(502, {
         status: "unavailable",
         backend_connected: false,
@@ -308,7 +315,17 @@ export async function onRequest({ request, env }) {
       ...cors,
       "Content-Type": contentType,
     };
-    for (const name of ["Allow", "Retry-After"]) {
+    for (const name of [
+      "Allow",
+      "Retry-After",
+      "Content-Disposition",
+      "X-Shadow313-Manifest-SHA256",
+      "X-Shadow313-Report-SHA256",
+      "X-Shadow313-Signature-Status",
+      "X-Shadow313-Signing-Key-ID",
+      "X-Shadow313-Audit-Status",
+      "Access-Control-Expose-Headers",
+    ]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders[name] = value;
     }

@@ -34,16 +34,21 @@ def test_compose_manages_nginx_tls_volume_and_permissions():
     assert "nginx_ssl:" in compose
 
 
-def test_compose_passes_gateway_endpoint_to_ai_services():
+def test_compose_passes_cloudflare_gateway_settings_without_legacy_defaults():
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    assert compose.count("CF_ACCOUNT_ID=") >= 2
+    assert compose.count("CF_AI_GATEWAY_API_TOKEN=") >= 2
+    assert compose.count("CF_AI_GATEWAY_ENDPOINT=") >= 2
+    assert compose.count("CF_AI_GATEWAY_ID=") >= 2
+    assert compose.count("CF_AI_GATEWAY_MODEL=") >= 2
     assert compose.count("AI_GATEWAY_ENDPOINT=") >= 2
-
+    assert compose.count("AI_GATEWAY_ID=") >= 2
+    assert compose.count("AI_GATEWAY_MODEL=") >= 2
+    assert "ai-gateway.vercel.sh" not in compose
 
 
 def test_static_site_publishes_shiatoali_console():
-    public_files = json.loads(
-        (ROOT / "site/public-files.json").read_text(encoding="utf-8")
-    )
+    public_files = json.loads((ROOT / "site/public-files.json").read_text(encoding="utf-8"))
     assert "docs/shiatoali-console.html" in public_files
     build_script = (ROOT / "scripts/build-public-site.cjs").read_text(encoding="utf-8")
     assert "relative !== 'docs/shiatoali-console.html'" in build_script
@@ -74,7 +79,6 @@ def test_local_tls_private_key_is_not_tracked_in_source_tree():
     ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "docker/nginx/ssl/*.key" in ignore
     assert "docker/nginx/ssl/*.crt" in ignore
-
 
 
 def test_postgres_compose_overlay_runs_migrations_before_api():
