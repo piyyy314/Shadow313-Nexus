@@ -36,6 +36,11 @@ def test_compose_manages_nginx_tls_volume_and_permissions():
 
 def test_compose_passes_cloudflare_gateway_settings_without_legacy_defaults():
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    assert compose.count("CF_ACCOUNT_ID=") >= 2
+    assert compose.count("CF_AI_GATEWAY_API_TOKEN=") >= 2
+    assert compose.count("CF_AI_GATEWAY_ENDPOINT=") >= 2
+    assert compose.count("CF_AI_GATEWAY_ID=") >= 2
+    assert compose.count("CF_AI_GATEWAY_MODEL=") >= 2
     assert compose.count("AI_GATEWAY_ENDPOINT=") >= 2
     assert compose.count("AI_GATEWAY_ID=") >= 2
     assert compose.count("AI_GATEWAY_MODEL=") >= 2
