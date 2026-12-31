@@ -317,7 +317,15 @@ def scan_ast(state: AuditState, source_roots: tuple[str, ...]) -> None:
                                     vals = [literal_string(x).upper() for x in kw.value.elts]
                                     method = ",".join(vals) or "ROUTE"
                         auth = route_has_auth_hint(node, source_lines)
-                        tokens = [node.name, route_path.strip("/").replace("/", "_")]
+                        path_parts = [
+                            part for part in route_path.strip("/").split("/") if part
+                        ]
+                        tokens = [
+                            node.name,
+                            route_path.strip("/").replace("/", "_"),
+                            path_parts[-1] if path_parts else "",
+                            "/".join(path_parts[-2:]) if len(path_parts) >= 2 else "",
+                        ]
                         tm = [
                             n
                             for n, body in test_names.items()
