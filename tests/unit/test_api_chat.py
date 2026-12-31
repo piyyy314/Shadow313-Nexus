@@ -1,8 +1,12 @@
 """Authenticated AI chat API tests; provider calls stay mocked and offline."""
 
+import json
+from io import BytesIO
+
 from fastapi.testclient import TestClient
 
 from shadow313.api.server import create_app
+from shadow313.core import ai_engine, config as config_module
 
 
 def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch, tmp_path):
@@ -79,12 +83,9 @@ def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(monkeypat
     assert response.status_code == 503
     assert response.json()["detail"] == "AI backend is disabled"
 
-def test_chat_endpoint_routes_real_ai_engine_through_cloudflare(monkeypatch, tmp_path):
-    import json
-    from io import BytesIO
-
-    from shadow313.core import ai_engine, config as config_module
-
+def test_chat_endpoint_routes_real_ai_engine_through_cloudflare(
+    monkeypatch, tmp_path
+):
     monkeypatch.setattr(config_module.Config, "CONFIG_PATH", tmp_path / "config.yaml")
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "gateway")
     monkeypatch.setenv("SHADOW313_AI_MODEL", "local-model-should-be-overridden")
