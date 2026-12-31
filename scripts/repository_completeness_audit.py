@@ -77,9 +77,6 @@ VERSION_RE = re.compile(r"(?<!\d)(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)(?
 SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['\"]([^'\"\n]{8,})['\"]"
 )
-PLACEHOLDER_SECRET_RE = re.compile(
-    r"(?i)^(changeme|example|placeholder|replace[_-]?me|test|dummy|none|null|\*+)$"
-)
 FAIL_OPEN_RE = re.compile(r"(?:\|\|\s*true|continue-on-error\s*:\s*true)", re.I)
 AUTH_HINT_RE = re.compile(
     r"\b(?:Depends|Security)\s*\(|@require_auth\b|\bcurrent_user\b|\bget_current_user\b", re.I
@@ -171,12 +168,9 @@ def read_text(path: Path) -> str:
 
 def is_secret_candidate(path: str, key: str, value: str) -> bool:
     """Ignore synthetic test values and identifier labels; retain real credential checks."""
-    value = value.strip()
-    if PLACEHOLDER_SECRET_RE.fullmatch(value):
-        return False
-    # Labels and short-looking values are not globally exempt. Only an exact,
-    # reviewed path-and-line fingerprint may approve a synthetic fixture.
-    return True
+    # Values are never exempted by shape, prefix, length, or location.
+    # Only an exact reviewed path-and-line fingerprint may approve a fixture.
+    return bool(value.strip())
 
 
 def add_finding(
