@@ -45,8 +45,8 @@ class AIEngine:
     def __init__(self, config: dict) -> None:
         self.backend: str = str(config.get("backend", "ollama")).strip().lower()
         configured_model = config.get("model", "mistral:7b")
-        if self.backend == "gateway" and configured_model == "mistral:7b":
-            configured_model = os.environ.get("AI_GATEWAY_MODEL", configured_model)
+        if self.backend == "gateway":
+            configured_model = os.environ.get("AI_GATEWAY_MODEL", configured_model).strip() or configured_model
         self.model: str = str(configured_model).strip()
         if not self.model:
             raise ValueError("AI model must be a non-empty string")
@@ -82,6 +82,10 @@ class AIEngine:
             )
         raw_endpoint = configured_endpoint.rstrip("/")
         self.endpoint: str = self._validate_endpoint(raw_endpoint)
+        if self.backend == "gateway" and urlsplit(self.endpoint).hostname == "ai-gateway.vercel.sh":
+            raise ValueError(
+                "Vercel AI Gateway is retired for this project; configure Cloudflare AI Gateway"
+            )
         if self.backend == "gateway":
             self._api_key = config.get("gateway_api_key", "") or os.environ.get(
                 "AI_GATEWAY_API_KEY", ""
