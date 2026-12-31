@@ -6,12 +6,11 @@ from io import BytesIO
 from fastapi.testclient import TestClient
 
 from shadow313.api.server import create_app
-from shadow313.core import ai_engine, config as config_module
+from shadow313.core import ai_engine
+from shadow313.core.config import Config
 
 
 def test_chat_endpoint_authenticates_and_uses_configured_gateway(monkeypatch, tmp_path):
-    from shadow313.core import ai_engine
-
     captured = {}
 
     class FakeAIEngine:
@@ -86,7 +85,7 @@ def test_chat_endpoint_returns_service_unavailable_when_ai_is_disabled(monkeypat
 def test_chat_endpoint_routes_real_ai_engine_through_cloudflare(
     monkeypatch, tmp_path
 ):
-    monkeypatch.setattr(config_module.Config, "CONFIG_PATH", tmp_path / "config.yaml")
+    monkeypatch.setattr(Config, "CONFIG_PATH", tmp_path / "config.yaml")
     monkeypatch.setenv("SHADOW313_AI_BACKEND", "gateway")
     monkeypatch.setenv("SHADOW313_AI_MODEL", "local-model-should-be-overridden")
     monkeypatch.delenv("SHADOW313_AI_ENDPOINT", raising=False)
