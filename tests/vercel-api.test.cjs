@@ -292,18 +292,38 @@ test('event-bus publish and stats routes are allowlisted like the Python API', a
   ]);
 });
 
-test('Cloudflare Pages gateway keeps a narrow method-scoped backend allowlist', () => {
+test('Cloudflare mobile gateway enforces the expected method and path pairs', async () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const cf = fs.readFileSync(
+  const source = fs.readFileSync(
     path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
-  const routeLines = cf.split(/\r?\n/)
-    .filter(line => /^\s+\["(?:GET|POST|PATCH)", \/\^/.test(line));
+  const encoded = Buffer.from(source, 'utf8').toString('base64');
+  const { onRequest } = await import(`data:text/javascript;base64,${encoded}`);
 
-  assert.equal(routeLines.length, 8);
-  assert.ok(routeLines.some(line => line.includes('"GET"')));
-  assert.ok(routeLines.some(line => line.includes('"POST"')));
-  assert.ok(routeLines.some(line => line.includes('"PATCH"')));
-  assert.ok(routeLines.every(line => !line.includes('.*')),
-    'backend routes must not use an unrestricted wildcard');
+  const allowed = [
+    ['GET', '/api/mobile/status'],
+    ['GET', '/api/mobile/alerts'],
+    ['GET', '/api/mobile/findings'],
+    ['GET', '/api/mobile/sessions'],
+    ['POST', '/api/mobile/scan'],
+  ];
+  for (const [method, route] of allowed) {
+    const response = await onRequest({
+      request: new Request(`https://shadow313.com${route}`, { method }),
+      env: {},
+    });
+    assert.equal(response.status, 503, `${method} ${route} must be allowlisted and fail closed offline`);
+  }
+
+  const denied = [
+    ['POST', '/api/mobile/status'],
+    ['GET', '/api/mobile/scan'],
+  ];
+  for (const [method, route] of denied) {
+    const response = await onRequest({
+      request: new Request(`https://shadow313.com${route}`, { method }),
+      env: {},
+    });
+    assert.equal(response.status, 405, `${method} ${route} must be rejected by method`);
+  }
 });
