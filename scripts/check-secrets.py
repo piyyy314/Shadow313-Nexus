@@ -19,6 +19,10 @@ DOTENV_ASSIGNMENT_RE = re.compile(
     rf"""(?i)^\s*(?P<key>{CREDENTIAL_KEY})\s*=\s*(?P<value>[^\s#'"\;]{{8,}})\s*(?:#.*)?$"""
 )
 
+YAML_ASSIGNMENT_RE = re.compile(
+    rf"""(?i)^\\s*["']?(?P<key>{CREDENTIAL_KEY})["']?\\s*:\\s*(?P<value>[^\\s#'"]{{8,}})\\s*(?:#.*)?$"""
+)
+
 PATTERNS = [
     r"AKIA[0-9A-Z]{16}",
     r"sk-[a-zA-Z0-9]{32,}",
@@ -45,8 +49,12 @@ def violations(path, content, fixtures):
         matches = [re.search(pattern, line) for pattern in PATTERNS]
         assignments = list(SECRET_ASSIGNMENT_RE.finditer(line))
         assignments.extend(DOTENV_ASSIGNMENT_RE.finditer(line))
-        if any(not is_dynamic_reference(item.group("value")) for item in assignments):
-            matches.append(assignments[0])
+        assignments.extend(YAML_ASSIGNMENT_RE.finditer(line))
+        literal_assignments = [
+            item for item in assignments
+            if not is_dynamic_reference(item.group("value").strip().strip("\\\"'"))
+        ]
+        matches.extend(literal_assignments)
         for match in matches:
             if match is None:
                 continue
